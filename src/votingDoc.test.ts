@@ -64,12 +64,26 @@ describe("Voting", () => {
 
   it("replaces an open round when starting another", () => {
     const a = sticky("a");
-    const { voting } = setup([a]);
+    const { board, voting } = setup([a]);
     voting.start(settings, 1);
     voting.cast("v1", a.id);
     const second = voting.start(settings, 2);
     expect(voting.round?.id).toBe(second.id);
     expect(voting.ballot("v1")).toBeUndefined();
+    expect(board.doc.getMap("ballots").size).toBe(0);
+  });
+
+  it("sweeps orphan ballots of ended rounds on start and end", () => {
+    const a = sticky("a");
+    const { board, voting } = setup([a]);
+    const ballots = board.doc.getMap("ballots");
+    const orphan = { round: newId(), votes: { [a.id]: 1 } };
+    ballots.set(`${orphan.round}:v9`, orphan);
+    voting.start(settings, 1);
+    expect(ballots.size).toBe(0);
+    ballots.set(`${orphan.round}:v9`, orphan);
+    voting.end(2);
+    expect(ballots.size).toBe(0);
   });
 
   it("keeps one result when two moderators end the same round", () => {

@@ -18,6 +18,8 @@ import {
   type VoteSettings,
 } from "./voting";
 
+const ballotKey = (round: string, voter: string): string => `${round}:${voter}`;
+
 /**
  * Voting rounds, ballots and results stored in the board document. Everything read back is untrusted and parsed;
  * what fails to parse is ignored. These maps are not tracked by the undo manager.
@@ -45,14 +47,17 @@ export class Voting {
 
   start(settings: VoteSettings, now: number): Round {
     const round: Round = { id: newId(), startedAt: now, ...normalizeSettings(settings) };
-    this.board.doc.transact(() => this.state.set("round", round), LOCAL_ORIGIN);
+    this.board.doc.transact(() => {
+      this.clearBallots();
+      this.state.set("round", round);
+    }, LOCAL_ORIGIN);
     return round;
   }
 
   ballot(voterId: string): Ballot | undefined {
     const round = this.round;
     if (!round) return undefined;
-    const ballot = parseBallot(this.ballots.get(`${round.id}:${voterId}`));
+    const ballot = parseBallot(this.ballots.get(ballotKey(round.id, voterId)));
     return ballot?.round === round.id ? ballot : undefined;
   }
 
@@ -61,7 +66,7 @@ export class Voting {
     if (!round) return false;
     const next = addVote(this.ballot(voterId), round, itemId, votableIds(this.board.items, round.scope));
     if (!next) return false;
-    this.board.doc.transact(() => this.ballots.set(`${round.id}:${voterId}`, next), LOCAL_ORIGIN);
+    this.board.doc.transact(() => this.ballots.set(ballotKey(round.id, voterId), next), LOCAL_ORIGIN);
     return true;
   }
 
@@ -70,7 +75,7 @@ export class Voting {
     if (!round) return false;
     const next = removeVote(this.ballot(voterId), itemId);
     if (!next) return false;
-    this.board.doc.transact(() => this.ballots.set(`${round.id}:${voterId}`, next), LOCAL_ORIGIN);
+    this.board.doc.transact(() => this.ballots.set(ballotKey(round.id, voterId), next), LOCAL_ORIGIN);
     return true;
   }
 
@@ -94,7 +99,7 @@ export class Voting {
     const result: VoteResult = { round: round.id, endedAt: now, ...(round.scope !== undefined ? { scope: round.scope } : {}), totals };
     this.board.doc.transact(() => {
       this.resultMap.set(round.id, result);
-      for (const key of [...this.ballots.keys()]) if (key.startsWith(`${round.id}:`)) this.ballots.delete(key);
+      this.clearBallots();
       this.state.delete("round");
       this.prune();
     }, LOCAL_ORIGIN);
@@ -123,11 +128,16 @@ export class Voting {
   private roundBallots(round: Round): Ballot[] {
     const found: Ballot[] = [];
     for (const [key, value] of this.ballots) {
-      if (!key.startsWith(`${round.id}:`)) continue;
+      if (!key.startsWith(ballotKey(round.id, ""))) continue;
       const ballot = parseBallot(value);
       if (ballot?.round === round.id) found.push(ballot);
     }
     return found;
+  }
+
+  /** Deletes every ballot, including orphans of ended rounds that reappeared after a merge. */
+  private clearBallots(): void {
+    for (const key of [...this.ballots.keys()]) this.ballots.delete(key);
   }
 
   private parsedResults(): { key: string; result: VoteResult }[] {

@@ -12,6 +12,13 @@ const MAX_ENTRIES = 5000;
 const MAX_TOTAL = 1_000_000;
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
+const countOf = (counts: Record<string, number>, id: string): number => (Object.hasOwn(counts, id) ? counts[id] : 0);
+
+/** Sets an own property, also for ids such as "__proto__" that plain assignment would treat as the prototype. */
+const setCount = (counts: Record<string, number>, id: string, count: number): void => {
+  Object.defineProperty(counts, id, { value: count, enumerable: true, writable: true, configurable: true });
+};
+
 export function normalizeSettings(settings: VoteSettings): VoteSettings {
   const votesPerPerson = Math.min(MAX_VOTES_PER_PERSON, Math.max(1, Math.floor(settings.votesPerPerson) || 1));
   return { ...settings, votesPerPerson, allowStacking: votesPerPerson > 1 && settings.allowStacking };
@@ -47,18 +54,20 @@ export function addVote(ballot: Ballot | undefined, round: Round, itemId: string
   const current = ballot?.round === round.id ? ballot : undefined;
   if (!votable.has(itemId)) return undefined;
   if (votesUsed(current, votable) >= round.votesPerPerson) return undefined;
-  const have = current?.votes[itemId] ?? 0;
+  const have = current ? countOf(current.votes, itemId) : 0;
   if (have > 0 && !round.allowStacking) return undefined;
-  return { round: round.id, votes: { ...current?.votes, [itemId]: have + 1 } };
+  const votes = { ...current?.votes };
+  setCount(votes, itemId, have + 1);
+  return { round: round.id, votes };
 }
 
 /** The ballot with one vote less on the item, or undefined when there was none. */
 export function removeVote(ballot: Ballot | undefined, itemId: string): Ballot | undefined {
-  const have = ballot?.votes[itemId] ?? 0;
+  const have = ballot ? countOf(ballot.votes, itemId) : 0;
   if (!ballot || have <= 0) return undefined;
   const votes = { ...ballot.votes };
   if (have === 1) delete votes[itemId];
-  else votes[itemId] = have - 1;
+  else setCount(votes, itemId, have - 1);
   return { round: ballot.round, votes };
 }
 
@@ -71,10 +80,10 @@ export function tally(ballots: Ballot[], round: Round, votable: ReadonlySet<stri
     for (const id of Object.keys(ballot.votes).sort()) {
       if (left <= 0) break;
       if (!votable.has(id)) continue;
-      const count = Math.min(round.allowStacking ? ballot.votes[id] : 1, left);
+      const count = Math.min(round.allowStacking ? countOf(ballot.votes, id) : 1, left);
       if (!(count > 0)) continue;
       left -= count;
-      totals[id] = (totals[id] ?? 0) + count;
+      setCount(totals, id, countOf(totals, id) + count);
     }
   }
   return totals;
@@ -84,7 +93,7 @@ export function tally(ballots: Ballot[], round: Round, votable: ReadonlySet<stri
 export function ranked(result: VoteResult, items: Item[]): { id: string; votes: number }[] {
   const rows: { id: string; votes: number }[] = [];
   for (const item of items) {
-    const votes = result.totals[item.id];
+    const votes = countOf(result.totals, item.id);
     if (votes > 0) rows.push({ id: item.id, votes });
   }
   return rows.sort((a, b) => b.votes - a.votes);
@@ -103,8 +112,8 @@ function parseCounts(value: unknown, max: number): Record<string, number> | unde
   if (entries.length > MAX_ENTRIES) return undefined;
   const counts: Record<string, number> = {};
   for (const [id, count] of entries) {
-    if (!isItemId(id) || id === "__proto__" || !isCount(count, max)) return undefined;
-    counts[id] = count;
+    if (!isItemId(id) || !isCount(count, max)) return undefined;
+    setCount(counts, id, count);
   }
   return counts;
 }

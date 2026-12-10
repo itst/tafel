@@ -168,6 +168,42 @@ describe("ranked", () => {
   });
 });
 
+describe("item ids that are also object property names", () => {
+  const ids = ["constructor", "toString", "hasOwnProperty", "__proto__"];
+  const items = ids.map((id) => ({ ...sticky(), id }) as Item);
+  const votable = votableIds(items);
+  const has = (counts: Record<string, number>, id: string): number | undefined => (Object.hasOwn(counts, id) ? counts[id] : undefined);
+
+  it.each(ids)("counts votes on %s", (id) => {
+    const r = round(3, true);
+    let ballot = addVote(undefined, r, id, votable);
+    ballot = addVote(ballot, r, id, votable);
+    expect(has(ballot!.votes, id)).toBe(2);
+    expect(votesUsed(ballot, votable)).toBe(2);
+    expect(has(tally([ballot!], r, votable), id)).toBe(2);
+    expect(ranked({ round: r.id, endedAt: 1, totals: tally([ballot!], r, votable) }, items)).toEqual([{ id, votes: 2 }]);
+    const parsed = parseBallot(ballot);
+    expect(has(parsed!.votes, id)).toBe(2);
+    expect(Object.getPrototypeOf(parsed!.votes)).toBe(Object.prototype);
+    const once = removeVote(ballot, id);
+    expect(has(once!.votes, id)).toBe(1);
+    const none = removeVote(once, id);
+    expect(Object.keys(none!.votes)).toEqual([]);
+    expect(removeVote(none, id)).toBeUndefined();
+  });
+
+  it("round-trips results through JSON", () => {
+    const r = round(20, true);
+    const ballot = ids.reduce<Ballot | undefined>((b, id) => addVote(b, r, id, votable), undefined);
+    const totals = tally([ballot!], r, votable);
+    const result: VoteResult = { round: r.id, endedAt: 1, totals };
+    const parsed = parseResult(JSON.parse(JSON.stringify(result)));
+    expect(parsed && Object.keys(parsed.totals).sort()).toEqual([...ids].sort());
+    expect(ranked(parsed!, items).map((row) => row.id)).toEqual(ids);
+    expect(parseBallot(JSON.parse(JSON.stringify(ballot)))?.votes).toBeDefined();
+  });
+});
+
 describe("parsing untrusted data", () => {
   const id = newId();
   const other = newId();
@@ -185,8 +221,9 @@ describe("parsing untrusted data", () => {
     expect(parseBallot(undefined)).toBeUndefined();
     expect(parseBallot("x")).toBeUndefined();
     expect(parseBallot([])).toBeUndefined();
+    expect(parseBallot(Object.create({ round: id, votes: {} }))).toBeUndefined();
     expect(parseBallot(JSON.parse('{"__proto__":{"round":"x"}}'))).toBeUndefined();
-    expect(parseBallot(JSON.parse(`{"round":"${id}","votes":{"__proto__":1}}`))).toBeUndefined();
+    expect(parseBallot({ round: id, votes: Object.create({ [other]: 1 }) })).toBeUndefined();
     expect(parseBallot({ round: id, votes: JSON.parse(`{"__proto__":{}}`) })).toBeUndefined();
     expect(parseBallot({ round: id, votes: { [other]: 1.5 } })).toBeUndefined();
     expect(parseBallot({ round: id, votes: { [other]: 0 } })).toBeUndefined();

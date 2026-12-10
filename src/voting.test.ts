@@ -176,6 +176,11 @@ describe("parsing untrusted data", () => {
     expect(parseBallot({ round: id, votes: { [other]: 2 } })).toEqual({ round: id, votes: { [other]: 2 } });
   });
 
+  it("accepts any valid item id, as imported boards use", () => {
+    expect(parseBallot({ round: id, votes: { "note-1": 1, ["x".repeat(64)]: 2 } })?.votes).toEqual({ "note-1": 1, ["x".repeat(64)]: 2 });
+    expect(parseResult({ round: id, endedAt: 1, scope: "frame-1", totals: { "note-1": 3 } })?.scope).toBe("frame-1");
+  });
+
   it("rejects malformed ballots", () => {
     expect(parseBallot(undefined)).toBeUndefined();
     expect(parseBallot("x")).toBeUndefined();
@@ -186,7 +191,8 @@ describe("parsing untrusted data", () => {
     expect(parseBallot({ round: id, votes: { [other]: 1.5 } })).toBeUndefined();
     expect(parseBallot({ round: id, votes: { [other]: 0 } })).toBeUndefined();
     expect(parseBallot({ round: id, votes: { [other]: 21 } })).toBeUndefined();
-    expect(parseBallot({ round: id, votes: { notAnId: 1 } })).toBeUndefined();
+    expect(parseBallot({ round: id, votes: { [""]: 1 } })).toBeUndefined();
+    expect(parseBallot({ round: id, votes: { ["x".repeat(65)]: 1 } })).toBeUndefined();
     expect(parseBallot({ round: "nope", votes: {} })).toBeUndefined();
     const many = Object.fromEntries(Array.from({ length: 5001 }, () => [newId(), 1]));
     expect(parseBallot({ round: id, votes: many })).toBeUndefined();

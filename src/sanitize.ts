@@ -27,6 +27,8 @@ const isNumber = (value: unknown, min: number, max: number): value is number =>
   typeof value === "number" && Number.isFinite(value) && value >= min && value <= max;
 const isText = (value: unknown, max: number): value is string => typeof value === "string" && value.length <= max;
 const isFont = (value: unknown): boolean => value === undefined || value === "mono";
+/** An item id: a non-empty string of at most `MAX_ID` characters. */
+export const isItemId = (value: unknown): value is string => isText(value, MAX_ID) && value.length > 0;
 export const isColor = (value: unknown): value is string => typeof value === "string" && COLOR.test(value);
 
 const bytesOf = (base64: string): number[] => Array.from(atob(base64), (char) => char.charCodeAt(0));
@@ -60,7 +62,7 @@ function hasValidBox(item: Record<string, unknown>): boolean {
 }
 
 function check(item: Record<string, unknown>): boolean {
-  if (!isText(item.id, MAX_ID) || (item.locked !== undefined && item.locked !== true)) return false;
+  if (!isItemId(item.id) || (item.locked !== undefined && item.locked !== true)) return false;
   if (item.kind === "connector") {
     return (
       isText(item.from, MAX_ID) &&

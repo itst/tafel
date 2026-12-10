@@ -1,4 +1,5 @@
 import { containsBox, frameBox, type Item } from "./model";
+import { isItemId } from "./sanitize";
 
 export type VoteSettings = { votesPerPerson: number; allowStacking: boolean; scope?: string };
 export type Round = VoteSettings & { id: string; startedAt: number };
@@ -102,7 +103,7 @@ function parseCounts(value: unknown, max: number): Record<string, number> | unde
   if (entries.length > MAX_ENTRIES) return undefined;
   const counts: Record<string, number> = {};
   for (const [id, count] of entries) {
-    if (!isId(id) || !isCount(count, max)) return undefined;
+    if (!isItemId(id) || !isCount(count, max)) return undefined;
     counts[id] = count;
   }
   return counts;
@@ -113,7 +114,7 @@ export function parseRound(value: unknown): Round | undefined {
   const { id, startedAt, votesPerPerson, allowStacking, scope } = value;
   if (!isId(id) || typeof startedAt !== "number" || !Number.isFinite(startedAt)) return undefined;
   if (!isCount(votesPerPerson, MAX_VOTES_PER_PERSON) || typeof allowStacking !== "boolean") return undefined;
-  if (scope !== undefined && !isId(scope)) return undefined;
+  if (scope !== undefined && !isItemId(scope)) return undefined;
   const settings = normalizeSettings({ votesPerPerson, allowStacking });
   return { id, startedAt, ...settings, ...(scope !== undefined ? { scope } : {}) };
 }
@@ -128,7 +129,7 @@ export function parseResult(value: unknown): VoteResult | undefined {
   if (!isPlainObject(value) || !isId(value.round)) return undefined;
   const { endedAt, scope } = value;
   if (typeof endedAt !== "number" || !Number.isFinite(endedAt)) return undefined;
-  if (scope !== undefined && !isId(scope)) return undefined;
+  if (scope !== undefined && !isItemId(scope)) return undefined;
   const totals = parseCounts(value.totals, MAX_TOTAL);
   return totals && { round: value.round, endedAt, ...(scope !== undefined ? { scope } : {}), totals };
 }

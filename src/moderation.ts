@@ -32,8 +32,8 @@ export function startTimer(durationMs: number, now: number): TimerState {
 
 /** Time left; never negative, 0 when stopped. */
 export function remainingMs(t: TimerState, now: number): number {
-  if (t.state === "running") return Math.max(0, t.endsAt - now);
-  if (t.state === "paused") return Math.max(0, t.remainingMs);
+  if (t.state === "running") return clamp(t.endsAt - now, 0, MAX_TIMER_MS);
+  if (t.state === "paused") return clamp(t.remainingMs, 0, MAX_TIMER_MS);
   return 0;
 }
 
@@ -91,7 +91,8 @@ export function parseTimer(value: unknown): TimerState | undefined {
   const { id, changedAt, durationMs, state } = value;
   if (!isItemId(id) || !isNumber(changedAt, 1, MAX_TIME) || !isNumber(durationMs, 0, MAX_TIMER_MS)) return undefined;
   const base = { id, changedAt, durationMs };
-  if (state === "running") return isNumber(value.endsAt, 1, MAX_TIME) ? { ...base, state, endsAt: value.endsAt } : undefined;
+  if (state === "running")
+    return isNumber(value.endsAt, changedAt, changedAt + MAX_TIMER_MS) ? { ...base, state, endsAt: value.endsAt } : undefined;
   if (state === "paused")
     return isNumber(value.remainingMs, 0, MAX_TIMER_MS) ? { ...base, state, remainingMs: value.remainingMs } : undefined;
   if (state === "stopped") return { ...base, state };

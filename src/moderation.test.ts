@@ -43,6 +43,12 @@ describe("timer transitions", () => {
     expect(remainingMs(addMinute(t, 0), 0)).toBe(MAX_TIMER_MS);
   });
 
+  it("bounds remaining time for a hand-built state", () => {
+    const wild: TimerState = { id: "a", changedAt: 1, durationMs: 1, state: "running", endsAt: 9e15 };
+    expect(remainingMs(wild, 0)).toBe(MAX_TIMER_MS);
+    expect(remainingMs({ id: "a", changedAt: 1, durationMs: 1, state: "paused", remainingMs: 9e15 }, 0)).toBe(MAX_TIMER_MS);
+  });
+
   it("clamps the duration", () => {
     expect(startTimer(0, 0).durationMs).toBe(1000);
     expect(startTimer(200 * MIN, 0).durationMs).toBe(99 * MIN);
@@ -112,6 +118,10 @@ describe("parsing", () => {
     expect(parseTimer({ ...running, id: "" })).toBeUndefined();
     expect(parseTimer({ ...running, state: "other" })).toBeUndefined();
     expect(parseTimer({ id: "a", changedAt: 1, durationMs: 1, state: "paused", remainingMs: -1 })).toBeUndefined();
+    expect(parseTimer({ ...running, endsAt: 9e15 })).toBeUndefined();
+    expect(parseTimer({ ...running, endsAt: running.changedAt + MAX_TIMER_MS + 1 })).toBeUndefined();
+    expect(parseTimer({ ...running, endsAt: running.changedAt - 1 })).toBeUndefined();
+    expect(parseTimer({ ...running, endsAt: running.changedAt + MAX_TIMER_MS })).toBeDefined();
     expect(parseTimer(null)).toBeUndefined();
     expect(parseTimer([])).toBeUndefined();
     expect(parseTimer("x")).toBeUndefined();

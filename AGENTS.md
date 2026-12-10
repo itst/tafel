@@ -11,6 +11,7 @@ Local-first whiteboard (Mural-like) in the browser, with optional end-to-end enc
 - `npm test` – Vitest: unit tests (`src/*.test.ts`) and integration tests (`test/*.test.ts`) that start the real relay on a free port with a temporary `DATA_DIR` (`test/relay.ts`)
 - `npm run typecheck` – client, server, integration tests and build config
 - `npm run check` – typecheck and tests; on success remembers the working tree's git tree hash (`.git/tafel-checked-tree`), so a deploy can skip checks for files that already passed, also after committing or merging them
+- `scripts/package-release.sh <version> <out-dir>` – after a build, makes the release downloads: `tafel.html`, `tafel-server-<version>.tar.gz` (`dist/` plus `LICENSE` in a `tafel/` folder) and `SHA256SUMS`; run by `.github/workflows/release.yml` on a `v*` tag matching `package.json`
 - `scripts/prune-boards.sh [--dry-run] [DATA_DIR]` – deletes boards untouched for `MAX_AGE_DAYS` (default 7); shipped as `dist/prune-boards.sh`, run daily by cron on the server; GNU `stat`/`date`
 
 ## Architecture

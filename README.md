@@ -2,45 +2,39 @@
 
 A whiteboard in the browser: sticky notes, text, shapes, frames, freehand pen, images and arrow connectors on an infinite canvas.
 
-- **Local:** open `dist/index.html` from disk. Boards live in your browser's IndexedDB.
-- **Shared:** host it with the included relay and share boards via a link plus password. Everything is encrypted in the browser before it leaves; the server stores only ciphertext.
+Tafel comes in two forms, built from the same code:
 
-## Build and run
+- **A single HTML file for your computer.** Download `tafel.html`, open it in your browser, done. No install, no account, no server. Boards stay in your browser.
+- **A small server for working together.** Host Tafel for your team and share boards via a link plus password. Everything is encrypted in the browser before it leaves; the server stores only ciphertext.
 
-Requires Node.js 22.18 or newer.
+Both are attached to every [release](../../releases/latest).
 
-```sh
-npm ci
-npm run build                  # dist/: page, relay, package.json, prune script, licenses
-npm start                      # node dist/server.js, http://127.0.0.1:8787
-```
+## Use it on your computer
 
-### Running on a server
+1. Download `tafel.html` from the [latest release](../../releases/latest).
+2. Open it in a current browser: double-click it, or drag it into a browser window.
 
-Copy `dist/` to the server and start the relay from it. Node.js 22.18 or newer is the only requirement; `dist/` holds the page, the relay with its dependency bundled (with a `package.json` marking it as an ES module), the prune script and the license notices.
+Boards are saved in your browser's storage (IndexedDB) and work offline. Use **Export** to keep a board as a file or to move it to another browser. Sharing needs the server.
 
-```sh
-DATA_DIR=/var/lib/tafel node dist/server.js
-```
+## Host it for your team
 
-Set `DATA_DIR` to an absolute path, so the relay finds its data wherever it is started from. The relay serves the page from the folder holding `server.js`. To update, copy the new `dist/` over the old one and restart the relay; open pages notice the new version and offer a reload.
+Requires Node.js 22.18 or newer and HTTPS (see below), nothing else: the server package holds the page, the relay with its dependency bundled, the prune script and the license notices.
 
-### Removing inactive boards
+1. Download `tafel-server-<version>.tar.gz` from the [latest release](../../releases/latest) and unpack it, for example to `/opt`:
 
-`dist/prune-boards.sh` deletes shared boards from the server whose files have not changed for 7 days (`MAX_AGE_DAYS` to change). It only touches files named after a board id and always removes a board's files together.
+   ```sh
+   tar -xzf tafel-server-v0.1.0.tar.gz -C /opt      # creates /opt/tafel/
+   ```
 
-```sh
-bash dist/prune-boards.sh --dry-run /var/lib/tafel   # list what would be deleted
-bash dist/prune-boards.sh /var/lib/tafel             # delete
-```
+2. Start the relay:
 
-To run it daily, add a cron job on the server (`crontab -e`):
+   ```sh
+   DATA_DIR=/var/lib/tafel CREATE_TOKEN=change-me node /opt/tafel/server.js
+   ```
 
-```cron
-17 3 * * * bash /opt/tafel/dist/prune-boards.sh /var/lib/tafel >> /var/log/tafel-prune.log 2>&1
-```
+   It serves Tafel on `http://127.0.0.1:8787`. Put a reverse proxy with HTTPS in front of it (see below).
 
-Deleting removes the board from the server only. Participants keep their local copy, but can no longer sync it; to share it again, export it, import it as a new board and share that.
+Set `DATA_DIR` to an absolute path, so the relay finds its data wherever it is started from. The relay serves the page from the folder holding `server.js`. To update, unpack the new release over the old folder and restart the relay; open pages notice the new version and offer a reload.
 
 ### Server settings (environment variables)
 
@@ -50,7 +44,7 @@ Deleting removes the board from the server only. Participants keep their local c
 | `HOST` | `127.0.0.1` | Listen address; keep it local behind a reverse proxy |
 | `DATA_DIR` | `./data` | Where encrypted board logs are stored |
 | `CREATE_TOKEN` | unset | If set, sharing a new board requires this token, so strangers cannot store data on your server. Recommended. |
-| `MAX_AGE_DAYS` | `7` | Days without changes after which shared boards are deleted. Shown to users in the help text; `dist/prune-boards.sh` reads the same variable, so set it to the same value in the cron job |
+| `MAX_AGE_DAYS` | `7` | Days without changes after which shared boards are deleted. Shown to users in the help text; `prune-boards.sh` reads the same variable, so set it to the same value in the cron job |
 | `TRUST_PROXY` | unset | Set to `1` behind a reverse proxy so login attempts are rate-limited per real client IP |
 
 ### Behind nginx (HTTPS is required)
@@ -77,7 +71,7 @@ After=network.target
 
 [Service]
 WorkingDirectory=/opt/tafel
-ExecStart=/usr/bin/node /opt/tafel/dist/server.js
+ExecStart=/usr/bin/node /opt/tafel/server.js
 Environment=DATA_DIR=/var/lib/tafel CREATE_TOKEN=change-me TRUST_PROXY=1
 Restart=on-failure
 User=tafel
@@ -85,6 +79,23 @@ User=tafel
 [Install]
 WantedBy=multi-user.target
 ```
+
+### Removing inactive boards
+
+`prune-boards.sh` deletes shared boards from the server whose files have not changed for 7 days (`MAX_AGE_DAYS` to change). It only touches files named after a board id and always removes a board's files together.
+
+```sh
+bash /opt/tafel/prune-boards.sh --dry-run /var/lib/tafel   # list what would be deleted
+bash /opt/tafel/prune-boards.sh /var/lib/tafel             # delete
+```
+
+To run it daily, add a cron job on the server (`crontab -e`):
+
+```cron
+17 3 * * * bash /opt/tafel/prune-boards.sh /var/lib/tafel >> /var/log/tafel-prune.log 2>&1
+```
+
+Deleting removes the board from the server only. Participants keep their local copy, but can no longer sync it; to share it again, export it, import it as a new board and share that.
 
 ## Sharing a board
 
@@ -104,10 +115,6 @@ What the server can see: board ids, the size and timing of changes, and IP addre
 - Uploaded and imported images are re-encoded as PNG or JPEG (at most 2048 px), which removes metadata such as GPS location. Photos (JPEG, and WebP or AVIF without transparency) become JPEG; images with transparency, PNG and GIF become PNG. GIF animations become still images.
 - A board holds at most 5,000 items and 50 MB, so no participant can overload others' browsers.
 - See "Security model" in `AGENTS.md` for details and known limits.
-
-## Third-party code
-
-The browser app bundles Yjs, y-protocols and lib0 (all MIT). The build lists every bundled package with its copyright and full license text under "Open-source libraries" in the "What is Tafel?" dialog, generated from the installed packages so it stays current. The server additionally uses `ws` (MIT).
 
 ## Shortcuts
 
@@ -133,10 +140,41 @@ You can paste or drop images (up to 4 MB each) and paste plain text (it becomes 
 
 New browsers start on **Welcome to Tafel**, a board that explains Tafel by letting people try it. Empty boards show a short hint.
 
-**New** offers a blank board, the welcome board again, or one of the workshop templates in `templates/`: check-in, brainstorm, retrospective, Lean Coffee, impact/effort, Now/Next/Later, journey map, root cause, pre-mortem, decision board and stakeholder map. A template is an ordinary exported board. To add or change one, build it in Tafel, use **Export → JSON**, save it as `templates/NN-name.tafel.json` (the number sets the order; `00-welcome` is the first board in new browsers) and rebuild.
+**New** offers a blank board, the welcome board again, or one of the workshop templates: check-in, brainstorm, retrospective, Lean Coffee, impact/effort, Now/Next/Later, journey map, root cause, pre-mortem, decision board and stakeholder map.
+
+## Develop
+
+Requires Node.js 22.18 or newer.
+
+```sh
+npm ci
+npm run dev                    # Vite dev server; local boards only, sharing needs the relay
+npm run build                  # typecheck, then dist/: page, relay, package.json, prune script, licenses
+npm start                      # node dist/server.js, http://127.0.0.1:8787
+npm run check                  # typecheck and all tests
+```
+
+`dist/index.html` is the single-file app; `dist/` as a whole is the server. `AGENTS.md` describes the architecture, invariants and conventions.
+
+### Templates
+
+The templates live in `templates/`. A template is an ordinary exported board. To add or change one, build it in Tafel, use **Export → JSON**, save it as `templates/NN-name.tafel.json` (the number sets the order; `00-welcome` is the first board in new browsers) and rebuild.
+
+### Releasing
+
+Set `version` in `package.json` and commit, then tag and push:
+
+```sh
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+The release workflow (`.github/workflows/release.yml`) checks that the tag matches `package.json`, builds, runs the tests and publishes a GitHub release with `tafel.html`, `tafel-server-<version>.tar.gz` and `SHA256SUMS`, made by `scripts/package-release.sh`.
 
 ## License
 
 Tafel is free software: you can redistribute it and/or modify it under the terms of the [GNU Affero General Public License](LICENSE), version 3 or (at your option) any later version. If you run a modified version on a server for others to use, you must offer them its source code.
 
-Bundled dependencies keep their own licenses; their notices are collected into `dist/` at build time.
+### Third-party code
+
+The browser app bundles Yjs, y-protocols and lib0 (all MIT). The build lists every bundled package with its copyright and full license text under "Open-source libraries" in the "What is Tafel?" dialog, generated from the installed packages so it stays current. The server additionally uses `ws` (MIT); the server package lists all bundled packages in `THIRD-PARTY-LICENSES.txt`.

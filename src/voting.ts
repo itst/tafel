@@ -103,7 +103,7 @@ function parseCounts(value: unknown, max: number): Record<string, number> | unde
   if (entries.length > MAX_ENTRIES) return undefined;
   const counts: Record<string, number> = {};
   for (const [id, count] of entries) {
-    if (!isItemId(id) || !isCount(count, max)) return undefined;
+    if (!isItemId(id) || id === "__proto__" || !isCount(count, max)) return undefined;
     counts[id] = count;
   }
   return counts;

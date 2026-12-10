@@ -861,6 +861,16 @@ dialog input {
   text-align: center;
 }
 
+#help-dialog .credit a {
+  color: inherit;
+}
+
+@media (hover: hover) {
+  #help-dialog .credit a:hover {
+    color: var(--ui-text);
+  }
+}
+
 #help-dialog h2:focus,
 #shortcuts-dialog h2:focus {
   outline: none;

@@ -1,0 +1,208 @@
+{
+ "format": "tafel",
+ "version": 1,
+ "name": "Pre-mortem & risks",
+ "items": [
+  {
+   "id": "990a6f5d-e1ab-4b99-b66a-b2dc082deb53",
+   "kind": "text",
+   "x": 0,
+   "y": -150,
+   "w": 1200,
+   "h": 50,
+   "text": "Pre-mortem & risks",
+   "color": "#212121",
+   "fontSize": 36
+  },
+  {
+   "id": "d93d2b1d-b0a3-4013-9a4e-c632ebb53d3e",
+   "kind": "text",
+   "x": 0,
+   "y": -90,
+   "w": 1200,
+   "h": 30,
+   "text": "Imagine the project failed, then deal with the reasons now. About 45 minutes.",
+   "color": "#757575",
+   "fontSize": 18
+  },
+  {
+   "id": "5977ec0e-3952-443f-ab52-95ff03070253",
+   "kind": "frame",
+   "x": 0,
+   "y": 0,
+   "w": 1160,
+   "h": 340,
+   "text": "1 · Imagine failure (10 min)",
+   "color": "#eceff1"
+  },
+  {
+   "id": "f5801043-4383-4c6b-8af5-a60a6db6d880",
+   "kind": "text",
+   "x": 20,
+   "y": 16,
+   "w": 1120,
+   "h": 48,
+   "text": "It's six months from now and the project has failed. Why? One reason per sticky, no discussion yet.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "1f6a6689-a912-465b-ae6a-7acbee473578",
+   "kind": "text",
+   "x": 0,
+   "y": 340,
+   "w": 1160,
+   "h": 30,
+   "text": "2 · ROAM (20 min): discuss each reason and move it into one of the four boxes.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "da8c62c6-949f-49a7-b129-72b182c226e6",
+   "kind": "frame",
+   "x": 0,
+   "y": 410,
+   "w": 560,
+   "h": 380,
+   "text": "Resolved",
+   "color": "#e8f5e9"
+  },
+  {
+   "id": "c06bd35b-9a97-42f4-aed4-9e95e6e62dcd",
+   "kind": "text",
+   "x": 20,
+   "y": 426,
+   "w": 520,
+   "h": 48,
+   "text": "No longer a risk, or the question is answered.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "2e0c5c08-291e-489b-8028-b53cad374c3c",
+   "kind": "frame",
+   "x": 600,
+   "y": 410,
+   "w": 560,
+   "h": 380,
+   "text": "Owned",
+   "color": "#e3f2fd"
+  },
+  {
+   "id": "32ce4603-eb37-4d75-a82a-8705f3eb2eea",
+   "kind": "text",
+   "x": 620,
+   "y": 426,
+   "w": 520,
+   "h": 48,
+   "text": "Someone takes it on and reports back. Add their name.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "c16056d2-6262-43ca-958e-4e8d81177861",
+   "kind": "frame",
+   "x": 0,
+   "y": 860,
+   "w": 560,
+   "h": 380,
+   "text": "Accepted",
+   "color": "#fffde7"
+  },
+  {
+   "id": "2e382e6e-5baa-4c8f-a136-11a320d39cdf",
+   "kind": "text",
+   "x": 20,
+   "y": 876,
+   "w": 520,
+   "h": 48,
+   "text": "We can't change it and will live with it.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "d410e17e-1f07-4f10-8ede-bb173bdcf3a6",
+   "kind": "frame",
+   "x": 600,
+   "y": 860,
+   "w": 560,
+   "h": 380,
+   "text": "Mitigated",
+   "color": "#ffebee"
+  },
+  {
+   "id": "fb91654b-a995-4b9e-8705-80604565513a",
+   "kind": "text",
+   "x": 620,
+   "y": 876,
+   "w": 520,
+   "h": 48,
+   "text": "We act now to make it less likely or less harmful. Add the action.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "5ee34048-6a48-422a-afec-790e5c92e10b",
+   "kind": "frame",
+   "x": 0,
+   "y": 1310,
+   "w": 373,
+   "h": 300,
+   "text": "Decisions",
+   "color": "#e8f5e9"
+  },
+  {
+   "id": "977dd112-47be-4f0c-bdad-fff363a727ec",
+   "kind": "text",
+   "x": 20,
+   "y": 1326,
+   "w": 333,
+   "h": 48,
+   "text": "What did we decide? One decision per sticky.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "62662a36-203c-48b8-b947-224889f7d3ce",
+   "kind": "frame",
+   "x": 413,
+   "y": 1310,
+   "w": 373,
+   "h": 300,
+   "text": "Actions: who / what / by when",
+   "color": "#e8f5e9"
+  },
+  {
+   "id": "67e669a1-eaa4-4c81-83f8-4cb437eef411",
+   "kind": "text",
+   "x": 433,
+   "y": 1326,
+   "w": 333,
+   "h": 48,
+   "text": "Every action needs an owner and a date.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "c7a39da0-609e-4f29-acc9-5f995ee53441",
+   "kind": "frame",
+   "x": 826,
+   "y": 1310,
+   "w": 373,
+   "h": 300,
+   "text": "Parking lot",
+   "color": "#fff8e1"
+  },
+  {
+   "id": "34fa4354-205a-4b9b-b7d7-453e3d3c9d38",
+   "kind": "text",
+   "x": 846,
+   "y": 1326,
+   "w": 333,
+   "h": 48,
+   "text": "Good topics that don't belong here. Decide at the end where they go.",
+   "color": "#757575",
+   "fontSize": 16
+  }
+ ]
+}

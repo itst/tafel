@@ -1,0 +1,406 @@
+{
+ "format": "tafel",
+ "version": 1,
+ "name": "Seven Bridges of Königsberg (multigraph)",
+ "items": [
+  {
+   "id": "koenigsberg-bridges-title",
+   "kind": "text",
+   "x": 0,
+   "y": -220,
+   "w": 1400,
+   "h": 50,
+   "text": "Seven Bridges of Königsberg (multigraph)",
+   "color": "#212121",
+   "fontSize": 36
+  },
+  {
+   "id": "koenigsberg-bridges-why",
+   "kind": "text",
+   "x": 0,
+   "y": -160,
+   "w": 1400,
+   "h": 90,
+   "text": "Source: Leonhard Euler, 'Solutio problematis ad geometriam situs pertinentis' (1736); the land masses A–D and seven bridges.\nStresses: parallel edges: two bridges each between A–B and A–C, so pairs of connectors share both endpoints (identical paths, labels stacked); one copy per route style.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "koenigsberg-bridges-1",
+   "kind": "frame",
+   "x": 0,
+   "y": 0,
+   "w": 1000,
+   "h": 700,
+   "text": "route: straight",
+   "color": "#eceff1"
+  },
+  {
+   "id": "koenigsberg-bridges-2",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 200,
+   "y": 40,
+   "w": 420,
+   "h": 70,
+   "text": "B · Altstadt (north bank)",
+   "color": "#c8e6c9",
+   "fontSize": 16
+  },
+  {
+   "id": "koenigsberg-bridges-3",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 200,
+   "y": 300,
+   "w": 200,
+   "h": 90,
+   "text": "A · Kneiphof",
+   "color": "#fff59d",
+   "fontSize": 16
+  },
+  {
+   "id": "koenigsberg-bridges-4",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 700,
+   "y": 300,
+   "w": 200,
+   "h": 90,
+   "text": "D · Lomse",
+   "color": "#c8e6c9",
+   "fontSize": 16
+  },
+  {
+   "id": "koenigsberg-bridges-5",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 200,
+   "y": 590,
+   "w": 420,
+   "h": 70,
+   "text": "C · Vorstadt (south bank)",
+   "color": "#c8e6c9",
+   "fontSize": 16
+  },
+  {
+   "id": "koenigsberg-bridges-c-6",
+   "kind": "connector",
+   "from": "koenigsberg-bridges-3",
+   "to": "koenigsberg-bridges-2",
+   "color": "#546e7a",
+   "ends": "none",
+   "label": "Krämerbrücke"
+  },
+  {
+   "id": "koenigsberg-bridges-c-7",
+   "kind": "connector",
+   "from": "koenigsberg-bridges-3",
+   "to": "koenigsberg-bridges-2",
+   "color": "#546e7a",
+   "ends": "none",
+   "label": "Schmiedebrücke"
+  },
+  {
+   "id": "koenigsberg-bridges-c-8",
+   "kind": "connector",
+   "from": "koenigsberg-bridges-3",
+   "to": "koenigsberg-bridges-5",
+   "color": "#546e7a",
+   "ends": "none",
+   "label": "Grüne Brücke"
+  },
+  {
+   "id": "koenigsberg-bridges-c-9",
+   "kind": "connector",
+   "from": "koenigsberg-bridges-3",
+   "to": "koenigsberg-bridges-5",
+   "color": "#546e7a",
+   "ends": "none",
+   "label": "Köttelbrücke"
+  },
+  {
+   "id": "koenigsberg-bridges-c-10",
+   "kind": "connector",
+   "from": "koenigsberg-bridges-3",
+   "to": "koenigsberg-bridges-4",
+   "color": "#546e7a",
+   "ends": "none",
+   "label": "Honigbrücke"
+  },
+  {
+   "id": "koenigsberg-bridges-c-11",
+   "kind": "connector",
+   "from": "koenigsberg-bridges-2",
+   "to": "koenigsberg-bridges-4",
+   "color": "#546e7a",
+   "ends": "none",
+   "label": "Holzbrücke"
+  },
+  {
+   "id": "koenigsberg-bridges-c-12",
+   "kind": "connector",
+   "from": "koenigsberg-bridges-5",
+   "to": "koenigsberg-bridges-4",
+   "color": "#546e7a",
+   "ends": "none",
+   "label": "Hohe Brücke"
+  },
+  {
+   "id": "koenigsberg-bridges-13",
+   "kind": "frame",
+   "x": 1100,
+   "y": 0,
+   "w": 1000,
+   "h": 700,
+   "text": "route: angled",
+   "color": "#eceff1"
+  },
+  {
+   "id": "koenigsberg-bridges-14",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1300,
+   "y": 40,
+   "w": 420,
+   "h": 70,
+   "text": "B · Altstadt (north bank)",
+   "color": "#c8e6c9",
+   "fontSize": 16
+  },
+  {
+   "id": "koenigsberg-bridges-15",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 1300,
+   "y": 300,
+   "w": 200,
+   "h": 90,
+   "text": "A · Kneiphof",
+   "color": "#fff59d",
+   "fontSize": 16
+  },
+  {
+   "id": "koenigsberg-bridges-16",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1800,
+   "y": 300,
+   "w": 200,
+   "h": 90,
+   "text": "D · Lomse",
+   "color": "#c8e6c9",
+   "fontSize": 16
+  },
+  {
+   "id": "koenigsberg-bridges-17",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1300,
+   "y": 590,
+   "w": 420,
+   "h": 70,
+   "text": "C · Vorstadt (south bank)",
+   "color": "#c8e6c9",
+   "fontSize": 16
+  },
+  {
+   "id": "koenigsberg-bridges-c-18",
+   "kind": "connector",
+   "from": "koenigsberg-bridges-15",
+   "to": "koenigsberg-bridges-14",
+   "color": "#546e7a",
+   "route": "angled",
+   "ends": "none",
+   "label": "Krämerbrücke"
+  },
+  {
+   "id": "koenigsberg-bridges-c-19",
+   "kind": "connector",
+   "from": "koenigsberg-bridges-15",
+   "to": "koenigsberg-bridges-14",
+   "color": "#546e7a",
+   "route": "angled",
+   "ends": "none",
+   "label": "Schmiedebrücke"
+  },
+  {
+   "id": "koenigsberg-bridges-c-20",
+   "kind": "connector",
+   "from": "koenigsberg-bridges-15",
+   "to": "koenigsberg-bridges-17",
+   "color": "#546e7a",
+   "route": "angled",
+   "ends": "none",
+   "label": "Grüne Brücke"
+  },
+  {
+   "id": "koenigsberg-bridges-c-21",
+   "kind": "connector",
+   "from": "koenigsberg-bridges-15",
+   "to": "koenigsberg-bridges-17",
+   "color": "#546e7a",
+   "route": "angled",
+   "ends": "none",
+   "label": "Köttelbrücke"
+  },
+  {
+   "id": "koenigsberg-bridges-c-22",
+   "kind": "connector",
+   "from": "koenigsberg-bridges-15",
+   "to": "koenigsberg-bridges-16",
+   "color": "#546e7a",
+   "route": "angled",
+   "ends": "none",
+   "label": "Honigbrücke"
+  },
+  {
+   "id": "koenigsberg-bridges-c-23",
+   "kind": "connector",
+   "from": "koenigsberg-bridges-14",
+   "to": "koenigsberg-bridges-16",
+   "color": "#546e7a",
+   "route": "angled",
+   "ends": "none",
+   "label": "Holzbrücke"
+  },
+  {
+   "id": "koenigsberg-bridges-c-24",
+   "kind": "connector",
+   "from": "koenigsberg-bridges-17",
+   "to": "koenigsberg-bridges-16",
+   "color": "#546e7a",
+   "route": "angled",
+   "ends": "none",
+   "label": "Hohe Brücke"
+  },
+  {
+   "id": "koenigsberg-bridges-25",
+   "kind": "frame",
+   "x": 2200,
+   "y": 0,
+   "w": 1000,
+   "h": 700,
+   "text": "route: rounded",
+   "color": "#eceff1"
+  },
+  {
+   "id": "koenigsberg-bridges-26",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 2400,
+   "y": 40,
+   "w": 420,
+   "h": 70,
+   "text": "B · Altstadt (north bank)",
+   "color": "#c8e6c9",
+   "fontSize": 16
+  },
+  {
+   "id": "koenigsberg-bridges-27",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 2400,
+   "y": 300,
+   "w": 200,
+   "h": 90,
+   "text": "A · Kneiphof",
+   "color": "#fff59d",
+   "fontSize": 16
+  },
+  {
+   "id": "koenigsberg-bridges-28",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 2900,
+   "y": 300,
+   "w": 200,
+   "h": 90,
+   "text": "D · Lomse",
+   "color": "#c8e6c9",
+   "fontSize": 16
+  },
+  {
+   "id": "koenigsberg-bridges-29",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 2400,
+   "y": 590,
+   "w": 420,
+   "h": 70,
+   "text": "C · Vorstadt (south bank)",
+   "color": "#c8e6c9",
+   "fontSize": 16
+  },
+  {
+   "id": "koenigsberg-bridges-c-30",
+   "kind": "connector",
+   "from": "koenigsberg-bridges-27",
+   "to": "koenigsberg-bridges-26",
+   "color": "#546e7a",
+   "route": "rounded",
+   "ends": "none",
+   "label": "Krämerbrücke"
+  },
+  {
+   "id": "koenigsberg-bridges-c-31",
+   "kind": "connector",
+   "from": "koenigsberg-bridges-27",
+   "to": "koenigsberg-bridges-26",
+   "color": "#546e7a",
+   "route": "rounded",
+   "ends": "none",
+   "label": "Schmiedebrücke"
+  },
+  {
+   "id": "koenigsberg-bridges-c-32",
+   "kind": "connector",
+   "from": "koenigsberg-bridges-27",
+   "to": "koenigsberg-bridges-29",
+   "color": "#546e7a",
+   "route": "rounded",
+   "ends": "none",
+   "label": "Grüne Brücke"
+  },
+  {
+   "id": "koenigsberg-bridges-c-33",
+   "kind": "connector",
+   "from": "koenigsberg-bridges-27",
+   "to": "koenigsberg-bridges-29",
+   "color": "#546e7a",
+   "route": "rounded",
+   "ends": "none",
+   "label": "Köttelbrücke"
+  },
+  {
+   "id": "koenigsberg-bridges-c-34",
+   "kind": "connector",
+   "from": "koenigsberg-bridges-27",
+   "to": "koenigsberg-bridges-28",
+   "color": "#546e7a",
+   "route": "rounded",
+   "ends": "none",
+   "label": "Honigbrücke"
+  },
+  {
+   "id": "koenigsberg-bridges-c-35",
+   "kind": "connector",
+   "from": "koenigsberg-bridges-26",
+   "to": "koenigsberg-bridges-28",
+   "color": "#546e7a",
+   "route": "rounded",
+   "ends": "none",
+   "label": "Holzbrücke"
+  },
+  {
+   "id": "koenigsberg-bridges-c-36",
+   "kind": "connector",
+   "from": "koenigsberg-bridges-29",
+   "to": "koenigsberg-bridges-28",
+   "color": "#546e7a",
+   "route": "rounded",
+   "ends": "none",
+   "label": "Hohe Brücke"
+  }
+ ]
+}

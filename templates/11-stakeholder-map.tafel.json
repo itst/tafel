@@ -1,0 +1,241 @@
+{
+ "format": "tafel",
+ "version": 1,
+ "name": "Stakeholder map",
+ "items": [
+  {
+   "id": "13072f03-a3a6-40d2-b79c-d8ca36f22dd4",
+   "kind": "text",
+   "x": 0,
+   "y": -150,
+   "w": 1200,
+   "h": 50,
+   "text": "Stakeholder map",
+   "color": "#212121",
+   "fontSize": 36
+  },
+  {
+   "id": "d8b88186-2e36-4c43-b2f7-749547d1e6b5",
+   "kind": "text",
+   "x": 0,
+   "y": -90,
+   "w": 1200,
+   "h": 30,
+   "text": "Find out who to involve, and how. About 45 minutes.",
+   "color": "#757575",
+   "fontSize": 18
+  },
+  {
+   "id": "e84767c6-40de-4ec0-a63b-94039a9cd2fe",
+   "kind": "frame",
+   "x": 0,
+   "y": 0,
+   "w": 1160,
+   "h": 260,
+   "text": "1 · Stakeholders (10 min)",
+   "color": "#eceff1"
+  },
+  {
+   "id": "3b9a7aca-17f7-43f3-a6cd-70fc2b06a2e9",
+   "kind": "text",
+   "x": 20,
+   "y": 16,
+   "w": 1120,
+   "h": 48,
+   "text": "Who is affected by this work, or can influence it? One person or group per sticky.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "7be41c3a-eaf8-4685-bb13-d1559c661a1d",
+   "kind": "text",
+   "x": 0,
+   "y": 260,
+   "w": 1160,
+   "h": 30,
+   "text": "2 · Place (15 min): place each stakeholder by power and interest.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "f0e3064c-6c41-410a-b1ad-b5df967a0548",
+   "kind": "text",
+   "x": -140,
+   "y": 710,
+   "w": 120,
+   "h": 30,
+   "text": "Power ↑",
+   "color": "#212121",
+   "fontSize": 18
+  },
+  {
+   "id": "50985e89-f068-4460-b611-4968aed07d31",
+   "kind": "frame",
+   "x": 0,
+   "y": 330,
+   "w": 560,
+   "h": 380,
+   "text": "Keep satisfied: high power, low interest",
+   "color": "#fffde7"
+  },
+  {
+   "id": "284f1662-87ff-421f-96e5-0dbddbf4824a",
+   "kind": "text",
+   "x": 20,
+   "y": 346,
+   "w": 520,
+   "h": 48,
+   "text": "Consult on key decisions; don't overload them.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "dba77798-5b5b-45aa-918a-16f6aae9540a",
+   "kind": "frame",
+   "x": 600,
+   "y": 330,
+   "w": 560,
+   "h": 380,
+   "text": "Manage closely: high power, high interest",
+   "color": "#ffebee"
+  },
+  {
+   "id": "93c9687a-d10c-43d6-83ed-2ead09275b36",
+   "kind": "text",
+   "x": 620,
+   "y": 346,
+   "w": 520,
+   "h": 48,
+   "text": "Involve them early and often.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "ffc13f85-de1a-4fe2-928c-dca606bae120",
+   "kind": "frame",
+   "x": 0,
+   "y": 780,
+   "w": 560,
+   "h": 380,
+   "text": "Monitor: low power, low interest",
+   "color": "#eceff1"
+  },
+  {
+   "id": "ac5854df-5d53-482e-8392-2addae8e3536",
+   "kind": "text",
+   "x": 20,
+   "y": 796,
+   "w": 520,
+   "h": 48,
+   "text": "Keep an eye out; light-touch updates.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "5750a960-833a-409c-a9a6-f940a782d3cc",
+   "kind": "frame",
+   "x": 600,
+   "y": 780,
+   "w": 560,
+   "h": 380,
+   "text": "Keep informed: low power, high interest",
+   "color": "#e3f2fd"
+  },
+  {
+   "id": "9ae33feb-c030-43b1-a55b-36b1c41de392",
+   "kind": "text",
+   "x": 620,
+   "y": 796,
+   "w": 520,
+   "h": 48,
+   "text": "Share progress; they're often good allies.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "52b08972-1537-4021-a63a-fc996f7e2c07",
+   "kind": "text",
+   "x": 960,
+   "y": 1170,
+   "w": 200,
+   "h": 30,
+   "text": "Interest →",
+   "color": "#212121",
+   "fontSize": 18
+  },
+  {
+   "id": "2fd7402c-8f32-4e44-95e2-327385470188",
+   "kind": "text",
+   "x": 1200,
+   "y": 390,
+   "w": 400,
+   "h": 140,
+   "text": "3 · Relationships (10 min): draw arrows (C) between stakeholders who influence each other.\n\n4 · Engagement (10 min): for everyone in Manage closely, add an action: who talks to them, and how often.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "060d96ab-9d14-444e-8020-eb647f0f7641",
+   "kind": "frame",
+   "x": 0,
+   "y": 1270,
+   "w": 506,
+   "h": 300,
+   "text": "Decisions",
+   "color": "#e8f5e9"
+  },
+  {
+   "id": "353bfa1d-7598-43ef-af2f-16649d2a0d69",
+   "kind": "text",
+   "x": 20,
+   "y": 1286,
+   "w": 466,
+   "h": 48,
+   "text": "What did we decide? One decision per sticky.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "e29b0770-68a2-48f8-9f74-4ad9c891e547",
+   "kind": "frame",
+   "x": 546,
+   "y": 1270,
+   "w": 506,
+   "h": 300,
+   "text": "Actions: who / what / by when",
+   "color": "#e8f5e9"
+  },
+  {
+   "id": "d903b082-dbf0-4262-98f5-1b459b182bd2",
+   "kind": "text",
+   "x": 566,
+   "y": 1286,
+   "w": 466,
+   "h": 48,
+   "text": "Every action needs an owner and a date.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "8b0ea18e-7154-4b24-b6c4-1abf116a833d",
+   "kind": "frame",
+   "x": 1092,
+   "y": 1270,
+   "w": 506,
+   "h": 300,
+   "text": "Parking lot",
+   "color": "#fff8e1"
+  },
+  {
+   "id": "a82cb455-1697-4f26-ae29-715670294001",
+   "kind": "text",
+   "x": 1112,
+   "y": 1286,
+   "w": 466,
+   "h": 48,
+   "text": "Good topics that don't belong here. Decide at the end where they go.",
+   "color": "#757575",
+   "fontSize": 16
+  }
+ ]
+}

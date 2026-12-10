@@ -1,0 +1,59 @@
+import { containsBox, isBoxItem, isLocked, newId, type BoxItem, type Item } from "./model";
+
+export function updateItems(items: Item[], ids: ReadonlySet<string>, patch: (item: Item) => Item): Item[] {
+  return items.map((item) => (ids.has(item.id) ? patch(item) : item));
+}
+
+/** Removes the given items plus every connector attached to a removed item. */
+export function removeItems(items: Item[], ids: ReadonlySet<string>): Item[] {
+  return items.filter(
+    (item) => !ids.has(item.id) && !(item.kind === "connector" && (ids.has(item.from) || ids.has(item.to))),
+  );
+}
+
+export function moveItems(items: Item[], ids: ReadonlySet<string>, dx: number, dy: number): Item[] {
+  return updateItems(items, ids, (item) => (isBoxItem(item) ? { ...item, x: item.x + dx, y: item.y + dy } : item));
+}
+
+/** Expands a selection with all unlocked items lying fully inside selected frames. */
+export function withFrameContents(items: Item[], ids: ReadonlySet<string>): Set<string> {
+  const result = new Set(ids);
+  const frames = items.filter((i): i is BoxItem => i.kind === "frame" && ids.has(i.id));
+  for (const item of items) {
+    if (isBoxItem(item) && !isLocked(item) && frames.some((f) => f.id !== item.id && containsBox(f, item))) result.add(item.id);
+  }
+  return result;
+}
+
+/** Selected items plus connectors whose both ends are selected. */
+export function extractSubset(items: Item[], ids: ReadonlySet<string>): Item[] {
+  return items.filter(
+    (item) => ids.has(item.id) || (item.kind === "connector" && ids.has(item.from) && ids.has(item.to)),
+  );
+}
+
+/** Clones items with fresh ids, offset, unlocked, groups and connectors remapped; connectors with missing ends are dropped. */
+export function cloneItems(source: Item[], dx: number, dy: number): Item[] {
+  const idMap = new Map(source.map((item) => [item.id, newId()]));
+  const groupMap = new Map<string, string>();
+  const groupFor = (group: string): string => groupMap.get(group) ?? groupMap.set(group, newId()).get(group)!;
+  return source.flatMap((item): Item[] => {
+    const { locked: _locked, ...rest } = item;
+    const id = idMap.get(item.id)!;
+    if (rest.kind !== "connector") {
+      const { group, ...box } = rest;
+      return [{ ...box, id, x: box.x + dx, y: box.y + dy, ...(group === undefined ? {} : { group: groupFor(group) }) }];
+    }
+    const from = idMap.get(rest.from);
+    const to = idMap.get(rest.to);
+    return from && to ? [{ ...rest, id, from, to }] : [];
+  });
+}
+
+export function bringToFront(items: Item[], ids: ReadonlySet<string>): Item[] {
+  return [...items.filter((i) => !ids.has(i.id)), ...items.filter((i) => ids.has(i.id))];
+}
+
+export function sendToBack(items: Item[], ids: ReadonlySet<string>): Item[] {
+  return [...items.filter((i) => ids.has(i.id)), ...items.filter((i) => !ids.has(i.id))];
+}

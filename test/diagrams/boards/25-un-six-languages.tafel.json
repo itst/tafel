@@ -1,0 +1,210 @@
+{
+ "format": "tafel",
+ "version": 1,
+ "name": "United Nations principal organs in its six official languages",
+ "items": [
+  {
+   "id": "un-six-languages-title",
+   "kind": "text",
+   "x": -40,
+   "y": -260,
+   "w": 1400,
+   "h": 50,
+   "text": "United Nations principal organs in its six official languages",
+   "color": "#212121",
+   "fontSize": 36
+  },
+  {
+   "id": "un-six-languages-why",
+   "kind": "text",
+   "x": -40,
+   "y": -200,
+   "w": 1400,
+   "h": 90,
+   "text": "Source: Charter of the United Nations, Art. 7; organ names in Arabic, Chinese, English, French, Russian and Spanish as used on un.org.\nStresses: right-to-left Arabic mixed with left-to-right scripts in one label, CJK, Cyrillic, long French/Spanish names that wrap, an Arabic frame title (nowrap ellipsis, which side?), emoji with skin-tone and ZWJ sequences.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "un-six-languages-1",
+   "kind": "frame",
+   "x": -40,
+   "y": -40,
+   "w": 2080,
+   "h": 900,
+   "text": "الأمم المتحدة · 联合国 · United Nations · Organisation des Nations Unies · Организация Объединённых Наций · Naciones Unidas",
+   "color": "#eceff1"
+  },
+  {
+   "id": "un-six-languages-2",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 760,
+   "y": 0,
+   "w": 480,
+   "h": 120,
+   "text": "ميثاق الأمم المتحدة\nCharter of the United Nations\n联合国宪章",
+   "color": "#bbdefb",
+   "fontSize": 18
+  },
+  {
+   "id": "un-six-languages-3",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 0,
+   "y": 360,
+   "w": 300,
+   "h": 260,
+   "text": "General Assembly\nالجمعية العامة\n大会\nAssemblée générale\nГенеральная Ассамблея\nAsamblea General",
+   "color": "#e3f2fd",
+   "fontSize": 16
+  },
+  {
+   "id": "un-six-languages-c-4",
+   "kind": "connector",
+   "from": "un-six-languages-2",
+   "to": "un-six-languages-3",
+   "color": "#546e7a",
+   "route": "rounded",
+   "label": "المادة ٧ · Art. 7 (1)"
+  },
+  {
+   "id": "un-six-languages-5",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 340,
+   "y": 360,
+   "w": 300,
+   "h": 260,
+   "text": "Security Council\nمجلس الأمن\n安全理事会\nConseil de sécurité\nСовет Безопасности\nConsejo de Seguridad",
+   "color": "#e3f2fd",
+   "fontSize": 16
+  },
+  {
+   "id": "un-six-languages-c-6",
+   "kind": "connector",
+   "from": "un-six-languages-2",
+   "to": "un-six-languages-5",
+   "color": "#546e7a",
+   "route": "rounded",
+   "label": "المادة ٧ · Art. 7 (2)"
+  },
+  {
+   "id": "un-six-languages-7",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 680,
+   "y": 360,
+   "w": 300,
+   "h": 260,
+   "text": "Economic and Social Council\nالمجلس الاقتصادي والاجتماعي\n经济及社会理事会\nConseil économique et social\nЭкономический и Социальный Совет\nConsejo Económico y Social",
+   "color": "#e3f2fd",
+   "fontSize": 16
+  },
+  {
+   "id": "un-six-languages-c-8",
+   "kind": "connector",
+   "from": "un-six-languages-2",
+   "to": "un-six-languages-7",
+   "color": "#546e7a",
+   "route": "rounded",
+   "label": "المادة ٧ · Art. 7 (3)"
+  },
+  {
+   "id": "un-six-languages-9",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1020,
+   "y": 360,
+   "w": 300,
+   "h": 260,
+   "text": "Trusteeship Council\nمجلس الوصاية\n托管理事会\nConseil de tutelle\nСовет по Опеке\nConsejo de Administración Fiduciaria",
+   "color": "#e3f2fd",
+   "fontSize": 16
+  },
+  {
+   "id": "un-six-languages-c-10",
+   "kind": "connector",
+   "from": "un-six-languages-2",
+   "to": "un-six-languages-9",
+   "color": "#546e7a",
+   "route": "rounded",
+   "label": "المادة ٧ · Art. 7 (4)"
+  },
+  {
+   "id": "un-six-languages-11",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1360,
+   "y": 360,
+   "w": 300,
+   "h": 260,
+   "text": "International Court of Justice\nمحكمة العدل الدولية\n国际法院\nCour internationale de Justice\nМеждународный Суд\nCorte Internacional de Justicia",
+   "color": "#e3f2fd",
+   "fontSize": 16
+  },
+  {
+   "id": "un-six-languages-c-12",
+   "kind": "connector",
+   "from": "un-six-languages-2",
+   "to": "un-six-languages-11",
+   "color": "#546e7a",
+   "route": "rounded",
+   "label": "المادة ٧ · Art. 7 (5)"
+  },
+  {
+   "id": "un-six-languages-13",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1700,
+   "y": 360,
+   "w": 300,
+   "h": 260,
+   "text": "Secretariat\nالأمانة العامة\n秘书处\nSecrétariat\nСекретариат\nSecretaría",
+   "color": "#e3f2fd",
+   "fontSize": 16
+  },
+  {
+   "id": "un-six-languages-c-14",
+   "kind": "connector",
+   "from": "un-six-languages-2",
+   "to": "un-six-languages-13",
+   "color": "#546e7a",
+   "route": "rounded",
+   "label": "المادة ٧ · Art. 7 (6)"
+  },
+  {
+   "id": "un-six-languages-15",
+   "kind": "sticky",
+   "x": 0,
+   "y": 700,
+   "w": 300,
+   "h": 120,
+   "text": "🇺🇳 🕊️ 👩🏽‍⚖️ 👨‍👩‍👧‍👦\nZWJ & flags",
+   "color": "#fff176",
+   "fontSize": 24
+  },
+  {
+   "id": "un-six-languages-16",
+   "kind": "sticky",
+   "x": 340,
+   "y": 700,
+   "w": 300,
+   "h": 120,
+   "text": "Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇ (combining marks)",
+   "color": "#ffcc80",
+   "fontSize": 24
+  },
+  {
+   "id": "un-six-languages-17",
+   "kind": "text",
+   "x": 700,
+   "y": 720,
+   "w": 600,
+   "h": 40,
+   "text": "‏מזכירות‏ — שפה שאינה רשמית (Hebrew, RTL)",
+   "color": "#212121",
+   "fontSize": 20
+  }
+ ]
+}

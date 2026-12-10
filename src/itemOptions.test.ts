@@ -1,0 +1,47 @@
+import { describe, expect, it } from "vitest";
+import { applyOption, optionsState } from "./itemOptions";
+import { createBoxItem, createConnector, SEE_THROUGH_OPACITY, type Item, type ShapeItem } from "./model";
+import { isValidItem } from "./sanitize";
+
+const shape = createBoxItem("rect", { x: 0, y: 0, w: 100, h: 60 }, "A") as ShapeItem;
+const connector = createConnector("a", "b");
+
+describe("applyOption", () => {
+  it("sets and clears arrowheads, storing nothing for the default", () => {
+    const none = applyOption(connector, { ends: "none" });
+    expect(none).toMatchObject({ ends: "none" });
+    expect("ends" in applyOption(none, { ends: "end" })).toBe(false);
+    expect(applyOption(connector, { ends: "end" })).toBe(connector);
+  });
+
+  it("switches shape outlines and toggles see-through fills on shapes only", () => {
+    expect(applyOption(shape, { shape: "diamond" })).toMatchObject({ shape: "diamond" });
+    const clear = applyOption(shape, { seeThrough: true });
+    expect(clear).toMatchObject({ fillOpacity: SEE_THROUGH_OPACITY });
+    expect("fillOpacity" in applyOption(clear, { seeThrough: false })).toBe(false);
+    expect(applyOption(connector, { shape: "diamond" })).toBe(connector);
+  });
+
+  it("toggles the fixed-width font on labelled items and leaves locked items alone", () => {
+    const mono = applyOption(shape, { mono: true });
+    expect(mono).toMatchObject({ font: "mono" });
+    expect("font" in applyOption(mono, { mono: false })).toBe(false);
+    const locked: Item = { ...shape, locked: true };
+    expect(applyOption(locked, { mono: true })).toBe(locked);
+  });
+
+  it("produces valid items", () => {
+    for (const item of [applyOption(connector, { ends: "both" }), applyOption(shape, { shape: "diamond" }), applyOption(shape, { seeThrough: true }), applyOption(shape, { mono: true })])
+      expect(isValidItem({ ...item })).toBe(true);
+  });
+});
+
+describe("optionsState", () => {
+  it("hides options that apply to nothing selected and marks mixed selections", () => {
+    expect(optionsState([connector])).toEqual({ ends: "end", shape: undefined, seeThrough: undefined, mono: undefined });
+    const state = optionsState([shape, { ...shape, id: "2", shape: "ellipse", font: "mono" }]);
+    expect(state.shape).toBeNull();
+    expect(state.mono).toBe(false);
+    expect(state.seeThrough).toBe(false);
+  });
+});

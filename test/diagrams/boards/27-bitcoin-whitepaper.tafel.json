@@ -1,0 +1,523 @@
+{
+ "format": "tafel",
+ "version": 1,
+ "name": "Bitcoin whitepaper: transactions and Merkle tree",
+ "items": [
+  {
+   "id": "bitcoin-whitepaper-title",
+   "kind": "text",
+   "x": 0,
+   "y": -190,
+   "w": 1400,
+   "h": 50,
+   "text": "Bitcoin whitepaper: transactions and Merkle tree",
+   "color": "#212121",
+   "fontSize": 36
+  },
+  {
+   "id": "bitcoin-whitepaper-why",
+   "kind": "text",
+   "x": 0,
+   "y": -130,
+   "w": 1400,
+   "h": 90,
+   "text": "Source: Satoshi Nakamoto, 'Bitcoin: A Peer-to-Peer Electronic Cash System' (2008), §2 'Transactions' and §7 'Reclaiming Disk Space'.\nStresses: shapes nested inside shapes (the container's own centred label ends up under its children), connectors between children of different containers, a binary tree drawn bottom-up.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "bitcoin-whitepaper-1",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 0,
+   "y": 0,
+   "w": 300,
+   "h": 330,
+   "text": "Transaction",
+   "color": "#f5f5f5",
+   "fontSize": 16
+  },
+  {
+   "id": "bitcoin-whitepaper-2",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 20,
+   "y": 30,
+   "w": 260,
+   "h": 60,
+   "text": "Owner 1's\nPublic Key",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "bitcoin-whitepaper-3",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 20,
+   "y": 130,
+   "w": 260,
+   "h": 60,
+   "text": "Hash",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "bitcoin-whitepaper-4",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 20,
+   "y": 240,
+   "w": 260,
+   "h": 60,
+   "text": "Owner 0's\nSignature",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "bitcoin-whitepaper-5",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 20,
+   "y": 420,
+   "w": 260,
+   "h": 60,
+   "text": "Owner 0's\nPrivate Key",
+   "color": "#fff9c4",
+   "fontSize": 16
+  },
+  {
+   "id": "bitcoin-whitepaper-6",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 420,
+   "y": 0,
+   "w": 300,
+   "h": 330,
+   "text": "Transaction",
+   "color": "#f5f5f5",
+   "fontSize": 16
+  },
+  {
+   "id": "bitcoin-whitepaper-7",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 440,
+   "y": 30,
+   "w": 260,
+   "h": 60,
+   "text": "Owner 2's\nPublic Key",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "bitcoin-whitepaper-8",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 440,
+   "y": 130,
+   "w": 260,
+   "h": 60,
+   "text": "Hash",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "bitcoin-whitepaper-9",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 440,
+   "y": 240,
+   "w": 260,
+   "h": 60,
+   "text": "Owner 1's\nSignature",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "bitcoin-whitepaper-10",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 440,
+   "y": 420,
+   "w": 260,
+   "h": 60,
+   "text": "Owner 1's\nPrivate Key",
+   "color": "#fff9c4",
+   "fontSize": 16
+  },
+  {
+   "id": "bitcoin-whitepaper-11",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 840,
+   "y": 0,
+   "w": 300,
+   "h": 330,
+   "text": "Transaction",
+   "color": "#f5f5f5",
+   "fontSize": 16
+  },
+  {
+   "id": "bitcoin-whitepaper-12",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 860,
+   "y": 30,
+   "w": 260,
+   "h": 60,
+   "text": "Owner 3's\nPublic Key",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "bitcoin-whitepaper-13",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 860,
+   "y": 130,
+   "w": 260,
+   "h": 60,
+   "text": "Hash",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "bitcoin-whitepaper-14",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 860,
+   "y": 240,
+   "w": 260,
+   "h": 60,
+   "text": "Owner 2's\nSignature",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "bitcoin-whitepaper-15",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 860,
+   "y": 420,
+   "w": 260,
+   "h": 60,
+   "text": "Owner 2's\nPrivate Key",
+   "color": "#fff9c4",
+   "fontSize": 16
+  },
+  {
+   "id": "bitcoin-whitepaper-c-16",
+   "kind": "connector",
+   "from": "bitcoin-whitepaper-2",
+   "to": "bitcoin-whitepaper-8",
+   "color": "#546e7a",
+   "route": "rounded"
+  },
+  {
+   "id": "bitcoin-whitepaper-c-17",
+   "kind": "connector",
+   "from": "bitcoin-whitepaper-8",
+   "to": "bitcoin-whitepaper-9",
+   "color": "#546e7a",
+   "route": "rounded"
+  },
+  {
+   "id": "bitcoin-whitepaper-c-18",
+   "kind": "connector",
+   "from": "bitcoin-whitepaper-10",
+   "to": "bitcoin-whitepaper-9",
+   "color": "#546e7a",
+   "route": "rounded",
+   "label": "Sign"
+  },
+  {
+   "id": "bitcoin-whitepaper-c-19",
+   "kind": "connector",
+   "from": "bitcoin-whitepaper-2",
+   "to": "bitcoin-whitepaper-9",
+   "color": "#9e9e9e",
+   "label": "Verify"
+  },
+  {
+   "id": "bitcoin-whitepaper-c-20",
+   "kind": "connector",
+   "from": "bitcoin-whitepaper-7",
+   "to": "bitcoin-whitepaper-13",
+   "color": "#546e7a",
+   "route": "rounded"
+  },
+  {
+   "id": "bitcoin-whitepaper-c-21",
+   "kind": "connector",
+   "from": "bitcoin-whitepaper-13",
+   "to": "bitcoin-whitepaper-14",
+   "color": "#546e7a",
+   "route": "rounded"
+  },
+  {
+   "id": "bitcoin-whitepaper-c-22",
+   "kind": "connector",
+   "from": "bitcoin-whitepaper-15",
+   "to": "bitcoin-whitepaper-14",
+   "color": "#546e7a",
+   "route": "rounded",
+   "label": "Sign"
+  },
+  {
+   "id": "bitcoin-whitepaper-c-23",
+   "kind": "connector",
+   "from": "bitcoin-whitepaper-7",
+   "to": "bitcoin-whitepaper-14",
+   "color": "#9e9e9e",
+   "label": "Verify"
+  },
+  {
+   "id": "bitcoin-whitepaper-24",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 0,
+   "y": 640,
+   "w": 900,
+   "h": 200,
+   "text": "Block Header (Block Hash)",
+   "color": "#f5f5f5",
+   "fontSize": 20
+  },
+  {
+   "id": "bitcoin-whitepaper-25",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 30,
+   "y": 700,
+   "w": 200,
+   "h": 60,
+   "text": "Prev Hash",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "bitcoin-whitepaper-26",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 260,
+   "y": 700,
+   "w": 200,
+   "h": 60,
+   "text": "Nonce",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "bitcoin-whitepaper-27",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 560,
+   "y": 700,
+   "w": 300,
+   "h": 60,
+   "text": "Root Hash",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "bitcoin-whitepaper-28",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 260,
+   "y": 920,
+   "w": 200,
+   "h": 60,
+   "text": "Hash01",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "bitcoin-whitepaper-29",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 660,
+   "y": 920,
+   "w": 200,
+   "h": 60,
+   "text": "Hash23",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "bitcoin-whitepaper-c-30",
+   "kind": "connector",
+   "from": "bitcoin-whitepaper-28",
+   "to": "bitcoin-whitepaper-27",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "bitcoin-whitepaper-c-31",
+   "kind": "connector",
+   "from": "bitcoin-whitepaper-29",
+   "to": "bitcoin-whitepaper-27",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "bitcoin-whitepaper-32",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 80,
+   "y": 1080,
+   "w": 180,
+   "h": 60,
+   "text": "Hash0",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "bitcoin-whitepaper-33",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 80,
+   "y": 1220,
+   "w": 180,
+   "h": 60,
+   "text": "Tx0",
+   "color": "#e3f2fd",
+   "fontSize": 16
+  },
+  {
+   "id": "bitcoin-whitepaper-c-34",
+   "kind": "connector",
+   "from": "bitcoin-whitepaper-33",
+   "to": "bitcoin-whitepaper-32",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "bitcoin-whitepaper-c-35",
+   "kind": "connector",
+   "from": "bitcoin-whitepaper-32",
+   "to": "bitcoin-whitepaper-28",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "bitcoin-whitepaper-36",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 300,
+   "y": 1080,
+   "w": 180,
+   "h": 60,
+   "text": "Hash1",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "bitcoin-whitepaper-37",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 300,
+   "y": 1220,
+   "w": 180,
+   "h": 60,
+   "text": "Tx1",
+   "color": "#e3f2fd",
+   "fontSize": 16
+  },
+  {
+   "id": "bitcoin-whitepaper-c-38",
+   "kind": "connector",
+   "from": "bitcoin-whitepaper-37",
+   "to": "bitcoin-whitepaper-36",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "bitcoin-whitepaper-c-39",
+   "kind": "connector",
+   "from": "bitcoin-whitepaper-36",
+   "to": "bitcoin-whitepaper-28",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "bitcoin-whitepaper-40",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 520,
+   "y": 1080,
+   "w": 180,
+   "h": 60,
+   "text": "Hash2",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "bitcoin-whitepaper-41",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 520,
+   "y": 1220,
+   "w": 180,
+   "h": 60,
+   "text": "Tx2",
+   "color": "#e3f2fd",
+   "fontSize": 16
+  },
+  {
+   "id": "bitcoin-whitepaper-c-42",
+   "kind": "connector",
+   "from": "bitcoin-whitepaper-41",
+   "to": "bitcoin-whitepaper-40",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "bitcoin-whitepaper-c-43",
+   "kind": "connector",
+   "from": "bitcoin-whitepaper-40",
+   "to": "bitcoin-whitepaper-29",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "bitcoin-whitepaper-44",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 740,
+   "y": 1080,
+   "w": 180,
+   "h": 60,
+   "text": "Hash3",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "bitcoin-whitepaper-45",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 740,
+   "y": 1220,
+   "w": 180,
+   "h": 60,
+   "text": "Tx3",
+   "color": "#e3f2fd",
+   "fontSize": 16
+  },
+  {
+   "id": "bitcoin-whitepaper-c-46",
+   "kind": "connector",
+   "from": "bitcoin-whitepaper-45",
+   "to": "bitcoin-whitepaper-44",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "bitcoin-whitepaper-c-47",
+   "kind": "connector",
+   "from": "bitcoin-whitepaper-44",
+   "to": "bitcoin-whitepaper-29",
+   "color": "#546e7a",
+   "route": "angled"
+  }
+ ]
+}

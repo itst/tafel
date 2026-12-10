@@ -1,0 +1,759 @@
+{
+ "format": "tafel",
+ "version": 1,
+ "name": "Dining philosophers (Petri net)",
+ "items": [
+  {
+   "id": "petri-dining-philosopher-title",
+   "kind": "text",
+   "x": -649,
+   "y": -870,
+   "w": 1400,
+   "h": 50,
+   "text": "Dining philosophers (Petri net)",
+   "color": "#212121",
+   "fontSize": 36
+  },
+  {
+   "id": "petri-dining-philosopher-why",
+   "kind": "text",
+   "x": -649,
+   "y": -810,
+   "w": 1400,
+   "h": 90,
+   "text": "Source: E. W. Dijkstra's problem (1965) in the Petri-net form used by Reisig, 'Petri Nets: An Introduction' (1985).\nStresses: 40 arcs on a ring of 15 places and 10 transitions drawn as 14 px bars, rounded routes squeezing between close obstacles, token glyphs in labels.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "petri-dining-philosopher-1",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": -40,
+   "y": -680,
+   "w": 80,
+   "h": 80,
+   "text": "think 1\n●",
+   "color": "#ffffff",
+   "fontSize": 13
+  },
+  {
+   "id": "petri-dining-philosopher-2",
+   "kind": "shape",
+   "shape": "rect",
+   "x": -137,
+   "y": -482,
+   "w": 14,
+   "h": 60,
+   "text": "",
+   "color": "#424242",
+   "fontSize": 16
+  },
+  {
+   "id": "petri-dining-philosopher-3",
+   "kind": "text",
+   "x": -120,
+   "y": -462,
+   "w": 70,
+   "h": 22,
+   "text": "take 1",
+   "color": "#212121",
+   "fontSize": 12
+  },
+  {
+   "id": "petri-dining-philosopher-4",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": -40,
+   "y": -360,
+   "w": 80,
+   "h": 80,
+   "text": "eat 1",
+   "color": "#ffffff",
+   "fontSize": 13
+  },
+  {
+   "id": "petri-dining-philosopher-5",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 123,
+   "y": -482,
+   "w": 14,
+   "h": 60,
+   "text": "",
+   "color": "#424242",
+   "fontSize": 16
+  },
+  {
+   "id": "petri-dining-philosopher-6",
+   "kind": "text",
+   "x": 140,
+   "y": -462,
+   "w": 70,
+   "h": 22,
+   "text": "put 1",
+   "color": "#212121",
+   "fontSize": 12
+  },
+  {
+   "id": "petri-dining-philosopher-7",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 289,
+   "y": -493,
+   "w": 80,
+   "h": 80,
+   "text": "fork 1\n●",
+   "color": "#ffffff",
+   "fontSize": 13
+  },
+  {
+   "id": "petri-dining-philosopher-8",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 569,
+   "y": -238,
+   "w": 80,
+   "h": 80,
+   "text": "think 2\n●",
+   "color": "#ffffff",
+   "fontSize": 13
+  },
+  {
+   "id": "petri-dining-philosopher-9",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 383,
+   "y": -293,
+   "w": 14,
+   "h": 60,
+   "text": "",
+   "color": "#424242",
+   "fontSize": 16
+  },
+  {
+   "id": "petri-dining-philosopher-10",
+   "kind": "text",
+   "x": 400,
+   "y": -273,
+   "w": 70,
+   "h": 22,
+   "text": "take 2",
+   "color": "#212121",
+   "fontSize": 12
+  },
+  {
+   "id": "petri-dining-philosopher-11",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 264,
+   "y": -139,
+   "w": 80,
+   "h": 80,
+   "text": "eat 2",
+   "color": "#ffffff",
+   "fontSize": 13
+  },
+  {
+   "id": "petri-dining-philosopher-12",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 463,
+   "y": -46,
+   "w": 14,
+   "h": 60,
+   "text": "",
+   "color": "#424242",
+   "fontSize": 16
+  },
+  {
+   "id": "petri-dining-philosopher-13",
+   "kind": "text",
+   "x": 480,
+   "y": -26,
+   "w": 70,
+   "h": 22,
+   "text": "put 2",
+   "color": "#212121",
+   "fontSize": 12
+  },
+  {
+   "id": "petri-dining-philosopher-14",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 493,
+   "y": 133,
+   "w": 80,
+   "h": 80,
+   "text": "fork 2\n●",
+   "color": "#ffffff",
+   "fontSize": 13
+  },
+  {
+   "id": "petri-dining-philosopher-15",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 336,
+   "y": 478,
+   "w": 80,
+   "h": 80,
+   "text": "think 3\n●",
+   "color": "#ffffff",
+   "fontSize": 13
+  },
+  {
+   "id": "petri-dining-philosopher-16",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 363,
+   "y": 259,
+   "w": 14,
+   "h": 60,
+   "text": "",
+   "color": "#424242",
+   "fontSize": 16
+  },
+  {
+   "id": "petri-dining-philosopher-17",
+   "kind": "text",
+   "x": 380,
+   "y": 279,
+   "w": 70,
+   "h": 22,
+   "text": "take 3",
+   "color": "#212121",
+   "fontSize": 12
+  },
+  {
+   "id": "petri-dining-philosopher-18",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 148,
+   "y": 219,
+   "w": 80,
+   "h": 80,
+   "text": "eat 3",
+   "color": "#ffffff",
+   "fontSize": 13
+  },
+  {
+   "id": "petri-dining-philosopher-19",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 154,
+   "y": 412,
+   "w": 14,
+   "h": 60,
+   "text": "",
+   "color": "#424242",
+   "fontSize": 16
+  },
+  {
+   "id": "petri-dining-philosopher-20",
+   "kind": "text",
+   "x": 171,
+   "y": 432,
+   "w": 70,
+   "h": 22,
+   "text": "put 3",
+   "color": "#212121",
+   "fontSize": 12
+  },
+  {
+   "id": "petri-dining-philosopher-21",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": -40,
+   "y": 520,
+   "w": 80,
+   "h": 80,
+   "text": "fork 3\n●",
+   "color": "#ffffff",
+   "fontSize": 13
+  },
+  {
+   "id": "petri-dining-philosopher-22",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": -416,
+   "y": 478,
+   "w": 80,
+   "h": 80,
+   "text": "think 4\n●",
+   "color": "#ffffff",
+   "fontSize": 13
+  },
+  {
+   "id": "petri-dining-philosopher-23",
+   "kind": "shape",
+   "shape": "rect",
+   "x": -168,
+   "y": 412,
+   "w": 14,
+   "h": 60,
+   "text": "",
+   "color": "#424242",
+   "fontSize": 16
+  },
+  {
+   "id": "petri-dining-philosopher-24",
+   "kind": "text",
+   "x": -151,
+   "y": 432,
+   "w": 70,
+   "h": 22,
+   "text": "take 4",
+   "color": "#212121",
+   "fontSize": 12
+  },
+  {
+   "id": "petri-dining-philosopher-25",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": -228,
+   "y": 219,
+   "w": 80,
+   "h": 80,
+   "text": "eat 4",
+   "color": "#ffffff",
+   "fontSize": 13
+  },
+  {
+   "id": "petri-dining-philosopher-26",
+   "kind": "shape",
+   "shape": "rect",
+   "x": -377,
+   "y": 259,
+   "w": 14,
+   "h": 60,
+   "text": "",
+   "color": "#424242",
+   "fontSize": 16
+  },
+  {
+   "id": "petri-dining-philosopher-27",
+   "kind": "text",
+   "x": -360,
+   "y": 279,
+   "w": 70,
+   "h": 22,
+   "text": "put 4",
+   "color": "#212121",
+   "fontSize": 12
+  },
+  {
+   "id": "petri-dining-philosopher-28",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": -573,
+   "y": 133,
+   "w": 80,
+   "h": 80,
+   "text": "fork 4\n●",
+   "color": "#ffffff",
+   "fontSize": 13
+  },
+  {
+   "id": "petri-dining-philosopher-29",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": -649,
+   "y": -238,
+   "w": 80,
+   "h": 80,
+   "text": "think 5\n●",
+   "color": "#ffffff",
+   "fontSize": 13
+  },
+  {
+   "id": "petri-dining-philosopher-30",
+   "kind": "shape",
+   "shape": "rect",
+   "x": -477,
+   "y": -46,
+   "w": 14,
+   "h": 60,
+   "text": "",
+   "color": "#424242",
+   "fontSize": 16
+  },
+  {
+   "id": "petri-dining-philosopher-31",
+   "kind": "text",
+   "x": -460,
+   "y": -26,
+   "w": 70,
+   "h": 22,
+   "text": "take 5",
+   "color": "#212121",
+   "fontSize": 12
+  },
+  {
+   "id": "petri-dining-philosopher-32",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": -344,
+   "y": -139,
+   "w": 80,
+   "h": 80,
+   "text": "eat 5",
+   "color": "#ffffff",
+   "fontSize": 13
+  },
+  {
+   "id": "petri-dining-philosopher-33",
+   "kind": "shape",
+   "shape": "rect",
+   "x": -397,
+   "y": -293,
+   "w": 14,
+   "h": 60,
+   "text": "",
+   "color": "#424242",
+   "fontSize": 16
+  },
+  {
+   "id": "petri-dining-philosopher-34",
+   "kind": "text",
+   "x": -380,
+   "y": -273,
+   "w": 70,
+   "h": 22,
+   "text": "put 5",
+   "color": "#212121",
+   "fontSize": 12
+  },
+  {
+   "id": "petri-dining-philosopher-35",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": -369,
+   "y": -493,
+   "w": 80,
+   "h": 80,
+   "text": "fork 5\n●",
+   "color": "#ffffff",
+   "fontSize": 13
+  },
+  {
+   "id": "petri-dining-philosopher-c-36",
+   "kind": "connector",
+   "from": "petri-dining-philosopher-1",
+   "to": "petri-dining-philosopher-2",
+   "color": "#212121",
+   "route": "rounded"
+  },
+  {
+   "id": "petri-dining-philosopher-c-37",
+   "kind": "connector",
+   "from": "petri-dining-philosopher-35",
+   "to": "petri-dining-philosopher-2",
+   "color": "#212121",
+   "route": "rounded"
+  },
+  {
+   "id": "petri-dining-philosopher-c-38",
+   "kind": "connector",
+   "from": "petri-dining-philosopher-7",
+   "to": "petri-dining-philosopher-2",
+   "color": "#212121",
+   "route": "rounded"
+  },
+  {
+   "id": "petri-dining-philosopher-c-39",
+   "kind": "connector",
+   "from": "petri-dining-philosopher-2",
+   "to": "petri-dining-philosopher-4",
+   "color": "#212121",
+   "route": "rounded"
+  },
+  {
+   "id": "petri-dining-philosopher-c-40",
+   "kind": "connector",
+   "from": "petri-dining-philosopher-4",
+   "to": "petri-dining-philosopher-5",
+   "color": "#212121",
+   "route": "rounded"
+  },
+  {
+   "id": "petri-dining-philosopher-c-41",
+   "kind": "connector",
+   "from": "petri-dining-philosopher-5",
+   "to": "petri-dining-philosopher-1",
+   "color": "#212121",
+   "route": "rounded"
+  },
+  {
+   "id": "petri-dining-philosopher-c-42",
+   "kind": "connector",
+   "from": "petri-dining-philosopher-5",
+   "to": "petri-dining-philosopher-35",
+   "color": "#212121",
+   "route": "rounded"
+  },
+  {
+   "id": "petri-dining-philosopher-c-43",
+   "kind": "connector",
+   "from": "petri-dining-philosopher-5",
+   "to": "petri-dining-philosopher-7",
+   "color": "#212121",
+   "route": "rounded"
+  },
+  {
+   "id": "petri-dining-philosopher-c-44",
+   "kind": "connector",
+   "from": "petri-dining-philosopher-8",
+   "to": "petri-dining-philosopher-9",
+   "color": "#212121",
+   "route": "rounded"
+  },
+  {
+   "id": "petri-dining-philosopher-c-45",
+   "kind": "connector",
+   "from": "petri-dining-philosopher-7",
+   "to": "petri-dining-philosopher-9",
+   "color": "#212121",
+   "route": "rounded"
+  },
+  {
+   "id": "petri-dining-philosopher-c-46",
+   "kind": "connector",
+   "from": "petri-dining-philosopher-14",
+   "to": "petri-dining-philosopher-9",
+   "color": "#212121",
+   "route": "rounded"
+  },
+  {
+   "id": "petri-dining-philosopher-c-47",
+   "kind": "connector",
+   "from": "petri-dining-philosopher-9",
+   "to": "petri-dining-philosopher-11",
+   "color": "#212121",
+   "route": "rounded"
+  },
+  {
+   "id": "petri-dining-philosopher-c-48",
+   "kind": "connector",
+   "from": "petri-dining-philosopher-11",
+   "to": "petri-dining-philosopher-12",
+   "color": "#212121",
+   "route": "rounded"
+  },
+  {
+   "id": "petri-dining-philosopher-c-49",
+   "kind": "connector",
+   "from": "petri-dining-philosopher-12",
+   "to": "petri-dining-philosopher-8",
+   "color": "#212121",
+   "route": "rounded"
+  },
+  {
+   "id": "petri-dining-philosopher-c-50",
+   "kind": "connector",
+   "from": "petri-dining-philosopher-12",
+   "to": "petri-dining-philosopher-7",
+   "color": "#212121",
+   "route": "rounded"
+  },
+  {
+   "id": "petri-dining-philosopher-c-51",
+   "kind": "connector",
+   "from": "petri-dining-philosopher-12",
+   "to": "petri-dining-philosopher-14",
+   "color": "#212121",
+   "route": "rounded"
+  },
+  {
+   "id": "petri-dining-philosopher-c-52",
+   "kind": "connector",
+   "from": "petri-dining-philosopher-15",
+   "to": "petri-dining-philosopher-16",
+   "color": "#212121",
+   "route": "rounded"
+  },
+  {
+   "id": "petri-dining-philosopher-c-53",
+   "kind": "connector",
+   "from": "petri-dining-philosopher-14",
+   "to": "petri-dining-philosopher-16",
+   "color": "#212121",
+   "route": "rounded"
+  },
+  {
+   "id": "petri-dining-philosopher-c-54",
+   "kind": "connector",
+   "from": "petri-dining-philosopher-21",
+   "to": "petri-dining-philosopher-16",
+   "color": "#212121",
+   "route": "rounded"
+  },
+  {
+   "id": "petri-dining-philosopher-c-55",
+   "kind": "connector",
+   "from": "petri-dining-philosopher-16",
+   "to": "petri-dining-philosopher-18",
+   "color": "#212121",
+   "route": "rounded"
+  },
+  {
+   "id": "petri-dining-philosopher-c-56",
+   "kind": "connector",
+   "from": "petri-dining-philosopher-18",
+   "to": "petri-dining-philosopher-19",
+   "color": "#212121",
+   "route": "rounded"
+  },
+  {
+   "id": "petri-dining-philosopher-c-57",
+   "kind": "connector",
+   "from": "petri-dining-philosopher-19",
+   "to": "petri-dining-philosopher-15",
+   "color": "#212121",
+   "route": "rounded"
+  },
+  {
+   "id": "petri-dining-philosopher-c-58",
+   "kind": "connector",
+   "from": "petri-dining-philosopher-19",
+   "to": "petri-dining-philosopher-14",
+   "color": "#212121",
+   "route": "rounded"
+  },
+  {
+   "id": "petri-dining-philosopher-c-59",
+   "kind": "connector",
+   "from": "petri-dining-philosopher-19",
+   "to": "petri-dining-philosopher-21",
+   "color": "#212121",
+   "route": "rounded"
+  },
+  {
+   "id": "petri-dining-philosopher-c-60",
+   "kind": "connector",
+   "from": "petri-dining-philosopher-22",
+   "to": "petri-dining-philosopher-23",
+   "color": "#212121",
+   "route": "rounded"
+  },
+  {
+   "id": "petri-dining-philosopher-c-61",
+   "kind": "connector",
+   "from": "petri-dining-philosopher-21",
+   "to": "petri-dining-philosopher-23",
+   "color": "#212121",
+   "route": "rounded"
+  },
+  {
+   "id": "petri-dining-philosopher-c-62",
+   "kind": "connector",
+   "from": "petri-dining-philosopher-28",
+   "to": "petri-dining-philosopher-23",
+   "color": "#212121",
+   "route": "rounded"
+  },
+  {
+   "id": "petri-dining-philosopher-c-63",
+   "kind": "connector",
+   "from": "petri-dining-philosopher-23",
+   "to": "petri-dining-philosopher-25",
+   "color": "#212121",
+   "route": "rounded"
+  },
+  {
+   "id": "petri-dining-philosopher-c-64",
+   "kind": "connector",
+   "from": "petri-dining-philosopher-25",
+   "to": "petri-dining-philosopher-26",
+   "color": "#212121",
+   "route": "rounded"
+  },
+  {
+   "id": "petri-dining-philosopher-c-65",
+   "kind": "connector",
+   "from": "petri-dining-philosopher-26",
+   "to": "petri-dining-philosopher-22",
+   "color": "#212121",
+   "route": "rounded"
+  },
+  {
+   "id": "petri-dining-philosopher-c-66",
+   "kind": "connector",
+   "from": "petri-dining-philosopher-26",
+   "to": "petri-dining-philosopher-21",
+   "color": "#212121",
+   "route": "rounded"
+  },
+  {
+   "id": "petri-dining-philosopher-c-67",
+   "kind": "connector",
+   "from": "petri-dining-philosopher-26",
+   "to": "petri-dining-philosopher-28",
+   "color": "#212121",
+   "route": "rounded"
+  },
+  {
+   "id": "petri-dining-philosopher-c-68",
+   "kind": "connector",
+   "from": "petri-dining-philosopher-29",
+   "to": "petri-dining-philosopher-30",
+   "color": "#212121",
+   "route": "rounded"
+  },
+  {
+   "id": "petri-dining-philosopher-c-69",
+   "kind": "connector",
+   "from": "petri-dining-philosopher-28",
+   "to": "petri-dining-philosopher-30",
+   "color": "#212121",
+   "route": "rounded"
+  },
+  {
+   "id": "petri-dining-philosopher-c-70",
+   "kind": "connector",
+   "from": "petri-dining-philosopher-35",
+   "to": "petri-dining-philosopher-30",
+   "color": "#212121",
+   "route": "rounded"
+  },
+  {
+   "id": "petri-dining-philosopher-c-71",
+   "kind": "connector",
+   "from": "petri-dining-philosopher-30",
+   "to": "petri-dining-philosopher-32",
+   "color": "#212121",
+   "route": "rounded"
+  },
+  {
+   "id": "petri-dining-philosopher-c-72",
+   "kind": "connector",
+   "from": "petri-dining-philosopher-32",
+   "to": "petri-dining-philosopher-33",
+   "color": "#212121",
+   "route": "rounded"
+  },
+  {
+   "id": "petri-dining-philosopher-c-73",
+   "kind": "connector",
+   "from": "petri-dining-philosopher-33",
+   "to": "petri-dining-philosopher-29",
+   "color": "#212121",
+   "route": "rounded"
+  },
+  {
+   "id": "petri-dining-philosopher-c-74",
+   "kind": "connector",
+   "from": "petri-dining-philosopher-33",
+   "to": "petri-dining-philosopher-28",
+   "color": "#212121",
+   "route": "rounded"
+  },
+  {
+   "id": "petri-dining-philosopher-c-75",
+   "kind": "connector",
+   "from": "petri-dining-philosopher-33",
+   "to": "petri-dining-philosopher-35",
+   "color": "#212121",
+   "route": "rounded"
+  }
+ ]
+}

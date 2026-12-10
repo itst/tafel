@@ -1,0 +1,381 @@
+{
+ "format": "tafel",
+ "version": 1,
+ "name": "The solar system to scale (1 px = 1 000 km)",
+ "items": [
+  {
+   "id": "solar-system-to-scale-title",
+   "kind": "text",
+   "x": -696,
+   "y": -1190,
+   "w": 1400,
+   "h": 50,
+   "text": "The solar system to scale (1 px = 1 000 km)",
+   "color": "#212121",
+   "fontSize": 36
+  },
+  {
+   "id": "solar-system-to-scale-why",
+   "kind": "text",
+   "x": -696,
+   "y": -1130,
+   "w": 1400,
+   "h": 90,
+   "text": "Source: NASA Planetary Fact Sheet (semi-major axes and diameters), drawn at 1 px = 1 000 km.\nStresses: coordinates up to 5.9 million px and one item at 9 999 000 (near the 10 M limit), bodies smaller than MIN_SIZE (Moon 3.5 px, Pluto 2.4 px), connectors millions of px long, a board far larger than the 0.1 minimum zoom can show; Voyager 1 at its true distance is outside the limit and must be skipped on import.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "solar-system-to-scale-1",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": -696,
+   "y": -696,
+   "w": 1392,
+   "h": 1392,
+   "text": "Sun",
+   "color": "#ffd54f",
+   "fontSize": 96
+  },
+  {
+   "id": "solar-system-to-scale-2",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 57906.5605,
+   "y": -2.4395,
+   "w": 4.879,
+   "h": 4.879,
+   "text": "",
+   "color": "#90caf9",
+   "fontSize": 16
+  },
+  {
+   "id": "solar-system-to-scale-3",
+   "kind": "text",
+   "x": 57809,
+   "y": -400,
+   "w": 200,
+   "h": 40,
+   "text": "Mercury",
+   "color": "#212121",
+   "fontSize": 24
+  },
+  {
+   "id": "solar-system-to-scale-c-4",
+   "kind": "connector",
+   "from": "solar-system-to-scale-3",
+   "to": "solar-system-to-scale-2",
+   "color": "#546e7a"
+  },
+  {
+   "id": "solar-system-to-scale-5",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 108202.948,
+   "y": -6.052,
+   "w": 12.104,
+   "h": 12.104,
+   "text": "",
+   "color": "#90caf9",
+   "fontSize": 16
+  },
+  {
+   "id": "solar-system-to-scale-6",
+   "kind": "text",
+   "x": 108109,
+   "y": -400,
+   "w": 200,
+   "h": 40,
+   "text": "Venus",
+   "color": "#212121",
+   "fontSize": 24
+  },
+  {
+   "id": "solar-system-to-scale-c-7",
+   "kind": "connector",
+   "from": "solar-system-to-scale-6",
+   "to": "solar-system-to-scale-5",
+   "color": "#546e7a"
+  },
+  {
+   "id": "solar-system-to-scale-8",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 149591.622,
+   "y": -6.378,
+   "w": 12.756,
+   "h": 12.756,
+   "text": "",
+   "color": "#90caf9",
+   "fontSize": 16
+  },
+  {
+   "id": "solar-system-to-scale-9",
+   "kind": "text",
+   "x": 149498,
+   "y": -400,
+   "w": 200,
+   "h": 40,
+   "text": "Earth",
+   "color": "#212121",
+   "fontSize": 24
+  },
+  {
+   "id": "solar-system-to-scale-c-10",
+   "kind": "connector",
+   "from": "solar-system-to-scale-9",
+   "to": "solar-system-to-scale-8",
+   "color": "#546e7a"
+  },
+  {
+   "id": "solar-system-to-scale-11",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 149980.66,
+   "y": -1.74,
+   "w": 3.475,
+   "h": 3.475,
+   "text": "",
+   "color": "#e0e0e0",
+   "fontSize": 16
+  },
+  {
+   "id": "solar-system-to-scale-12",
+   "kind": "text",
+   "x": 149898,
+   "y": 200,
+   "w": 200,
+   "h": 40,
+   "text": "Moon",
+   "color": "#212121",
+   "fontSize": 24
+  },
+  {
+   "id": "solar-system-to-scale-c-13",
+   "kind": "connector",
+   "from": "solar-system-to-scale-12",
+   "to": "solar-system-to-scale-11",
+   "color": "#546e7a"
+  },
+  {
+   "id": "solar-system-to-scale-14",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 227935.604,
+   "y": -3.396,
+   "w": 6.792,
+   "h": 6.792,
+   "text": "",
+   "color": "#90caf9",
+   "fontSize": 16
+  },
+  {
+   "id": "solar-system-to-scale-15",
+   "kind": "text",
+   "x": 227839,
+   "y": -400,
+   "w": 200,
+   "h": 40,
+   "text": "Mars",
+   "color": "#212121",
+   "fontSize": 24
+  },
+  {
+   "id": "solar-system-to-scale-c-16",
+   "kind": "connector",
+   "from": "solar-system-to-scale-15",
+   "to": "solar-system-to-scale-14",
+   "color": "#546e7a"
+  },
+  {
+   "id": "solar-system-to-scale-17",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 778498.508,
+   "y": -71.492,
+   "w": 142.984,
+   "h": 142.984,
+   "text": "",
+   "color": "#90caf9",
+   "fontSize": 16
+  },
+  {
+   "id": "solar-system-to-scale-18",
+   "kind": "text",
+   "x": 778470,
+   "y": -400,
+   "w": 200,
+   "h": 40,
+   "text": "Jupiter",
+   "color": "#212121",
+   "fontSize": 24
+  },
+  {
+   "id": "solar-system-to-scale-c-19",
+   "kind": "connector",
+   "from": "solar-system-to-scale-18",
+   "to": "solar-system-to-scale-17",
+   "color": "#546e7a"
+  },
+  {
+   "id": "solar-system-to-scale-20",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 1433469.732,
+   "y": -60.268,
+   "w": 120.536,
+   "h": 120.536,
+   "text": "",
+   "color": "#90caf9",
+   "fontSize": 16
+  },
+  {
+   "id": "solar-system-to-scale-21",
+   "kind": "text",
+   "x": 1433430,
+   "y": -400,
+   "w": 200,
+   "h": 40,
+   "text": "Saturn",
+   "color": "#212121",
+   "fontSize": 24
+  },
+  {
+   "id": "solar-system-to-scale-c-22",
+   "kind": "connector",
+   "from": "solar-system-to-scale-21",
+   "to": "solar-system-to-scale-20",
+   "color": "#546e7a"
+  },
+  {
+   "id": "solar-system-to-scale-23",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 2872434.441,
+   "y": -25.559,
+   "w": 51.118,
+   "h": 51.118,
+   "text": "",
+   "color": "#90caf9",
+   "fontSize": 16
+  },
+  {
+   "id": "solar-system-to-scale-24",
+   "kind": "text",
+   "x": 2872360,
+   "y": -400,
+   "w": 200,
+   "h": 40,
+   "text": "Uranus",
+   "color": "#212121",
+   "fontSize": 24
+  },
+  {
+   "id": "solar-system-to-scale-c-25",
+   "kind": "connector",
+   "from": "solar-system-to-scale-24",
+   "to": "solar-system-to-scale-23",
+   "color": "#546e7a"
+  },
+  {
+   "id": "solar-system-to-scale-26",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 4495035.236,
+   "y": -24.764,
+   "w": 49.528,
+   "h": 49.528,
+   "text": "",
+   "color": "#90caf9",
+   "fontSize": 16
+  },
+  {
+   "id": "solar-system-to-scale-27",
+   "kind": "text",
+   "x": 4494960,
+   "y": -400,
+   "w": 200,
+   "h": 40,
+   "text": "Neptune",
+   "color": "#212121",
+   "fontSize": 24
+  },
+  {
+   "id": "solar-system-to-scale-c-28",
+   "kind": "connector",
+   "from": "solar-system-to-scale-27",
+   "to": "solar-system-to-scale-26",
+   "color": "#546e7a"
+  },
+  {
+   "id": "solar-system-to-scale-29",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 5906378.8115,
+   "y": -1.1885,
+   "w": 2.377,
+   "h": 2.377,
+   "text": "",
+   "color": "#90caf9",
+   "fontSize": 16
+  },
+  {
+   "id": "solar-system-to-scale-30",
+   "kind": "text",
+   "x": 5906280,
+   "y": -400,
+   "w": 200,
+   "h": 40,
+   "text": "Pluto",
+   "color": "#212121",
+   "fontSize": 24
+  },
+  {
+   "id": "solar-system-to-scale-c-31",
+   "kind": "connector",
+   "from": "solar-system-to-scale-30",
+   "to": "solar-system-to-scale-29",
+   "color": "#546e7a"
+  },
+  {
+   "id": "solar-system-to-scale-32",
+   "kind": "text",
+   "x": -300,
+   "y": -1000,
+   "w": 600,
+   "h": 40,
+   "text": "Sun (1 392 px)",
+   "color": "#212121",
+   "fontSize": 24
+  },
+  {
+   "id": "solar-system-to-scale-c-33",
+   "kind": "connector",
+   "from": "solar-system-to-scale-32",
+   "to": "solar-system-to-scale-1",
+   "color": "#546e7a"
+  },
+  {
+   "id": "solar-system-to-scale-34",
+   "kind": "text",
+   "x": 9999000,
+   "y": 0,
+   "w": 600,
+   "h": 40,
+   "text": "9 999 000 px: the edge of what Tafel stores",
+   "color": "#212121",
+   "fontSize": 24
+  },
+  {
+   "id": "solar-system-to-scale-35",
+   "kind": "text",
+   "x": 24900000,
+   "y": 0,
+   "w": 600,
+   "h": 40,
+   "text": "Voyager 1 (24.9 billion km, Dec 2026)",
+   "color": "#212121",
+   "fontSize": 24
+  }
+ ]
+}

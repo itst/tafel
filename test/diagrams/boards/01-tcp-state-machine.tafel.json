@@ -1,0 +1,353 @@
+{
+ "format": "tafel",
+ "version": 1,
+ "name": "TCP connection states (RFC 793, Fig. 6)",
+ "items": [
+  {
+   "id": "tcp-state-machine-title",
+   "kind": "text",
+   "x": 150,
+   "y": -190,
+   "w": 1400,
+   "h": 50,
+   "text": "TCP connection states (RFC 793, Fig. 6)",
+   "color": "#212121",
+   "fontSize": 36
+  },
+  {
+   "id": "tcp-state-machine-why",
+   "kind": "text",
+   "x": 150,
+   "y": -130,
+   "w": 1400,
+   "h": 90,
+   "text": "Source: RFC 793 (1981), Figure 6 'TCP Connection State Diagram'.\nStresses: three-line fraction labels taller than the 60 px label box, bidirectional pairs (LISTEN↔CLOSED, LISTEN↔SYN RCVD), rounded routes around 12 ellipses.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "tcp-state-machine-1",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 600,
+   "y": 0,
+   "w": 170,
+   "h": 70,
+   "text": "CLOSED",
+   "color": "#b2ebf2",
+   "fontSize": 16
+  },
+  {
+   "id": "tcp-state-machine-2",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 600,
+   "y": 220,
+   "w": 170,
+   "h": 70,
+   "text": "LISTEN",
+   "color": "#b2ebf2",
+   "fontSize": 16
+  },
+  {
+   "id": "tcp-state-machine-3",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 150,
+   "y": 440,
+   "w": 170,
+   "h": 70,
+   "text": "SYN RCVD",
+   "color": "#b2ebf2",
+   "fontSize": 16
+  },
+  {
+   "id": "tcp-state-machine-4",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 1050,
+   "y": 440,
+   "w": 170,
+   "h": 70,
+   "text": "SYN SENT",
+   "color": "#b2ebf2",
+   "fontSize": 16
+  },
+  {
+   "id": "tcp-state-machine-5",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 600,
+   "y": 660,
+   "w": 170,
+   "h": 70,
+   "text": "ESTAB",
+   "color": "#b2ebf2",
+   "fontSize": 16
+  },
+  {
+   "id": "tcp-state-machine-6",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 150,
+   "y": 900,
+   "w": 170,
+   "h": 70,
+   "text": "FIN WAIT-1",
+   "color": "#b2ebf2",
+   "fontSize": 16
+  },
+  {
+   "id": "tcp-state-machine-7",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 1050,
+   "y": 900,
+   "w": 170,
+   "h": 70,
+   "text": "CLOSE WAIT",
+   "color": "#b2ebf2",
+   "fontSize": 16
+  },
+  {
+   "id": "tcp-state-machine-8",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 150,
+   "y": 1180,
+   "w": 170,
+   "h": 70,
+   "text": "FIN WAIT-2",
+   "color": "#b2ebf2",
+   "fontSize": 16
+  },
+  {
+   "id": "tcp-state-machine-9",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 600,
+   "y": 1060,
+   "w": 170,
+   "h": 70,
+   "text": "CLOSING",
+   "color": "#b2ebf2",
+   "fontSize": 16
+  },
+  {
+   "id": "tcp-state-machine-10",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 1050,
+   "y": 1180,
+   "w": 170,
+   "h": 70,
+   "text": "LAST-ACK",
+   "color": "#b2ebf2",
+   "fontSize": 16
+  },
+  {
+   "id": "tcp-state-machine-11",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 600,
+   "y": 1380,
+   "w": 170,
+   "h": 70,
+   "text": "TIME WAIT",
+   "color": "#b2ebf2",
+   "fontSize": 16
+  },
+  {
+   "id": "tcp-state-machine-12",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 1050,
+   "y": 1460,
+   "w": 170,
+   "h": 70,
+   "text": "CLOSED",
+   "color": "#b2ebf2",
+   "fontSize": 16
+  },
+  {
+   "id": "tcp-state-machine-c-13",
+   "kind": "connector",
+   "from": "tcp-state-machine-1",
+   "to": "tcp-state-machine-2",
+   "color": "#546e7a",
+   "route": "rounded",
+   "label": "passive OPEN\n-------\ncreate TCB"
+  },
+  {
+   "id": "tcp-state-machine-c-14",
+   "kind": "connector",
+   "from": "tcp-state-machine-2",
+   "to": "tcp-state-machine-1",
+   "color": "#546e7a",
+   "route": "rounded",
+   "label": "CLOSE\n-------\ndelete TCB"
+  },
+  {
+   "id": "tcp-state-machine-c-15",
+   "kind": "connector",
+   "from": "tcp-state-machine-1",
+   "to": "tcp-state-machine-4",
+   "color": "#546e7a",
+   "route": "rounded",
+   "label": "active OPEN\n-------\ncreate TCB\nsnd SYN"
+  },
+  {
+   "id": "tcp-state-machine-c-16",
+   "kind": "connector",
+   "from": "tcp-state-machine-2",
+   "to": "tcp-state-machine-3",
+   "color": "#546e7a",
+   "route": "rounded",
+   "label": "rcv SYN\n-------\nsnd SYN,ACK"
+  },
+  {
+   "id": "tcp-state-machine-c-17",
+   "kind": "connector",
+   "from": "tcp-state-machine-3",
+   "to": "tcp-state-machine-2",
+   "color": "#546e7a",
+   "route": "rounded",
+   "label": "rcv RST\n-------\nx"
+  },
+  {
+   "id": "tcp-state-machine-c-18",
+   "kind": "connector",
+   "from": "tcp-state-machine-2",
+   "to": "tcp-state-machine-4",
+   "color": "#546e7a",
+   "route": "rounded",
+   "label": "SEND\n-------\nsnd SYN"
+  },
+  {
+   "id": "tcp-state-machine-c-19",
+   "kind": "connector",
+   "from": "tcp-state-machine-4",
+   "to": "tcp-state-machine-3",
+   "color": "#546e7a",
+   "route": "rounded",
+   "label": "rcv SYN\n-------\nsnd ACK"
+  },
+  {
+   "id": "tcp-state-machine-c-20",
+   "kind": "connector",
+   "from": "tcp-state-machine-4",
+   "to": "tcp-state-machine-1",
+   "color": "#546e7a",
+   "route": "rounded",
+   "label": "CLOSE\n-------\ndelete TCB"
+  },
+  {
+   "id": "tcp-state-machine-c-21",
+   "kind": "connector",
+   "from": "tcp-state-machine-3",
+   "to": "tcp-state-machine-5",
+   "color": "#546e7a",
+   "route": "rounded",
+   "label": "rcv ACK of SYN\n-------\nx"
+  },
+  {
+   "id": "tcp-state-machine-c-22",
+   "kind": "connector",
+   "from": "tcp-state-machine-4",
+   "to": "tcp-state-machine-5",
+   "color": "#546e7a",
+   "route": "rounded",
+   "label": "rcv SYN,ACK\n-------\nsnd ACK"
+  },
+  {
+   "id": "tcp-state-machine-c-23",
+   "kind": "connector",
+   "from": "tcp-state-machine-3",
+   "to": "tcp-state-machine-6",
+   "color": "#546e7a",
+   "route": "rounded",
+   "label": "CLOSE\n-------\nsnd FIN"
+  },
+  {
+   "id": "tcp-state-machine-c-24",
+   "kind": "connector",
+   "from": "tcp-state-machine-5",
+   "to": "tcp-state-machine-6",
+   "color": "#546e7a",
+   "route": "rounded",
+   "label": "CLOSE\n-------\nsnd FIN"
+  },
+  {
+   "id": "tcp-state-machine-c-25",
+   "kind": "connector",
+   "from": "tcp-state-machine-5",
+   "to": "tcp-state-machine-7",
+   "color": "#546e7a",
+   "route": "rounded",
+   "label": "rcv FIN\n-------\nsnd ACK"
+  },
+  {
+   "id": "tcp-state-machine-c-26",
+   "kind": "connector",
+   "from": "tcp-state-machine-6",
+   "to": "tcp-state-machine-8",
+   "color": "#546e7a",
+   "route": "rounded",
+   "label": "rcv ACK of FIN\n-------\nx"
+  },
+  {
+   "id": "tcp-state-machine-c-27",
+   "kind": "connector",
+   "from": "tcp-state-machine-6",
+   "to": "tcp-state-machine-9",
+   "color": "#546e7a",
+   "route": "rounded",
+   "label": "rcv FIN\n-------\nsnd ACK"
+  },
+  {
+   "id": "tcp-state-machine-c-28",
+   "kind": "connector",
+   "from": "tcp-state-machine-7",
+   "to": "tcp-state-machine-10",
+   "color": "#546e7a",
+   "route": "rounded",
+   "label": "CLOSE\n-------\nsnd FIN"
+  },
+  {
+   "id": "tcp-state-machine-c-29",
+   "kind": "connector",
+   "from": "tcp-state-machine-8",
+   "to": "tcp-state-machine-11",
+   "color": "#546e7a",
+   "route": "rounded",
+   "label": "rcv FIN\n-------\nsnd ACK"
+  },
+  {
+   "id": "tcp-state-machine-c-30",
+   "kind": "connector",
+   "from": "tcp-state-machine-9",
+   "to": "tcp-state-machine-11",
+   "color": "#546e7a",
+   "route": "rounded",
+   "label": "rcv ACK of FIN\n-------\nx"
+  },
+  {
+   "id": "tcp-state-machine-c-31",
+   "kind": "connector",
+   "from": "tcp-state-machine-10",
+   "to": "tcp-state-machine-12",
+   "color": "#546e7a",
+   "route": "rounded",
+   "label": "rcv ACK of FIN\n-------\nx"
+  },
+  {
+   "id": "tcp-state-machine-c-32",
+   "kind": "connector",
+   "from": "tcp-state-machine-11",
+   "to": "tcp-state-machine-12",
+   "color": "#546e7a",
+   "route": "rounded",
+   "label": "Timeout=2MSL\n-------\ndelete TCB"
+  }
+ ]
+}

@@ -1,0 +1,220 @@
+{
+ "format": "tafel",
+ "version": 1,
+ "name": "GoF: Composite and Observer (UML class diagrams)",
+ "items": [
+  {
+   "id": "gof-composite-observer-title",
+   "kind": "text",
+   "x": 0,
+   "y": -220,
+   "w": 1400,
+   "h": 50,
+   "text": "GoF: Composite and Observer (UML class diagrams)",
+   "color": "#212121",
+   "fontSize": 36
+  },
+  {
+   "id": "gof-composite-observer-why",
+   "kind": "text",
+   "x": 0,
+   "y": -160,
+   "w": 1400,
+   "h": 90,
+   "text": "Source: Gamma, Helm, Johnson, Vlissides, Design Patterns (1994), structure diagrams of Composite and Observer.\nStresses: two connectors between the same pair (Composite is-a Component and has children: Component), crossing associations, connector labels with multiplicities.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "gof-composite-observer-1",
+   "kind": "frame",
+   "x": 0,
+   "y": 0,
+   "w": 1000,
+   "h": 760,
+   "text": "Composite",
+   "color": "#eceff1"
+  },
+  {
+   "id": "gof-composite-observer-2",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 40,
+   "y": 60,
+   "w": 180,
+   "h": 70,
+   "text": "Client",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "gof-composite-observer-3",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 380,
+   "y": 50,
+   "w": 240,
+   "h": 150,
+   "text": "{abstract}\nComponent\n──────────\n+ operation()\n+ add(c: Component)\n+ remove(c: Component)\n+ getChild(i: int)",
+   "color": "#e0e0e0",
+   "fontSize": 14
+  },
+  {
+   "id": "gof-composite-observer-4",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 200,
+   "y": 420,
+   "w": 220,
+   "h": 90,
+   "text": "Leaf\n──────────\n+ operation()",
+   "color": "#ffffff",
+   "fontSize": 14
+  },
+  {
+   "id": "gof-composite-observer-5",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 600,
+   "y": 420,
+   "w": 260,
+   "h": 140,
+   "text": "Composite\n──────────\n- children: Component[*]\n+ operation()\n+ add(c: Component)",
+   "color": "#ffffff",
+   "fontSize": 14
+  },
+  {
+   "id": "gof-composite-observer-c-6",
+   "kind": "connector",
+   "from": "gof-composite-observer-2",
+   "to": "gof-composite-observer-3",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "gof-composite-observer-c-7",
+   "kind": "connector",
+   "from": "gof-composite-observer-4",
+   "to": "gof-composite-observer-3",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "gof-composite-observer-c-8",
+   "kind": "connector",
+   "from": "gof-composite-observer-5",
+   "to": "gof-composite-observer-3",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "gof-composite-observer-c-9",
+   "kind": "connector",
+   "from": "gof-composite-observer-5",
+   "to": "gof-composite-observer-3",
+   "color": "#546e7a",
+   "route": "angled",
+   "label": "children 0..*"
+  },
+  {
+   "id": "gof-composite-observer-10",
+   "kind": "frame",
+   "x": 1100,
+   "y": 0,
+   "w": 1100,
+   "h": 760,
+   "text": "Observer",
+   "color": "#eceff1"
+  },
+  {
+   "id": "gof-composite-observer-11",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1140,
+   "y": 60,
+   "w": 260,
+   "h": 130,
+   "text": "{abstract}\nSubject\n──────────\n+ attach(o: Observer)\n+ detach(o: Observer)\n+ notify()",
+   "color": "#e0e0e0",
+   "fontSize": 14
+  },
+  {
+   "id": "gof-composite-observer-12",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1860,
+   "y": 60,
+   "w": 240,
+   "h": 100,
+   "text": "{abstract}\nObserver\n──────────\n+ update()",
+   "color": "#e0e0e0",
+   "fontSize": 14
+  },
+  {
+   "id": "gof-composite-observer-13",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1140,
+   "y": 450,
+   "w": 260,
+   "h": 120,
+   "text": "ConcreteSubject\n──────────\n- subjectState\n+ getState()",
+   "color": "#ffffff",
+   "fontSize": 14
+  },
+  {
+   "id": "gof-composite-observer-14",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1860,
+   "y": 450,
+   "w": 240,
+   "h": 120,
+   "text": "ConcreteObserver\n──────────\n- observerState\n+ update()",
+   "color": "#ffffff",
+   "fontSize": 14
+  },
+  {
+   "id": "gof-composite-observer-c-15",
+   "kind": "connector",
+   "from": "gof-composite-observer-11",
+   "to": "gof-composite-observer-12",
+   "color": "#546e7a",
+   "route": "rounded",
+   "label": "observers 0..*"
+  },
+  {
+   "id": "gof-composite-observer-c-16",
+   "kind": "connector",
+   "from": "gof-composite-observer-13",
+   "to": "gof-composite-observer-11",
+   "color": "#546e7a",
+   "route": "rounded"
+  },
+  {
+   "id": "gof-composite-observer-c-17",
+   "kind": "connector",
+   "from": "gof-composite-observer-14",
+   "to": "gof-composite-observer-12",
+   "color": "#546e7a",
+   "route": "rounded"
+  },
+  {
+   "id": "gof-composite-observer-c-18",
+   "kind": "connector",
+   "from": "gof-composite-observer-14",
+   "to": "gof-composite-observer-13",
+   "color": "#546e7a",
+   "route": "rounded",
+   "label": "subject"
+  },
+  {
+   "id": "gof-composite-observer-c-19",
+   "kind": "connector",
+   "from": "gof-composite-observer-11",
+   "to": "gof-composite-observer-14",
+   "color": "#546e7a",
+   "label": "for all o in observers { o.update() }"
+  }
+ ]
+}

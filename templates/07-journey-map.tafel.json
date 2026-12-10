@@ -1,0 +1,254 @@
+{
+ "format": "tafel",
+ "version": 1,
+ "name": "Journey / story map",
+ "items": [
+  {
+   "id": "2f7d7074-92c6-481b-b012-5c89e55f6fcb",
+   "kind": "text",
+   "x": 0,
+   "y": -150,
+   "w": 1200,
+   "h": 50,
+   "text": "Journey / story map",
+   "color": "#212121",
+   "fontSize": 36
+  },
+  {
+   "id": "c366f42e-6868-422a-b08b-c7720e9385cc",
+   "kind": "text",
+   "x": 0,
+   "y": -90,
+   "w": 1200,
+   "h": 30,
+   "text": "Map a user's journey, then slice it into releases. 60 to 90 minutes.",
+   "color": "#757575",
+   "fontSize": 18
+  },
+  {
+   "id": "831a8a00-a4ff-4bcb-825e-ce2ea2300f54",
+   "kind": "text",
+   "x": 0,
+   "y": -40,
+   "w": 1160,
+   "h": 30,
+   "text": "1 · Backbone (15 min): who is the user? Write their journey as steps from left to right, e.g. Find, Compare, Buy.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "f45e4f10-a439-47c0-9bff-b3e52251de66",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 0,
+   "y": 0,
+   "w": 200,
+   "h": 90,
+   "text": "Step 1",
+   "color": "#90caf9",
+   "fontSize": 18
+  },
+  {
+   "id": "0b530436-e74e-46ac-ace5-34d867b3cea9",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 240,
+   "y": 0,
+   "w": 200,
+   "h": 90,
+   "text": "Step 2",
+   "color": "#90caf9",
+   "fontSize": 18
+  },
+  {
+   "id": "33921971-2b2a-44be-a330-41f7f7e061c5",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 480,
+   "y": 0,
+   "w": 200,
+   "h": 90,
+   "text": "Step 3",
+   "color": "#90caf9",
+   "fontSize": 18
+  },
+  {
+   "id": "be799f9e-6d4d-47cf-a88f-ec3a38bfab05",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 720,
+   "y": 0,
+   "w": 200,
+   "h": 90,
+   "text": "Step 4",
+   "color": "#90caf9",
+   "fontSize": 18
+  },
+  {
+   "id": "643a89f9-7c81-4c55-9924-622eceb26d98",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 960,
+   "y": 0,
+   "w": 200,
+   "h": 90,
+   "text": "Step 5",
+   "color": "#90caf9",
+   "fontSize": 18
+  },
+  {
+   "id": "5b518cb4-5661-4280-a25f-0e4edd73624a",
+   "kind": "connector",
+   "from": "f45e4f10-a439-47c0-9bff-b3e52251de66",
+   "to": "0b530436-e74e-46ac-ace5-34d867b3cea9",
+   "color": "#757575"
+  },
+  {
+   "id": "fe17531b-49c9-4ca9-8211-d5a6156860cc",
+   "kind": "connector",
+   "from": "0b530436-e74e-46ac-ace5-34d867b3cea9",
+   "to": "33921971-2b2a-44be-a330-41f7f7e061c5",
+   "color": "#757575"
+  },
+  {
+   "id": "bf05b342-ba73-4cc4-895c-411433981f4f",
+   "kind": "connector",
+   "from": "33921971-2b2a-44be-a330-41f7f7e061c5",
+   "to": "be799f9e-6d4d-47cf-a88f-ec3a38bfab05",
+   "color": "#757575"
+  },
+  {
+   "id": "55a3d503-9d5c-4246-8892-9cf260c0e524",
+   "kind": "connector",
+   "from": "be799f9e-6d4d-47cf-a88f-ec3a38bfab05",
+   "to": "643a89f9-7c81-4c55-9924-622eceb26d98",
+   "color": "#757575"
+  },
+  {
+   "id": "62856f0e-8c9a-47f8-8e04-61d493c046bc",
+   "kind": "frame",
+   "x": 0,
+   "y": 160,
+   "w": 1160,
+   "h": 300,
+   "text": "Release 1: the smallest journey that works end to end",
+   "color": "#e8f5e9"
+  },
+  {
+   "id": "70b61769-6eda-4d61-9d5b-7ed50d211bd4",
+   "kind": "text",
+   "x": 20,
+   "y": 176,
+   "w": 1120,
+   "h": 48,
+   "text": "2 · Details (25 min): under each step, add what the user does or needs. 3 · Slices (15 min): keep only the essentials up here.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "00278873-fcb9-4032-875c-007ce1757bcc",
+   "kind": "frame",
+   "x": 0,
+   "y": 530,
+   "w": 1160,
+   "h": 300,
+   "text": "Release 2",
+   "color": "#eceff1"
+  },
+  {
+   "id": "93e1ea4c-39c1-4fd4-97ef-01129ca1b937",
+   "kind": "text",
+   "x": 20,
+   "y": 546,
+   "w": 1120,
+   "h": 48,
+   "text": "What makes the journey better.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "849ec073-b23f-4092-a24b-f68368bdc067",
+   "kind": "frame",
+   "x": 0,
+   "y": 900,
+   "w": 1160,
+   "h": 300,
+   "text": "Later",
+   "color": "#eceff1"
+  },
+  {
+   "id": "ce6c74f6-2234-4fc4-92ed-225bd88709c1",
+   "kind": "text",
+   "x": 20,
+   "y": 916,
+   "w": 1120,
+   "h": 48,
+   "text": "Nice to have.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "1d1916ee-9f2b-4f09-9f8a-2b3ca3468680",
+   "kind": "frame",
+   "x": 0,
+   "y": 1270,
+   "w": 373,
+   "h": 300,
+   "text": "Decisions",
+   "color": "#e8f5e9"
+  },
+  {
+   "id": "9aa45825-bfd3-4455-b573-8d9e3105694b",
+   "kind": "text",
+   "x": 20,
+   "y": 1286,
+   "w": 333,
+   "h": 48,
+   "text": "What did we decide? One decision per sticky.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "c1c4088a-53e6-4d65-b556-f17a8fbb9c26",
+   "kind": "frame",
+   "x": 413,
+   "y": 1270,
+   "w": 373,
+   "h": 300,
+   "text": "Actions: who / what / by when",
+   "color": "#e8f5e9"
+  },
+  {
+   "id": "8041f553-473a-4394-85a6-c9d8f12c2b1e",
+   "kind": "text",
+   "x": 433,
+   "y": 1286,
+   "w": 333,
+   "h": 48,
+   "text": "Every action needs an owner and a date.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "0b98035b-1da4-419a-b0dc-52463de3faab",
+   "kind": "frame",
+   "x": 826,
+   "y": 1270,
+   "w": 373,
+   "h": 300,
+   "text": "Parking lot",
+   "color": "#fff8e1"
+  },
+  {
+   "id": "9834d943-afad-4f8a-b3d1-23e0a002cb84",
+   "kind": "text",
+   "x": 846,
+   "y": 1286,
+   "w": 333,
+   "h": 48,
+   "text": "Good topics that don't belong here. Decide at the end where they go.",
+   "color": "#757575",
+   "fontSize": 16
+  }
+ ]
+}

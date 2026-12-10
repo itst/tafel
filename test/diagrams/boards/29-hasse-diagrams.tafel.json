@@ -1,0 +1,525 @@
+{
+ "format": "tafel",
+ "version": 1,
+ "name": "Hasse diagrams: P({x,y,z}) and divisors of 60",
+ "items": [
+  {
+   "id": "hasse-diagrams-title",
+   "kind": "text",
+   "x": 50,
+   "y": -215,
+   "w": 1400,
+   "h": 50,
+   "text": "Hasse diagrams: P({x,y,z}) and divisors of 60",
+   "color": "#212121",
+   "fontSize": 36
+  },
+  {
+   "id": "hasse-diagrams-why",
+   "kind": "text",
+   "x": 50,
+   "y": -155,
+   "w": 1400,
+   "h": 90,
+   "text": "Source: the standard examples in Davey & Priestley, 'Introduction to Lattices and Order' (2002).\nStresses: set notation (∅, braces) as labels, edges that must stay straight and parallel, many edges into the top element; also checks that straight connectors between same-level neighbours never touch.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "hasse-diagrams-1",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 250,
+   "y": 575,
+   "w": 100,
+   "h": 50,
+   "text": "∅",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "hasse-diagrams-2",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 50,
+   "y": 375,
+   "w": 100,
+   "h": 50,
+   "text": "{x}",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "hasse-diagrams-3",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 250,
+   "y": 375,
+   "w": 100,
+   "h": 50,
+   "text": "{y}",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "hasse-diagrams-4",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 450,
+   "y": 375,
+   "w": 100,
+   "h": 50,
+   "text": "{z}",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "hasse-diagrams-5",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 50,
+   "y": 175,
+   "w": 100,
+   "h": 50,
+   "text": "{x,y}",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "hasse-diagrams-6",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 250,
+   "y": 175,
+   "w": 100,
+   "h": 50,
+   "text": "{x,z}",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "hasse-diagrams-7",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 450,
+   "y": 175,
+   "w": 100,
+   "h": 50,
+   "text": "{y,z}",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "hasse-diagrams-8",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 250,
+   "y": -25,
+   "w": 100,
+   "h": 50,
+   "text": "{x,y,z}",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "hasse-diagrams-c-9",
+   "kind": "connector",
+   "from": "hasse-diagrams-1",
+   "to": "hasse-diagrams-2",
+   "color": "#212121",
+   "ends": "none"
+  },
+  {
+   "id": "hasse-diagrams-c-10",
+   "kind": "connector",
+   "from": "hasse-diagrams-1",
+   "to": "hasse-diagrams-3",
+   "color": "#212121",
+   "ends": "none"
+  },
+  {
+   "id": "hasse-diagrams-c-11",
+   "kind": "connector",
+   "from": "hasse-diagrams-1",
+   "to": "hasse-diagrams-4",
+   "color": "#212121",
+   "ends": "none"
+  },
+  {
+   "id": "hasse-diagrams-c-12",
+   "kind": "connector",
+   "from": "hasse-diagrams-2",
+   "to": "hasse-diagrams-5",
+   "color": "#212121",
+   "ends": "none"
+  },
+  {
+   "id": "hasse-diagrams-c-13",
+   "kind": "connector",
+   "from": "hasse-diagrams-2",
+   "to": "hasse-diagrams-6",
+   "color": "#212121",
+   "ends": "none"
+  },
+  {
+   "id": "hasse-diagrams-c-14",
+   "kind": "connector",
+   "from": "hasse-diagrams-3",
+   "to": "hasse-diagrams-5",
+   "color": "#212121",
+   "ends": "none"
+  },
+  {
+   "id": "hasse-diagrams-c-15",
+   "kind": "connector",
+   "from": "hasse-diagrams-3",
+   "to": "hasse-diagrams-7",
+   "color": "#212121",
+   "ends": "none"
+  },
+  {
+   "id": "hasse-diagrams-c-16",
+   "kind": "connector",
+   "from": "hasse-diagrams-4",
+   "to": "hasse-diagrams-6",
+   "color": "#212121",
+   "ends": "none"
+  },
+  {
+   "id": "hasse-diagrams-c-17",
+   "kind": "connector",
+   "from": "hasse-diagrams-4",
+   "to": "hasse-diagrams-7",
+   "color": "#212121",
+   "ends": "none"
+  },
+  {
+   "id": "hasse-diagrams-c-18",
+   "kind": "connector",
+   "from": "hasse-diagrams-5",
+   "to": "hasse-diagrams-8",
+   "color": "#212121",
+   "ends": "none"
+  },
+  {
+   "id": "hasse-diagrams-c-19",
+   "kind": "connector",
+   "from": "hasse-diagrams-6",
+   "to": "hasse-diagrams-8",
+   "color": "#212121",
+   "ends": "none"
+  },
+  {
+   "id": "hasse-diagrams-c-20",
+   "kind": "connector",
+   "from": "hasse-diagrams-7",
+   "to": "hasse-diagrams-8",
+   "color": "#212121",
+   "ends": "none"
+  },
+  {
+   "id": "hasse-diagrams-21",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 1140,
+   "y": 600,
+   "w": 70,
+   "h": 46,
+   "text": "1",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "hasse-diagrams-22",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 980,
+   "y": 450,
+   "w": 70,
+   "h": 46,
+   "text": "2",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "hasse-diagrams-23",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 1140,
+   "y": 450,
+   "w": 70,
+   "h": 46,
+   "text": "3",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "hasse-diagrams-24",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 1300,
+   "y": 450,
+   "w": 70,
+   "h": 46,
+   "text": "5",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "hasse-diagrams-25",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 900,
+   "y": 300,
+   "w": 70,
+   "h": 46,
+   "text": "4",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "hasse-diagrams-26",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 1060,
+   "y": 300,
+   "w": 70,
+   "h": 46,
+   "text": "6",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "hasse-diagrams-27",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 1220,
+   "y": 300,
+   "w": 70,
+   "h": 46,
+   "text": "10",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "hasse-diagrams-28",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 1380,
+   "y": 300,
+   "w": 70,
+   "h": 46,
+   "text": "15",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "hasse-diagrams-29",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 980,
+   "y": 150,
+   "w": 70,
+   "h": 46,
+   "text": "12",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "hasse-diagrams-30",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 1140,
+   "y": 150,
+   "w": 70,
+   "h": 46,
+   "text": "20",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "hasse-diagrams-31",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 1300,
+   "y": 150,
+   "w": 70,
+   "h": 46,
+   "text": "30",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "hasse-diagrams-32",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 1140,
+   "y": 0,
+   "w": 70,
+   "h": 46,
+   "text": "60",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "hasse-diagrams-c-33",
+   "kind": "connector",
+   "from": "hasse-diagrams-21",
+   "to": "hasse-diagrams-22",
+   "color": "#212121",
+   "ends": "none"
+  },
+  {
+   "id": "hasse-diagrams-c-34",
+   "kind": "connector",
+   "from": "hasse-diagrams-21",
+   "to": "hasse-diagrams-23",
+   "color": "#212121",
+   "ends": "none"
+  },
+  {
+   "id": "hasse-diagrams-c-35",
+   "kind": "connector",
+   "from": "hasse-diagrams-21",
+   "to": "hasse-diagrams-24",
+   "color": "#212121",
+   "ends": "none"
+  },
+  {
+   "id": "hasse-diagrams-c-36",
+   "kind": "connector",
+   "from": "hasse-diagrams-22",
+   "to": "hasse-diagrams-25",
+   "color": "#212121",
+   "ends": "none"
+  },
+  {
+   "id": "hasse-diagrams-c-37",
+   "kind": "connector",
+   "from": "hasse-diagrams-22",
+   "to": "hasse-diagrams-26",
+   "color": "#212121",
+   "ends": "none"
+  },
+  {
+   "id": "hasse-diagrams-c-38",
+   "kind": "connector",
+   "from": "hasse-diagrams-22",
+   "to": "hasse-diagrams-27",
+   "color": "#212121",
+   "ends": "none"
+  },
+  {
+   "id": "hasse-diagrams-c-39",
+   "kind": "connector",
+   "from": "hasse-diagrams-23",
+   "to": "hasse-diagrams-26",
+   "color": "#212121",
+   "ends": "none"
+  },
+  {
+   "id": "hasse-diagrams-c-40",
+   "kind": "connector",
+   "from": "hasse-diagrams-23",
+   "to": "hasse-diagrams-28",
+   "color": "#212121",
+   "ends": "none"
+  },
+  {
+   "id": "hasse-diagrams-c-41",
+   "kind": "connector",
+   "from": "hasse-diagrams-24",
+   "to": "hasse-diagrams-27",
+   "color": "#212121",
+   "ends": "none"
+  },
+  {
+   "id": "hasse-diagrams-c-42",
+   "kind": "connector",
+   "from": "hasse-diagrams-24",
+   "to": "hasse-diagrams-28",
+   "color": "#212121",
+   "ends": "none"
+  },
+  {
+   "id": "hasse-diagrams-c-43",
+   "kind": "connector",
+   "from": "hasse-diagrams-25",
+   "to": "hasse-diagrams-29",
+   "color": "#212121",
+   "ends": "none"
+  },
+  {
+   "id": "hasse-diagrams-c-44",
+   "kind": "connector",
+   "from": "hasse-diagrams-25",
+   "to": "hasse-diagrams-30",
+   "color": "#212121",
+   "ends": "none"
+  },
+  {
+   "id": "hasse-diagrams-c-45",
+   "kind": "connector",
+   "from": "hasse-diagrams-26",
+   "to": "hasse-diagrams-29",
+   "color": "#212121",
+   "ends": "none"
+  },
+  {
+   "id": "hasse-diagrams-c-46",
+   "kind": "connector",
+   "from": "hasse-diagrams-26",
+   "to": "hasse-diagrams-31",
+   "color": "#212121",
+   "ends": "none"
+  },
+  {
+   "id": "hasse-diagrams-c-47",
+   "kind": "connector",
+   "from": "hasse-diagrams-27",
+   "to": "hasse-diagrams-30",
+   "color": "#212121",
+   "ends": "none"
+  },
+  {
+   "id": "hasse-diagrams-c-48",
+   "kind": "connector",
+   "from": "hasse-diagrams-27",
+   "to": "hasse-diagrams-31",
+   "color": "#212121",
+   "ends": "none"
+  },
+  {
+   "id": "hasse-diagrams-c-49",
+   "kind": "connector",
+   "from": "hasse-diagrams-28",
+   "to": "hasse-diagrams-31",
+   "color": "#212121",
+   "ends": "none"
+  },
+  {
+   "id": "hasse-diagrams-c-50",
+   "kind": "connector",
+   "from": "hasse-diagrams-29",
+   "to": "hasse-diagrams-32",
+   "color": "#212121",
+   "ends": "none"
+  },
+  {
+   "id": "hasse-diagrams-c-51",
+   "kind": "connector",
+   "from": "hasse-diagrams-30",
+   "to": "hasse-diagrams-32",
+   "color": "#212121",
+   "ends": "none"
+  },
+  {
+   "id": "hasse-diagrams-c-52",
+   "kind": "connector",
+   "from": "hasse-diagrams-31",
+   "to": "hasse-diagrams-32",
+   "color": "#212121",
+   "ends": "none"
+  }
+ ]
+}

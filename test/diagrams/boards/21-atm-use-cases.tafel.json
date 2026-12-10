@@ -1,0 +1,327 @@
+{
+ "format": "tafel",
+ "version": 1,
+ "name": "ATM system (UML use case diagram)",
+ "items": [
+  {
+   "id": "atm-use-cases-title",
+   "kind": "text",
+   "x": 50,
+   "y": -220,
+   "w": 1400,
+   "h": 50,
+   "text": "ATM system (UML use case diagram)",
+   "color": "#212121",
+   "fontSize": 36
+  },
+  {
+   "id": "atm-use-cases-why",
+   "kind": "text",
+   "x": 50,
+   "y": -160,
+   "w": 1400,
+   "h": 90,
+   "text": "Source: the ATM case study used throughout UML teaching (e.g. Bjork, 'ATM Simulation', Gordon College; Rumbaugh et al. OMT).\nStresses: stick-figure actors drawn in ink as connector ends (ink is not a routing obstacle), «include»/«extend» labels, a system boundary frame crossed by connectors, associations that need no arrowhead.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "atm-use-cases-1",
+   "kind": "frame",
+   "x": 300,
+   "y": 0,
+   "w": 760,
+   "h": 900,
+   "text": "ATM System",
+   "color": "#eceff1"
+  },
+  {
+   "id": "atm-use-cases-2",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 360,
+   "y": 40,
+   "w": 240,
+   "h": 80,
+   "text": "Withdraw cash",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "atm-use-cases-3",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 360,
+   "y": 170,
+   "w": 240,
+   "h": 80,
+   "text": "Check balance",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "atm-use-cases-4",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 360,
+   "y": 300,
+   "w": 240,
+   "h": 80,
+   "text": "Deposit funds",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "atm-use-cases-5",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 360,
+   "y": 430,
+   "w": 240,
+   "h": 80,
+   "text": "Transfer funds",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "atm-use-cases-6",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 760,
+   "y": 240,
+   "w": 240,
+   "h": 80,
+   "text": "Authenticate",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "atm-use-cases-7",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 760,
+   "y": 40,
+   "w": 240,
+   "h": 80,
+   "text": "Print receipt",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "atm-use-cases-8",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 360,
+   "y": 640,
+   "w": 240,
+   "h": 80,
+   "text": "Perform maintenance",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "atm-use-cases-9",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 360,
+   "y": 770,
+   "w": 240,
+   "h": 80,
+   "text": "Repair",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "atm-use-cases-10",
+   "kind": "ink",
+   "x": 80,
+   "y": 220,
+   "w": 60,
+   "h": 110,
+   "path": "M18 15Q18 3 30 3Q42 3 42 15Q42 27 30 27Q18 27 18 15M30 27L30 70M10 42L50 42M30 70L12 105M30 70L48 105",
+   "vw": 60,
+   "vh": 110,
+   "color": "#212121",
+   "width": 2
+  },
+  {
+   "id": "atm-use-cases-11",
+   "kind": "text",
+   "x": 50,
+   "y": 336,
+   "w": 120,
+   "h": 30,
+   "text": "Customer",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "atm-use-cases-12",
+   "kind": "ink",
+   "x": 1200,
+   "y": 220,
+   "w": 60,
+   "h": 110,
+   "path": "M18 15Q18 3 30 3Q42 3 42 15Q42 27 30 27Q18 27 18 15M30 27L30 70M10 42L50 42M30 70L12 105M30 70L48 105",
+   "vw": 60,
+   "vh": 110,
+   "color": "#212121",
+   "width": 2
+  },
+  {
+   "id": "atm-use-cases-13",
+   "kind": "text",
+   "x": 1170,
+   "y": 336,
+   "w": 120,
+   "h": 30,
+   "text": "Bank",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "atm-use-cases-14",
+   "kind": "ink",
+   "x": 80,
+   "y": 660,
+   "w": 60,
+   "h": 110,
+   "path": "M18 15Q18 3 30 3Q42 3 42 15Q42 27 30 27Q18 27 18 15M30 27L30 70M10 42L50 42M30 70L12 105M30 70L48 105",
+   "vw": 60,
+   "vh": 110,
+   "color": "#212121",
+   "width": 2
+  },
+  {
+   "id": "atm-use-cases-15",
+   "kind": "text",
+   "x": 50,
+   "y": 776,
+   "w": 120,
+   "h": 30,
+   "text": "Technician",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "atm-use-cases-c-16",
+   "kind": "connector",
+   "from": "atm-use-cases-10",
+   "to": "atm-use-cases-2",
+   "color": "#546e7a",
+   "ends": "none"
+  },
+  {
+   "id": "atm-use-cases-c-17",
+   "kind": "connector",
+   "from": "atm-use-cases-2",
+   "to": "atm-use-cases-6",
+   "color": "#9e9e9e",
+   "label": "«include»"
+  },
+  {
+   "id": "atm-use-cases-c-18",
+   "kind": "connector",
+   "from": "atm-use-cases-12",
+   "to": "atm-use-cases-2",
+   "color": "#546e7a",
+   "ends": "none"
+  },
+  {
+   "id": "atm-use-cases-c-19",
+   "kind": "connector",
+   "from": "atm-use-cases-10",
+   "to": "atm-use-cases-3",
+   "color": "#546e7a",
+   "ends": "none"
+  },
+  {
+   "id": "atm-use-cases-c-20",
+   "kind": "connector",
+   "from": "atm-use-cases-3",
+   "to": "atm-use-cases-6",
+   "color": "#9e9e9e",
+   "label": "«include»"
+  },
+  {
+   "id": "atm-use-cases-c-21",
+   "kind": "connector",
+   "from": "atm-use-cases-12",
+   "to": "atm-use-cases-3",
+   "color": "#546e7a",
+   "ends": "none"
+  },
+  {
+   "id": "atm-use-cases-c-22",
+   "kind": "connector",
+   "from": "atm-use-cases-10",
+   "to": "atm-use-cases-4",
+   "color": "#546e7a",
+   "ends": "none"
+  },
+  {
+   "id": "atm-use-cases-c-23",
+   "kind": "connector",
+   "from": "atm-use-cases-4",
+   "to": "atm-use-cases-6",
+   "color": "#9e9e9e",
+   "label": "«include»"
+  },
+  {
+   "id": "atm-use-cases-c-24",
+   "kind": "connector",
+   "from": "atm-use-cases-12",
+   "to": "atm-use-cases-4",
+   "color": "#546e7a",
+   "ends": "none"
+  },
+  {
+   "id": "atm-use-cases-c-25",
+   "kind": "connector",
+   "from": "atm-use-cases-10",
+   "to": "atm-use-cases-5",
+   "color": "#546e7a",
+   "ends": "none"
+  },
+  {
+   "id": "atm-use-cases-c-26",
+   "kind": "connector",
+   "from": "atm-use-cases-5",
+   "to": "atm-use-cases-6",
+   "color": "#9e9e9e",
+   "label": "«include»"
+  },
+  {
+   "id": "atm-use-cases-c-27",
+   "kind": "connector",
+   "from": "atm-use-cases-12",
+   "to": "atm-use-cases-5",
+   "color": "#546e7a",
+   "ends": "none"
+  },
+  {
+   "id": "atm-use-cases-c-28",
+   "kind": "connector",
+   "from": "atm-use-cases-7",
+   "to": "atm-use-cases-2",
+   "color": "#9e9e9e",
+   "label": "«extend»"
+  },
+  {
+   "id": "atm-use-cases-c-29",
+   "kind": "connector",
+   "from": "atm-use-cases-14",
+   "to": "atm-use-cases-8",
+   "color": "#546e7a",
+   "ends": "none"
+  },
+  {
+   "id": "atm-use-cases-c-30",
+   "kind": "connector",
+   "from": "atm-use-cases-14",
+   "to": "atm-use-cases-9",
+   "color": "#546e7a",
+   "ends": "none"
+  }
+ ]
+}

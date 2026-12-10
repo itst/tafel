@@ -1,0 +1,344 @@
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { boardId, connect, slowProxy, startRelay, verifierOf, writeBoard, type RawClient, type Relay } from "./relay";
+
+let relay: Relay;
+
+beforeEach(async () => {
+  relay = await startRelay();
+});
+
+afterEach(async () => {
+  await relay.stop();
+});
+
+const entry = (seq: number): string => `${JSON.stringify({ seq, data: `data-${seq}` })}\n`;
+
+describe("loading a board's log", () => {
+  it("skips a half-written last line and serves the complete entries", async () => {
+    const id = boardId();
+    await writeBoard(relay.dataDir, id, "secret", `${entry(1)}${entry(2)}{"seq":3,"da`);
+    const client = await connect(relay.port, { board: id, verifier: verifierOf("secret") });
+    const welcome = await client.next();
+    expect(welcome.t).toBe("welcome");
+    expect(welcome.entries).toEqual([
+      { seq: 1, data: "data-1" },
+      { seq: 2, data: "data-2" },
+    ]);
+    client.socket.close();
+  });
+
+  it("keeps entries appended after a half-written line readable", async () => {
+    const id = boardId();
+    await writeBoard(relay.dataDir, id, "secret", `${entry(1)}{"seq":2,"da`);
+    const writer = await connect(relay.port, { board: id, verifier: verifierOf("secret") });
+    await writer.next();
+    writer.send({ t: "update", data: "fresh" });
+    expect(await writer.next()).toEqual({ t: "ack", seq: 2 });
+    writer.socket.close();
+    await writer.closed;
+    await expect.poll(() => readFile(join(relay.dataDir, `${id}.log`), "utf8")).toContain("fresh");
+
+    await relay.restart();
+    const reader = await connect(relay.port, { board: id, verifier: verifierOf("secret") });
+    const welcome = await reader.next();
+    expect(welcome.entries).toEqual([
+      { seq: 1, data: "data-1" },
+      { seq: 2, data: "fresh" },
+    ]);
+    reader.socket.close();
+  });
+
+  it("ignores lines that are valid JSON but not entries", async () => {
+    const id = boardId();
+    await writeBoard(relay.dataDir, id, "secret", `${entry(1)}null\n{"seq":"x","data":1}\n${entry(2)}`);
+    const client = await connect(relay.port, { board: id, verifier: verifierOf("secret") });
+    const welcome = await client.next();
+    expect(welcome.entries).toEqual([
+      { seq: 1, data: "data-1" },
+      { seq: 2, data: "data-2" },
+    ]);
+    client.socket.close();
+  });
+
+  it("retries loading a board after a failed load instead of failing forever", async () => {
+    const id = boardId();
+    await writeBoard(relay.dataDir, id, "secret", "");
+    const log = join(relay.dataDir, `${id}.log`);
+    await rm(log);
+    await mkdir(log);
+    const first = await connect(relay.port, { board: id, verifier: verifierOf("secret") });
+    await first.closed;
+
+    await rm(log, { recursive: true });
+    await writeBoard(relay.dataDir, id, "secret", entry(1));
+    const second = await connect(relay.port, { board: id, verifier: verifierOf("secret") });
+    const welcome = await second.next();
+    expect(welcome).toMatchObject({ t: "welcome", entries: [{ seq: 1, data: "data-1" }] });
+    second.socket.close();
+  });
+
+  it("rewrites the log without the broken lines", async () => {
+    const id = boardId();
+    await writeBoard(relay.dataDir, id, "secret", `${entry(1)}garbage\n${entry(2)}{"seq":3`);
+    const client = await connect(relay.port, { board: id, verifier: verifierOf("secret") });
+    await client.next();
+    client.socket.close();
+    await client.closed;
+    await expect.poll(() => readFile(join(relay.dataDir, `${id}.log`), "utf8")).toBe(`${entry(1)}${entry(2)}`);
+  });
+});
+
+describe("relaying and storing updates", () => {
+  const joinBoard = (id: string) => connect(relay.port, { board: id, verifier: verifierOf("secret") });
+  const readLog = (id: string): Promise<string> => readFile(logFile(id), "utf8");
+  const logFile = (id: string): string => join(relay.dataDir, `${id}.log`);
+
+  it("sends other clients' updates as text frames", async () => {
+    const id = boardId();
+    await writeBoard(relay.dataDir, id, "secret", "");
+    const writer = await joinBoard(id);
+    const reader = await joinBoard(id);
+    await writer.next();
+    await reader.next();
+    const frame = new Promise<{ text: string; isBinary: boolean }>((received) =>
+      reader.socket.once("message", (data, isBinary) => received({ text: data.toString(), isBinary })),
+    );
+    writer.send({ t: "update", data: "hello" });
+    expect(await frame).toEqual({ text: JSON.stringify({ t: "update", seq: 1, data: "hello" }), isBinary: false });
+    writer.socket.close();
+    reader.socket.close();
+  });
+
+  it("writes every update of a burst to the log in order, also after the board was closed", async () => {
+    const id = boardId();
+    await writeBoard(relay.dataDir, id, "secret", "");
+    const first = await joinBoard(id);
+    await first.next();
+    for (let seq = 1; seq <= 200; seq++) first.send({ t: "update", data: `data-${seq}` });
+    for (let seq = 1; seq <= 200; seq++) expect(await first.next()).toEqual({ t: "ack", seq });
+    first.socket.close();
+    await first.closed;
+    const burst = Array.from({ length: 200 }, (_, index) => entry(index + 1)).join("");
+    await expect.poll(() => readLog(id)).toBe(burst);
+
+    const second = await joinBoard(id);
+    await second.next();
+    second.send({ t: "update", data: "data-201" });
+    expect(await second.next()).toEqual({ t: "ack", seq: 201 });
+    second.socket.close();
+    await expect.poll(() => readLog(id)).toBe(`${burst}${entry(201)}`);
+  });
+
+  it("keeps updates that arrive while a compaction is written", async () => {
+    const id = boardId();
+    await writeBoard(relay.dataDir, id, "secret", "");
+    const client = await joinBoard(id);
+    await client.next();
+    for (let seq = 1; seq <= 3; seq++) client.send({ t: "update", data: `data-${seq}` });
+    client.send({ t: "compact", upTo: 2, data: "snapshot" });
+    for (let seq = 4; seq <= 5; seq++) client.send({ t: "update", data: `data-${seq}` });
+    for (let seq = 1; seq <= 5; seq++) expect(await client.next()).toEqual({ t: "ack", seq });
+    client.socket.close();
+    await client.closed;
+    const expected = `${JSON.stringify({ seq: 2, data: "snapshot" })}\n${entry(3)}${entry(4)}${entry(5)}`;
+    await expect.poll(() => readLog(id)).toBe(expected);
+
+    await relay.restart();
+    const reader = await connect(relay.port, { board: id, verifier: verifierOf("secret") });
+    expect((await reader.next()).entries).toEqual([
+      { seq: 2, data: "snapshot" },
+      { seq: 3, data: "data-3" },
+      { seq: 4, data: "data-4" },
+      { seq: 5, data: "data-5" },
+    ]);
+    reader.socket.close();
+  });
+});
+
+describe("heartbeat", () => {
+  let fastHeartbeat: Relay;
+
+  beforeEach(async () => {
+    fastHeartbeat = await startRelay({ env: { HEARTBEAT_MS: "250" } });
+  });
+
+  afterEach(async () => {
+    await fastHeartbeat.stop();
+  });
+
+  const writeLargeBoard = async (): Promise<string> => {
+    const id = boardId();
+    const data = "x".repeat(16 * 1024 * 1024);
+    await writeBoard(fastHeartbeat.dataDir, id, "secret", `${JSON.stringify({ seq: 1, data })}\n`);
+    return id;
+  };
+
+  it("keeps a slow connection that is still receiving a large welcome", { timeout: 20_000 }, async () => {
+    const id = await writeLargeBoard();
+    const proxy = await slowProxy(fastHeartbeat.port, 4 * 1024 * 1024);
+    try {
+      const client = await connect(proxy.port, { board: id, verifier: verifierOf("secret") });
+      const welcome = await client.next();
+      expect(welcome).toMatchObject({ t: "welcome", entries: [{ seq: 1 }] });
+      client.socket.close();
+    } finally {
+      await proxy.stop();
+    }
+  });
+
+  it("drops a connection that stopped receiving", async () => {
+    const id = boardId();
+    await writeBoard(fastHeartbeat.dataDir, id, "secret", entry(1));
+    const observer = await connect(fastHeartbeat.port, { board: id, verifier: verifierOf("secret") });
+    await observer.next();
+    const proxy = await slowProxy(fastHeartbeat.port, 64 * 1024 * 1024);
+    try {
+      const stalled = await connect(proxy.port, { board: id, verifier: verifierOf("secret"), client: 2 });
+      expect(await stalled.next()).toMatchObject({ t: "welcome" });
+      proxy.stall();
+      expect(await observer.next()).toEqual({ t: "leave", client: 2 });
+    } finally {
+      observer.socket.close();
+      await proxy.stop();
+    }
+  });
+});
+
+describe("backlog limit", () => {
+  let smallBacklog: Relay;
+
+  beforeEach(async () => {
+    smallBacklog = await startRelay({ env: { MAX_BACKLOG_BYTES: String(1024 * 1024) } });
+  });
+
+  afterEach(async () => {
+    await smallBacklog.stop();
+  });
+
+  const joinDirectly = async (id: string): Promise<RawClient> => {
+    const client = await connect(smallBacklog.port, { board: id, verifier: verifierOf("secret") });
+    expect(await client.next()).toMatchObject({ t: "welcome" });
+    return client;
+  };
+
+  it("keeps a client whose backlog is mostly a large welcome still on its way", { timeout: 20_000 }, async () => {
+    const id = boardId();
+    const data = "x".repeat(4 * 1024 * 1024);
+    await writeBoard(smallBacklog.dataDir, id, "secret", `${JSON.stringify({ seq: 1, data })}\n`);
+    const observer = await joinDirectly(id);
+    const proxy = await slowProxy(smallBacklog.port, 2 * 1024 * 1024);
+    try {
+      const slow = await connect(proxy.port, { board: id, verifier: verifierOf("secret"), client: 2 });
+      const welcome = slow.next();
+      await new Promise((wait) => setTimeout(wait, 300));
+      observer.send({ t: "update", data: "y".repeat(100 * 1024) });
+      expect(await welcome).toMatchObject({ t: "welcome", entries: [{ seq: 1 }] });
+      expect(await slow.next()).toMatchObject({ t: "update", seq: 2 });
+      slow.socket.close();
+    } finally {
+      observer.socket.close();
+      await proxy.stop();
+    }
+  });
+
+  it("drops a client whose backlog outgrows the limit", { timeout: 10_000 }, async () => {
+    const id = boardId();
+    await writeBoard(smallBacklog.dataDir, id, "secret", entry(1));
+    const observer = await joinDirectly(id);
+    const proxy = await slowProxy(smallBacklog.port, 64 * 1024 * 1024);
+    try {
+      const stalled = await connect(proxy.port, { board: id, verifier: verifierOf("secret"), client: 2 });
+      expect(await stalled.next()).toMatchObject({ t: "welcome" });
+      proxy.stall();
+      const update = "y".repeat(512 * 1024);
+      for (let sent = 0; sent < 20; sent++) observer.send({ t: "update", data: update });
+      let message = await observer.next();
+      while (message.t === "ack") message = await observer.next();
+      expect(message).toEqual({ t: "leave", client: 2 });
+    } finally {
+      observer.socket.close();
+      await proxy.stop();
+    }
+  });
+});
+
+describe("/config", () => {
+  let dist: string;
+  let withDist: Relay;
+
+  beforeEach(async () => {
+    dist = await mkdtemp(join(tmpdir(), "tafel-dist-"));
+    withDist = await startRelay({ distDir: dist });
+  });
+
+  afterEach(async () => {
+    await withDist.stop();
+    await rm(dist, { recursive: true, force: true });
+  });
+
+  const config = async (): Promise<Record<string, unknown>> =>
+    (await fetch(`http://127.0.0.1:${withDist.port}/config`)).json() as Promise<Record<string, unknown>>;
+  const writeVersion = (value: unknown): Promise<void> => writeFile(join(dist, "version.json"), JSON.stringify(value));
+
+  it("reports the live build and its label", async () => {
+    await writeVersion({ build: "0123456789ab", label: "0c6ee3e (main), deployed 2026-12-08 22:40 UTC" });
+    expect(await config()).toMatchObject({ build: "0123456789ab", label: "0c6ee3e (main), deployed 2026-12-08 22:40 UTC" });
+  });
+
+  it("reads version.json on every request, without a restart", async () => {
+    await writeVersion({ build: "0123456789ab" });
+    expect((await config()).build).toBe("0123456789ab");
+    await writeVersion({ build: "ba9876543210" });
+    expect((await config()).build).toBe("ba9876543210");
+  });
+
+  it("omits both fields without version.json", async () => {
+    const answer = await config();
+    expect(answer).toHaveProperty("boardRetentionDays");
+    expect(answer).not.toHaveProperty("build");
+    expect(answer).not.toHaveProperty("label");
+  });
+
+  it("omits malformed values", async () => {
+    await writeVersion({ build: "<script>", label: 3 });
+    const answer = await config();
+    expect(answer).not.toHaveProperty("build");
+    expect(answer).not.toHaveProperty("label");
+  });
+
+  it("omits both fields when version.json is not JSON", async () => {
+    await writeFile(join(dist, "version.json"), "{not json");
+    expect(await config()).not.toHaveProperty("build");
+  });
+});
+
+describe("app files", () => {
+  let dist: string;
+  let withDist: Relay;
+
+  beforeEach(async () => {
+    dist = await mkdtemp(join(tmpdir(), "tafel-dist-"));
+    await writeFile(join(dist, "manifest.webmanifest"), '{"name":"Tafel"}');
+    await writeFile(join(dist, "icon-512.png"), "png");
+    withDist = await startRelay({ distDir: dist });
+  });
+
+  afterEach(async () => {
+    await withDist.stop();
+    await rm(dist, { recursive: true, force: true });
+  });
+
+  it("serves the web app manifest and its icons, also below a path prefix", async () => {
+    for (const path of ["/manifest.webmanifest", "/mobile/manifest.webmanifest"]) {
+      const response = await fetch(`http://127.0.0.1:${withDist.port}${path}`);
+      expect(response.status).toBe(200);
+      expect(response.headers.get("content-type")).toBe("application/manifest+json");
+      expect(await response.json()).toEqual({ name: "Tafel" });
+    }
+    const icon = await fetch(`http://127.0.0.1:${withDist.port}/mobile/icon-512.png`);
+    expect(icon.headers.get("content-type")).toBe("image/png");
+  });
+});

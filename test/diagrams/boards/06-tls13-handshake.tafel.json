@@ -1,0 +1,307 @@
+{
+ "format": "tafel",
+ "version": 1,
+ "name": "TLS 1.3 full handshake (sequence + ASCII art)",
+ "items": [
+  {
+   "id": "tls13-handshake-title",
+   "kind": "text",
+   "x": 0,
+   "y": -190,
+   "w": 1400,
+   "h": 50,
+   "text": "TLS 1.3 full handshake (sequence + ASCII art)",
+   "color": "#212121",
+   "fontSize": 36
+  },
+  {
+   "id": "tls13-handshake-why",
+   "kind": "text",
+   "x": 0,
+   "y": -130,
+   "w": 1400,
+   "h": 90,
+   "text": "Source: RFC 8446 (2018), §2 Figure 1 'Message Flow for Full TLS Handshake'.\nStresses: messages with 3–5 line labels, a bidirectional message (two connectors over the same two anchors, labels on top of each other), and the RFC's ASCII art pasted as a monospace text item.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "tls13-handshake-1",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 0,
+   "y": 0,
+   "w": 200,
+   "h": 64,
+   "text": "Client",
+   "color": "#e1bee7",
+   "fontSize": 16
+  },
+  {
+   "id": "tls13-handshake-2",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 99,
+   "y": 64,
+   "w": 2,
+   "h": 1170,
+   "text": "",
+   "color": "#bdbdbd",
+   "fontSize": 16
+  },
+  {
+   "id": "tls13-handshake-3",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 700,
+   "y": 0,
+   "w": 200,
+   "h": 64,
+   "text": "Server",
+   "color": "#e1bee7",
+   "fontSize": 16
+  },
+  {
+   "id": "tls13-handshake-4",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 799,
+   "y": 64,
+   "w": 2,
+   "h": 1170,
+   "text": "",
+   "color": "#bdbdbd",
+   "fontSize": 16
+  },
+  {
+   "id": "tls13-handshake-pt-5",
+   "kind": "text",
+   "x": 100,
+   "y": 120,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "tls13-handshake-pt-6",
+   "kind": "text",
+   "x": 800,
+   "y": 120,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "tls13-handshake-c-7",
+   "kind": "connector",
+   "from": "tls13-handshake-pt-5",
+   "to": "tls13-handshake-pt-6",
+   "color": "#546e7a",
+   "label": "ClientHello\n+ key_share*\n+ signature_algorithms*\n+ psk_key_exchange_modes*\n+ pre_shared_key*"
+  },
+  {
+   "id": "tls13-handshake-pt-8",
+   "kind": "text",
+   "x": 800,
+   "y": 270,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "tls13-handshake-pt-9",
+   "kind": "text",
+   "x": 100,
+   "y": 270,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "tls13-handshake-c-10",
+   "kind": "connector",
+   "from": "tls13-handshake-pt-8",
+   "to": "tls13-handshake-pt-9",
+   "color": "#546e7a",
+   "label": "ServerHello\n+ key_share*\n+ pre_shared_key*"
+  },
+  {
+   "id": "tls13-handshake-pt-11",
+   "kind": "text",
+   "x": 800,
+   "y": 420,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "tls13-handshake-pt-12",
+   "kind": "text",
+   "x": 100,
+   "y": 420,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "tls13-handshake-c-13",
+   "kind": "connector",
+   "from": "tls13-handshake-pt-11",
+   "to": "tls13-handshake-pt-12",
+   "color": "#546e7a",
+   "label": "{EncryptedExtensions}\n{CertificateRequest*}"
+  },
+  {
+   "id": "tls13-handshake-pt-14",
+   "kind": "text",
+   "x": 800,
+   "y": 570,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "tls13-handshake-pt-15",
+   "kind": "text",
+   "x": 100,
+   "y": 570,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "tls13-handshake-c-16",
+   "kind": "connector",
+   "from": "tls13-handshake-pt-14",
+   "to": "tls13-handshake-pt-15",
+   "color": "#546e7a",
+   "label": "{Certificate*}\n{CertificateVerify*}\n{Finished}"
+  },
+  {
+   "id": "tls13-handshake-pt-17",
+   "kind": "text",
+   "x": 800,
+   "y": 720,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "tls13-handshake-pt-18",
+   "kind": "text",
+   "x": 100,
+   "y": 720,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "tls13-handshake-c-19",
+   "kind": "connector",
+   "from": "tls13-handshake-pt-17",
+   "to": "tls13-handshake-pt-18",
+   "color": "#546e7a",
+   "label": "[Application Data*]"
+  },
+  {
+   "id": "tls13-handshake-pt-20",
+   "kind": "text",
+   "x": 100,
+   "y": 870,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "tls13-handshake-pt-21",
+   "kind": "text",
+   "x": 800,
+   "y": 870,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "tls13-handshake-c-22",
+   "kind": "connector",
+   "from": "tls13-handshake-pt-20",
+   "to": "tls13-handshake-pt-21",
+   "color": "#546e7a",
+   "label": "{Certificate*}\n{CertificateVerify*}\n{Finished}"
+  },
+  {
+   "id": "tls13-handshake-pt-23",
+   "kind": "text",
+   "x": 100,
+   "y": 1020,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "tls13-handshake-pt-24",
+   "kind": "text",
+   "x": 800,
+   "y": 1020,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "tls13-handshake-c-25",
+   "kind": "connector",
+   "from": "tls13-handshake-pt-23",
+   "to": "tls13-handshake-pt-24",
+   "color": "#546e7a",
+   "label": "[Application Data]"
+  },
+  {
+   "id": "tls13-handshake-c-26",
+   "kind": "connector",
+   "from": "tls13-handshake-pt-24",
+   "to": "tls13-handshake-pt-23",
+   "color": "#546e7a",
+   "label": "[Application Data]"
+  },
+  {
+   "id": "tls13-handshake-27",
+   "kind": "text",
+   "x": 1150,
+   "y": 0,
+   "w": 820,
+   "h": 640,
+   "text": "       Client                                           Server\n\nKey  ^ ClientHello\nExch | + key_share*\n     | + signature_algorithms*\n     | + psk_key_exchange_modes*\n     v + pre_shared_key*       -------->\n                                                  ServerHello  ^ Key\n                                                 + key_share*  | Exch\n                                            + pre_shared_key*  v\n                                        {EncryptedExtensions}  ^  Server\n                                        {CertificateRequest*}  v  Params\n                                               {Certificate*}  ^\n                                         {CertificateVerify*}  | Auth\n                                                   {Finished}  v\n                               <--------  [Application Data*]\n     ^ {Certificate*}\nAuth | {CertificateVerify*}\n     v {Finished}              -------->\n       [Application Data]      <------->  [Application Data]",
+   "color": "#212121",
+   "fontSize": 14,
+   "font": "mono"
+  }
+ ]
+}

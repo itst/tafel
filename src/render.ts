@@ -1,0 +1,552 @@
+import { arrangeUnits } from "./arrange";
+import { groupBounds } from "./groups";
+import {
+  boundsOf,
+  connectorEndpoints,
+  FRAME_TITLE_HEIGHT,
+  intersects,
+  isBoxItem,
+  isLocked,
+  type Box,
+  type BoxItem,
+  type ConnectorItem,
+  type CreatableKind,
+  type InkItem,
+  type Item,
+  type Point,
+  type ShapeItem,
+  type TextBearingItem,
+} from "./model";
+import { ARROW_LENGTH, connectorGeometry, connectorLanes, type Lane, NO_LANE, pathData, ROUTE_PADDING } from "./route";
+import { RESIZE_HANDLES, type Guide, type ResizeHandle, type Spacing } from "./snap";
+import type { Peer, Store } from "./store";
+import { ITEM_STYLES } from "./itemStyles";
+import { whenChanged } from "./memo";
+import { fitFontSizes, sameFitInput } from "./textFit";
+
+const SVG_NS = "http://www.w3.org/2000/svg";
+const HANDLE_SIZE = 10;
+/** Screen px of the invisible area around each handle that a finger can grab. */
+const TOUCH_HANDLE_SIZE = 36;
+const MIN_SIDE_FOR_EDGE_HANDLE = 4 * HANDLE_SIZE;
+const ARROW_WIDTH = 7;
+const CURSOR_PATH = "M0 0L0 17L4.5 12.5L8 20L11 18.7L7.6 11.5L13.5 11.5Z";
+const CURSOR_CHAR_WIDTH = 7.2;
+const SPACING_TICK = 5;
+const GROUP_PADDING = 6;
+const LOCK_BADGE_SIZE = 16;
+const LOCK_PATH = "M4 7V5a4 4 0 0 1 8 0v2M3 7h10v8H3z";
+
+type Attrs = Record<string, string | number>;
+type Layer = "frames" | "connectors" | "items";
+/** `area` is set for routed connectors: a change to any box item touching it re-routes the connector. */
+type RenderedNode = { el: SVGGElement; item: Item; deps: BoxItem[]; area?: Box; lane?: Lane };
+
+const LABEL_BOX = { w: 200, h: 60 };
+/** Notes and shapes smaller than this on a side get a label padding of an eighth of their shorter side instead of 12 px. */
+const SMALL_ITEM_SIDE = 96;
+
+export type Overlay = {
+  marquee?: Box;
+  draftBox?: { kind: CreatableKind; box: Box };
+  draftInk?: { points: Point[]; color: string; width: number };
+  draftConnector?: { from: BoxItem; to: Point };
+  highlight?: BoxItem;
+  guides?: Guide[];
+  spacings?: Spacing[];
+};
+
+export function svgElement<K extends keyof SVGElementTagNameMap>(
+  tag: K,
+  attrs: Attrs = {},
+  ...children: Node[]
+): SVGElementTagNameMap[K] {
+  const el = document.createElementNS(SVG_NS, tag);
+  for (const [key, value] of Object.entries(attrs)) el.setAttribute(key, String(value));
+  el.append(...children);
+  return el;
+}
+
+const tenth = (n: number): number => Math.round(n * 10) / 10;
+
+/** A smooth path through `points` (quadratic curves via midpoints), coordinates rounded to 0.1 to keep strokes small. */
+export function pathFromPoints(points: Point[]): string {
+  if (points.length === 0) return "";
+  const [first, ...rest] = points;
+  if (rest.length === 0) return `M${tenth(first.x)} ${tenth(first.y)}l0.01 0`;
+  const segments = rest.map((p, i) => {
+    const prev = points[i];
+    return `Q${tenth(prev.x)} ${tenth(prev.y)} ${tenth((prev.x + p.x) / 2)} ${tenth((prev.y + p.y) / 2)}`;
+  });
+  const last = points[points.length - 1];
+  return `M${tenth(first.x)} ${tenth(first.y)}${segments.join("")}L${tenth(last.x)} ${tenth(last.y)}`;
+}
+
+const layerOf = (item: Item): Layer =>
+  item.kind === "frame" ? "frames" : item.kind === "connector" ? "connectors" : "items";
+
+/** Renders the board as SVG, diffing items by object identity. */
+export class Renderer {
+  readonly svg: SVGSVGElement;
+  private readonly world: SVGGElement;
+  private readonly layers: Record<Layer, SVGGElement>;
+  private readonly overlayLayer: SVGGElement;
+  private readonly cursorLayer: SVGGElement;
+  private readonly nodes = new Map<string, RenderedNode>();
+  /** The item whose label is being edited; a connector being edited keeps its label element when re-routed. */
+  editingId?: string;
+  private zoom = 1;
+  /**
+   * The store and the controller replace items, selection, peers and the overlay instead of changing them, so a
+   * pan, which changes none of them, redraws nothing but the transform.
+   */
+  private readonly drawItems = whenChanged((items: Item[]) => this.syncItems(items));
+  private readonly drawOverlay = whenChanged(
+    (items: Item[], selection: ReadonlySet<string>, overlay: Overlay, _zoom: number, coarse: boolean) =>
+      this.renderOverlay(items, selection, overlay, coarse),
+  );
+  private readonly drawCursors = whenChanged((peers: Peer[], _zoom: number) => this.renderCursors(peers));
+
+  constructor(host: HTMLElement) {
+    this.layers = {
+      frames: svgElement("g"),
+      connectors: svgElement("g"),
+      items: svgElement("g"),
+    };
+    this.overlayLayer = svgElement("g", { class: "overlay" });
+    this.cursorLayer = svgElement("g", { class: "cursors" });
+    this.world = svgElement(
+      "g",
+      {},
+      this.layers.frames,
+      this.layers.connectors,
+      this.layers.items,
+      this.overlayLayer,
+      this.cursorLayer,
+    );
+    const style = svgElement("style");
+    style.textContent = ITEM_STYLES;
+    this.svg = svgElement("svg", { class: "canvas" }, style, this.world);
+    host.append(this.svg);
+  }
+
+  render(store: Store, overlay: Overlay): void {
+    const { items, view, selection } = store;
+    this.zoom = view.zoom;
+    this.world.setAttribute("transform", `translate(${view.x} ${view.y}) scale(${view.zoom})`);
+    this.svg.style.backgroundSize = `${24 * view.zoom}px ${24 * view.zoom}px`;
+    this.svg.style.backgroundPosition = `${view.x}px ${view.y}px`;
+    this.drawItems(items);
+    this.drawOverlay(items, selection, overlay, view.zoom, matchMedia("(pointer: coarse)").matches);
+    this.drawCursors(store.peers, view.zoom);
+  }
+
+  /** The editable label of a box item or connector. */
+  labelOf(id: string): HTMLElement | null {
+    return this.nodes.get(id)?.el.querySelector<HTMLElement>(".label") ?? null;
+  }
+
+  exportSvg(bounds: Box): string {
+    const style = svgElement("style");
+    style.textContent = ITEM_STYLES;
+    const content = svgElement(
+      "g",
+      {},
+      ...(["frames", "connectors", "items"] as const).map((layer) => this.layers[layer].cloneNode(true)),
+    );
+    const root = svgElement(
+      "svg",
+      {
+        xmlns: SVG_NS,
+        viewBox: `${bounds.x} ${bounds.y} ${bounds.w} ${bounds.h}`,
+        width: bounds.w,
+        height: bounds.h,
+      },
+      style,
+      svgElement("rect", { x: bounds.x, y: bounds.y, width: bounds.w, height: bounds.h, fill: "#ffffff" }),
+      content,
+    );
+    return new XMLSerializer().serializeToString(root);
+  }
+
+  private syncItems(items: Item[]): void {
+    const byId = new Map(items.map((item) => [item.id, item]));
+    const ordered: Record<Layer, SVGGElement[]> = { frames: [], connectors: [], items: [] };
+    const seen = new Set<string>();
+    const rebuilt: string[] = [];
+    const changed = this.changedBoxes(items, byId);
+    const lanes = connectorLanes(items);
+    const moved = (node: RenderedNode, lane: Lane): boolean => node.lane !== undefined && !sameLane(node.lane, lane);
+    const rerouted = (node: RenderedNode): boolean =>
+      node.area !== undefined && changed.some((box) => intersects(padded(box, ROUTE_PADDING), node.area!));
+    for (const item of items) {
+      const deps = item.kind === "connector" ? [byId.get(item.from), byId.get(item.to)] : [];
+      if (!deps.every((d): d is BoxItem => d !== undefined && isBoxItem(d))) continue;
+      let node = this.nodes.get(item.id);
+      const lane = lanes.get(item.id) ?? NO_LANE;
+      if (!node || node.item !== item || node.deps.some((dep, i) => dep !== deps[i]) || rerouted(node) || moved(node, lane)) {
+        const previous = node;
+        const previousSize = previous && this.fittedSize(item.id);
+        const fresh = item.kind === "connector" ? this.buildConnector(item, deps[0], deps[1], items, lane) : { el: this.build(item), item, deps };
+        if (previous && item.kind === "connector" && item.id === this.editingId) {
+          patchConnector(previous.el, fresh.el);
+          node = { ...fresh, el: previous.el };
+        } else {
+          previous?.el.remove();
+          node = fresh;
+        }
+        this.nodes.set(item.id, node);
+        const label = previousSize && sameFitInput(previous.item, item) ? this.labelOf(item.id) : null;
+        if (label) label.style.fontSize = `${previousSize}px`;
+        else rebuilt.push(item.id);
+      }
+      seen.add(item.id);
+      ordered[layerOf(item)].push(node.el);
+    }
+    for (const [id, node] of this.nodes) {
+      if (seen.has(id)) continue;
+      node.el.remove();
+      this.nodes.delete(id);
+    }
+    for (const layer of Object.keys(ordered) as Layer[]) {
+      const parent = this.layers[layer];
+      ordered[layer].forEach((el, index) => {
+        if (parent.children[index] !== el) parent.insertBefore(el, parent.children[index] ?? null);
+      });
+    }
+    this.fitLabels(rebuilt);
+  }
+
+  /** Old and new boxes of box items added, removed or changed since the last render. */
+  private changedBoxes(items: Item[], byId: Map<string, Item>): Box[] {
+    const boxes: Box[] = [];
+    for (const item of items) {
+      const previous = this.nodes.get(item.id)?.item;
+      if (previous === item) continue;
+      if (isBoxItem(item)) boxes.push(item);
+      if (previous && isBoxItem(previous)) boxes.push(previous);
+    }
+    for (const [id, node] of this.nodes) if (!byId.has(id) && isBoxItem(node.item)) boxes.push(node.item);
+    return boxes;
+  }
+
+  /** Shrinks a sticky note's or shape's label until its text fits; other kinds are left alone. */
+  fitLabel(id: string): void {
+    this.fitLabels([id]);
+  }
+
+  private fitLabels(ids: string[]): void {
+    const targets = ids.flatMap((id) => {
+      const item = this.nodes.get(id)?.item;
+      const label = this.labelOf(id);
+      return (item?.kind === "sticky" || item?.kind === "shape") && label ? [{ label, preferred: item.fontSize }] : [];
+    });
+    if (targets.length === 0) return;
+    fitFontSizes(
+      targets.map((target) => target.preferred),
+      (index, size) => (targets[index].label.style.fontSize = `${size}px`),
+      (index) => {
+        const { label } = targets[index];
+        return label.scrollHeight <= label.clientHeight + 1 && label.scrollWidth <= label.clientWidth + 1;
+      },
+    );
+  }
+
+  /** The font size a sticky note or shape is currently shown at, after fitting. */
+  fittedSize(id: string): number | undefined {
+    const item = this.nodes.get(id)?.item;
+    if (item?.kind !== "sticky" && item?.kind !== "shape") return undefined;
+    const size = parseFloat(this.labelOf(id)?.style.fontSize ?? "");
+    return Number.isFinite(size) ? size : undefined;
+  }
+
+  private build(item: Exclude<Item, ConnectorItem>): SVGGElement {
+    const g = svgElement("g", { "data-id": item.id, class: `item ${item.kind}`, transform: `translate(${item.x} ${item.y})` });
+    const size = { width: item.w, height: item.h };
+    switch (item.kind) {
+      case "sticky":
+        g.append(svgElement("rect", { ...size, class: "sticky-body", fill: item.color }), this.textCell(item, size));
+        break;
+      case "shape":
+        g.append(shapeBody(item), this.textCell(item, item.shape === "diamond" ? { x: item.w / 4, y: item.h / 4, width: item.w / 2, height: item.h / 2 } : size));
+        break;
+      case "text":
+        g.append(this.textCell(item, size));
+        break;
+      case "frame":
+        g.append(
+          svgElement("rect", { ...size, rx: 6, class: "frame-body", fill: item.color }),
+          this.textCell(item, { y: -FRAME_TITLE_HEIGHT, width: item.w, height: FRAME_TITLE_HEIGHT }),
+        );
+        break;
+      case "ink":
+        g.append(
+          svgElement(
+            "svg",
+            { ...inkViewport(item), preserveAspectRatio: "none", overflow: "visible" },
+            svgElement("path", { d: item.path, class: "ink-hit" }),
+            svgElement("path", { d: item.path, class: "ink-line", stroke: item.color, "stroke-width": item.width }),
+          ),
+        );
+        break;
+      case "image":
+        g.append(svgElement("image", { ...size, href: item.src, preserveAspectRatio: "none" }));
+        break;
+    }
+    return g;
+  }
+
+  private textCell(item: TextBearingItem, attrs: Attrs): SVGForeignObjectElement {
+    const label = document.createElement("div");
+    label.className = "label";
+    label.dir = "auto";
+    label.textContent = item.text;
+    if (item.kind !== "frame") {
+      label.style.fontSize = `${item.fontSize}px`;
+      if (item.font === "mono") label.classList.add("mono");
+      if (item.kind === "text") label.style.color = item.color;
+    }
+    const cell = document.createElement("div");
+    cell.className = "cell";
+    const side = Math.min(Number(attrs.width), Number(attrs.height));
+    if ((item.kind === "sticky" || item.kind === "shape") && side < SMALL_ITEM_SIDE) cell.style.padding = `${side / 8}px`;
+    cell.append(label);
+    return svgElement("foreignObject", attrs, cell);
+  }
+
+  private buildConnector(item: ConnectorItem, from: BoxItem, to: BoxItem, items: Item[], lane: Lane): RenderedNode {
+    const route = item.route ?? "straight";
+    const ends = item.ends ?? "end";
+    const { points, label: middle, area } = connectorGeometry(route, from, to, items, lane, ends);
+    const d = pathData(points, route);
+    const label = document.createElement("div");
+    label.className = "label connector-label";
+    label.dir = "auto";
+    label.textContent = item.label ?? "";
+    const box = svgElement(
+      "foreignObject",
+      { x: middle.x - LABEL_BOX.w / 2, y: middle.y - LABEL_BOX.h / 2, width: LABEL_BOX.w, height: LABEL_BOX.h, class: "connector-label-box" },
+      label,
+    );
+    const el = svgElement(
+      "g",
+      { "data-id": item.id, class: "item connector" },
+      svgElement("path", { d, class: "connector-hit" }),
+      svgElement("path", { d, class: "connector-line", stroke: item.color }),
+      svgElement("path", { d: arrowHeads(points, ends), class: "connector-arrows", fill: item.color }),
+      box,
+    );
+    return { el, item, deps: [from, to], area, lane };
+  }
+
+  /**
+   * Edge handles first so corners stay on top; edge handles are left out on sides too short on screen. With a
+   * coarse primary pointer (a finger), each handle also gets a larger invisible hit area.
+   */
+  private resizeHandles(box: Box, coarse: boolean): SVGElement[] {
+    const size = HANDLE_SIZE / this.zoom;
+    const touchSize = TOUCH_HANDLE_SIZE / this.zoom;
+    const wide = box.w * this.zoom >= MIN_SIDE_FOR_EDGE_HANDLE;
+    const tall = box.h * this.zoom >= MIN_SIDE_FOR_EDGE_HANDLE;
+    const isCorner = (handle: ResizeHandle): boolean => handle.length === 2;
+    const shown = (Object.keys(RESIZE_HANDLES) as ResizeHandle[])
+      .filter((handle) => isCorner(handle) || ((handle === "n" || handle === "s") ? wide : tall))
+      .sort((a, b) => Number(isCorner(a)) - Number(isCorner(b)));
+    const position = (edge: "start" | "end" | undefined, start: number, length: number): number =>
+      edge === "start" ? start : edge === "end" ? start + length : start + length / 2;
+    const rect = (handle: ResizeHandle, side: number, className: string): SVGElement => {
+      const edges = RESIZE_HANDLES[handle];
+      return svgElement("rect", {
+        x: position(edges.x, box.x, box.w) - side / 2,
+        y: position(edges.y, box.y, box.h) - side / 2,
+        width: side,
+        height: side,
+        class: className,
+        "data-handle": handle,
+      });
+    };
+    const hits = coarse ? shown.map((handle) => rect(handle, touchSize, "handle handle-hit")) : [];
+    return [...hits, ...shown.map((handle) => rect(handle, size, "handle"))];
+  }
+
+  private renderOverlay(items: Item[], selection: ReadonlySet<string>, overlay: Overlay, coarse: boolean): void {
+    const children: SVGElement[] = [];
+    const selected = items.filter((item) => selection.has(item.id));
+    for (const item of selected) {
+      if (isBoxItem(item)) {
+        children.push(svgElement("rect", { x: item.x, y: item.y, width: item.w, height: item.h, class: "selection-box" }));
+        if (isLocked(item)) children.push(lockBadge(item, this.zoom));
+        continue;
+      }
+      const node = this.nodes.get(item.id);
+      const d = node?.el.querySelector(".connector-line")?.getAttribute("d");
+      if (d) children.push(svgElement("path", { d, class: "selection-line" }));
+    }
+    for (const group of groupBounds(items, selection)) {
+      const pad = GROUP_PADDING / this.zoom;
+      children.push(
+        svgElement("rect", { x: group.x - pad, y: group.y - pad, width: group.w + 2 * pad, height: group.h + 2 * pad, class: "group-box" }),
+      );
+    }
+    const units = arrangeUnits(items, selection);
+    const bounds = boundsOf(units);
+    if (bounds && units.length > 1) {
+      children.push(svgElement("rect", { x: bounds.x, y: bounds.y, width: bounds.w, height: bounds.h, class: "selection-bounds" }));
+    }
+    if (bounds) children.push(...this.resizeHandles(bounds, coarse));
+    if (overlay.highlight) {
+      const { x, y, w, h } = overlay.highlight;
+      children.push(svgElement("rect", { x, y, width: w, height: h, class: "highlight-box" }));
+    }
+    for (const guide of overlay.guides ?? []) {
+      const [x1, y1, x2, y2] =
+        guide.axis === "x" ? [guide.at, guide.from, guide.at, guide.to] : [guide.from, guide.at, guide.to, guide.at];
+      children.push(svgElement("line", { x1, y1, x2, y2, class: "guide" }));
+    }
+    for (const spacing of overlay.spacings ?? []) children.push(spacingMarker(spacing, this.zoom));
+    if (overlay.marquee) {
+      const { x, y, w, h } = overlay.marquee;
+      children.push(svgElement("rect", { x, y, width: w, height: h, class: "marquee" }));
+    }
+    if (overlay.draftBox) {
+      const { kind, box } = overlay.draftBox;
+      children.push(
+        kind === "ellipse"
+          ? svgElement("ellipse", { cx: box.x + box.w / 2, cy: box.y + box.h / 2, rx: box.w / 2, ry: box.h / 2, class: "draft" })
+          : svgElement("rect", { x: box.x, y: box.y, width: box.w, height: box.h, class: "draft" }),
+      );
+    }
+    if (overlay.draftInk) {
+      const { points, color, width } = overlay.draftInk;
+      children.push(svgElement("path", { d: pathFromPoints(points), class: "ink-line", stroke: color, "stroke-width": width }));
+    }
+    if (overlay.draftConnector) {
+      const { from, to } = overlay.draftConnector;
+      const [start] = connectorEndpoints(from, { ...to, w: 0, h: 0 });
+      children.push(svgElement("path", { d: `M${start.x} ${start.y}L${to.x} ${to.y}`, class: "draft-line" }));
+    }
+    this.overlayLayer.replaceChildren(...children);
+  }
+
+  private renderCursors(peers: Peer[]): void {
+    this.cursorLayer.replaceChildren(
+      ...peers
+        .filter((peer): peer is Peer & { cursor: Point } => peer.cursor !== undefined)
+        .map((peer) => cursorMarker(peer, this.zoom)),
+    );
+  }
+}
+
+function cursorMarker(peer: Peer & { cursor: Point }, zoom: number): SVGGElement {
+  const label = svgElement("text", { x: 18, y: 30, class: "cursor-name" });
+  label.textContent = peer.name;
+  return svgElement(
+    "g",
+    { transform: `translate(${peer.cursor.x} ${peer.cursor.y}) scale(${1 / zoom})` },
+    svgElement("path", { d: CURSOR_PATH, fill: peer.color, class: "cursor-arrow" }),
+    svgElement("rect", {
+      x: 12,
+      y: 16,
+      width: peer.name.length * CURSOR_CHAR_WIDTH + 12,
+      height: 20,
+      rx: 4,
+      fill: peer.color,
+    }),
+    label,
+  );
+}
+
+function lockBadge(box: Box, zoom: number): SVGGElement {
+  const size = LOCK_BADGE_SIZE;
+  return svgElement(
+    "g",
+    { transform: `translate(${box.x + box.w} ${box.y}) scale(${1 / zoom}) translate(${-size - 4} 4)`, class: "lock-badge" },
+    svgElement("rect", { width: size, height: size, rx: 4 }),
+    svgElement("path", { d: LOCK_PATH }),
+  );
+}
+
+function spacingMarker(spacing: Spacing, zoom: number): SVGGElement {
+  const tick = SPACING_TICK / zoom;
+  const along = (position: number, offset: number): Point =>
+    spacing.axis === "x" ? { x: position, y: spacing.at + offset } : { x: spacing.at + offset, y: position };
+  const line = (a: Point, b: Point): SVGLineElement =>
+    svgElement("line", { x1: a.x, y1: a.y, x2: b.x, y2: b.y, class: "spacing" });
+  const middle = along((spacing.from + spacing.to) / 2, 0);
+  const label = svgElement("text", { class: "spacing-label", y: -6 });
+  label.textContent = String(Math.round(spacing.to - spacing.from));
+  return svgElement(
+    "g",
+    {},
+    line(along(spacing.from, 0), along(spacing.to, 0)),
+    line(along(spacing.from, -tick), along(spacing.from, tick)),
+    line(along(spacing.to, -tick), along(spacing.to, tick)),
+    svgElement("g", { transform: `translate(${middle.x} ${middle.y}) scale(${1 / zoom})` }, label),
+  );
+}
+
+const CONNECTOR_PARTS = [".connector-hit", ".connector-line", ".connector-arrows", ".connector-label-box"];
+
+/** Gives `target`'s path, arrowhead and label box the geometry of `source`, keeping `target`'s label element (and its focus). */
+function patchConnector(target: SVGGElement, source: SVGGElement): void {
+  for (const selector of CONNECTOR_PARTS) {
+    const to = target.querySelector(selector);
+    const from = source.querySelector(selector);
+    if (!to || !from) continue;
+    for (const { name, value } of [...from.attributes]) to.setAttribute(name, value);
+  }
+}
+
+const sameLane = (a: Lane, b: Lane): boolean => a.offset === b.offset && a.at === b.at && a.loop === b.loop;
+
+const padded = (box: Box, p: number): Box => ({ x: box.x - p, y: box.y - p, w: box.w + 2 * p, h: box.h + 2 * p });
+
+/** The body of a shape: a rounded rectangle, an ellipse or a diamond, with its fill made see-through by `fillOpacity`. */
+function shapeBody(item: ShapeItem): SVGElement {
+  const { w, h } = item;
+  const attrs: Attrs = { class: "shape-body", fill: item.color, ...(item.fillOpacity === undefined ? {} : { "fill-opacity": item.fillOpacity }) };
+  switch (item.shape) {
+    case "rect":
+      return svgElement("rect", { width: w, height: h, rx: 10, ...attrs });
+    case "ellipse":
+      return svgElement("ellipse", { cx: w / 2, cy: h / 2, rx: w / 2, ry: h / 2, ...attrs });
+    case "diamond":
+      return svgElement("polygon", { points: `${w / 2},0 ${w},${h / 2} ${w / 2},${h} 0,${h / 2}`, ...attrs });
+  }
+}
+
+/** Path data of a connector's arrowheads: at the end, at both ends, or none. */
+function arrowHeads(points: Point[], ends: ConnectorItem["ends"] | "end"): string {
+  if (ends === "none" || points.length < 2) return "";
+  const end = `M${arrowHead(points[points.length - 2], points[points.length - 1])}Z`;
+  return ends === "both" ? `${end}M${arrowHead(points[1], points[0])}Z` : end;
+}
+
+/** The arrowhead at `end`; on a last segment shorter than `ARROW_LENGTH` it shrinks to the segment, so it never overshoots the line. */
+function arrowHead(start: Point, end: Point): string {
+  const segment = Math.hypot(end.x - start.x, end.y - start.y);
+  const length = segment || 1;
+  const ux = (end.x - start.x) / length;
+  const uy = (end.y - start.y) / length;
+  const arrow = Math.min(ARROW_LENGTH, segment);
+  const width = (ARROW_WIDTH * arrow) / ARROW_LENGTH;
+  const baseX = end.x - ux * arrow;
+  const baseY = end.y - uy * arrow;
+  return [
+    `${end.x} ${end.y}`,
+    `${baseX - uy * width} ${baseY + ux * width}`,
+    `${baseX + uy * width} ${baseY - ux * width}`,
+  ].join("L");
+}
+
+/**
+ * The nested svg of an ink item. An axis with no extent (size or view size 0, e.g. a perfectly straight stroke from
+ * an import) would disable rendering, so it is drawn 1:1 in a 1 px band around its middle instead.
+ */
+export function inkViewport(item: Pick<InkItem, "w" | "h" | "vw" | "vh">): Attrs {
+  const axis = (size: number, view: number): [number, number, number, number] =>
+    size > 0 && view > 0 ? [0, size, 0, view] : [size / 2 - 0.5, 1, view / 2 - 0.5, 1];
+  const [x, width, vx, vw] = axis(item.w, item.vw);
+  const [y, height, vy, vh] = axis(item.h, item.vh);
+  return { x, y, width, height, viewBox: `${vx} ${vy} ${vw} ${vh}` };
+}

@@ -1,0 +1,418 @@
+{
+ "format": "tafel",
+ "version": 1,
+ "name": "DFA: binary numbers divisible by 3",
+ "items": [
+  {
+   "id": "dfa-div3-title",
+   "kind": "text",
+   "x": -260,
+   "y": -260,
+   "w": 1400,
+   "h": 50,
+   "text": "DFA: binary numbers divisible by 3",
+   "color": "#212121",
+   "fontSize": 36
+  },
+  {
+   "id": "dfa-div3-why",
+   "kind": "text",
+   "x": -260,
+   "y": -200,
+   "w": 1400,
+   "h": 90,
+   "text": "Source: the textbook automaton (e.g. Sipser, Introduction to the Theory of Computation; Wikipedia 'Deterministic finite automaton').\nStresses: self-loops (connector from a state to itself), bidirectional pairs, the accepting state drawn as an ellipse inside an ellipse (the inner one becomes a routing obstacle over the outer one's ports), once per route style.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "dfa-div3-1",
+   "kind": "text",
+   "x": -260,
+   "y": -70,
+   "w": 400,
+   "h": 30,
+   "text": "route: straight",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "dfa-div3-2",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 0,
+   "y": 0,
+   "w": 110,
+   "h": 110,
+   "text": "",
+   "color": "#c8e6c9",
+   "fontSize": 16
+  },
+  {
+   "id": "dfa-div3-3",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 9,
+   "y": 9,
+   "w": 92,
+   "h": 92,
+   "text": "S0",
+   "color": "#c8e6c9",
+   "fontSize": 16
+  },
+  {
+   "id": "dfa-div3-4",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 320,
+   "y": 0,
+   "w": 110,
+   "h": 110,
+   "text": "S1",
+   "color": "#c8e6c9",
+   "fontSize": 16
+  },
+  {
+   "id": "dfa-div3-5",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 640,
+   "y": 0,
+   "w": 110,
+   "h": 110,
+   "text": "S2",
+   "color": "#c8e6c9",
+   "fontSize": 16
+  },
+  {
+   "id": "dfa-div3-6",
+   "kind": "text",
+   "x": -240,
+   "y": 40,
+   "w": 90,
+   "h": 30,
+   "text": "start",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "dfa-div3-c-7",
+   "kind": "connector",
+   "from": "dfa-div3-6",
+   "to": "dfa-div3-2",
+   "color": "#546e7a"
+  },
+  {
+   "id": "dfa-div3-c-8",
+   "kind": "connector",
+   "from": "dfa-div3-2",
+   "to": "dfa-div3-2",
+   "color": "#546e7a",
+   "label": "0"
+  },
+  {
+   "id": "dfa-div3-c-9",
+   "kind": "connector",
+   "from": "dfa-div3-2",
+   "to": "dfa-div3-4",
+   "color": "#546e7a",
+   "label": "1"
+  },
+  {
+   "id": "dfa-div3-c-10",
+   "kind": "connector",
+   "from": "dfa-div3-4",
+   "to": "dfa-div3-2",
+   "color": "#546e7a",
+   "label": "1"
+  },
+  {
+   "id": "dfa-div3-c-11",
+   "kind": "connector",
+   "from": "dfa-div3-4",
+   "to": "dfa-div3-5",
+   "color": "#546e7a",
+   "label": "0"
+  },
+  {
+   "id": "dfa-div3-c-12",
+   "kind": "connector",
+   "from": "dfa-div3-5",
+   "to": "dfa-div3-4",
+   "color": "#546e7a",
+   "label": "0"
+  },
+  {
+   "id": "dfa-div3-c-13",
+   "kind": "connector",
+   "from": "dfa-div3-5",
+   "to": "dfa-div3-5",
+   "color": "#546e7a",
+   "label": "1"
+  },
+  {
+   "id": "dfa-div3-14",
+   "kind": "text",
+   "x": -260,
+   "y": 290,
+   "w": 400,
+   "h": 30,
+   "text": "route: angled",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "dfa-div3-15",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 0,
+   "y": 360,
+   "w": 110,
+   "h": 110,
+   "text": "",
+   "color": "#c8e6c9",
+   "fontSize": 16
+  },
+  {
+   "id": "dfa-div3-16",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 9,
+   "y": 369,
+   "w": 92,
+   "h": 92,
+   "text": "S0",
+   "color": "#c8e6c9",
+   "fontSize": 16
+  },
+  {
+   "id": "dfa-div3-17",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 320,
+   "y": 360,
+   "w": 110,
+   "h": 110,
+   "text": "S1",
+   "color": "#c8e6c9",
+   "fontSize": 16
+  },
+  {
+   "id": "dfa-div3-18",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 640,
+   "y": 360,
+   "w": 110,
+   "h": 110,
+   "text": "S2",
+   "color": "#c8e6c9",
+   "fontSize": 16
+  },
+  {
+   "id": "dfa-div3-19",
+   "kind": "text",
+   "x": -240,
+   "y": 400,
+   "w": 90,
+   "h": 30,
+   "text": "start",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "dfa-div3-c-20",
+   "kind": "connector",
+   "from": "dfa-div3-19",
+   "to": "dfa-div3-15",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "dfa-div3-c-21",
+   "kind": "connector",
+   "from": "dfa-div3-15",
+   "to": "dfa-div3-15",
+   "color": "#546e7a",
+   "route": "angled",
+   "label": "0"
+  },
+  {
+   "id": "dfa-div3-c-22",
+   "kind": "connector",
+   "from": "dfa-div3-15",
+   "to": "dfa-div3-17",
+   "color": "#546e7a",
+   "route": "angled",
+   "label": "1"
+  },
+  {
+   "id": "dfa-div3-c-23",
+   "kind": "connector",
+   "from": "dfa-div3-17",
+   "to": "dfa-div3-15",
+   "color": "#546e7a",
+   "route": "angled",
+   "label": "1"
+  },
+  {
+   "id": "dfa-div3-c-24",
+   "kind": "connector",
+   "from": "dfa-div3-17",
+   "to": "dfa-div3-18",
+   "color": "#546e7a",
+   "route": "angled",
+   "label": "0"
+  },
+  {
+   "id": "dfa-div3-c-25",
+   "kind": "connector",
+   "from": "dfa-div3-18",
+   "to": "dfa-div3-17",
+   "color": "#546e7a",
+   "route": "angled",
+   "label": "0"
+  },
+  {
+   "id": "dfa-div3-c-26",
+   "kind": "connector",
+   "from": "dfa-div3-18",
+   "to": "dfa-div3-18",
+   "color": "#546e7a",
+   "route": "angled",
+   "label": "1"
+  },
+  {
+   "id": "dfa-div3-27",
+   "kind": "text",
+   "x": -260,
+   "y": 650,
+   "w": 400,
+   "h": 30,
+   "text": "route: rounded",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "dfa-div3-28",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 0,
+   "y": 720,
+   "w": 110,
+   "h": 110,
+   "text": "",
+   "color": "#c8e6c9",
+   "fontSize": 16
+  },
+  {
+   "id": "dfa-div3-29",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 9,
+   "y": 729,
+   "w": 92,
+   "h": 92,
+   "text": "S0",
+   "color": "#c8e6c9",
+   "fontSize": 16
+  },
+  {
+   "id": "dfa-div3-30",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 320,
+   "y": 720,
+   "w": 110,
+   "h": 110,
+   "text": "S1",
+   "color": "#c8e6c9",
+   "fontSize": 16
+  },
+  {
+   "id": "dfa-div3-31",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 640,
+   "y": 720,
+   "w": 110,
+   "h": 110,
+   "text": "S2",
+   "color": "#c8e6c9",
+   "fontSize": 16
+  },
+  {
+   "id": "dfa-div3-32",
+   "kind": "text",
+   "x": -240,
+   "y": 760,
+   "w": 90,
+   "h": 30,
+   "text": "start",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "dfa-div3-c-33",
+   "kind": "connector",
+   "from": "dfa-div3-32",
+   "to": "dfa-div3-28",
+   "color": "#546e7a",
+   "route": "rounded"
+  },
+  {
+   "id": "dfa-div3-c-34",
+   "kind": "connector",
+   "from": "dfa-div3-28",
+   "to": "dfa-div3-28",
+   "color": "#546e7a",
+   "route": "rounded",
+   "label": "0"
+  },
+  {
+   "id": "dfa-div3-c-35",
+   "kind": "connector",
+   "from": "dfa-div3-28",
+   "to": "dfa-div3-30",
+   "color": "#546e7a",
+   "route": "rounded",
+   "label": "1"
+  },
+  {
+   "id": "dfa-div3-c-36",
+   "kind": "connector",
+   "from": "dfa-div3-30",
+   "to": "dfa-div3-28",
+   "color": "#546e7a",
+   "route": "rounded",
+   "label": "1"
+  },
+  {
+   "id": "dfa-div3-c-37",
+   "kind": "connector",
+   "from": "dfa-div3-30",
+   "to": "dfa-div3-31",
+   "color": "#546e7a",
+   "route": "rounded",
+   "label": "0"
+  },
+  {
+   "id": "dfa-div3-c-38",
+   "kind": "connector",
+   "from": "dfa-div3-31",
+   "to": "dfa-div3-30",
+   "color": "#546e7a",
+   "route": "rounded",
+   "label": "0"
+  },
+  {
+   "id": "dfa-div3-c-39",
+   "kind": "connector",
+   "from": "dfa-div3-31",
+   "to": "dfa-div3-31",
+   "color": "#546e7a",
+   "route": "rounded",
+   "label": "1"
+  }
+ ]
+}

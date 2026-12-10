@@ -1,0 +1,259 @@
+export type Point = { x: number; y: number };
+export type Box = { x: number; y: number; w: number; h: number };
+export type View = { x: number; y: number; zoom: number };
+
+type Boxed = Box & { id: string; locked?: true; group?: string };
+
+/** `mono` sets the label in a fixed-width font (ASCII art, code); absent means the default font. */
+export type Font = "mono";
+type Labelled = { text: string; color: string; fontSize: number; font?: Font };
+export type StickyItem = Boxed & Labelled & { kind: "sticky" };
+export type TextItem = Boxed & Labelled & { kind: "text" };
+export type ShapeKind = "rect" | "ellipse" | "diamond";
+export const SHAPE_KINDS: readonly ShapeKind[] = ["rect", "ellipse", "diamond"];
+/** `fillOpacity` (0.1–1) makes the fill see-through, the outline and label stay opaque; absent means opaque. */
+export type ShapeItem = Boxed & Labelled & { kind: "shape"; shape: ShapeKind; fillOpacity?: number };
+export const MIN_FILL_OPACITY = 0.1;
+export const SEE_THROUGH_OPACITY = 0.5;
+export type FrameItem = Boxed & { kind: "frame"; text: string; color: string };
+export type InkItem = Boxed & {
+  kind: "ink";
+  path: string;
+  vw: number;
+  vh: number;
+  color: string;
+  width: number;
+};
+export type ImageItem = Boxed & { kind: "image"; src: string };
+export type ConnectorRoute = "straight" | "angled" | "rounded";
+export const CONNECTOR_ROUTES: readonly ConnectorRoute[] = ["straight", "angled", "rounded"];
+/** Where a connector has arrowheads: at `to` (the default, not stored), at both ends, or none (an undirected line). */
+export type ConnectorEnds = "end" | "both" | "none";
+export const CONNECTOR_ENDS: readonly ConnectorEnds[] = ["end", "both", "none"];
+export type ConnectorItem = {
+  id: string;
+  kind: "connector";
+  from: string;
+  to: string;
+  color: string;
+  locked?: true;
+  route?: ConnectorRoute;
+  ends?: Exclude<ConnectorEnds, "end">;
+  label?: string;
+};
+
+export type BoxItem = StickyItem | TextItem | ShapeItem | FrameItem | InkItem | ImageItem;
+export type TextBearingItem = StickyItem | TextItem | ShapeItem | FrameItem;
+export type Item = BoxItem | ConnectorItem;
+
+export type CreatableKind = "sticky" | "text" | "rect" | "ellipse" | "frame";
+export type Tool = "select" | CreatableKind | "pen" | "connector";
+
+const CREATABLE_KINDS: ReadonlySet<Tool> = new Set<CreatableKind>(["sticky", "text", "rect", "ellipse", "frame"]);
+
+/** Whether `tool` draws a new box item of its own kind. */
+export const isCreatableKind = (tool: Tool): tool is CreatableKind => CREATABLE_KINDS.has(tool);
+
+export const STICKY_COLORS = ["#fff176", "#ffcc80", "#f48fb1", "#ce93d8", "#90caf9", "#80deea", "#a5d6a7", "#ffffff"];
+/** Fills shown after a long hover over the fill swatches; all light enough for the dark label text. */
+export const MORE_FILL_COLORS = [
+  "#fff9c4",
+  "#ffe0b2",
+  "#ffccbc",
+  "#f8bbd0",
+  "#e1bee7",
+  "#d1c4e9",
+  "#c5cae9",
+  "#bbdefb",
+  "#b2ebf2",
+  "#b2dfdb",
+  "#c8e6c9",
+  "#dcedc8",
+  "#f0f4c3",
+  "#d7ccc8",
+  "#f5f5f5",
+  "#e0e0e0",
+  "#ffd54f",
+  "#ffb74d",
+  "#ff8a65",
+  "#f06292",
+  "#ba68c8",
+  "#9575cd",
+  "#7986cb",
+  "#64b5f6",
+  "#4dd0e1",
+  "#4db6ac",
+  "#81c784",
+  "#aed581",
+  "#dce775",
+  "#a1887f",
+  "#bdbdbd",
+  "#90a4ae",
+];
+/** Ink, text and connector colors shown after a long hover over the stroke swatches. */
+export const MORE_INK_COLORS = [
+  "#b71c1c",
+  "#c2185b",
+  "#7b1fa2",
+  "#512da8",
+  "#303f9f",
+  "#1565c0",
+  "#0277bd",
+  "#00838f",
+  "#00695c",
+  "#2e7d32",
+  "#558b2f",
+  "#f9a825",
+  "#ef6c00",
+  "#d84315",
+  "#5d4037",
+  "#455a64",
+  "#ff5252",
+  "#ff4081",
+  "#e040fb",
+  "#7c4dff",
+  "#536dfe",
+  "#448aff",
+  "#40c4ff",
+  "#00bcd4",
+  "#1de9b6",
+  "#00c853",
+  "#76ff03",
+  "#c6ff00",
+  "#ffd600",
+  "#ffab00",
+  "#ff6d00",
+  "#bdbdbd",
+];
+export const INK_COLORS = ["#212121", "#e53935", "#fb8c00", "#43a047", "#1e88e5", "#8e24aa", "#757575", "#ffffff"];
+/** New connectors' color: a soft blue grey (one of `MORE_FILL_COLORS`), so arrows stay behind the notes they join. */
+export const CONNECTOR_COLOR = "#90a4ae";
+
+export const DEFAULT_SIZES: Record<CreatableKind, { w: number; h: number }> = {
+  sticky: { w: 160, h: 160 },
+  text: { w: 240, h: 40 },
+  rect: { w: 180, h: 110 },
+  ellipse: { w: 180, h: 110 },
+  frame: { w: 560, h: 380 },
+};
+
+export const MIN_SIZE = 20;
+export const FONT_SIZES = [10, 12, 14, 16, 18, 20, 24, 28, 32, 40, 48, 64, 80, 96, 128, 160, 200];
+export const FRAME_TITLE_HEIGHT = 30;
+
+export const FILL_KINDS: ReadonlySet<Item["kind"]> = new Set(["sticky", "shape", "frame"]);
+export const STROKE_KINDS: ReadonlySet<Item["kind"]> = new Set(["text", "ink", "connector"]);
+
+/** Random UUID v4; unlike `crypto.randomUUID` this also works on plain-HTTP pages. */
+export function newId(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+export const isLocked = (item: Item): boolean => item.locked === true;
+
+export const isBoxItem = (item: Item): item is BoxItem => item.kind !== "connector";
+
+export const hasText = (item: Item): item is TextBearingItem =>
+  item.kind === "sticky" || item.kind === "text" || item.kind === "shape" || item.kind === "frame";
+
+export type FontSizedItem = StickyItem | TextItem | ShapeItem;
+
+export const hasFontSize = (item: Item): item is FontSizedItem =>
+  item.kind === "sticky" || item.kind === "text" || item.kind === "shape";
+
+/** The next size in `FONT_SIZES` above (`step` 1) or below (`step` -1) `size`; stays put at either end. */
+export function stepFontSize(size: number, step: 1 | -1): number {
+  const next = step > 0 ? FONT_SIZES.find((s) => s > size) : [...FONT_SIZES].reverse().find((s) => s < size);
+  return next ?? size;
+}
+
+export const hasColor = (item: Item): item is Exclude<Item, ImageItem> => item.kind !== "image";
+
+export function createBoxItem(kind: CreatableKind, box: Box, text = ""): BoxItem {
+  const base = { id: newId(), ...box };
+  switch (kind) {
+    case "sticky":
+      return { ...base, kind, text, color: STICKY_COLORS[0], fontSize: 18 };
+    case "text":
+      return { ...base, kind, text, color: INK_COLORS[0], fontSize: 24 };
+    case "rect":
+    case "ellipse":
+      return {
+        ...base,
+        kind: "shape",
+        shape: kind,
+        text,
+        color: STICKY_COLORS[4],
+        fontSize: 18,
+      };
+    case "frame":
+      return { ...base, kind, text: text || "Frame", color: "#eceff1" };
+  }
+}
+
+/** A new connector from `from` to `to`; the default straight route and arrow at the end are left out, as stored connectors do. */
+export function createConnector(from: string, to: string, route: ConnectorRoute = "straight", ends: ConnectorEnds = "end"): ConnectorItem {
+  const connector: ConnectorItem = { id: newId(), kind: "connector", from, to, color: CONNECTOR_COLOR };
+  return { ...connector, ...(route === "straight" ? {} : { route }), ...(ends === "end" ? {} : { ends }) };
+}
+
+export const center = (b: Box): Point => ({
+  x: b.x + b.w / 2,
+  y: b.y + b.h / 2,
+});
+
+/** The frame's box including its title band above it. */
+export const frameBox = (frame: FrameItem): Box => ({
+  x: frame.x,
+  y: frame.y - FRAME_TITLE_HEIGHT,
+  w: frame.w,
+  h: frame.h + FRAME_TITLE_HEIGHT,
+});
+
+export function boxFromPoints(a: Point, b: Point): Box {
+  return {
+    x: Math.min(a.x, b.x),
+    y: Math.min(a.y, b.y),
+    w: Math.abs(a.x - b.x),
+    h: Math.abs(a.y - b.y),
+  };
+}
+
+export const containsBox = (outer: Box, inner: Box): boolean =>
+  inner.x >= outer.x &&
+  inner.y >= outer.y &&
+  inner.x + inner.w <= outer.x + outer.w &&
+  inner.y + inner.h <= outer.y + outer.h;
+
+export const intersects = (a: Box, b: Box): boolean =>
+  a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+export function boundsOf(boxes: Box[]): Box | undefined {
+  if (boxes.length === 0) return undefined;
+  const x = Math.min(...boxes.map((b) => b.x));
+  const y = Math.min(...boxes.map((b) => b.y));
+  const right = Math.max(...boxes.map((b) => b.x + b.w));
+  const bottom = Math.max(...boxes.map((b) => b.y + b.h));
+  return { x, y, w: right - x, h: bottom - y };
+}
+
+/** Point where the ray from the box center toward `target` leaves the box. */
+export function edgePoint(box: Box, target: Point): Point {
+  const c = center(box);
+  const dx = target.x - c.x;
+  const dy = target.y - c.y;
+  if (dx === 0 && dy === 0) return c;
+  const scale = Math.min(
+    dx === 0 ? Infinity : box.w / 2 / Math.abs(dx),
+    dy === 0 ? Infinity : box.h / 2 / Math.abs(dy),
+  );
+  return { x: c.x + dx * scale, y: c.y + dy * scale };
+}
+
+export function connectorEndpoints(from: Box, to: Box): [Point, Point] {
+  return [edgePoint(from, center(to)), edgePoint(to, center(from))];
+}

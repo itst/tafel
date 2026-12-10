@@ -1,0 +1,518 @@
+{
+ "format": "tafel",
+ "version": 1,
+ "name": "A successful Git branching model (git-flow)",
+ "items": [
+  {
+   "id": "git-flow-title",
+   "kind": "text",
+   "x": -46,
+   "y": -180,
+   "w": 1400,
+   "h": 50,
+   "text": "A successful Git branching model (git-flow)",
+   "color": "#212121",
+   "fontSize": 36
+  },
+  {
+   "id": "git-flow-why",
+   "kind": "text",
+   "x": -46,
+   "y": -120,
+   "w": 1400,
+   "h": 90,
+   "text": "Source: Vincent Driessen, 'A successful Git branching model' (nvie.com, 2010), the branch/commit figure.\nStresses: 28 px commit circles joined by short connectors (one gap of 4 px, shorter than the 14 px arrowhead), diagonal merges, tall narrow lane frames, small tag stickies.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "git-flow-1",
+   "kind": "frame",
+   "x": -46,
+   "y": 40,
+   "w": 120,
+   "h": 880,
+   "text": "feat1",
+   "color": "#f5f5f5"
+  },
+  {
+   "id": "git-flow-2",
+   "kind": "frame",
+   "x": 84,
+   "y": 40,
+   "w": 120,
+   "h": 880,
+   "text": "feat2",
+   "color": "#f5f5f5"
+  },
+  {
+   "id": "git-flow-3",
+   "kind": "frame",
+   "x": 274,
+   "y": 40,
+   "w": 120,
+   "h": 880,
+   "text": "develop",
+   "color": "#fff8e1"
+  },
+  {
+   "id": "git-flow-4",
+   "kind": "frame",
+   "x": 474,
+   "y": 40,
+   "w": 120,
+   "h": 880,
+   "text": "release",
+   "color": "#f5f5f5"
+  },
+  {
+   "id": "git-flow-5",
+   "kind": "frame",
+   "x": 674,
+   "y": 40,
+   "w": 120,
+   "h": 880,
+   "text": "hotfix",
+   "color": "#f5f5f5"
+  },
+  {
+   "id": "git-flow-6",
+   "kind": "frame",
+   "x": 874,
+   "y": 40,
+   "w": 120,
+   "h": 880,
+   "text": "master",
+   "color": "#e3f2fd"
+  },
+  {
+   "id": "git-flow-7",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 920,
+   "y": 80,
+   "w": 28,
+   "h": 28,
+   "text": "",
+   "color": "#64b5f6",
+   "fontSize": 16
+  },
+  {
+   "id": "git-flow-8",
+   "kind": "sticky",
+   "x": 956,
+   "y": 80,
+   "w": 50,
+   "h": 26,
+   "text": "0.1",
+   "color": "#ffffff",
+   "fontSize": 12
+  },
+  {
+   "id": "git-flow-9",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 320,
+   "y": 140,
+   "w": 28,
+   "h": 28,
+   "text": "",
+   "color": "#ffd54f",
+   "fontSize": 16
+  },
+  {
+   "id": "git-flow-10",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 720,
+   "y": 180,
+   "w": 28,
+   "h": 28,
+   "text": "",
+   "color": "#f06292",
+   "fontSize": 16
+  },
+  {
+   "id": "git-flow-11",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 720,
+   "y": 212,
+   "w": 28,
+   "h": 28,
+   "text": "",
+   "color": "#f06292",
+   "fontSize": 16
+  },
+  {
+   "id": "git-flow-12",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 0,
+   "y": 200,
+   "w": 28,
+   "h": 28,
+   "text": "",
+   "color": "#ce93d8",
+   "fontSize": 16
+  },
+  {
+   "id": "git-flow-13",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 130,
+   "y": 240,
+   "w": 28,
+   "h": 28,
+   "text": "",
+   "color": "#ce93d8",
+   "fontSize": 16
+  },
+  {
+   "id": "git-flow-14",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 0,
+   "y": 260,
+   "w": 28,
+   "h": 28,
+   "text": "",
+   "color": "#ce93d8",
+   "fontSize": 16
+  },
+  {
+   "id": "git-flow-15",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 920,
+   "y": 300,
+   "w": 28,
+   "h": 28,
+   "text": "",
+   "color": "#64b5f6",
+   "fontSize": 16
+  },
+  {
+   "id": "git-flow-16",
+   "kind": "sticky",
+   "x": 956,
+   "y": 300,
+   "w": 50,
+   "h": 26,
+   "text": "0.2",
+   "color": "#ffffff",
+   "fontSize": 12
+  },
+  {
+   "id": "git-flow-17",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 320,
+   "y": 330,
+   "w": 28,
+   "h": 28,
+   "text": "",
+   "color": "#ffd54f",
+   "fontSize": 16
+  },
+  {
+   "id": "git-flow-18",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 130,
+   "y": 360,
+   "w": 28,
+   "h": 28,
+   "text": "",
+   "color": "#ce93d8",
+   "fontSize": 16
+  },
+  {
+   "id": "git-flow-19",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 0,
+   "y": 400,
+   "w": 28,
+   "h": 28,
+   "text": "",
+   "color": "#ce93d8",
+   "fontSize": 16
+  },
+  {
+   "id": "git-flow-20",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 320,
+   "y": 460,
+   "w": 28,
+   "h": 28,
+   "text": "",
+   "color": "#ffd54f",
+   "fontSize": 16
+  },
+  {
+   "id": "git-flow-21",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 520,
+   "y": 520,
+   "w": 28,
+   "h": 28,
+   "text": "",
+   "color": "#81c784",
+   "fontSize": 16
+  },
+  {
+   "id": "git-flow-22",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 130,
+   "y": 540,
+   "w": 28,
+   "h": 28,
+   "text": "",
+   "color": "#ce93d8",
+   "fontSize": 16
+  },
+  {
+   "id": "git-flow-23",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 520,
+   "y": 600,
+   "w": 28,
+   "h": 28,
+   "text": "",
+   "color": "#81c784",
+   "fontSize": 16
+  },
+  {
+   "id": "git-flow-24",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 320,
+   "y": 680,
+   "w": 28,
+   "h": 28,
+   "text": "",
+   "color": "#ffd54f",
+   "fontSize": 16
+  },
+  {
+   "id": "git-flow-25",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 920,
+   "y": 680,
+   "w": 28,
+   "h": 28,
+   "text": "",
+   "color": "#64b5f6",
+   "fontSize": 16
+  },
+  {
+   "id": "git-flow-26",
+   "kind": "sticky",
+   "x": 956,
+   "y": 680,
+   "w": 50,
+   "h": 26,
+   "text": "1.0",
+   "color": "#ffffff",
+   "fontSize": 12
+  },
+  {
+   "id": "git-flow-27",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 130,
+   "y": 740,
+   "w": 28,
+   "h": 28,
+   "text": "",
+   "color": "#ce93d8",
+   "fontSize": 16
+  },
+  {
+   "id": "git-flow-28",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 320,
+   "y": 820,
+   "w": 28,
+   "h": 28,
+   "text": "",
+   "color": "#ffd54f",
+   "fontSize": 16
+  },
+  {
+   "id": "git-flow-c-29",
+   "kind": "connector",
+   "from": "git-flow-7",
+   "to": "git-flow-10",
+   "color": "#212121"
+  },
+  {
+   "id": "git-flow-c-30",
+   "kind": "connector",
+   "from": "git-flow-10",
+   "to": "git-flow-11",
+   "color": "#212121"
+  },
+  {
+   "id": "git-flow-c-31",
+   "kind": "connector",
+   "from": "git-flow-11",
+   "to": "git-flow-15",
+   "color": "#212121"
+  },
+  {
+   "id": "git-flow-c-32",
+   "kind": "connector",
+   "from": "git-flow-7",
+   "to": "git-flow-15",
+   "color": "#212121"
+  },
+  {
+   "id": "git-flow-c-33",
+   "kind": "connector",
+   "from": "git-flow-11",
+   "to": "git-flow-17",
+   "color": "#212121"
+  },
+  {
+   "id": "git-flow-c-34",
+   "kind": "connector",
+   "from": "git-flow-7",
+   "to": "git-flow-9",
+   "color": "#212121"
+  },
+  {
+   "id": "git-flow-c-35",
+   "kind": "connector",
+   "from": "git-flow-9",
+   "to": "git-flow-17",
+   "color": "#212121"
+  },
+  {
+   "id": "git-flow-c-36",
+   "kind": "connector",
+   "from": "git-flow-9",
+   "to": "git-flow-12",
+   "color": "#212121"
+  },
+  {
+   "id": "git-flow-c-37",
+   "kind": "connector",
+   "from": "git-flow-12",
+   "to": "git-flow-14",
+   "color": "#212121"
+  },
+  {
+   "id": "git-flow-c-38",
+   "kind": "connector",
+   "from": "git-flow-14",
+   "to": "git-flow-19",
+   "color": "#212121"
+  },
+  {
+   "id": "git-flow-c-39",
+   "kind": "connector",
+   "from": "git-flow-19",
+   "to": "git-flow-20",
+   "color": "#212121"
+  },
+  {
+   "id": "git-flow-c-40",
+   "kind": "connector",
+   "from": "git-flow-17",
+   "to": "git-flow-20",
+   "color": "#212121"
+  },
+  {
+   "id": "git-flow-c-41",
+   "kind": "connector",
+   "from": "git-flow-9",
+   "to": "git-flow-13",
+   "color": "#212121"
+  },
+  {
+   "id": "git-flow-c-42",
+   "kind": "connector",
+   "from": "git-flow-13",
+   "to": "git-flow-18",
+   "color": "#212121"
+  },
+  {
+   "id": "git-flow-c-43",
+   "kind": "connector",
+   "from": "git-flow-18",
+   "to": "git-flow-22",
+   "color": "#212121"
+  },
+  {
+   "id": "git-flow-c-44",
+   "kind": "connector",
+   "from": "git-flow-22",
+   "to": "git-flow-27",
+   "color": "#212121"
+  },
+  {
+   "id": "git-flow-c-45",
+   "kind": "connector",
+   "from": "git-flow-27",
+   "to": "git-flow-28",
+   "color": "#212121"
+  },
+  {
+   "id": "git-flow-c-46",
+   "kind": "connector",
+   "from": "git-flow-20",
+   "to": "git-flow-21",
+   "color": "#212121"
+  },
+  {
+   "id": "git-flow-c-47",
+   "kind": "connector",
+   "from": "git-flow-21",
+   "to": "git-flow-23",
+   "color": "#212121"
+  },
+  {
+   "id": "git-flow-c-48",
+   "kind": "connector",
+   "from": "git-flow-23",
+   "to": "git-flow-24",
+   "color": "#212121"
+  },
+  {
+   "id": "git-flow-c-49",
+   "kind": "connector",
+   "from": "git-flow-23",
+   "to": "git-flow-25",
+   "color": "#212121"
+  },
+  {
+   "id": "git-flow-c-50",
+   "kind": "connector",
+   "from": "git-flow-15",
+   "to": "git-flow-25",
+   "color": "#212121"
+  },
+  {
+   "id": "git-flow-c-51",
+   "kind": "connector",
+   "from": "git-flow-20",
+   "to": "git-flow-24",
+   "color": "#212121"
+  },
+  {
+   "id": "git-flow-c-52",
+   "kind": "connector",
+   "from": "git-flow-24",
+   "to": "git-flow-28",
+   "color": "#212121"
+  }
+ ]
+}

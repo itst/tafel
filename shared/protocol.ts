@@ -1,0 +1,49 @@
+/**
+ * What the client (`src/`) and the relay (`server/server.ts`) must agree on: board ids, size limits, the messages
+ * over `/sync` and the version fields of `/config`. Erasable TypeScript without DOM or Node APIs, so Node runs it as is.
+ */
+
+export const BOARD_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+export const MAX_BOARD_ITEMS = 5000;
+export const MAX_BOARD_BYTES = 50 * 1024 * 1024;
+
+/**
+ * The largest message the relay accepts: twice the board limit, so a snapshot of a full board (encrypted, then base64,
+ * which adds a third) still fits with room for Yjs's own encoding. One update can't be larger than such a snapshot.
+ */
+export const MAX_MESSAGE_BYTES = 2 * MAX_BOARD_BYTES;
+
+/** One stored log entry: `data` is base64 of `iv || AES-GCM ciphertext` of a Yjs update. */
+export type Entry = { seq: number; data: string };
+
+export type ClientMessage =
+  | { t: "hello"; board: string; verifier: string; client: number; create: boolean; token?: string }
+  | { t: "update"; data: string }
+  | { t: "awareness"; data: string }
+  | { t: "compact"; upTo: number; data: string };
+
+export type ServerMessage =
+  | { t: "welcome"; entries: Entry[]; awareness: string[] }
+  | { t: "update"; seq: number; data: string }
+  | { t: "ack"; seq: number }
+  | { t: "awareness"; data: string }
+  | { t: "leave"; client: number }
+  | { t: "denied" }
+  | { t: "missing" };
+
+/** The deployed page: `build` is its build id, `label` names the deployed version (commit, branch, time). */
+export type Version = { build?: string; label?: string };
+
+const BUILD_ID = /^[0-9a-f]{12}$/;
+const MAX_LABEL = 200;
+
+export const isBuildId = (value: unknown): value is string => typeof value === "string" && BUILD_ID.test(value);
+
+/** Keeps only the well-formed version fields of `value` (`dist/version.json`, or a `/config` answer). */
+export function parseVersion(value: unknown): Version {
+  if (typeof value !== "object" || value === null) return {};
+  const { build, label } = value as Record<string, unknown>;
+  const trimmed = typeof label === "string" ? label.trim().slice(0, MAX_LABEL) : "";
+  return { ...(isBuildId(build) ? { build } : {}), ...(trimmed ? { label: trimmed } : {}) };
+}

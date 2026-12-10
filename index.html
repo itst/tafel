@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="color-scheme" content="only light" />
+    <meta name="apple-mobile-web-app-title" content="Tafel" />
+    <title>Tafel</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+  </head>
+  <body>
+    <header class="topbar">
+      <strong class="brand">Tafel</strong>
+      <select id="board-select" title="Switch board"></select>
+      <input id="board-name" title="Rename board" spellcheck="false" />
+      <button data-action="new-board" class="not-phone" title="New board, blank or from a template">New</button>
+      <button data-action="delete-board" class="not-phone" title="Delete this board">Delete</button>
+      <span class="spacer"></span>
+      <div id="peers"></div>
+      <span id="sync-status" hidden></span>
+      <button id="share-button" class="primary" title="Share this board with a password-protected link">Share</button>
+      <span class="divider not-phone"></span>
+      <button data-action="undo" aria-label="Undo" title="Undo (Ctrl/⌘ Z)"><span class="not-phone">Undo</span><svg class="icon phone-only" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4 3 8l4 4M3 8h8.5a4.5 4.5 0 0 1 0 9H9" /></svg></button>
+      <button data-action="redo" aria-label="Redo" title="Redo (Ctrl/⌘ Shift Z)"><span class="not-phone">Redo</span><svg class="icon phone-only" viewBox="0 0 20 20" aria-hidden="true"><path d="M13 4l4 4-4 4M17 8H8.5a4.5 4.5 0 0 0 0 9H11" /></svg></button>
+      <span class="divider not-phone"></span>
+      <button data-action="import" class="wide-only" title="Import a .tafel.json board">Import</button>
+      <div class="menu">
+        <button id="export-button" title="Download this board" aria-haspopup="menu" aria-expanded="false" aria-controls="export-menu"><span class="wide-only">Export</span><span class="narrow-only">More</span> ▾</button>
+        <div id="export-menu" class="menu-list" role="menu" hidden>
+          <button data-action="new-board" role="menuitem" class="phone-only" title="New board, blank or from a template">New board…</button>
+          <button data-action="delete-board-confirm" role="menuitem" class="phone-only" title="Delete this board">Delete board…</button>
+          <hr class="phone-only" />
+          <button data-action="export-json" role="menuitem" title="A copy you can import again">JSON (Tafel board)</button>
+          <button data-action="export-svg" role="menuitem" title="Vector image of the whole board">SVG image</button>
+          <button data-action="export-png" role="menuitem" title="Image of the whole board">PNG image</button>
+          <button data-action="export-pdf" role="menuitem" title="One-page PDF of the whole board">PDF</button>
+          <hr class="narrow-only" />
+          <button data-action="import" role="menuitem" class="narrow-only" title="Import a .tafel.json board">Import board…</button>
+          <button data-action="shortcuts" role="menuitem" class="narrow-only">Keyboard shortcuts</button>
+          <button data-action="help" role="menuitem" class="narrow-only">What is Tafel?</button>
+        </div>
+      </div>
+      <span class="divider wide-only"></span>
+      <button data-action="shortcuts" class="help-button wide-only" title="Keyboard shortcuts (Ctrl/⌘ /)" aria-label="Keyboard shortcuts">
+        <svg viewBox="0 0 20 20"><rect x="2" y="5" width="16" height="10" rx="2" /><path d="M5 8h1M8 8h1M11 8h1M14 8h1M5 11h1M14 11h1M8 11h4" /></svg>
+      </button>
+      <button data-action="help" class="help-button wide-only" title="What is Tafel? (?)" aria-label="What is Tafel?">?</button>
+      <input type="file" id="import-input" accept=".json,application/json" hidden />
+      <input type="file" id="image-input" accept="image/*" multiple hidden />
+    </header>
+
+    <nav class="toolbar">
+      <button data-tool="select" title="Select (V)">
+        <svg viewBox="0 0 20 20"><path d="M5 3l11 6-5 1.6-2.4 4.9z" /></svg>
+      </button>
+      <button data-tool="sticky" title="Sticky note (N)">
+        <svg viewBox="0 0 20 20"><path d="M4 4h12v8l-4 4H4z M12 16v-4h4" /></svg>
+      </button>
+      <button data-tool="text" title="Text (T)">
+        <svg viewBox="0 0 20 20"><path d="M4 5h12M10 5v11" /></svg>
+      </button>
+      <button data-tool="rect" title="Rectangle (R)">
+        <svg viewBox="0 0 20 20"><rect x="3" y="5" width="14" height="10" rx="2" /></svg>
+      </button>
+      <button data-tool="ellipse" title="Ellipse (O)">
+        <svg viewBox="0 0 20 20"><ellipse cx="10" cy="10" rx="7" ry="5" /></svg>
+      </button>
+      <button data-tool="frame" title="Frame (F)">
+        <svg viewBox="0 0 20 20"><path d="M3 6h14M3 14h14M6 3v14M14 3v14" /></svg>
+      </button>
+      <button data-tool="pen" title="Pen (P)">
+        <svg viewBox="0 0 20 20"><path d="M4 16l1-4 8-8 3 3-8 8z" /></svg>
+      </button>
+      <button data-tool="connector" title="Connector (C): drag from one item to another">
+        <svg viewBox="0 0 20 20"><path d="M4 16L16 4M10 4h6v6" /></svg>
+      </button>
+      <button data-action="image" title="Insert image (or paste / drop)">
+        <svg viewBox="0 0 20 20"><rect x="3" y="4" width="14" height="12" rx="1.5" /><path d="M3 14l4-4 3 3 2-2 5 5" /><circle cx="13" cy="8" r="1.3" /></svg>
+      </button>
+      <hr class="touch-only" />
+      <button data-action="select-all" class="touch-only" title="Select all (Ctrl/⌘ A)" aria-label="Select all">
+        <svg viewBox="0 0 20 20"><path d="M3 6V3h3M14 3h3v3M17 14v3h-3M6 17H3v-3M9 3h2M9 17h2M3 9v2M17 9v2" /></svg>
+      </button>
+      <button data-action="paste" class="touch-only" title="Paste (Ctrl/⌘ V)" aria-label="Paste">
+        <svg viewBox="0 0 20 20"><path d="M7 4H5v13h10V4h-2" /><rect x="7" y="2.5" width="6" height="3" rx="1" /><path d="M8 10h4M8 13h4" /></svg>
+      </button>
+    </nav>
+
+    <div class="contextbar" hidden>
+      <div class="swatches" data-target="fill"></div>
+      <div class="swatches" data-target="stroke"></div>
+      <div class="font-size">
+        <button data-action="font-smaller" title="Smaller text (Ctrl/⌘ Shift ,)" aria-label="Smaller text">A−</button>
+        <span id="font-size-label" title="Text size"></span>
+        <button data-action="font-larger" title="Larger text (Ctrl/⌘ Shift .)" aria-label="Larger text">A+</button>
+      </div>
+      <div class="arrange">
+        <button type="button" id="arrange-toggle" aria-haspopup="true" aria-expanded="false" title="Align, distribute, arrange as grid, make same size">Arrange</button>
+        <div class="arrange-panel" hidden>
+          <span>Align</span>
+          <div>
+            <button type="button" data-arrange="align:left" title="Align left (Alt A)" aria-label="Align left"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 1v14M5 4h9M5 10h5"/></svg></button>
+            <button type="button" data-arrange="align:center" title="Align centres horizontally (Alt H)" aria-label="Align centres horizontally"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1v14M3 4h10M5 10h6"/></svg></button>
+            <button type="button" data-arrange="align:right" title="Align right (Alt D)" aria-label="Align right"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M14 1v14M2 4h9M6 10h5"/></svg></button>
+            <button type="button" data-arrange="align:top" title="Align top (Alt W)" aria-label="Align top"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2h14M4 5v9M10 5v5"/></svg></button>
+            <button type="button" data-arrange="align:middle" title="Align middles vertically (Alt V)" aria-label="Align middles vertically"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8h14M4 3v10M10 5v6"/></svg></button>
+            <button type="button" data-arrange="align:bottom" title="Align bottom (Alt S)" aria-label="Align bottom"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 14h14M4 2v9M10 6v5"/></svg></button>
+          </div>
+          <span>Distribute</span>
+          <div>
+            <button type="button" data-arrange="distribute:x" title="Distribute horizontally (Alt Shift H)" aria-label="Distribute horizontally"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2v12M15 2v12M6 5v6M10 5v6"/></svg></button>
+            <button type="button" data-arrange="distribute:y" title="Distribute vertically (Alt Shift V)" aria-label="Distribute vertically"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 1h12M2 15h12M5 6h6M5 10h6"/></svg></button>
+          </div>
+          <span>Arrange</span>
+          <div>
+            <button type="button" data-arrange="grid" title="Arrange as grid" aria-label="Arrange as grid"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z"/></svg></button>
+          </div>
+          <span>Size</span>
+          <div>
+            <button type="button" data-arrange="same-size" title="Make same size" aria-label="Make same size"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h5v8H2zM9 4h5v8H9z"/></svg></button>
+          </div>
+        </div>
+      </div>
+      <div class="connector-route" role="group" aria-label="Arrow style">
+        <button data-route="straight" title="Straight arrow" aria-label="Straight arrow" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 14L14 2" /></svg></button>
+        <button data-route="angled" title="Angled arrow: goes around other items" aria-label="Angled arrow" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 14H8V2H14" /></svg></button>
+        <button data-route="rounded" title="Rounded arrow: goes around other items" aria-label="Rounded arrow" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 14H5Q8 14 8 11V5Q8 2 11 2H14" /></svg></button>
+      </div>
+      <div class="connector-ends toggle-group" role="group" aria-label="Arrowheads">
+        <button data-ends="end" title="Arrowhead at the end" aria-label="Arrowhead at the end" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8H14M10 4L14 8L10 12" /></svg></button>
+        <button data-ends="both" title="Arrowheads at both ends" aria-label="Arrowheads at both ends" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8H14M10 4L14 8L10 12M6 4L2 8L6 12" /></svg></button>
+        <button data-ends="none" title="No arrowheads: a plain line" aria-label="No arrowheads" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8H14" /></svg></button>
+      </div>
+      <div class="shape-kind toggle-group" role="group" aria-label="Shape">
+        <button data-shape="rect" title="Rectangle" aria-label="Rectangle" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="4" width="12" height="8" rx="2" /></svg></button>
+        <button data-shape="ellipse" title="Ellipse" aria-label="Ellipse" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="8" rx="6" ry="4.5" /></svg></button>
+        <button data-shape="diamond" title="Diamond: decisions, gateways, relationships" aria-label="Diamond" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2L14 8L8 14L2 8Z" /></svg></button>
+      </div>
+      <div class="item-options toggle-group">
+        <button data-option="see-through" title="See-through fill, so overlapping shapes show" aria-pressed="false">See-through</button>
+        <button data-option="mono" title="Fixed-width font, for code and text art" aria-pressed="false">Mono</button>
+      </div>
+      <div class="lock-group">
+        <button data-action="lock" title="Lock or unlock (Ctrl/⌘ Shift L)">Lock</button>
+        <button data-action="group" title="Group (Ctrl/⌘ G)">Group</button>
+        <button data-action="ungroup" title="Ungroup (Ctrl/⌘ Shift G)">Ungroup</button>
+      </div>
+      <div class="selection-actions">
+        <button data-action="edit" class="touch-only" title="Edit text (Enter, or double-tap)">Edit</button>
+        <button data-action="select-several" class="touch-only" aria-pressed="false" title="Select several: tap things to add or remove them">Select several</button>
+        <button data-action="front" title="Bring to front (])">Front</button>
+        <button data-action="back" title="Send to back ([)">Back</button>
+        <button data-action="copy" class="touch-only" title="Copy (Ctrl/⌘ C)">Copy</button>
+        <button data-action="duplicate" title="Duplicate (Ctrl/⌘ D)">Duplicate</button>
+        <button data-action="delete" title="Delete (Del)">Delete</button>
+      </div>
+    </div>
+
+    <main id="stage"></main>
+
+    <aside id="frames-panel" class="frames-panel" aria-labelledby="frames-heading" hidden>
+      <h2 id="frames-heading">Frames</h2>
+      <p class="frames-empty">No frames yet. Pick the frame tool (F) and drag on the board to add one.</p>
+      <ol id="frames-list"></ol>
+    </aside>
+
+    <div class="zoombar">
+      <button data-action="zoom-out" title="Zoom out (Ctrl/⌘ -)">−</button>
+      <button data-action="zoom-reset" id="zoom-label" title="Reset zoom (Ctrl/⌘ 0)">100%</button>
+      <button data-action="zoom-in" title="Zoom in (Ctrl/⌘ +)">+</button>
+      <button data-action="fit" title="Fit content (Shift 1)">Fit</button>
+      <button id="frames-toggle" aria-controls="frames-panel" aria-pressed="false" title="Frames (Shift F)">Frames</button>
+    </div>
+
+    <p id="empty-hint" hidden>Double-click or double-tap anywhere to add a sticky note, or choose <strong>New</strong> to start from a template.</p>
+
+    <div id="toast" role="status" hidden></div>
+
+    <div id="update-bar" role="status" hidden>
+      <span>Tafel was updated. Reload to get the latest version.</span>
+      <button type="button" data-update="reload" class="primary">Reload</button>
+      <button type="button" data-update="later">Later</button>
+    </div>
+
+    <dialog id="help-dialog">
+      <form method="dialog">
+        <h2 tabindex="-1" autofocus>What is Tafel?</h2>
+        <p class="lead">
+          Tafel is a whiteboard for collecting ideas, planning and running workshops, on your own or together with
+          others. It runs in your browser: no account, no sign-up, nothing to install. It works with a mouse and
+          keyboard as well as with your fingers and a stylus.
+        </p>
+        <ul class="highlights">
+          <li>
+            <strong>Private by design</strong>
+            Your boards stay on your device. Shared boards are end-to-end encrypted with a password only you and your
+            team know.
+          </li>
+          <li>
+            <strong>Made for touch</strong>
+            Pan, pinch and tap on an iPad, an Android tablet or a phone. Draw with Apple Pencil or S Pen.
+          </li>
+          <li>
+            <strong>Ready for workshops</strong>
+            Start from a template with steps and timeboxes laid out, and work on it together, live.
+          </li>
+        </ul>
+
+        <h3>What you can do</h3>
+        <ul>
+          <li>Put sticky notes, text, shapes, frames, drawings and images on an endless board and arrange them freely.</li>
+          <li><strong>New</strong> starts a blank board or one from a workshop template. <em>Welcome to Tafel</em> is a hands-on tour.</li>
+          <li>Connect things with arrows: straight, angled or rounded. Angled and rounded arrows find their way around other items, and any arrow can have a label.</li>
+          <li>Things snap to each other's edges, centers and spacing. Select several to align, distribute, arrange them as a grid, make them the same size or resize them together.</li>
+          <li>Lock things so they can't be moved by accident, and group things to move and select them together.</li>
+          <li>Text that doesn't fit its note or shape gets smaller until it does. A− and A+ set the size it starts from.</li>
+          <li><strong>Frames</strong> (bottom right, or Shift F) lists the board's frames as a table of contents. Click or tap one to go there.</li>
+          <li><strong>Export</strong> saves the board as JSON, to keep a copy or open it on another device with Import, or as an SVG, PNG or PDF picture to share or print.</li>
+        </ul>
+
+        <h3>Getting around</h3>
+        <ul>
+          <li>Pick a tool on the left, then click or tap on the board. Double-click or double-tap an empty spot for a quick sticky note.</li>
+          <li>Drag to move things, and drag the small squares on the corners and edges to resize. Double-click or double-tap to edit text or give an arrow a label.</li>
+          <li>With a mouse, scroll or hold Space and drag to move around, and Ctrl/⌘ + scroll to zoom. With a keyboard, hold Alt while dragging to place things without snapping.</li>
+        </ul>
+
+        <h3>Private by design</h3>
+        <ul>
+          <li>Your boards are stored in your browser. Unless you share a board, it never leaves your device.</li>
+          <li>No account, no ads, no analytics, no trackers. Tafel loads nothing from other sites.</li>
+          <li>Photos you add are re-encoded first, which removes hidden metadata such as the location where they were taken.</li>
+          <li>
+            <strong>Share</strong> creates a link protected by a password you choose. Send the link and the password
+            separately: everyone with both can edit the board together, live.
+          </li>
+          <li>
+            Before a shared board leaves your browser, it is encrypted with that password. The server only stores and
+            passes on the encrypted board and never learns the password, so it cannot read the board. Only browsers
+            that know the password can.
+          </li>
+          <li id="help-retention" hidden>
+            Shared boards are deleted from the server after <strong id="help-retention-days"></strong> without changes.
+            Your browser keeps its copy, but it no longer syncs with the others.
+          </li>
+          <li>The copies in your browser are not encrypted: anyone who uses this browser on this device can open them.</li>
+        </ul>
+
+        <h3>Made for touch</h3>
+        <ul>
+          <li>Drag an empty spot to move around and pinch with two fingers to zoom. Buttons and handles are large enough to hit with a finger.</li>
+          <li>Touch and hold an empty spot, then drag, to select several things. Or select one, tap <strong>Select several</strong> and tap the others.</li>
+          <li>Select all and Paste sit at the bottom of the tools, Edit and Copy in the bar at the top, and + after the colors shows more colors.</li>
+          <li>A stylus (Apple Pencil, S Pen) draws with the pen tool while your finger moves the board. A hand resting on the screen while you draw is ignored.</li>
+          <li>Add Tafel to your Home Screen to open it like an app, without the browser's bars.</li>
+        </ul>
+
+        <h3>Keeping your boards</h3>
+        <ul>
+          <li>
+            Export your boards regularly. A copy on your device is safe even if the server deletes a shared board or
+            your browser clears its data. Import brings it back.
+          </li>
+          <li>
+            Safari deletes a site's stored data after 7 days of use without a visit to that site. On iPad and iPhone,
+            add Tafel to your Home Screen (Share → Add to Home Screen) and open it from there to keep your boards. The
+            Home Screen app keeps its own boards, separate from Safari's: move them with Export and Import.
+          </li>
+          <li>
+            On Android, the browser may delete stored data when the device runs out of space. Installing Tafel
+            (Chrome menu → Add to Home screen or Install app) makes that much less likely; the installed app shares
+            its boards with Chrome.
+          </li>
+        </ul>
+
+        <details class="open-source">
+          <summary><h3>Open-source libraries</h3></summary>
+          <p>Tafel is built on these open-source libraries. Many thanks to their authors.</p>
+          <ul class="licenses">
+            <!-- third-party-licenses -->
+          </ul>
+        </details>
+        <p class="hint">
+          Tip: with a mouse, hover over a button to see its keyboard shortcut. See
+          <button type="button" class="link-button" data-action="shortcuts">all shortcuts and touch gestures</button> (Ctrl/⌘ /).
+        </p>
+        <p class="credit">Made by Sascha A. Carlin in 2026<span id="help-version" hidden> (Live version: <span id="help-version-label"></span>)</span></p>
+        <div class="dialog-actions">
+          <button value="close" class="primary">Got it</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="shortcuts-dialog">
+      <form method="dialog">
+        <h2 tabindex="-1" autofocus>Keyboard shortcuts</h2>
+        <div class="shortcut-groups">
+          <section>
+            <h3>Tools</h3>
+            <dl>
+              <div><dt>Select</dt><dd><kbd>V</kbd></dd></div>
+              <div><dt>Sticky note</dt><dd><kbd>N</kbd></dd></div>
+              <div><dt>Text</dt><dd><kbd>T</kbd></dd></div>
+              <div><dt>Rectangle</dt><dd><kbd>R</kbd></dd></div>
+              <div><dt>Ellipse</dt><dd><kbd>O</kbd></dd></div>
+              <div><dt>Frame</dt><dd><kbd>F</kbd></dd></div>
+              <div><dt>Pen</dt><dd><kbd>P</kbd></dd></div>
+              <div><dt>Connector</dt><dd><kbd>C</kbd></dd></div>
+              <div><dt>Back to Select, clear selection</dt><dd><kbd>Esc</kbd></dd></div>
+            </dl>
+          </section>
+          <section>
+            <h3>Edit</h3>
+            <dl>
+              <div><dt>Undo</dt><dd><kbd>Ctrl/⌘</kbd> + <kbd>Z</kbd></dd></div>
+              <div><dt>Redo</dt><dd><kbd>Ctrl/⌘</kbd> + <kbd>Shift</kbd> + <kbd>Z</kbd> or <kbd>Ctrl/⌘</kbd> + <kbd>Y</kbd></dd></div>
+              <div><dt>Copy</dt><dd><kbd>Ctrl/⌘</kbd> + <kbd>C</kbd></dd></div>
+              <div><dt>Cut</dt><dd><kbd>Ctrl/⌘</kbd> + <kbd>X</kbd></dd></div>
+              <div><dt>Paste (also images)</dt><dd><kbd>Ctrl/⌘</kbd> + <kbd>V</kbd></dd></div>
+              <div><dt>Duplicate</dt><dd><kbd>Ctrl/⌘</kbd> + <kbd>D</kbd></dd></div>
+              <div><dt>Delete</dt><dd><kbd>Del</kbd> or <kbd>Backspace</kbd></dd></div>
+            </dl>
+          </section>
+          <section>
+            <h3>Select and arrange</h3>
+            <dl>
+              <div><dt>Select all</dt><dd><kbd>Ctrl/⌘</kbd> + <kbd>A</kbd></dd></div>
+              <div><dt>Add to or remove from selection</dt><dd><kbd>Shift</kbd> + click</dd></div>
+              <div><dt>Move by 1 px</dt><dd><kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd></dd></div>
+              <div><dt>Move by 10 px</dt><dd><kbd>Shift</kbd> + arrows</dd></div>
+              <div><dt>Bring to front</dt><dd><kbd>]</kbd></dd></div>
+              <div><dt>Send to back</dt><dd><kbd>[</kbd></dd></div>
+              <div><dt>Place freely, without snapping</dt><dd>hold <kbd>Alt</kbd></dd></div>
+              <div><dt>Lock / unlock</dt><dd><kbd>Ctrl/⌘</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd></dd></div>
+              <div><dt>Group</dt><dd><kbd>Ctrl/⌘</kbd> + <kbd>G</kbd></dd></div>
+              <div><dt>Ungroup</dt><dd><kbd>Ctrl/⌘</kbd> + <kbd>Shift</kbd> + <kbd>G</kbd></dd></div>
+              <div><dt>Select one item of a group</dt><dd><kbd>Ctrl/⌘</kbd> + click</dd></div>
+            </dl>
+          </section>
+          <section>
+            <h3>Arrange</h3>
+            <dl>
+              <div><dt>Align left / right</dt><dd><kbd>Alt</kbd> + <kbd>A</kbd> / <kbd>D</kbd></dd></div>
+              <div><dt>Align top / bottom</dt><dd><kbd>Alt</kbd> + <kbd>W</kbd> / <kbd>S</kbd></dd></div>
+              <div><dt>Align centres horizontally</dt><dd><kbd>Alt</kbd> + <kbd>H</kbd></dd></div>
+              <div><dt>Align middles vertically</dt><dd><kbd>Alt</kbd> + <kbd>V</kbd></dd></div>
+              <div><dt>Distribute horizontally</dt><dd><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>H</kbd></dd></div>
+              <div><dt>Distribute vertically</dt><dd><kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>V</kbd></dd></div>
+              <div><dt>Resize several items together</dt><dd>drag a handle of the selection</dd></div>
+            </dl>
+          </section>
+          <section>
+            <h3>Text</h3>
+            <dl>
+              <div><dt>Edit text of the selected item</dt><dd><kbd>Enter</kbd></dd></div>
+              <div><dt>Edit text</dt><dd>double-click or double-tap</dd></div>
+              <div><dt>Label an arrow</dt><dd>double-click or double-tap it, or select it and press <kbd>Enter</kbd></dd></div>
+              <div><dt>New sticky note on an empty spot</dt><dd>double-click or double-tap</dd></div>
+              <div><dt>Larger text</dt><dd><kbd>Ctrl/⌘</kbd> + <kbd>Shift</kbd> + <kbd>.</kbd></dd></div>
+              <div><dt>Smaller text</dt><dd><kbd>Ctrl/⌘</kbd> + <kbd>Shift</kbd> + <kbd>,</kbd></dd></div>
+              <div><dt>Finish editing</dt><dd><kbd>Esc</kbd> or <kbd>Ctrl/⌘</kbd> + <kbd>Enter</kbd></dd></div>
+            </dl>
+          </section>
+          <section>
+            <h3>View</h3>
+            <dl>
+              <div><dt>Pan</dt><dd>scroll, or hold <kbd>Space</kbd> + drag</dd></div>
+              <div><dt>Zoom</dt><dd><kbd>Ctrl/⌘</kbd> + scroll</dd></div>
+              <div><dt>Zoom in</dt><dd><kbd>Ctrl/⌘</kbd> + <kbd>+</kbd></dd></div>
+              <div><dt>Zoom out</dt><dd><kbd>Ctrl/⌘</kbd> + <kbd>−</kbd></dd></div>
+              <div><dt>Reset zoom to 100%</dt><dd><kbd>Ctrl/⌘</kbd> + <kbd>0</kbd></dd></div>
+              <div><dt>Fit content</dt><dd><kbd>Shift</kbd> + <kbd>1</kbd></dd></div>
+              <div><dt>Show or hide frames</dt><dd><kbd>Shift</kbd> + <kbd>F</kbd></dd></div>
+            </dl>
+          </section>
+          <section>
+            <h3>Touch and stylus</h3>
+            <dl>
+              <div><dt>Pan</dt><dd>drag on an empty spot, or drag with two fingers</dd></div>
+              <div><dt>Zoom</dt><dd>pinch with two fingers</dd></div>
+              <div><dt>Select several items</dt><dd>touch and hold an empty spot, then drag; or select one, tap Select several, then tap others to add or remove them</dd></div>
+              <div><dt>Edit text, label an arrow</dt><dd>double-tap it, or select it and tap Edit</dd></div>
+              <div><dt>Copy, paste, select all</dt><dd>Copy in the bar at the top; Paste and Select all at the bottom of the tools</dd></div>
+              <div><dt>More colors</dt><dd>tap + after the colors</dd></div>
+              <div><dt>New sticky note on an empty spot</dt><dd>double-tap</dd></div>
+              <div><dt>Draw while resting your hand</dt><dd>a stylus (Apple Pencil, S Pen) ignores touches while it draws</dd></div>
+              <div><dt>Move around while drawing</dt><dd>with the pen tool, drag with a finger once you have used a stylus</dd></div>
+            </dl>
+          </section>
+          <section>
+            <h3>Help</h3>
+            <dl>
+              <div><dt>What is Tafel?</dt><dd><kbd>?</kbd></dd></div>
+              <div><dt>Keyboard shortcuts</dt><dd><kbd>Ctrl/⌘</kbd> + <kbd>/</kbd></dd></div>
+            </dl>
+          </section>
+        </div>
+        <p class="hint">Shortcuts are paused while you type or while a dialog is open.</p>
+        <div class="dialog-actions">
+          <button value="close" class="primary">Close</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="new-dialog">
+      <form method="dialog">
+        <h2>New board</h2>
+        <button value="blank" class="primary">Blank board</button>
+        <p class="hint">Or start from a workshop template:</p>
+        <div id="template-list"></div>
+        <div class="dialog-actions">
+          <button value="cancel" formnovalidate>Cancel</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="share-dialog">
+      <form method="dialog" data-step="setup">
+        <h2>Share this board</h2>
+        <p class="hint">
+          Anyone with the link and the password can view and edit this board. Content is encrypted in the browser;
+          the server cannot read it.
+        </p>
+        <label>Your name <input name="name" required maxlength="40" autocomplete="nickname" /></label>
+        <label>Password <input name="password" type="password" required minlength="12" autocomplete="new-password" placeholder="At least 12 characters" /></label>
+        <label>
+          Server access token
+          <input name="token" type="password" autocomplete="off" placeholder="Only if your server requires one" />
+        </label>
+        <p class="error" hidden></p>
+        <div class="dialog-actions">
+          <button value="cancel" formnovalidate>Cancel</button>
+          <button value="share" class="primary">Create link</button>
+        </div>
+      </form>
+      <form method="dialog" data-step="link" hidden>
+        <h2>Share link</h2>
+        <p class="hint">Send the password separately from the link. It cannot be recovered.</p>
+        <input name="link" readonly />
+        <div class="dialog-actions">
+          <button type="button" data-copy>Copy link</button>
+          <button value="done" class="primary">Done</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="join-dialog">
+      <form method="dialog">
+        <h2>Join board</h2>
+        <p class="hint">This board is password protected.</p>
+        <label>Your name <input name="name" required maxlength="40" autocomplete="nickname" /></label>
+        <label>Password <input name="password" type="password" required autocomplete="current-password" /></label>
+        <p class="error" hidden></p>
+        <div class="dialog-actions">
+          <button value="cancel" formnovalidate>Cancel</button>
+          <button value="join" class="primary">Join</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

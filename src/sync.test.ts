@@ -1,0 +1,52 @@
+import { describe, expect, it } from "vitest";
+import { isCompactor, parseServerConfig, shouldCompact } from "./sync";
+
+describe("shouldCompact", () => {
+  it("waits for more than 200 entries", () => {
+    expect(shouldCompact({ entries: 200, bytes: 1_000_000 }, 10)).toBe(false);
+    expect(shouldCompact({ entries: 201, bytes: 1_000_000 }, 10)).toBe(true);
+  });
+
+  it("waits until the log outweighs the snapshot that would replace it", () => {
+    expect(shouldCompact({ entries: 500, bytes: 40_000 }, 50_000_000)).toBe(false);
+    expect(shouldCompact({ entries: 500, bytes: 50_000_000 }, 50_000_000)).toBe(true);
+  });
+
+  it("compacts a very long log even when the snapshot is larger", () => {
+    expect(shouldCompact({ entries: 10_001, bytes: 1_000 }, 50_000_000)).toBe(true);
+  });
+});
+
+describe("isCompactor", () => {
+  it("picks the client with the lowest id", () => {
+    expect(isCompactor(3, [7, 3, 12])).toBe(true);
+    expect(isCompactor(7, [7, 3, 12])).toBe(false);
+  });
+
+  it("is true for a client alone on the board", () => {
+    expect(isCompactor(7, [7])).toBe(true);
+    expect(isCompactor(7, [])).toBe(true);
+  });
+});
+
+describe("parseServerConfig", () => {
+  it("reads the live build and trims its label", () => {
+    expect(parseServerConfig({ build: "0123456789ab", label: "  x  " })).toEqual({ build: "0123456789ab", label: "x" });
+  });
+
+  it("drops malformed build ids and labels", () => {
+    const config = parseServerConfig({ build: "<script>", label: 3 });
+    expect(config).not.toHaveProperty("build");
+    expect(config).not.toHaveProperty("label");
+    expect(parseServerConfig({ label: "   " })).not.toHaveProperty("label");
+  });
+
+  it("keeps reading the existing fields", () => {
+    expect(parseServerConfig({ createTokenRequired: true, boardRetentionDays: 7 })).toEqual({
+      createTokenRequired: true,
+      boardRetentionDays: 7,
+    });
+    expect(parseServerConfig({ createTokenRequired: "yes", boardRetentionDays: 1.5 })).toEqual({});
+    expect(parseServerConfig(null)).toEqual({});
+  });
+});

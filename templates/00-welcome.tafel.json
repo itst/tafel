@@ -1,0 +1,223 @@
+{
+ "format": "tafel",
+ "version": 1,
+ "name": "Welcome to Tafel",
+ "items": [
+  {
+   "id": "d312c7e2-5eb4-4a75-bab7-8c00c51d3e5a",
+   "kind": "text",
+   "x": 0,
+   "y": -150,
+   "w": 1200,
+   "h": 50,
+   "text": "Welcome to Tafel",
+   "color": "#212121",
+   "fontSize": 36
+  },
+  {
+   "id": "3bdd5ae1-a7c5-460a-a6bb-5afa2b958a95",
+   "kind": "text",
+   "x": 0,
+   "y": -90,
+   "w": 1200,
+   "h": 30,
+   "text": "A whiteboard for ideas, planning and workshops. Try everything right here: this board is yours to change.",
+   "color": "#757575",
+   "fontSize": 18
+  },
+  {
+   "id": "10597f97-4f19-4b61-badf-911295b07b9f",
+   "kind": "frame",
+   "x": 0,
+   "y": 0,
+   "w": 560,
+   "h": 380,
+   "text": "1 · Add things",
+   "color": "#eceff1"
+  },
+  {
+   "id": "c1317f1b-8c60-41bb-a1ea-dd87fe388332",
+   "kind": "text",
+   "x": 20,
+   "y": 16,
+   "w": 520,
+   "h": 48,
+   "text": "Double-click an empty spot in this frame to add a sticky note. Or pick a tool on the left, then click on the board.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "57111b1c-f742-402a-a85d-6dfdd0d82883",
+   "kind": "frame",
+   "x": 600,
+   "y": 0,
+   "w": 560,
+   "h": 380,
+   "text": "2 · Edit and arrange",
+   "color": "#eceff1"
+  },
+  {
+   "id": "21178da1-9617-4a23-b9aa-bb501b8fa9b9",
+   "kind": "text",
+   "x": 620,
+   "y": 16,
+   "w": 520,
+   "h": 48,
+   "text": "Things snap to each other's edges and spacing; hold Alt to place them freely. Ctrl/⌘ Z undoes anything.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "c21cec57-37e9-483c-9f25-96f0038c3ece",
+   "kind": "sticky",
+   "x": 620,
+   "y": 100,
+   "w": 160,
+   "h": 160,
+   "text": "Double-click me to edit the text",
+   "color": "#90caf9",
+   "fontSize": 18
+  },
+  {
+   "id": "e8484c93-1025-4a82-a5e1-536b2a30495e",
+   "kind": "sticky",
+   "x": 800,
+   "y": 100,
+   "w": 160,
+   "h": 160,
+   "text": "Drag me somewhere else",
+   "color": "#fff176",
+   "fontSize": 18
+  },
+  {
+   "id": "1e546d12-145c-4174-b285-79b78afa14b0",
+   "kind": "sticky",
+   "x": 980,
+   "y": 100,
+   "w": 160,
+   "h": 160,
+   "text": "Select me, then pick a color in the bar at the bottom",
+   "color": "#a5d6a7",
+   "fontSize": 16
+  },
+  {
+   "id": "9f12cdcb-edbd-4d0c-916e-8536e7869810",
+   "kind": "frame",
+   "x": 1200,
+   "y": 0,
+   "w": 560,
+   "h": 380,
+   "text": "3 · Connect",
+   "color": "#eceff1"
+  },
+  {
+   "id": "e58373cc-c447-43ed-8a32-5ec3ea88aaf1",
+   "kind": "text",
+   "x": 1220,
+   "y": 16,
+   "w": 520,
+   "h": 48,
+   "text": "Pick the arrow tool on the left, then drag from \"Idea\" to \"Next step\". Arrows follow when you move things.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "255f8319-dded-4e26-842c-88e6ea492476",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1240,
+   "y": 150,
+   "w": 180,
+   "h": 90,
+   "text": "Idea",
+   "color": "#ffffff",
+   "fontSize": 18
+  },
+  {
+   "id": "18ef803d-1a06-46b2-8cae-6d2a60fd7dfc",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1540,
+   "y": 150,
+   "w": 180,
+   "h": 90,
+   "text": "Next step",
+   "color": "#ffffff",
+   "fontSize": 18
+  },
+  {
+   "id": "dce3c5c3-9128-4520-b7cd-a01cbef9af68",
+   "kind": "frame",
+   "x": 0,
+   "y": 450,
+   "w": 560,
+   "h": 260,
+   "text": "4 · Get around",
+   "color": "#eceff1"
+  },
+  {
+   "id": "c963b7e0-f632-4f6d-8550-d0f417c1d3d7",
+   "kind": "text",
+   "x": 20,
+   "y": 466,
+   "w": 520,
+   "h": 200,
+   "text": "Scroll, or hold Space and drag, to move. Ctrl/⌘ + scroll zooms. Fit (Shift 1) shows the whole board.\n\nMoving a frame like this one moves everything inside it.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "330b88f5-a0b3-4d83-8f25-25efc3f930b9",
+   "kind": "frame",
+   "x": 600,
+   "y": 450,
+   "w": 560,
+   "h": 260,
+   "text": "5 · Start from a template",
+   "color": "#eceff1"
+  },
+  {
+   "id": "eedfca2e-546d-4e07-bb70-ee22b21aae7c",
+   "kind": "text",
+   "x": 620,
+   "y": 466,
+   "w": 520,
+   "h": 200,
+   "text": "Click New at the top for a blank board or a workshop template: check-in, brainstorm, retrospective, Lean Coffee, decision board and more. This welcome board is there too.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "7fc60f26-541a-415c-86de-b56d2efec6dd",
+   "kind": "frame",
+   "x": 1200,
+   "y": 450,
+   "w": 560,
+   "h": 260,
+   "text": "6 · Work together",
+   "color": "#eceff1"
+  },
+  {
+   "id": "aa0ed162-306a-4fdd-821c-bb1568f4c77d",
+   "kind": "text",
+   "x": 1220,
+   "y": 466,
+   "w": 520,
+   "h": 200,
+   "text": "Share creates a link protected by a password you choose. Send the two separately. The board is encrypted in your browser, so the server can't read it.\n\nYour boards live in this browser. Use Export → JSON to keep a copy.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "cd07ab9c-8e78-4e99-a3c5-4f0c3bbd0df6",
+   "kind": "text",
+   "x": 0,
+   "y": 730,
+   "w": 1760,
+   "h": 30,
+   "text": "More help: click ? at the top right. Hover over any button to see its keyboard shortcut.",
+   "color": "#212121",
+   "fontSize": 18
+  }
+ ]
+}

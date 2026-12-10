@@ -1,0 +1,480 @@
+{
+ "format": "tafel",
+ "version": 1,
+ "name": "OAuth 2.0 authorization code grant (sequence)",
+ "items": [
+  {
+   "id": "oauth2-auth-code-title",
+   "kind": "text",
+   "x": 0,
+   "y": -190,
+   "w": 1400,
+   "h": 50,
+   "text": "OAuth 2.0 authorization code grant (sequence)",
+   "color": "#212121",
+   "fontSize": 36
+  },
+  {
+   "id": "oauth2-auth-code-why",
+   "kind": "text",
+   "x": 0,
+   "y": -130,
+   "w": 1400,
+   "h": 90,
+   "text": "Source: RFC 6749 (2012), §4.1 and the example requests in §4.1.1–4.1.4.\nStresses: sequence diagram built from 2 px lifelines and zero-size anchor items, messages in both directions, labels that are long unbreakable URLs and JSON, a self-message drawn as an angled route between two anchors on one lifeline.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "oauth2-auth-code-1",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 0,
+   "y": 0,
+   "w": 200,
+   "h": 64,
+   "text": "Resource Owner",
+   "color": "#e1bee7",
+   "fontSize": 16
+  },
+  {
+   "id": "oauth2-auth-code-2",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 99,
+   "y": 64,
+   "w": 2,
+   "h": 1330,
+   "text": "",
+   "color": "#bdbdbd",
+   "fontSize": 16
+  },
+  {
+   "id": "oauth2-auth-code-3",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 340,
+   "y": 0,
+   "w": 200,
+   "h": 64,
+   "text": "User-Agent",
+   "color": "#e1bee7",
+   "fontSize": 16
+  },
+  {
+   "id": "oauth2-auth-code-4",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 439,
+   "y": 64,
+   "w": 2,
+   "h": 1330,
+   "text": "",
+   "color": "#bdbdbd",
+   "fontSize": 16
+  },
+  {
+   "id": "oauth2-auth-code-5",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 680,
+   "y": 0,
+   "w": 200,
+   "h": 64,
+   "text": "Client",
+   "color": "#e1bee7",
+   "fontSize": 16
+  },
+  {
+   "id": "oauth2-auth-code-6",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 779,
+   "y": 64,
+   "w": 2,
+   "h": 1330,
+   "text": "",
+   "color": "#bdbdbd",
+   "fontSize": 16
+  },
+  {
+   "id": "oauth2-auth-code-7",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1020,
+   "y": 0,
+   "w": 200,
+   "h": 64,
+   "text": "Authorization Server",
+   "color": "#e1bee7",
+   "fontSize": 16
+  },
+  {
+   "id": "oauth2-auth-code-8",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1119,
+   "y": 64,
+   "w": 2,
+   "h": 1330,
+   "text": "",
+   "color": "#bdbdbd",
+   "fontSize": 16
+  },
+  {
+   "id": "oauth2-auth-code-9",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1360,
+   "y": 0,
+   "w": 200,
+   "h": 64,
+   "text": "Resource Server",
+   "color": "#e1bee7",
+   "fontSize": 16
+  },
+  {
+   "id": "oauth2-auth-code-10",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1459,
+   "y": 64,
+   "w": 2,
+   "h": 1330,
+   "text": "",
+   "color": "#bdbdbd",
+   "fontSize": 16
+  },
+  {
+   "id": "oauth2-auth-code-pt-11",
+   "kind": "text",
+   "x": 780,
+   "y": 120,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "oauth2-auth-code-pt-12",
+   "kind": "text",
+   "x": 440,
+   "y": 120,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "oauth2-auth-code-c-13",
+   "kind": "connector",
+   "from": "oauth2-auth-code-pt-11",
+   "to": "oauth2-auth-code-pt-12",
+   "color": "#546e7a",
+   "label": "302 Location: https://server.example.com/authorize?response_type=code&client_id=s6BhdRkqt3&state=xyz&redirect_uri=https%3A%2F%2Fclient%2Eexample%2Ecom%2Fcb"
+  },
+  {
+   "id": "oauth2-auth-code-pt-14",
+   "kind": "text",
+   "x": 440,
+   "y": 230,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "oauth2-auth-code-pt-15",
+   "kind": "text",
+   "x": 1120,
+   "y": 230,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "oauth2-auth-code-c-16",
+   "kind": "connector",
+   "from": "oauth2-auth-code-pt-14",
+   "to": "oauth2-auth-code-pt-15",
+   "color": "#546e7a",
+   "label": "GET /authorize?response_type=code&client_id=s6BhdRkqt3&state=xyz"
+  },
+  {
+   "id": "oauth2-auth-code-pt-17",
+   "kind": "text",
+   "x": 1120,
+   "y": 340,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "oauth2-auth-code-pt-18",
+   "kind": "text",
+   "x": 100,
+   "y": 340,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "oauth2-auth-code-c-19",
+   "kind": "connector",
+   "from": "oauth2-auth-code-pt-17",
+   "to": "oauth2-auth-code-pt-18",
+   "color": "#546e7a",
+   "label": "login and consent page"
+  },
+  {
+   "id": "oauth2-auth-code-pt-20",
+   "kind": "text",
+   "x": 100,
+   "y": 450,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "oauth2-auth-code-pt-21",
+   "kind": "text",
+   "x": 1120,
+   "y": 450,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "oauth2-auth-code-c-22",
+   "kind": "connector",
+   "from": "oauth2-auth-code-pt-20",
+   "to": "oauth2-auth-code-pt-21",
+   "color": "#546e7a",
+   "label": "credentials, approve"
+  },
+  {
+   "id": "oauth2-auth-code-pt-23",
+   "kind": "text",
+   "x": 1120,
+   "y": 560,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "oauth2-auth-code-pt-24",
+   "kind": "text",
+   "x": 440,
+   "y": 560,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "oauth2-auth-code-c-25",
+   "kind": "connector",
+   "from": "oauth2-auth-code-pt-23",
+   "to": "oauth2-auth-code-pt-24",
+   "color": "#546e7a",
+   "label": "302 Location: https://client.example.com/cb?code=SplxlOBeZQQYbYS6WxSbIA&state=xyz"
+  },
+  {
+   "id": "oauth2-auth-code-pt-26",
+   "kind": "text",
+   "x": 440,
+   "y": 670,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "oauth2-auth-code-pt-27",
+   "kind": "text",
+   "x": 780,
+   "y": 670,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "oauth2-auth-code-c-28",
+   "kind": "connector",
+   "from": "oauth2-auth-code-pt-26",
+   "to": "oauth2-auth-code-pt-27",
+   "color": "#546e7a",
+   "label": "GET /cb?code=SplxlOBeZQQYbYS6WxSbIA&state=xyz"
+  },
+  {
+   "id": "oauth2-auth-code-pt-29",
+   "kind": "text",
+   "x": 780,
+   "y": 780,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "oauth2-auth-code-pt-30",
+   "kind": "text",
+   "x": 1120,
+   "y": 780,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "oauth2-auth-code-c-31",
+   "kind": "connector",
+   "from": "oauth2-auth-code-pt-29",
+   "to": "oauth2-auth-code-pt-30",
+   "color": "#546e7a",
+   "label": "POST /token\ngrant_type=authorization_code&code=SplxlOBeZQQYbYS6WxSbIA&redirect_uri=https%3A%2F%2Fclient%2Eexample%2Ecom%2Fcb"
+  },
+  {
+   "id": "oauth2-auth-code-pt-32",
+   "kind": "text",
+   "x": 1120,
+   "y": 890,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "oauth2-auth-code-pt-33",
+   "kind": "text",
+   "x": 1120,
+   "y": 956,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "oauth2-auth-code-c-34",
+   "kind": "connector",
+   "from": "oauth2-auth-code-pt-32",
+   "to": "oauth2-auth-code-pt-33",
+   "color": "#546e7a",
+   "route": "angled",
+   "label": "validate code, client and redirect_uri"
+  },
+  {
+   "id": "oauth2-auth-code-pt-35",
+   "kind": "text",
+   "x": 1120,
+   "y": 1000,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "oauth2-auth-code-pt-36",
+   "kind": "text",
+   "x": 780,
+   "y": 1000,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "oauth2-auth-code-c-37",
+   "kind": "connector",
+   "from": "oauth2-auth-code-pt-35",
+   "to": "oauth2-auth-code-pt-36",
+   "color": "#546e7a",
+   "label": "200 OK\n{\"access_token\":\"2YotnFZFEjr1zCsicMWpAA\",\"token_type\":\"example\",\"expires_in\":3600,\"refresh_token\":\"tGzv3JOkF0XG5Qx2TlKWIA\"}"
+  },
+  {
+   "id": "oauth2-auth-code-pt-38",
+   "kind": "text",
+   "x": 780,
+   "y": 1110,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "oauth2-auth-code-pt-39",
+   "kind": "text",
+   "x": 1460,
+   "y": 1110,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "oauth2-auth-code-c-40",
+   "kind": "connector",
+   "from": "oauth2-auth-code-pt-38",
+   "to": "oauth2-auth-code-pt-39",
+   "color": "#546e7a",
+   "label": "GET /resource\nAuthorization: Bearer 2YotnFZFEjr1zCsicMWpAA"
+  },
+  {
+   "id": "oauth2-auth-code-pt-41",
+   "kind": "text",
+   "x": 1460,
+   "y": 1220,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "oauth2-auth-code-pt-42",
+   "kind": "text",
+   "x": 780,
+   "y": 1220,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "oauth2-auth-code-c-43",
+   "kind": "connector",
+   "from": "oauth2-auth-code-pt-41",
+   "to": "oauth2-auth-code-pt-42",
+   "color": "#546e7a",
+   "label": "200 OK"
+  }
+ ]
+}

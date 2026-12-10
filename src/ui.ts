@@ -1,0 +1,530 @@
+import type { ColorTarget, Controller } from "./controller";
+import { isTypingTarget, ZOOM_STEP } from "./keys";
+import { arrangeUnits, type ArrangeAction } from "./arrange";
+import { lockGroupState } from "./groups";
+import { optionsState } from "./itemOptions";
+import { whenChanged } from "./memo";
+import { exportJson, exportPdf, exportPng, exportSvg, importJson } from "./io";
+import {
+  FILL_KINDS,
+  FONT_SIZES,
+  type FontSizedItem,
+  hasFontSize,
+  INK_COLORS,
+  isLocked,
+  MORE_FILL_COLORS,
+  MORE_INK_COLORS,
+  STICKY_COLORS,
+  STROKE_KINDS,
+  type ConnectorItem,
+  type ConnectorEnds,
+  type ConnectorRoute,
+  type ShapeKind,
+  type Item,
+  type Tool,
+} from "./model";
+import type { Renderer } from "./render";
+import type { Store } from "./store";
+import { templates } from "./templates";
+import type { Workspace } from "./workspace";
+
+const CONFIRM_TIMEOUT_MS = 3000;
+const TOAST_DURATION_MS = 5000;
+const MORE_COLORS_HOVER_MS = 500;
+const MORE_COLORS_LEAVE_MS = 250;
+
+const $ = <T extends Element>(selector: string): T => {
+  const el = document.querySelector<T>(selector);
+  if (!el) throw new Error(`Missing element ${selector}`);
+  return el;
+};
+
+type ShowToast = (message: string) => void;
+
+/** Wires the static HTML chrome (top bar, toolbar, context bar, zoom bar) to the app. */
+export function setupUi(workspace: Workspace, controller: Controller, renderer: Renderer): void {
+  const showToast = setupToast();
+  controller.onNotice(showToast);
+  workspace.onSaveError(() =>
+    showToast("Tafel could not save this board in this browser, maybe because storage is full. Export it to keep a copy."),
+  );
+  measureCoveredEdges(controller, renderer);
+  setupActions(workspace, controller, renderer, showToast);
+  setupExportMenu();
+  setupHelpShortcuts();
+  setupSwatches("fill", STICKY_COLORS, MORE_FILL_COLORS, controller);
+  setupSwatches("stroke", INK_COLORS, MORE_INK_COLORS, controller);
+  setupContextBar(workspace.store, controller, renderer);
+  setupBoardControls(workspace, controller, showToast);
+  controller.setTool(controller.tool);
+}
+
+function setupToast(): ShowToast {
+  const toast = $<HTMLElement>("#toast");
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  return (message) => {
+    toast.textContent = message;
+    toast.hidden = false;
+    clearTimeout(timer);
+    timer = setTimeout(() => (toast.hidden = true), TOAST_DURATION_MS);
+  };
+}
+
+/** Tells the controller which canvas edges the toolbar and zoom bar cover, so fitting the view keeps clear of them. */
+function measureCoveredEdges(controller: Controller, renderer: Renderer): void {
+  const toolbar = $<HTMLElement>(".toolbar");
+  const zoomBar = $<HTMLElement>(".zoombar");
+  controller.setCoveredEdges(() => {
+    const canvas = renderer.svg.getBoundingClientRect();
+    return {
+      top: 0,
+      right: 0,
+      bottom: Math.max(0, canvas.bottom - zoomBar.getBoundingClientRect().top),
+      left: Math.max(0, toolbar.getBoundingClientRect().right - canvas.left),
+    };
+  });
+}
+
+/** The buttons with a `data-action` attribute, and the tool buttons. */
+function setupActions(workspace: Workspace, controller: Controller, renderer: Renderer, showToast: ShowToast): void {
+  const { store } = workspace;
+  const importInput = $<HTMLInputElement>("#import-input");
+  const imageInput = $<HTMLInputElement>("#image-input");
+  const helpDialog = $<HTMLDialogElement>("#help-dialog");
+  const shortcutsDialog = $<HTMLDialogElement>("#shortcuts-dialog");
+  const newDialog = $<HTMLDialogElement>("#new-dialog");
+  const deleteBoard = deleteBoardButton(workspace);
+
+  const exportImage = async (format: typeof exportPng): Promise<void> => {
+    try {
+      if (!(await format(store.name, store.items, renderer))) showToast("The board is empty: there is nothing to export.");
+    } catch (error) {
+      console.error("Tafel: export failed", error);
+      showToast("Export failed. Try Export SVG instead, or a smaller board.");
+    }
+  };
+
+  const actions: Record<string, () => void | Promise<void>> = {
+    "new-board": () => {
+      newDialog.returnValue = "";
+      newDialog.showModal();
+    },
+    "delete-board": deleteBoard,
+    "delete-board-confirm": async () => {
+      if (confirm(`Delete the board “${store.name}”? This can't be undone.`)) await workspace.remove(workspace.current.id);
+    },
+    undo: () => store.undo(),
+    edit: () => controller.editSelection(),
+    copy: () => controller.copySelection(),
+    paste: () => controller.pasteFromClipboard(),
+    "select-all": () => controller.selectAll(),
+    "select-several": () => controller.setSelectSeveral(!controller.selectingSeveral),
+    redo: () => store.redo(),
+    import: () => importInput.click(),
+    "export-json": () => exportJson(store.name, store.items),
+    "export-svg": () => exportSvg(store.name, store.items, renderer),
+    "export-png": () => exportImage(exportPng),
+    "export-pdf": () => exportImage(exportPdf),
+    image: () => imageInput.click(),
+    front: () => controller.bringSelectionToFront(),
+    back: () => controller.sendSelectionToBack(),
+    duplicate: () => controller.duplicateSelection(),
+    delete: () => controller.deleteSelection(),
+    lock: () => controller.toggleLockSelection(),
+    group: () => controller.groupSelection(),
+    ungroup: () => controller.ungroupSelection(),
+    "font-smaller": () => controller.stepSelectionFontSize(-1),
+    "font-larger": () => controller.stepSelectionFontSize(1),
+    "zoom-in": () => controller.zoomBy(ZOOM_STEP),
+    "zoom-out": () => controller.zoomBy(1 / ZOOM_STEP),
+    "zoom-reset": () => controller.resetZoom(),
+    fit: () => controller.fitToContent(),
+    help: () => helpDialog.showModal(),
+    shortcuts: () => {
+      helpDialog.close();
+      shortcutsDialog.showModal();
+    },
+  };
+  for (const button of document.querySelectorAll<HTMLButtonElement>("[data-action]")) {
+    const action = actions[button.dataset.action ?? ""];
+    button.addEventListener("click", () => void action());
+  }
+
+  const toolButtons = document.querySelectorAll<HTMLButtonElement>("[data-tool]");
+  for (const button of toolButtons) {
+    button.addEventListener("click", () => controller.setTool(button.dataset.tool as Tool));
+  }
+  controller.onToolChange((tool) => {
+    for (const button of toolButtons) button.classList.toggle("active", button.dataset.tool === tool);
+  });
+}
+
+/** The Delete board button asks for a second click within `CONFIRM_TIMEOUT_MS` before it deletes. */
+function deleteBoardButton(workspace: Workspace): () => Promise<void> {
+  const button = $<HTMLButtonElement>('[data-action="delete-board"]');
+  let confirmTimer: ReturnType<typeof setTimeout> | undefined;
+  const reset = (): void => {
+    clearTimeout(confirmTimer);
+    confirmTimer = undefined;
+    button.textContent = "Delete";
+    button.classList.remove("danger");
+  };
+  return async () => {
+    if (!confirmTimer) {
+      button.textContent = "Confirm delete";
+      button.classList.add("danger");
+      confirmTimer = setTimeout(reset, CONFIRM_TIMEOUT_MS);
+      return;
+    }
+    reset();
+    await workspace.remove(workspace.current.id);
+  };
+}
+
+/** The Export menu: opens on its button, moves with the arrow keys, closes on Escape, Tab, a choice or a press outside. */
+function setupExportMenu(): void {
+  const exportButton = $<HTMLButtonElement>("#export-button");
+  const exportMenu = $<HTMLElement>("#export-menu");
+  let open = false;
+  const setOpen = (next: boolean): void => {
+    open = next;
+    exportMenu.hidden = !next;
+    exportButton.setAttribute("aria-expanded", String(next));
+    if (next) exportMenu.querySelector("button")?.focus();
+  };
+  exportButton.addEventListener("click", () => setOpen(!open));
+  exportMenu.addEventListener("click", () => setOpen(false));
+  exportMenu.addEventListener("keydown", (e) => {
+    const items = [...exportMenu.querySelectorAll("button")].filter((item) => item.offsetParent !== null);
+    const at = items.indexOf(document.activeElement as HTMLButtonElement);
+    if (e.key === "Tab") {
+      setOpen(false);
+      return;
+    }
+    if (e.key === "Escape") {
+      setOpen(false);
+      exportButton.focus();
+    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      items[(at + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length].focus();
+    } else return;
+    e.preventDefault();
+    e.stopPropagation();
+  });
+  document.addEventListener("pointerdown", (e) => {
+    if (open && !(e.target as Element).closest(".menu")) setOpen(false);
+  });
+}
+
+/** `?` opens the help, Ctrl/⌘ + `/` the keyboard shortcuts. */
+function setupHelpShortcuts(): void {
+  const helpDialog = $<HTMLDialogElement>("#help-dialog");
+  const shortcutsDialog = $<HTMLDialogElement>("#shortcuts-dialog");
+  window.addEventListener("keydown", (e) => {
+    if (isTypingTarget(e.target) || document.querySelector("dialog[open]")) return;
+    const dialog = e.key === "/" && (e.metaKey || e.ctrlKey) ? shortcutsDialog : e.key === "?" ? helpDialog : undefined;
+    if (!dialog) return;
+    e.preventDefault();
+    dialog.showModal();
+  });
+}
+
+/**
+ * The main colors, plus a panel of more colors that opens after hovering the row (or focusing into it), or, on
+ * touch screens, with the row's "more colors" button; choosing a color or pressing elsewhere closes it again.
+ */
+function setupSwatches(target: ColorTarget, colors: string[], more: string[], controller: Controller): void {
+  const row = $<HTMLElement>(`.swatches[data-target="${target}"]`);
+  const swatch = (color: string): HTMLButtonElement => {
+    const button = document.createElement("button");
+    button.style.background = color;
+    button.title = color;
+    button.addEventListener("click", () => controller.applyColor(color, target));
+    return button;
+  };
+  const panel = document.createElement("div");
+  panel.className = "swatches-more";
+  panel.hidden = true;
+  panel.append(...more.map(swatch));
+  const moreButton = document.createElement("button");
+  moreButton.className = "more-colors touch-only";
+  moreButton.textContent = "+";
+  moreButton.title = "More colors";
+  moreButton.setAttribute("aria-label", "More colors");
+  moreButton.setAttribute("aria-expanded", "false");
+  row.replaceChildren(...colors.map(swatch), moreButton, panel);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const setOpen = (open: boolean, delay: number): void => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      panel.hidden = !open;
+      moreButton.setAttribute("aria-expanded", String(open));
+    }, delay);
+  };
+  moreButton.addEventListener("click", () => setOpen(panel.hidden === true, 0));
+  panel.addEventListener("click", (e) => {
+    if (e.target instanceof HTMLButtonElement && moreButton.offsetParent !== null) setOpen(false, 0);
+  });
+  document.addEventListener("pointerdown", (e) => {
+    if (!panel.hidden && !row.contains(e.target as Node)) setOpen(false, 0);
+  });
+  row.addEventListener("pointerenter", (e) => {
+    if (e.pointerType === "mouse") setOpen(true, panel.hidden ? MORE_COLORS_HOVER_MS : 0);
+  });
+  row.addEventListener("pointerleave", (e) => {
+    if (e.pointerType === "mouse") setOpen(false, MORE_COLORS_LEAVE_MS);
+  });
+  row.addEventListener("focusin", (e) => {
+    if (e.target instanceof Element && e.target.matches(":focus-visible")) setOpen(true, 0);
+  });
+  row.addEventListener("focusout", (e) => {
+    if (!(e.relatedTarget instanceof Node && row.contains(e.relatedTarget))) setOpen(false, 0);
+  });
+}
+
+/**
+ * The context bar shows what applies to the selection and tool: swatches, selection actions, text size, arrange,
+ * lock and group, connector route. Also keeps the zoom label and the empty-board hint current.
+ */
+function setupContextBar(store: Store, controller: Controller, renderer: Renderer): void {
+  const contextBar = $<HTMLElement>(".contextbar");
+  const fillSwatches = $<HTMLElement>('.swatches[data-target="fill"]');
+  const strokeSwatches = $<HTMLElement>('.swatches[data-target="stroke"]');
+  const selectionActions = $<HTMLElement>(".selection-actions");
+  const editButton = $<HTMLButtonElement>('[data-action="edit"]');
+  const zoomLabel = $<HTMLElement>("#zoom-label");
+  const emptyHint = $<HTMLElement>("#empty-hint");
+  const selectSeveralButton = $<HTMLButtonElement>('[data-action="select-several"]');
+  controller.onSelectSeveralChange((on) => selectSeveralButton.setAttribute("aria-pressed", String(on)));
+  const renderFontSize = setupFontSize(store, renderer);
+  const renderArrange = setupArrangePanel(store, controller);
+  const renderLockGroup = setupLockGroup(store);
+  const renderRoute = setupRouteButtons(store, controller);
+  const renderOptions = setupItemOptions(store, controller);
+
+  const hasSelectedKind = (kinds: ReadonlySet<Item["kind"]>): boolean =>
+    store.items.some((item) => store.selection.has(item.id) && !isLocked(item) && kinds.has(item.kind));
+  const renderSelection = whenChanged(
+    (_items: Item[], _selection: ReadonlySet<string>, _tool: Tool, _route: ConnectorRoute, _ends: ConnectorEnds) => {
+      fillSwatches.hidden = !hasSelectedKind(FILL_KINDS);
+      strokeSwatches.hidden = controller.tool !== "pen" && !hasSelectedKind(STROKE_KINDS);
+      selectionActions.hidden = store.selection.size === 0;
+      editButton.hidden = !controller.canEditSelection();
+      renderFontSize();
+      renderArrange();
+      renderLockGroup();
+      const routeHidden = renderRoute();
+      const optionsHidden = renderOptions();
+      contextBar.hidden = fillSwatches.hidden && strokeSwatches.hidden && selectionActions.hidden && routeHidden && optionsHidden;
+      emptyHint.hidden = store.items.length > 0;
+    },
+  );
+  const render = (): void => {
+    zoomLabel.textContent = `${Math.round(store.view.zoom * 100)}%`;
+    renderSelection(store.items, store.selection, controller.tool, controller.connectorRoute, controller.connectorEnds);
+  };
+  controller.onToolChange(render);
+  store.subscribe(render);
+}
+
+/** The text size of the selection, with buttons that step it; returns the render function. */
+function setupFontSize(store: Store, renderer: Renderer): () => void {
+  const group = $<HTMLElement>(".font-size");
+  const label = $<HTMLElement>("#font-size-label");
+  const smaller = $<HTMLButtonElement>('[data-action="font-smaller"]');
+  const larger = $<HTMLButtonElement>('[data-action="font-larger"]');
+  const selectedWithFontSize = (): FontSizedItem[] =>
+    store.items.filter((item) => store.selection.has(item.id)).filter(hasFontSize);
+  label.addEventListener("pointerenter", () => {
+    const selected = selectedWithFontSize();
+    const only = selected.length === 1 ? selected[0] : undefined;
+    const shown = only && renderer.fittedSize(only.id);
+    label.title = only && shown && shown < only.fontSize ? `Shrunk to ${shown} to fit` : "Text size";
+  });
+  return () => {
+    const sizes = [...new Set(selectedWithFontSize().map((item) => item.fontSize))];
+    group.hidden = sizes.length === 0;
+    label.textContent = sizes.length === 1 ? String(Math.round(sizes[0])) : "–";
+    smaller.disabled = sizes.length > 0 && Math.min(...sizes) <= FONT_SIZES[0];
+    larger.disabled = sizes.length > 0 && Math.max(...sizes) >= FONT_SIZES[FONT_SIZES.length - 1];
+  };
+}
+
+/** `value` of a `data-arrange` attribute, such as `align:left`, `distribute:x`, `grid` or `same-size`. */
+function arrangeActionOf(value: string): ArrangeAction {
+  const [kind, arg] = value.split(":");
+  if (kind === "align") return { align: arg as Extract<ArrangeAction, { align: unknown }>["align"] };
+  if (kind === "distribute") return { distribute: arg === "y" ? "y" : "x" };
+  return kind === "grid" ? "grid" : "same-size";
+}
+
+/** The Arrange panel, shown for two or more units; it closes when the selection changes. Returns the render function. */
+function setupArrangePanel(store: Store, controller: Controller): () => void {
+  const group = $<HTMLElement>(".arrange");
+  const toggle = $<HTMLButtonElement>("#arrange-toggle");
+  const panel = $<HTMLElement>(".arrange-panel");
+  const setOpen = (open: boolean): void => {
+    panel.hidden = !open;
+    toggle.setAttribute("aria-expanded", String(open));
+  };
+  toggle.addEventListener("click", () => setOpen(panel.hidden === true));
+  for (const button of panel.querySelectorAll<HTMLButtonElement>("[data-arrange]")) {
+    button.addEventListener("click", () => controller.arrangeSelection(arrangeActionOf(button.dataset.arrange ?? "")));
+  }
+  document.addEventListener("pointerdown", (e) => {
+    if (!group.contains(e.target as Node)) setOpen(false);
+  });
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") setOpen(false);
+  });
+  const distributeButtons = panel.querySelectorAll<HTMLButtonElement>('[data-arrange^="distribute"]');
+  let lastSelection = store.selection;
+  return () => {
+    const units = arrangeUnits(store.items, store.selection).length;
+    group.hidden = units < 2;
+    for (const button of distributeButtons) button.disabled = units < 3;
+    if (store.selection !== lastSelection || group.hidden) setOpen(false);
+    lastSelection = store.selection;
+  };
+}
+
+/** Lock, Group and Ungroup per `lockGroupState`; editing buttons hide while everything selected is locked. */
+function setupLockGroup(store: Store): () => void {
+  const lockGroup = $<HTMLElement>(".lock-group");
+  const lockButton = $<HTMLButtonElement>('[data-action="lock"]');
+  const groupButton = $<HTMLButtonElement>('[data-action="group"]');
+  const ungroupButton = $<HTMLButtonElement>('[data-action="ungroup"]');
+  const editOnlyButtons = ["front", "back", "delete"].map((action) => $<HTMLButtonElement>(`[data-action="${action}"]`));
+  return () => {
+    const state = lockGroupState(store.items, store.selection);
+    lockGroup.hidden = !state.anySelected;
+    lockButton.textContent = state.allLocked ? "Unlock" : "Lock";
+    groupButton.hidden = !state.canGroup;
+    ungroupButton.hidden = !state.canUngroup;
+    for (const button of editOnlyButtons) button.hidden = state.allLocked;
+  };
+}
+
+/**
+ * The connector route buttons, shown for selected connectors and in the connector tool; they mark the route of the
+ * selected connectors (none if they differ) or the one new connectors get. Returns a render function that says
+ * whether the buttons are hidden.
+ */
+function setupRouteButtons(store: Store, controller: Controller): () => boolean {
+  const group = $<HTMLElement>(".connector-route");
+  const buttons = [...group.querySelectorAll<HTMLButtonElement>("[data-route]")];
+  for (const button of buttons) {
+    button.addEventListener("click", () => controller.setConnectorRoute(button.dataset.route as ConnectorRoute));
+  }
+  return () => {
+    const connectors = store.items.filter(
+      (item): item is ConnectorItem => item.kind === "connector" && store.selection.has(item.id) && !isLocked(item),
+    );
+    group.hidden = connectors.length === 0 && controller.tool !== "connector";
+    const routes = new Set(connectors.map((item) => item.route ?? "straight"));
+    const shown = connectors.length === 0 ? controller.connectorRoute : routes.size === 1 ? [...routes][0] : undefined;
+    for (const button of buttons) button.setAttribute("aria-pressed", String(button.dataset.route === shown));
+    return group.hidden;
+  };
+}
+
+/**
+ * The item options: arrowheads (for selected connectors and in the connector tool, like the route buttons), shape
+ * outline and see-through fill (for shapes), fixed-width font (for notes, text and shapes). Returns a render function
+ * that says whether all of them are hidden.
+ */
+function setupItemOptions(store: Store, controller: Controller): () => boolean {
+  const endsGroup = $<HTMLElement>(".connector-ends");
+  const shapeGroup = $<HTMLElement>(".shape-kind");
+  const toggles = $<HTMLElement>(".item-options");
+  const endButtons = [...endsGroup.querySelectorAll<HTMLButtonElement>("[data-ends]")];
+  const shapeButtons = [...shapeGroup.querySelectorAll<HTMLButtonElement>("[data-shape]")];
+  const seeThrough = $<HTMLButtonElement>('[data-option="see-through"]');
+  const mono = $<HTMLButtonElement>('[data-option="mono"]');
+  for (const button of endButtons) button.addEventListener("click", () => controller.setItemOption({ ends: button.dataset.ends as ConnectorEnds }));
+  for (const button of shapeButtons) button.addEventListener("click", () => controller.setItemOption({ shape: button.dataset.shape as ShapeKind }));
+  const pressed = (button: HTMLButtonElement): boolean => button.getAttribute("aria-pressed") === "true";
+  seeThrough.addEventListener("click", () => controller.setItemOption({ seeThrough: !pressed(seeThrough) }));
+  mono.addEventListener("click", () => controller.setItemOption({ mono: !pressed(mono) }));
+  return () => {
+    const state = optionsState(store.items.filter((item) => store.selection.has(item.id)));
+    const connectorTool = controller.tool === "connector";
+    endsGroup.hidden = state.ends === undefined && !connectorTool;
+    const ends = state.ends === undefined ? controller.connectorEnds : state.ends;
+    for (const button of endButtons) button.setAttribute("aria-pressed", String(button.dataset.ends === ends));
+    shapeGroup.hidden = state.shape === undefined;
+    for (const button of shapeButtons) button.setAttribute("aria-pressed", String(button.dataset.shape === state.shape));
+    seeThrough.hidden = state.seeThrough === undefined;
+    seeThrough.setAttribute("aria-pressed", String(state.seeThrough === true));
+    mono.hidden = state.mono === undefined;
+    mono.setAttribute("aria-pressed", String(state.mono === true));
+    toggles.hidden = seeThrough.hidden && mono.hidden;
+    return endsGroup.hidden && shapeGroup.hidden && toggles.hidden;
+  };
+}
+
+/** The board list and name, the New dialog with its templates, and the import and image file inputs. */
+function setupBoardControls(workspace: Workspace, controller: Controller, showToast: ShowToast): void {
+  const { store } = workspace;
+  const boardSelect = $<HTMLSelectElement>("#board-select");
+  const boardName = $<HTMLInputElement>("#board-name");
+  const newDialog = $<HTMLDialogElement>("#new-dialog");
+  const templateList = $<HTMLElement>("#template-list");
+  const importInput = $<HTMLInputElement>("#import-input");
+  const imageInput = $<HTMLInputElement>("#image-input");
+
+  const renderBoardList = (): void => {
+    boardSelect.replaceChildren(
+      ...workspace.list.map((board) => new Option(board.name, board.id, false, board.id === workspace.current.id)),
+    );
+    if (document.activeElement !== boardName) boardName.value = store.name;
+  };
+  boardSelect.addEventListener("change", () => void workspace.open(boardSelect.value));
+  boardName.addEventListener("change", () => store.rename(boardName.value.trim() || "Untitled board"));
+  boardName.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") boardName.blur();
+  });
+
+  templateList.append(
+    ...templates.map((template, index) => {
+      const button = document.createElement("button");
+      button.value = String(index);
+      button.textContent = template.name;
+      return button;
+    }),
+  );
+  newDialog.addEventListener("close", async () => {
+    const choice = newDialog.returnValue;
+    if (choice === "blank") {
+      await workspace.create();
+      boardName.select();
+      return;
+    }
+    const template = templates[Number(choice)];
+    if (!template) return;
+    const board = await template.load();
+    await workspace.create(board.name, board.items);
+    controller.fitToContent();
+  });
+
+  importInput.addEventListener("change", async () => {
+    const files = [...(importInput.files ?? [])];
+    importInput.value = "";
+    for (const file of files) {
+      const board = await importJson(file).catch((error: Error) => alert(error.message));
+      if (!board) continue;
+      await workspace.create(board.name, board.items);
+      if (board.skipped > 0) {
+        showToast(`${board.skipped} ${board.skipped === 1 ? "item" : "items"} in ${file.name} could not be imported.`);
+      }
+    }
+    controller.fitToContent();
+  });
+  imageInput.addEventListener("change", () => {
+    const files = [...(imageInput.files ?? [])];
+    imageInput.value = "";
+    void controller.insertImages(files);
+  });
+
+  workspace.onChange(renderBoardList);
+  renderBoardList();
+}

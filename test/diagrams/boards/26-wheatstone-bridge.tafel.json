@@ -1,0 +1,257 @@
+{
+ "format": "tafel",
+ "version": 1,
+ "name": "Wheatstone bridge (circuit schematic)",
+ "items": [
+  {
+   "id": "wheatstone-bridge-title",
+   "kind": "text",
+   "x": -260,
+   "y": -196,
+   "w": 1400,
+   "h": 50,
+   "text": "Wheatstone bridge (circuit schematic)",
+   "color": "#212121",
+   "fontSize": 36
+  },
+  {
+   "id": "wheatstone-bridge-why",
+   "kind": "text",
+   "x": -260,
+   "y": -136,
+   "w": 1400,
+   "h": 90,
+   "text": "Source: S. H. Christie (1833) / C. Wheatstone (1843); the textbook diamond schematic.\nStresses: a circuit as a ring of junction dots (12 px) and components, so every wire is a connector with an arrowhead; angled routes in a tight diamond, a battery wire that must go around the whole bridge.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "wheatstone-bridge-1",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 294,
+   "y": -6,
+   "w": 12,
+   "h": 12,
+   "text": "",
+   "color": "#424242",
+   "fontSize": 16
+  },
+  {
+   "id": "wheatstone-bridge-2",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": -6,
+   "y": 294,
+   "w": 12,
+   "h": 12,
+   "text": "",
+   "color": "#424242",
+   "fontSize": 16
+  },
+  {
+   "id": "wheatstone-bridge-3",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 594,
+   "y": 294,
+   "w": 12,
+   "h": 12,
+   "text": "",
+   "color": "#424242",
+   "fontSize": 16
+  },
+  {
+   "id": "wheatstone-bridge-4",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 294,
+   "y": 594,
+   "w": 12,
+   "h": 12,
+   "text": "",
+   "color": "#424242",
+   "fontSize": 16
+  },
+  {
+   "id": "wheatstone-bridge-5",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 105,
+   "y": 130,
+   "w": 90,
+   "h": 40,
+   "text": "R1",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "wheatstone-bridge-6",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 405,
+   "y": 130,
+   "w": 90,
+   "h": 40,
+   "text": "R2",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "wheatstone-bridge-7",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 105,
+   "y": 430,
+   "w": 90,
+   "h": 40,
+   "text": "R3",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "wheatstone-bridge-8",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 405,
+   "y": 430,
+   "w": 90,
+   "h": 40,
+   "text": "Rx",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "wheatstone-bridge-9",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 270,
+   "y": 270,
+   "w": 60,
+   "h": 60,
+   "text": "G",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "wheatstone-bridge-10",
+   "kind": "shape",
+   "shape": "rect",
+   "x": -260,
+   "y": 260,
+   "w": 50,
+   "h": 80,
+   "text": "+\nE\n−",
+   "color": "#ffffff",
+   "fontSize": 14
+  },
+  {
+   "id": "wheatstone-bridge-c-11",
+   "kind": "connector",
+   "from": "wheatstone-bridge-1",
+   "to": "wheatstone-bridge-5",
+   "color": "#212121",
+   "route": "angled",
+   "ends": "none"
+  },
+  {
+   "id": "wheatstone-bridge-c-12",
+   "kind": "connector",
+   "from": "wheatstone-bridge-5",
+   "to": "wheatstone-bridge-2",
+   "color": "#212121",
+   "route": "angled",
+   "ends": "none"
+  },
+  {
+   "id": "wheatstone-bridge-c-13",
+   "kind": "connector",
+   "from": "wheatstone-bridge-1",
+   "to": "wheatstone-bridge-6",
+   "color": "#212121",
+   "route": "angled",
+   "ends": "none"
+  },
+  {
+   "id": "wheatstone-bridge-c-14",
+   "kind": "connector",
+   "from": "wheatstone-bridge-6",
+   "to": "wheatstone-bridge-3",
+   "color": "#212121",
+   "route": "angled",
+   "ends": "none"
+  },
+  {
+   "id": "wheatstone-bridge-c-15",
+   "kind": "connector",
+   "from": "wheatstone-bridge-2",
+   "to": "wheatstone-bridge-7",
+   "color": "#212121",
+   "route": "angled",
+   "ends": "none"
+  },
+  {
+   "id": "wheatstone-bridge-c-16",
+   "kind": "connector",
+   "from": "wheatstone-bridge-7",
+   "to": "wheatstone-bridge-4",
+   "color": "#212121",
+   "route": "angled",
+   "ends": "none"
+  },
+  {
+   "id": "wheatstone-bridge-c-17",
+   "kind": "connector",
+   "from": "wheatstone-bridge-3",
+   "to": "wheatstone-bridge-8",
+   "color": "#212121",
+   "route": "angled",
+   "ends": "none"
+  },
+  {
+   "id": "wheatstone-bridge-c-18",
+   "kind": "connector",
+   "from": "wheatstone-bridge-8",
+   "to": "wheatstone-bridge-4",
+   "color": "#212121",
+   "route": "angled",
+   "ends": "none"
+  },
+  {
+   "id": "wheatstone-bridge-c-19",
+   "kind": "connector",
+   "from": "wheatstone-bridge-2",
+   "to": "wheatstone-bridge-9",
+   "color": "#212121",
+   "route": "angled",
+   "ends": "none"
+  },
+  {
+   "id": "wheatstone-bridge-c-20",
+   "kind": "connector",
+   "from": "wheatstone-bridge-9",
+   "to": "wheatstone-bridge-3",
+   "color": "#212121",
+   "route": "angled",
+   "ends": "none"
+  },
+  {
+   "id": "wheatstone-bridge-c-21",
+   "kind": "connector",
+   "from": "wheatstone-bridge-10",
+   "to": "wheatstone-bridge-1",
+   "color": "#212121",
+   "route": "angled",
+   "ends": "none"
+  },
+  {
+   "id": "wheatstone-bridge-c-22",
+   "kind": "connector",
+   "from": "wheatstone-bridge-4",
+   "to": "wheatstone-bridge-10",
+   "color": "#212121",
+   "route": "angled",
+   "ends": "none"
+  }
+ ]
+}

@@ -1,0 +1,33 @@
+{
+  "name": "tafel",
+  "private": true,
+  "version": "0.1.0",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "bundle": "vite build && vite build -c vite.server.config.ts",
+    "build": "npm run typecheck && npm run bundle",
+    "start": "node dist/server.js",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p server && tsc --noEmit -p test && tsc -p tsconfig.node.json",
+    "test": "vitest run",
+    "check": "bash scripts/check.sh"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/ws": "^8.18.2",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "ws": "^8.23.1",
+    "y-protocols": "^1.0.7",
+    "yjs": "^13.6.33"
+  },
+  "engines": {
+    "node": ">=22.18"
+  }
+}

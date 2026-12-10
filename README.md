@@ -1,0 +1,142 @@
+# Tafel
+
+A whiteboard in the browser: sticky notes, text, shapes, frames, freehand pen, images and arrow connectors on an infinite canvas.
+
+- **Local:** open `dist/index.html` from disk. Boards live in your browser's IndexedDB.
+- **Shared:** host it with the included relay and share boards via a link plus password. Everything is encrypted in the browser before it leaves; the server stores only ciphertext.
+
+## Build and run
+
+Requires Node.js 22.18 or newer.
+
+```sh
+npm ci
+npm run build                  # dist/: page, relay, package.json, prune script, licenses
+npm start                      # node dist/server.js, http://127.0.0.1:8787
+```
+
+### Running on a server
+
+Copy `dist/` to the server and start the relay from it. Node.js 22.18 or newer is the only requirement; `dist/` holds the page, the relay with its dependency bundled (with a `package.json` marking it as an ES module), the prune script and the license notices.
+
+```sh
+DATA_DIR=/var/lib/tafel node dist/server.js
+```
+
+Set `DATA_DIR` to an absolute path, so the relay finds its data wherever it is started from. The relay serves the page from the folder holding `server.js`. To update, copy the new `dist/` over the old one and restart the relay; open pages notice the new version and offer a reload.
+
+### Removing inactive boards
+
+`dist/prune-boards.sh` deletes shared boards from the server whose files have not changed for 7 days (`MAX_AGE_DAYS` to change). It only touches files named after a board id and always removes a board's files together.
+
+```sh
+bash dist/prune-boards.sh --dry-run /var/lib/tafel   # list what would be deleted
+bash dist/prune-boards.sh /var/lib/tafel             # delete
+```
+
+To run it daily, add a cron job on the server (`crontab -e`):
+
+```cron
+17 3 * * * bash /opt/tafel/dist/prune-boards.sh /var/lib/tafel >> /var/log/tafel-prune.log 2>&1
+```
+
+Deleting removes the board from the server only. Participants keep their local copy, but can no longer sync it; to share it again, export it, import it as a new board and share that.
+
+### Server settings (environment variables)
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `PORT` | `8787` | Listen port |
+| `HOST` | `127.0.0.1` | Listen address; keep it local behind a reverse proxy |
+| `DATA_DIR` | `./data` | Where encrypted board logs are stored |
+| `CREATE_TOKEN` | unset | If set, sharing a new board requires this token, so strangers cannot store data on your server. Recommended. |
+| `MAX_AGE_DAYS` | `7` | Days without changes after which shared boards are deleted. Shown to users in the help text; `dist/prune-boards.sh` reads the same variable, so set it to the same value in the cron job |
+| `TRUST_PROXY` | unset | Set to `1` behind a reverse proxy so login attempts are rate-limited per real client IP |
+
+### Behind nginx (HTTPS is required)
+
+Browsers only provide the encryption API on HTTPS pages (and on `localhost`), so serve Tafel over TLS. Opened via `http://<ip>:<port>`, Tafel works for local boards, but Share and Join are disabled with a hint. Example for `https://example.com/tafel/`:
+
+```nginx
+location /tafel/ {
+    proxy_pass http://127.0.0.1:8787/;
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;
+    proxy_set_header Connection "upgrade";
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_read_timeout 1h;
+}
+```
+
+### As a systemd service
+
+```ini
+[Unit]
+Description=Tafel
+After=network.target
+
+[Service]
+WorkingDirectory=/opt/tafel
+ExecStart=/usr/bin/node /opt/tafel/dist/server.js
+Environment=DATA_DIR=/var/lib/tafel CREATE_TOKEN=change-me TRUST_PROXY=1
+Restart=on-failure
+User=tafel
+
+[Install]
+WantedBy=multi-user.target
+```
+
+## Sharing a board
+
+1. Open a board and click **Share**. Enter your display name, a password (at least 12 characters; longer is better) and the server token if your server requires one.
+2. Copy the link and send it. Send the password through a different channel.
+3. Whoever opens the link is asked for a display name and the password. After joining, the board is kept in their browser and stays in sync.
+
+Everyone with the link and password can view and edit. You see who is online, their cursors and edits live. Undo only reverts your own changes. Edits made while offline sync when the connection returns.
+
+What the server can see: board ids, the size and timing of changes, and IP addresses. It cannot read content, board names or display names. Deleting a shared board in the app only removes your local copy. Passwords cannot be recovered or changed; to revoke access, export the board, import it as a new board and share that one.
+
+## Security
+
+- Shared boards are end-to-end encrypted (AES-256-GCM, key derived from the password with PBKDF2-SHA256, 600,000 iterations). The server stores only ciphertext.
+- The server sends a strict Content Security Policy with Trusted Types and other standard security headers, rejects WebSocket connections from other websites, and rate-limits wrong passwords.
+- Board data from other participants, imported files and the clipboard is validated before it is shown. Boards only hold genuine PNG and JPEG images stored inside the board (checked by their file signature, not just their label); external image links are not loaded.
+- Uploaded and imported images are re-encoded as PNG or JPEG (at most 2048 px), which removes metadata such as GPS location. Photos (JPEG, and WebP or AVIF without transparency) become JPEG; images with transparency, PNG and GIF become PNG. GIF animations become still images.
+- A board holds at most 5,000 items and 50 MB, so no participant can overload others' browsers.
+- See "Security model" in `AGENTS.md` for details and known limits.
+
+## Third-party code
+
+The browser app bundles Yjs, y-protocols and lib0 (all MIT). The build lists every bundled package with its copyright and full license text under "Open-source libraries" in the "What is Tafel?" dialog, generated from the installed packages so it stays current. The server additionally uses `ws` (MIT).
+
+## Shortcuts
+
+| Key | Action |
+| --- | --- |
+| ? | What is Tafel? (short explanation) |
+| V N T R O F P C | Select, sticky, text, rectangle, ellipse, frame, pen, connector |
+| Double-click | Edit text, or add a sticky on empty canvas or inside a frame |
+| Enter / Esc / Ctrl+Enter | Edit selected item / finish editing |
+| Space + drag, middle mouse, wheel | Pan |
+| Ctrl/⌘ + wheel, pinch | Zoom |
+| Ctrl/⌘ + / − / 0, Shift+1 | Zoom in / out / 100 %, fit content |
+| Ctrl/⌘ Z, Shift Z, Y | Undo / redo |
+| Ctrl/⌘ A, D, C, X, V | Select all, duplicate, copy, cut, paste |
+| Delete / Backspace | Delete selection |
+| Alt while dragging or resizing | Turn off snapping (edges, centers and equal spacing) |
+| Arrow keys (+Shift) | Nudge 1 px (10 px) |
+| ] / [ | Bring to front / send to back |
+
+You can paste or drop images (up to 4 MB each) and paste plain text (it becomes a sticky). Boards export (**Export** menu) to `.tafel.json` (re-importable), SVG, PNG and PDF. PNG and PDF are made in the browser without libraries, so they work offline and from a page opened from disk: the SVG export is drawn into a canvas at twice its size (less for boards beyond 16 megapixels); the PDF is one page at the board's size holding that image losslessly, compressed with the browser's `CompressionStream`. Text in the PDF is therefore not selectable.
+
+## Templates
+
+New browsers start on **Welcome to Tafel**, a board that explains Tafel by letting people try it. Empty boards show a short hint.
+
+**New** offers a blank board, the welcome board again, or one of the workshop templates in `templates/`: check-in, brainstorm, retrospective, Lean Coffee, impact/effort, Now/Next/Later, journey map, root cause, pre-mortem, decision board and stakeholder map. A template is an ordinary exported board. To add or change one, build it in Tafel, use **Export → JSON**, save it as `templates/NN-name.tafel.json` (the number sets the order; `00-welcome` is the first board in new browsers) and rebuild.
+
+## License
+
+Tafel is free software: you can redistribute it and/or modify it under the terms of the [GNU Affero General Public License](LICENSE), version 3 or (at your option) any later version. If you run a modified version on a server for others to use, you must offer them its source code.
+
+Bundled dependencies keep their own licenses; their notices are collected into `dist/` at build time.

@@ -1,0 +1,116 @@
+# Tafel
+
+Local-first whiteboard (Mural-like) in the browser, with optional end-to-end encrypted collaboration through a small Node relay.
+
+## Commands
+
+- `npm run dev` – Vite dev server (local boards only; sharing needs the relay)
+- `npm run build` – typecheck client and server, then `npm run bundle`
+- `npm run bundle` – page and relay into `dist/`, the complete deployment: single self-contained `index.html`, icons, `manifest.webmanifest`, `version.json`, `server.js` (relay with `ws` bundled, no source map), `package.json` (`{"type":"module"}`), `prune-boards.sh` (executable), `THIRD-PARTY-LICENSES.txt`
+- `npm start` – `node dist/server.js` (needs a prior `npm run bundle`); serves the page and the `/sync` WebSocket. From source (`server/server.ts`, run directly by Node ≥ 22.18 via type stripping) it serves `../dist`
+- `npm test` – Vitest: unit tests (`src/*.test.ts`) and integration tests (`test/*.test.ts`) that start the real relay on a free port with a temporary `DATA_DIR` (`test/relay.ts`)
+- `npm run typecheck` – client, server, integration tests and build config
+- `npm run check` – typecheck and tests; on success remembers the working tree's git tree hash (`.git/tafel-checked-tree`), so a deploy can skip checks for files that already passed, also after committing or merging them
+- `scripts/prune-boards.sh [--dry-run] [DATA_DIR]` – deletes boards untouched for `MAX_AGE_DAYS` (default 7); shipped as `dist/prune-boards.sh`, run daily by cron on the server; GNU `stat`/`date`
+
+## Architecture
+
+| File | Responsibility |
+| --- | --- |
+| `shared/protocol.ts` | What client and relay must agree on: `BOARD_ID`, board and message size limits, `/sync` message types, `parseVersion` |
+| `src/main.ts` | Startup: loads the workspace and wires renderer, controller and UI together |
+| `src/appPath.ts` | `directoryUrl`: opened at `/app` instead of `/app/`, the app reloads with the slash so relative requests reach the relay behind a prefix-stripping proxy |
+| `src/model.ts` | Item types, factories, colors, pure geometry |
+| `src/ops.ts` | Pure `Item[]` transforms: move, remove, clone, z-order, frame contents |
+| `src/boardDoc.ts` | `BoardDoc`: the Yjs document (`items`, `order`, `assets`, `meta`) exposed as an immutable `Item[]`; local undo |
+| `src/store.ts` | `Store`: open board, per-user view, selection, peers, undo; change notifications |
+| `src/workspace.ts` | `Workspace`: all boards in this browser (info only; content is read when a board opens), sessions (doc, awareness, tab sync, relay sync), IndexedDB saves, share/join |
+| `src/tabSync.ts` | Keeps one board in step across tabs via `BroadcastChannel` |
+| `src/db.ts` | IndexedDB; `saveMerged` reads and writes a record in one transaction |
+| `src/crypto.ts`, `src/sync.ts` | Key derivation and AES-GCM; `SyncClient` (protocol, reconnect, compaction) |
+| `src/base64.ts` | Base64 for sync messages and the clipboard, chunked so big boards stay cheap |
+| `src/frameBatch.ts` | `latestPerFrame`: coalesces calls to at most one per animation frame (remote changes, pointer moves) |
+| `src/memo.ts` | `whenChanged`: runs a function only when an argument changed by identity (skips redraws on pan and zoom) |
+| `src/sanitize.ts` | Validation at trust boundaries and per-board limits |
+| `src/images.ts` | Re-encodes every uploaded image (PNG or JPEG, no metadata, max 2048 px) |
+| `src/arrange.ts`, `groups.ts`, `snap.ts`, `route.ts`, `touch.ts`, `fit.ts`, `frameIndex.ts`, `textFit.ts` | Pure logic for arranging, lock/group, snapping and resizing, connector routing, touch gestures, fitting the view, the frames outline, label font fitting |
+| `src/keys.ts`, `src/press.ts` | Pure input decisions: `keyCommand` (which board command a key press means), `isTypingTarget`, `pressGesture` (which gesture a press starts) and `pressItem` (how pressing an item changes the selection) |
+| `src/clipboard.ts` | `clipboardContent`/`itemsFromHtml`/`itemsFromJson`: copied items in `text/html` (one paragraph per item for other apps) plus `text/plain` |
+| `src/clipboardCommands.ts` | `ClipboardCommands`: copy, cut and paste by keyboard and by button (async Clipboard API) |
+| `src/imageImport.ts` | Pure decisions for adding images: which files to accept, the notices for the rest, where the images go |
+| `src/itemOptions.ts` | `applyOption`/`optionsState`: arrowheads (`ends`), shape outline (rect, ellipse, diamond), see-through fill (`fillOpacity`) and fixed-width font (`font: "mono"`) for the context bar |
+| `src/textEditor.ts` | `TextEditor`: in-place label editing; `applyEdit` (pure) decides what the edit changes |
+| `src/itemStyles.ts` | CSS for item labels, shared by the canvas and SVG/PNG/PDF export |
+| `src/render.ts` | `Renderer`: SVG layers (frames → connectors → items → overlay → cursors), identity-based diffing, SVG export |
+| `src/controller.ts` | `Controller`: carries out what `keys.ts` and `press.ts` decide; pointer gestures, wheel and keyboard, selection commands. Delegates to `TextEditor` and `ClipboardCommands`. Keep new decisions out of it, as pure functions with tests |
+| `src/io.ts`, `src/pdf.ts` | JSON import/export (`readBoard` also loads templates), SVG/PNG/PDF export; dependency-free PDF writer |
+| `src/ui.ts`, `collabUi.ts`, `framesPanel.ts`, `updateBar.ts` | DOM chrome: bars, menus, dialogs, sharing, peers, frames panel, update prompt. `setupUi` only composes one `setup…` function per part of the chrome; decisions such as `lockGroupState` (`groups.ts`) stay pure |
+| `src/updates.ts`, `src/version.ts` | Build id and the check for a newer live build |
+| `src/templates.ts` | Bundles `templates/` and loads a template like an import (`readBoard`) |
+| `templates/` | Workshop templates (`.tafel.json`), offered by **New**; `00-welcome` is the first board of a new browser |
+| `vite.config.ts` | Single-file build; content-hash build id (`dist/version.json`); third-party license list injected into `index.html` (shares `licenses.ts`; build fails without license file or copyright line) |
+| `vite.server.config.ts` | Relay bundle into `dist/server.js`, plus `package.json`, `prune-boards.sh` and `THIRD-PARTY-LICENSES.txt` |
+| `licenses.ts` | License notices for both builds |
+| `test/diagrams/` | 29 real-world diagram boards, generator and acceptance checks; stress tests run in the dev build |
+| `docs/` | Open design notes |
+| `server/server.ts` | Relay: stores and forwards opaque encrypted blobs; verifier check; optional `CREATE_TOKEN`; CSP; serves the page from its own folder when bundled, from `../dist` when run from source |
+
+## Core invariants
+
+- **Items are immutable.** `BoardDoc.apply(next)` writes only items whose object identity changed; the renderer redraws only those (connectors also when an endpoint changed or a box moved within their route area). Array order is z-order.
+- **Undo:** `store.commit(items)` is one step. Gestures call `store.checkpoint()` once, then `store.replace(items)` per frame; `store.cancelStep()` reverts an aborted gesture without leaving a step. Only local changes are undoable, never merged ones.
+- **Images** are stored once in the `assets` map; image items carry `asset`. Removing the last image of an asset removes the asset in the same transaction (undo brings both back), so deleted pictures leave the board once the page reloads.
+- **Redraws are skipped by identity:** `Store` and `Controller` replace items, selection, peers and the overlay, never mutate them; the renderer and the selection bar redraw only when one of those objects (or the zoom) changed, so a pan just moves the transform. Set per-view styles on the canvas as plain properties (the grid is `background-size`): a custom property there is inherited by every item, so each zoom step would restyle the whole board.
+- **Notifications:** local changes reach `Store` listeners at once; remote, other-tab and presence changes at most once per animation frame. Code that needs the DOM right after a local change (e.g. editing a new note) can rely on that.
+- **Saving:** a save merges the stored state into the open board inside one IndexedDB transaction, so tabs never overwrite each other. A view-only change (pan, zoom) saves just the view, without encoding the board. The view is per user and never in the shared document. A failed save keeps the change unsaved (the next change retries) and is reported (`Workspace.onSaveError`); never drop save errors silently.
+- **Frames** carry every unlocked box item fully inside them when moved. Frames render below connectors, which render below everything else.
+- **Lock and group:** `locked?: true` items can be selected and copied but not changed; commands act on `editableSelection()`. `group?: string` on box items; a click selects the whole group; copies get fresh group ids; groups don't nest.
+- **Connector routes** are never stored; every client computes them (`route.ts`), bounded by `MAX_GRID_NODES`. `connectorGeometry` is the one place a connector's shape is decided: self-loops (`from === to`, only from imports or peers) loop over the item's top-right corner; a straight connector too short for its arrowhead (touching items) is routed instead; connectors sharing both items run in `connectorLanes` 16 px apart, labels spread along them. An arrowhead never outgrows its last segment. Straight connectors end on the outline of ellipses and diamonds; `ends` puts arrowheads at the end (default, not stored), both ends or none.
+- **The frames panel** is derived on the fly, never stored, and does no work while closed.
+- **Limits:** at most `MAX_BOARD_ITEMS` items and `MAX_BOARD_BYTES` (estimated; shared image data counts once). The relay accepts messages up to `MAX_MESSAGE_BYTES`, sized so a snapshot of a full board fits; the client never sends a larger snapshot.
+
+## Browser quirks this code works around
+
+Keep these when changing nearby code; each was a real bug.
+
+- **Safari:** favicons must be real files (no data URIs); the async Clipboard API accepts only standard types, so copied items always travel base64-encoded in `text/html` (`clipboard.ts`), for keyboard copy too (custom types also don't cross between browsers); trackpad pinch arrives as `gesture*` events; page pinch-zoom is blocked by cancelling `gesturestart`; no `pointerleave` when switching apps, so cursors are also cleared on window `blur`, `pointerout` without `relatedTarget` and hidden tabs; `visibilitychange` may be skipped, so update checks also run on `focus` and `pageshow`; pages restored from the back/forward cache must restore presence (`pageshow` with `persisted`); hidden tabs may be unloaded without further events, so `Workspace.beforeLeave` commits an open text edit before saving; canvases are capped at 16384 px per side and 16 megapixels.
+- **Chrome:** canvases drawn from `blob:` SVGs with `foreignObject` are tainted, so raster export loads the SVG as a `data:` URL; Android needs `touch-action: pan-x pan-y` on `html` against page zoom and opens a context menu on long press.
+- **Keyboard:** letters match `e.key` (follows QWERTZ/AZERTY); Shift + digit/punctuation and Option/Alt shortcuts match `e.code`, because `e.key` is then a different character. The Space-to-pan key-up may never arrive, so `blur` releases it. Shortcuts are ignored while typing or while a `<dialog>` is open.
+- **Forced dark modes** would change note colors: `<meta name="color-scheme" content="only light">`.
+- **Storage:** Safari deletes site data after 7 days without a visit, except for Home Screen web apps; persistent storage is requested only where browsers grant it without a prompt (not Firefox).
+
+## Touch and Pencil
+
+One pointer drives a gesture; other presses are ignored meanwhile (palm rejection). A second finger aborts the current gesture and starts a pinch; `pointercancel` aborts too. A finger on empty canvas pans; a long press turns it into a marquee. Once a pen has touched the canvas, fingers pan in the pen tool. Ink takes every coalesced sample. Double taps act like double-clicks. "Select several" (`Controller.setSelectSeveral`) replaces Shift-click. Touch-only controls (`.touch-only`, `pointer: coarse`) replace hover and keyboard-only actions. Mouse input must stay unchanged by touch work.
+
+## Sharing protocol
+
+- Needs a secure context (`syncAvailable()`), since it uses `crypto.subtle`; on plain HTTP the app works locally and the dialogs explain why sharing is off.
+- Board id = room id (UUID); link `<app url>#board=<id>`.
+- `deriveKeys(password, id)`: PBKDF2-SHA256, 600k iterations, salt `tafel:<id>` → AES-GCM key + verifier; the server stores only `sha256(verifier)`.
+- Messages (`shared/protocol.ts`) are JSON over `/sync`; `data` is base64 of `iv || ciphertext`. The relay keeps an append-only log per board (`<id>.log`) plus `<id>.json`; unreadable lines are skipped and the log rewritten.
+- Clients send local changes merged per 100 ms. On welcome a client applies the server state, then sends what the server lacks (offline edits).
+- Compaction: the client with the lowest Yjs client id replaces the log with one encrypted snapshot once the log outweighs the snapshot (or grows very long); see `shouldCompact`.
+- Heartbeat: the relay pings every `HEARTBEAT_MS` (30 s). A pong only arrives after everything queued before the ping, so an unanswered ping times out after one heartbeat plus the time those bytes take at `MIN_RECEIVE_BYTES_PER_SECOND` (128 KB/s); slow clients receiving a large board stay connected, stalled ones are dropped.
+- Backlog: broadcasts are encoded once and shared by all recipients. A client whose unsent data would exceed its welcome plus `MAX_BACKLOG_BYTES` (2 × `MAX_MESSAGE_BYTES`) receives more slowly than the board changes and is disconnected; it resyncs on reconnect.
+- `GET /config` returns `createTokenRequired`, `boardRetentionDays` and the live `build`/`label`; open pages compare `build` with their own and offer a reload.
+
+## Conventions
+
+- No comments in source files; use names, types and docstrings.
+- Server code and `shared/` must stay erasable TypeScript (no enums, namespaces or parameter properties); the server imports `shared/` with the `.ts` extension.
+- Shortcuts live in `keyCommand` (`keys.ts`); update the keyboard shortcuts dialog (`#shortcuts-dialog` in `index.html`) whenever a shortcut or pointer modifier changes.
+- Hover styles go inside `@media (hover: hover)`, next to the rule they modify; phones are `max-width: 640px`, tablets `max-width: 1200px`, touch `pointer: coarse`.
+- Templates are authored in Tafel and exported, never generated by code; they share one layout (title at the top left, numbered step frames on a 600 px grid, ending with Decisions, Actions and Parking lot frames, except the welcome board).
+- Note fill colors must stay light enough for the dark label text.
+
+## Security model
+
+- Everything from other participants, imported files and the clipboard is untrusted. `BoardDoc.read` drops items failing `isValidItem`; import and paste filter the same way; presence is validated in `Workspace.peersOf`.
+- `isValidItem` accepts only plain objects: Yjs decodes a `__proto__` key by setting the prototype, which could smuggle inherited fields past the checks.
+- Outgoing: `BoardDoc.apply` throws on invalid items, so corrupt local state never syncs. Uploaded and imported images are always re-encoded (strips metadata, neutralizes most crafted files); pasted Tafel items are validated but not re-encoded.
+- Stored images must be PNG or JPEG data URLs whose first and last bytes match the format; only those bytes are decoded. External URLs, SVG and other formats are rejected everywhere. Colors must be `#rrggbb`.
+- Text is set only via `textContent`; never use `innerHTML` or similar sinks (Trusted Types would block them).
+- The relay sends a strict CSP (inline scripts by hash, computed per request), Trusted Types, `connect-src` to this host only, `frame-ancestors 'none'` and related headers. Cross-origin WebSockets get 403; before login, large or non-`hello` messages close the socket; failed logins are rate-limited per IPv4 address or IPv6 /64 (`TRUST_PROXY=1` uses `X-Forwarded-For`).
+- Sharing requires a password of at least 12 characters: it is the only secret protecting the board.
+- Known limits: anyone with the password can read and change the whole board, including replacing its history via `compact`; the server can withhold updates; local browser copies are unencrypted; without `CREATE_TOKEN`, anyone can create boards on the server.

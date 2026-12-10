@@ -1,0 +1,541 @@
+{
+ "format": "tafel",
+ "version": 1,
+ "name": "Java Collections Framework (UML class diagram)",
+ "items": [
+  {
+   "id": "java-collections-title",
+   "kind": "text",
+   "x": -290,
+   "y": -190,
+   "w": 1400,
+   "h": 50,
+   "text": "Java Collections Framework (UML class diagram)",
+   "color": "#212121",
+   "fontSize": 36
+  },
+  {
+   "id": "java-collections-why",
+   "kind": "text",
+   "x": -290,
+   "y": -130,
+   "w": 1400,
+   "h": 90,
+   "text": "Source: java.util API (JDK 21); the hierarchy every Java textbook draws.\nStresses: class boxes with compartments as multi-line text, many generalisation edges converging on one interface, classes with 2–3 parents, angled routes through a dense layered grid.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "java-collections-1",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 870,
+   "y": 0,
+   "w": 230,
+   "h": 140,
+   "text": "«interface»\nIterable<E>\n──────────\n+ iterator(): Iterator<E>",
+   "color": "#c5cae9",
+   "fontSize": 14
+  },
+  {
+   "id": "java-collections-2",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 870,
+   "y": 240,
+   "w": 230,
+   "h": 140,
+   "text": "«interface»\nCollection<E>\n──────────\n+ add(e: E): boolean\n+ size(): int\n+ stream(): Stream<E>",
+   "color": "#c5cae9",
+   "fontSize": 14
+  },
+  {
+   "id": "java-collections-3",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 0,
+   "y": 480,
+   "w": 230,
+   "h": 140,
+   "text": "«interface»\nList<E>\n──────────\n+ get(i: int): E\n+ set(i: int, e: E): E",
+   "color": "#c5cae9",
+   "fontSize": 14
+  },
+  {
+   "id": "java-collections-4",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 580,
+   "y": 480,
+   "w": 230,
+   "h": 140,
+   "text": "«interface»\nSet<E>\n──────────\n",
+   "color": "#c5cae9",
+   "fontSize": 14
+  },
+  {
+   "id": "java-collections-5",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1160,
+   "y": 480,
+   "w": 230,
+   "h": 140,
+   "text": "«interface»\nQueue<E>\n──────────\n+ offer(e: E): boolean\n+ poll(): E",
+   "color": "#c5cae9",
+   "fontSize": 14
+  },
+  {
+   "id": "java-collections-6",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1740,
+   "y": 480,
+   "w": 230,
+   "h": 140,
+   "text": "{abstract}\nAbstractCollection<E>\n──────────\n# AbstractCollection()",
+   "color": "#e0e0e0",
+   "fontSize": 14
+  },
+  {
+   "id": "java-collections-7",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 580,
+   "y": 720,
+   "w": 230,
+   "h": 140,
+   "text": "«interface»\nSortedSet<E>\n──────────\n+ first(): E\n+ last(): E",
+   "color": "#c5cae9",
+   "fontSize": 14
+  },
+  {
+   "id": "java-collections-8",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1160,
+   "y": 720,
+   "w": 230,
+   "h": 140,
+   "text": "«interface»\nDeque<E>\n──────────\n+ push(e: E)\n+ pop(): E",
+   "color": "#c5cae9",
+   "fontSize": 14
+  },
+  {
+   "id": "java-collections-9",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 0,
+   "y": 720,
+   "w": 230,
+   "h": 140,
+   "text": "{abstract}\nAbstractList<E>\n──────────\n# modCount: int",
+   "color": "#e0e0e0",
+   "fontSize": 14
+  },
+  {
+   "id": "java-collections-10",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1740,
+   "y": 720,
+   "w": 230,
+   "h": 140,
+   "text": "{abstract}\nAbstractSet<E>\n──────────\n",
+   "color": "#e0e0e0",
+   "fontSize": 14
+  },
+  {
+   "id": "java-collections-11",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 2030,
+   "y": 720,
+   "w": 230,
+   "h": 140,
+   "text": "{abstract}\nAbstractQueue<E>\n──────────\n",
+   "color": "#e0e0e0",
+   "fontSize": 14
+  },
+  {
+   "id": "java-collections-12",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 580,
+   "y": 960,
+   "w": 230,
+   "h": 140,
+   "text": "«interface»\nNavigableSet<E>\n──────────\n+ ceiling(e: E): E",
+   "color": "#c5cae9",
+   "fontSize": 14
+  },
+  {
+   "id": "java-collections-13",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 290,
+   "y": 960,
+   "w": 230,
+   "h": 140,
+   "text": "{abstract}\nAbstractSequentialList<E>\n──────────\n",
+   "color": "#e0e0e0",
+   "fontSize": 14
+  },
+  {
+   "id": "java-collections-14",
+   "kind": "shape",
+   "shape": "rect",
+   "x": -290,
+   "y": 960,
+   "w": 230,
+   "h": 140,
+   "text": "ArrayList<E>\n──────────\n- elementData: Object[]",
+   "color": "#ffffff",
+   "fontSize": 14
+  },
+  {
+   "id": "java-collections-15",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 0,
+   "y": 960,
+   "w": 230,
+   "h": 140,
+   "text": "Vector<E>\n──────────\n# elementData: Object[]",
+   "color": "#ffffff",
+   "fontSize": 14
+  },
+  {
+   "id": "java-collections-16",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1450,
+   "y": 960,
+   "w": 230,
+   "h": 140,
+   "text": "HashSet<E>\n──────────\n- map: HashMap<E,Object>",
+   "color": "#ffffff",
+   "fontSize": 14
+  },
+  {
+   "id": "java-collections-17",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 2030,
+   "y": 960,
+   "w": 230,
+   "h": 140,
+   "text": "PriorityQueue<E>\n──────────\n- queue: Object[]",
+   "color": "#ffffff",
+   "fontSize": 14
+  },
+  {
+   "id": "java-collections-18",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1160,
+   "y": 960,
+   "w": 230,
+   "h": 140,
+   "text": "ArrayDeque<E>\n──────────\n- head: int\n- tail: int",
+   "color": "#ffffff",
+   "fontSize": 14
+  },
+  {
+   "id": "java-collections-19",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 870,
+   "y": 1200,
+   "w": 230,
+   "h": 140,
+   "text": "TreeSet<E>\n──────────\n- m: NavigableMap<E,Object>",
+   "color": "#ffffff",
+   "fontSize": 14
+  },
+  {
+   "id": "java-collections-20",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 290,
+   "y": 1200,
+   "w": 230,
+   "h": 140,
+   "text": "LinkedList<E>\n──────────\n- first: Node<E>\n- last: Node<E>",
+   "color": "#ffffff",
+   "fontSize": 14
+  },
+  {
+   "id": "java-collections-21",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 0,
+   "y": 1200,
+   "w": 230,
+   "h": 140,
+   "text": "Stack<E>\n──────────\n+ push(e: E): E",
+   "color": "#ffffff",
+   "fontSize": 14
+  },
+  {
+   "id": "java-collections-22",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1450,
+   "y": 1200,
+   "w": 230,
+   "h": 140,
+   "text": "LinkedHashSet<E>\n──────────\n",
+   "color": "#ffffff",
+   "fontSize": 14
+  },
+  {
+   "id": "java-collections-c-23",
+   "kind": "connector",
+   "from": "java-collections-2",
+   "to": "java-collections-1",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "java-collections-c-24",
+   "kind": "connector",
+   "from": "java-collections-3",
+   "to": "java-collections-2",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "java-collections-c-25",
+   "kind": "connector",
+   "from": "java-collections-4",
+   "to": "java-collections-2",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "java-collections-c-26",
+   "kind": "connector",
+   "from": "java-collections-5",
+   "to": "java-collections-2",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "java-collections-c-27",
+   "kind": "connector",
+   "from": "java-collections-7",
+   "to": "java-collections-4",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "java-collections-c-28",
+   "kind": "connector",
+   "from": "java-collections-12",
+   "to": "java-collections-7",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "java-collections-c-29",
+   "kind": "connector",
+   "from": "java-collections-8",
+   "to": "java-collections-5",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "java-collections-c-30",
+   "kind": "connector",
+   "from": "java-collections-6",
+   "to": "java-collections-2",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "java-collections-c-31",
+   "kind": "connector",
+   "from": "java-collections-9",
+   "to": "java-collections-6",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "java-collections-c-32",
+   "kind": "connector",
+   "from": "java-collections-9",
+   "to": "java-collections-3",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "java-collections-c-33",
+   "kind": "connector",
+   "from": "java-collections-13",
+   "to": "java-collections-9",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "java-collections-c-34",
+   "kind": "connector",
+   "from": "java-collections-10",
+   "to": "java-collections-6",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "java-collections-c-35",
+   "kind": "connector",
+   "from": "java-collections-10",
+   "to": "java-collections-4",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "java-collections-c-36",
+   "kind": "connector",
+   "from": "java-collections-11",
+   "to": "java-collections-6",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "java-collections-c-37",
+   "kind": "connector",
+   "from": "java-collections-11",
+   "to": "java-collections-5",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "java-collections-c-38",
+   "kind": "connector",
+   "from": "java-collections-14",
+   "to": "java-collections-9",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "java-collections-c-39",
+   "kind": "connector",
+   "from": "java-collections-14",
+   "to": "java-collections-3",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "java-collections-c-40",
+   "kind": "connector",
+   "from": "java-collections-20",
+   "to": "java-collections-13",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "java-collections-c-41",
+   "kind": "connector",
+   "from": "java-collections-20",
+   "to": "java-collections-3",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "java-collections-c-42",
+   "kind": "connector",
+   "from": "java-collections-20",
+   "to": "java-collections-8",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "java-collections-c-43",
+   "kind": "connector",
+   "from": "java-collections-15",
+   "to": "java-collections-9",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "java-collections-c-44",
+   "kind": "connector",
+   "from": "java-collections-21",
+   "to": "java-collections-15",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "java-collections-c-45",
+   "kind": "connector",
+   "from": "java-collections-16",
+   "to": "java-collections-10",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "java-collections-c-46",
+   "kind": "connector",
+   "from": "java-collections-16",
+   "to": "java-collections-4",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "java-collections-c-47",
+   "kind": "connector",
+   "from": "java-collections-22",
+   "to": "java-collections-16",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "java-collections-c-48",
+   "kind": "connector",
+   "from": "java-collections-22",
+   "to": "java-collections-4",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "java-collections-c-49",
+   "kind": "connector",
+   "from": "java-collections-19",
+   "to": "java-collections-10",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "java-collections-c-50",
+   "kind": "connector",
+   "from": "java-collections-19",
+   "to": "java-collections-12",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "java-collections-c-51",
+   "kind": "connector",
+   "from": "java-collections-17",
+   "to": "java-collections-11",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "java-collections-c-52",
+   "kind": "connector",
+   "from": "java-collections-18",
+   "to": "java-collections-6",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "java-collections-c-53",
+   "kind": "connector",
+   "from": "java-collections-18",
+   "to": "java-collections-8",
+   "color": "#546e7a",
+   "route": "angled"
+  }
+ ]
+}

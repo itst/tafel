@@ -1,0 +1,173 @@
+import * as Y from "yjs";
+import { newId, type ImageItem, type Item } from "./model";
+import { boardName, isValidItem, withinBoardLimits } from "./sanitize";
+
+export const LOCAL_ORIGIN = Symbol("local");
+const MERGE_ORIGIN = Symbol("merge");
+
+type StoredImage = Omit<ImageItem, "src"> & { asset: string };
+type StoredItem = Exclude<Item, ImageItem> | StoredImage;
+
+/**
+ * Board content as a Yjs document, exposed as an immutable, z-ordered `Item[]`.
+ * Image data lives once in the `assets` map so moving an image does not resend its pixels. Removing the last image
+ * that uses an asset removes the asset in the same transaction, so undo brings both back.
+ */
+export class BoardDoc {
+  readonly doc: Y.Doc;
+  readonly undoManager: Y.UndoManager;
+  private readonly itemMap: Y.Map<StoredItem>;
+  private readonly order: Y.Array<string>;
+  private readonly assets: Y.Map<string>;
+  private readonly meta: Y.Map<string>;
+  private readonly assetIds = new Map<string, string>();
+  private readonly resolved = new WeakMap<StoredImage, ImageItem>();
+  private cache: Item[] = [];
+  private dirty = true;
+
+  constructor(update?: Uint8Array) {
+    this.doc = new Y.Doc();
+    if (update) Y.applyUpdate(this.doc, update);
+    this.itemMap = this.doc.getMap("items");
+    this.order = this.doc.getArray("order");
+    this.assets = this.doc.getMap("assets");
+    this.meta = this.doc.getMap("meta");
+    this.undoManager = new Y.UndoManager([this.itemMap, this.order, this.assets], {
+      trackedOrigins: new Set([LOCAL_ORIGIN]),
+      captureTimeout: Infinity,
+    });
+    for (const [id, src] of this.assets) this.assetIds.set(src, id);
+    this.assets.observe((event) => {
+      for (const [id, change] of event.changes.keys) {
+        const src = this.assets.get(id);
+        if (src) this.assetIds.set(src, id);
+        else if (change.action === "delete" && this.assetIds.get(change.oldValue) === id) this.assetIds.delete(change.oldValue);
+      }
+    });
+    this.doc.on("update", () => {
+      this.dirty = true;
+    });
+  }
+
+  static fromItems(name: string, items: Item[]): BoardDoc {
+    const board = new BoardDoc();
+    board.rename(name);
+    board.apply(items);
+    board.undoManager.clear();
+    return board;
+  }
+
+  get items(): Item[] {
+    if (this.dirty) {
+      this.cache = this.read();
+      this.dirty = false;
+    }
+    return this.cache;
+  }
+
+  get name(): string {
+    return boardName(this.meta.get("name"), "Untitled board");
+  }
+
+  rename(name: string): void {
+    this.doc.transact(() => this.meta.set("name", name), LOCAL_ORIGIN);
+  }
+
+  encode(): Uint8Array<ArrayBuffer> {
+    return Y.encodeStateAsUpdate(this.doc) as Uint8Array<ArrayBuffer>;
+  }
+
+  /** Writes the difference between the current items and `next` as one transaction. Invalid items are a bug and throw. */
+  apply(next: Item[]): void {
+    const previous = this.items;
+    if (next === previous) return;
+    const invalid = next.find((item) => !isValidItem(item));
+    if (invalid) throw new Error(`Refusing to write an invalid ${String((invalid as { kind?: unknown }).kind)} item`);
+    const previousById = new Map(previous.map((item) => [item.id, item]));
+    const nextIds = new Set(next.map((item) => item.id));
+    this.doc.transact(() => {
+      for (const item of next) {
+        if (previousById.get(item.id) !== item) this.itemMap.set(item.id, this.toStored(item));
+      }
+      for (const item of previous) {
+        if (!nextIds.has(item.id)) this.itemMap.delete(item.id);
+      }
+      this.syncOrder(previous, next, nextIds);
+      if (previous.some((item) => item.kind === "image" && !nextIds.has(item.id))) this.removeUnusedAssets();
+    }, LOCAL_ORIGIN);
+  }
+
+  /** Merges in a state saved or edited elsewhere (another tab, IndexedDB); merged changes are not undoable here. */
+  merge(state: Uint8Array): void {
+    Y.applyUpdate(this.doc, state, MERGE_ORIGIN);
+  }
+
+  destroy(): void {
+    this.undoManager.destroy();
+    this.doc.destroy();
+  }
+
+  private syncOrder(previous: Item[], next: Item[], nextIds: ReadonlySet<string>): void {
+    const nextOrder = next.map((item) => item.id);
+    const kept = previous.map((item) => item.id).filter((id) => nextIds.has(id));
+    if (!kept.every((id, index) => nextOrder[index] === id)) {
+      this.order.delete(0, this.order.length);
+      this.order.insert(0, nextOrder);
+      return;
+    }
+    const seen = new Set<string>();
+    const stale: number[] = [];
+    this.order.toArray().forEach((id, index) => {
+      if (nextIds.has(id) && !seen.has(id)) seen.add(id);
+      else stale.push(index);
+    });
+    for (const index of stale.reverse()) this.order.delete(index, 1);
+    const added = nextOrder.slice(kept.length);
+    if (added.length > 0) this.order.push(added);
+  }
+
+  /** Deletes image data no stored item refers to, including items `items` leaves out (invalid or over the limits). */
+  private removeUnusedAssets(): void {
+    const used = new Set<string>();
+    for (const stored of this.itemMap.values()) if (stored.kind === "image") used.add(stored.asset);
+    for (const id of [...this.assets.keys()]) if (!used.has(id)) this.assets.delete(id);
+  }
+
+  private read(): Item[] {
+    const result: Item[] = [];
+    const seen = new Set<string>();
+    const include = (id: string): void => {
+      const stored = this.itemMap.get(id);
+      if (!stored || seen.has(id)) return;
+      seen.add(id);
+      const item = this.fromStored(stored);
+      if (isValidItem(item) && item.id === id) result.push(item);
+    };
+    for (const id of this.order.toArray()) include(id);
+    for (const id of this.itemMap.keys()) include(id);
+    return withinBoardLimits(result);
+  }
+
+  private toStored(item: Item): StoredItem {
+    if (item.kind !== "image") return item;
+    const { src, ...rest } = item;
+    let asset = this.assetIds.get(src);
+    if (!asset) {
+      asset = newId();
+      this.assets.set(asset, src);
+      this.assetIds.set(src, asset);
+    }
+    return { ...rest, asset };
+  }
+
+  private fromStored(stored: StoredItem): Item {
+    if (stored.kind !== "image") return stored;
+    const cached = this.resolved.get(stored);
+    if (cached) return cached;
+    const src = this.assets.get(stored.asset);
+    const { asset: _asset, ...rest } = stored;
+    const item: ImageItem = { ...rest, src: src ?? "" };
+    if (src) this.resolved.set(stored, item);
+    return item;
+  }
+}

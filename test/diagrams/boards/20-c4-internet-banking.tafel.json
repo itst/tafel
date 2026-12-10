@@ -1,0 +1,215 @@
+{
+ "format": "tafel",
+ "version": 1,
+ "name": "C4 container diagram: Internet Banking System",
+ "items": [
+  {
+   "id": "c4-internet-banking-title",
+   "kind": "text",
+   "x": 0,
+   "y": -510,
+   "w": 1400,
+   "h": 50,
+   "text": "C4 container diagram: Internet Banking System",
+   "color": "#212121",
+   "fontSize": 36
+  },
+  {
+   "id": "c4-internet-banking-why",
+   "kind": "text",
+   "x": 0,
+   "y": -450,
+   "w": 1400,
+   "h": 90,
+   "text": "Source: Simon Brown, c4model.com, the 'Internet Banking System' example (container diagram).\nStresses: long multi-line relationship labels (wider and taller than the 200×60 label box), boxes with three-part text, a system boundary frame, a dark-blue colour scheme that light-only fills cannot reproduce.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "c4-internet-banking-1",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 560,
+   "y": -320,
+   "w": 300,
+   "h": 180,
+   "text": "Personal Banking Customer\n[Person]\n\nA customer of the bank, with personal bank accounts.",
+   "color": "#90caf9",
+   "fontSize": 15
+  },
+  {
+   "id": "c4-internet-banking-2",
+   "kind": "frame",
+   "x": 0,
+   "y": 0,
+   "w": 1460,
+   "h": 1060,
+   "text": "Internet Banking System [Software System]",
+   "color": "#eceff1"
+  },
+  {
+   "id": "c4-internet-banking-3",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 60,
+   "y": 60,
+   "w": 300,
+   "h": 180,
+   "text": "Web Application\n[Container: Java and Spring MVC]\n\nDelivers the static content and the Internet banking single page application.",
+   "color": "#bbdefb",
+   "fontSize": 15
+  },
+  {
+   "id": "c4-internet-banking-4",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 560,
+   "y": 60,
+   "w": 300,
+   "h": 180,
+   "text": "Single-Page Application\n[Container: JavaScript and Angular]\n\nProvides all of the Internet banking functionality to customers via their web browser.",
+   "color": "#bbdefb",
+   "fontSize": 15
+  },
+  {
+   "id": "c4-internet-banking-5",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1080,
+   "y": 60,
+   "w": 300,
+   "h": 180,
+   "text": "Mobile App\n[Container: Xamarin]\n\nProvides a limited subset of the Internet banking functionality to customers via their mobile device.",
+   "color": "#bbdefb",
+   "fontSize": 15
+  },
+  {
+   "id": "c4-internet-banking-6",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 560,
+   "y": 420,
+   "w": 300,
+   "h": 180,
+   "text": "API Application\n[Container: Java and Spring MVC]\n\nProvides Internet banking functionality via a JSON/HTTPS API.",
+   "color": "#bbdefb",
+   "fontSize": 15
+  },
+  {
+   "id": "c4-internet-banking-7",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 560,
+   "y": 780,
+   "w": 300,
+   "h": 200,
+   "text": "Database\n[Container: Oracle Database Schema]\n\nStores user registration information, hashed authentication credentials, access logs, etc.",
+   "color": "#bbdefb",
+   "fontSize": 15
+  },
+  {
+   "id": "c4-internet-banking-8",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1620,
+   "y": 420,
+   "w": 300,
+   "h": 180,
+   "text": "E-mail System\n[Software System]\n\nThe internal Microsoft Exchange e-mail system.",
+   "color": "#e0e0e0",
+   "fontSize": 15
+  },
+  {
+   "id": "c4-internet-banking-9",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1620,
+   "y": 780,
+   "w": 300,
+   "h": 180,
+   "text": "Mainframe Banking System\n[Software System]\n\nStores all of the core banking information about customers, accounts, transactions, etc.",
+   "color": "#e0e0e0",
+   "fontSize": 15
+  },
+  {
+   "id": "c4-internet-banking-c-10",
+   "kind": "connector",
+   "from": "c4-internet-banking-1",
+   "to": "c4-internet-banking-3",
+   "color": "#546e7a",
+   "label": "Visits bigbank.com/ib using\n[HTTPS]"
+  },
+  {
+   "id": "c4-internet-banking-c-11",
+   "kind": "connector",
+   "from": "c4-internet-banking-1",
+   "to": "c4-internet-banking-4",
+   "color": "#546e7a",
+   "label": "Views account balances, and makes payments using"
+  },
+  {
+   "id": "c4-internet-banking-c-12",
+   "kind": "connector",
+   "from": "c4-internet-banking-1",
+   "to": "c4-internet-banking-5",
+   "color": "#546e7a",
+   "label": "Views account balances, and makes payments using"
+  },
+  {
+   "id": "c4-internet-banking-c-13",
+   "kind": "connector",
+   "from": "c4-internet-banking-3",
+   "to": "c4-internet-banking-4",
+   "color": "#546e7a",
+   "label": "Delivers to the customer's web browser"
+  },
+  {
+   "id": "c4-internet-banking-c-14",
+   "kind": "connector",
+   "from": "c4-internet-banking-4",
+   "to": "c4-internet-banking-6",
+   "color": "#546e7a",
+   "label": "Makes API calls to\n[JSON/HTTPS]"
+  },
+  {
+   "id": "c4-internet-banking-c-15",
+   "kind": "connector",
+   "from": "c4-internet-banking-5",
+   "to": "c4-internet-banking-6",
+   "color": "#546e7a",
+   "label": "Makes API calls to\n[JSON/HTTPS]"
+  },
+  {
+   "id": "c4-internet-banking-c-16",
+   "kind": "connector",
+   "from": "c4-internet-banking-6",
+   "to": "c4-internet-banking-7",
+   "color": "#546e7a",
+   "label": "Reads from and writes to\n[JDBC]"
+  },
+  {
+   "id": "c4-internet-banking-c-17",
+   "kind": "connector",
+   "from": "c4-internet-banking-6",
+   "to": "c4-internet-banking-9",
+   "color": "#546e7a",
+   "label": "Makes API calls to\n[XML/HTTPS]"
+  },
+  {
+   "id": "c4-internet-banking-c-18",
+   "kind": "connector",
+   "from": "c4-internet-banking-6",
+   "to": "c4-internet-banking-8",
+   "color": "#546e7a",
+   "label": "Sends e-mail using\n[SMTP]"
+  },
+  {
+   "id": "c4-internet-banking-c-19",
+   "kind": "connector",
+   "from": "c4-internet-banking-8",
+   "to": "c4-internet-banking-1",
+   "color": "#546e7a",
+   "label": "Sends e-mails to"
+  }
+ ]
+}

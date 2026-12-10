@@ -1,0 +1,58 @@
+import { describe, expect, it } from "vitest";
+import { MAX_BOARD_BYTES } from "../shared/protocol";
+import type { ConnectorItem, ImageItem } from "./model";
+import { isValidItem, itemSize, withinBoardLimits } from "./sanitize";
+
+const connector = (id: string): ConnectorItem => ({ id, kind: "connector", from: "a", to: "b", color: "#000000" });
+
+describe("connector routes and labels", () => {
+  it("accepts known routes and text labels on connectors", () => {
+    expect(isValidItem({ ...connector("c"), route: "rounded", label: "yes" })).toBe(true);
+    expect(isValidItem({ ...connector("c"), route: "angled" })).toBe(true);
+  });
+  it("rejects unknown routes and non-string labels", () => {
+    expect(isValidItem({ ...connector("c"), route: "curvy" })).toBe(false);
+    expect(isValidItem({ ...connector("c"), label: 3 })).toBe(false);
+    expect(isValidItem({ ...connector("c"), route: "__proto__" })).toBe(false);
+  });
+});
+
+describe("itemSize", () => {
+  it("counts a connector's label", () => {
+    expect(itemSize({ ...connector("c"), label: "x".repeat(10_000) })).toBeGreaterThan(itemSize(connector("c")) + 9_999);
+  });
+});
+
+describe("withinBoardLimits", () => {
+  const image = (id: string, src: string): ImageItem => ({ id, kind: "image", x: 0, y: 0, w: 1, h: 1, src });
+  const big = `data:image/png;base64,${"A".repeat(MAX_BOARD_BYTES / 3)}`;
+
+  it("counts image data shared by several images once", () => {
+    const items = [image("a", big), image("b", big), image("c", big), image("d", big)];
+    expect(withinBoardLimits(items)).toBe(items);
+  });
+
+  it("keeps the leading items when different image data exceeds the limit", () => {
+    const items = ["a", "b", "c", "d"].map((id) => image(id, `${big}${id}`));
+    expect(withinBoardLimits(items).map((item) => item.id)).toEqual(["a", "b"]);
+  });
+});
+
+describe("isValidItem: item options", () => {
+  const shape = { id: "s", kind: "shape", shape: "diamond", x: 0, y: 0, w: 100, h: 60, text: "", color: "#ffffff", fontSize: 16 };
+  const connector = { id: "c", kind: "connector", from: "a", to: "b", color: "#212121" };
+
+  it("accepts diamonds, see-through fills, the mono font and arrowhead choices", () => {
+    expect(isValidItem({ ...shape, fillOpacity: 0.5, font: "mono" })).toBe(true);
+    expect(isValidItem({ ...connector, ends: "both" })).toBe(true);
+    expect(isValidItem({ ...connector, ends: "none" })).toBe(true);
+  });
+
+  it("rejects unknown outlines, fonts, opacities and arrowheads", () => {
+    expect(isValidItem({ ...shape, shape: "triangle" })).toBe(false);
+    expect(isValidItem({ ...shape, font: "comic" })).toBe(false);
+    expect(isValidItem({ ...shape, fillOpacity: 0 })).toBe(false);
+    expect(isValidItem({ ...shape, fillOpacity: "0.5" })).toBe(false);
+    expect(isValidItem({ ...connector, ends: "end" })).toBe(false);
+  });
+});

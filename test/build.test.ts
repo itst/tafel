@@ -1,0 +1,111 @@
+import { execFile } from "node:child_process";
+import { mkdtemp, readdir, readFile, rm, stat } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
+import { promisify } from "node:util";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { boardId, connect, startRelay, verifierOf, type Relay } from "./relay";
+
+const ROOT = resolve(import.meta.dirname, "..");
+const run = promisify(execFile);
+
+type Build = { dir: string; html: string; version: unknown };
+
+async function build(): Promise<Build> {
+  const dir = await mkdtemp(join(tmpdir(), "tafel-build-"));
+  await run("npx", ["vite", "build", "--outDir", dir, "--emptyOutDir", "--logLevel", "error"], { cwd: ROOT });
+  await run("npx", ["vite", "build", "-c", "vite.server.config.ts", "--outDir", dir, "--logLevel", "error"], { cwd: ROOT });
+  return {
+    dir,
+    html: await readFile(join(dir, "index.html"), "utf8"),
+    version: JSON.parse(await readFile(join(dir, "version.json"), "utf8")),
+  };
+}
+
+let first: Build | undefined;
+let second: Build | undefined;
+let relay: Relay | undefined;
+
+beforeAll(async () => {
+  first = await build();
+  second = await build();
+  relay = await startRelay({ server: join(first.dir, "server.js") });
+}, 120_000);
+
+afterAll(async () => {
+  await relay?.stop();
+  for (const done of [first, second]) if (done) await rm(done.dir, { recursive: true, force: true });
+});
+
+describe("build id", () => {
+  it("writes version.json with a 12-character hex build id", () => {
+    expect(first!.version).toEqual({ build: expect.stringMatching(/^[0-9a-f]{12}$/) });
+  });
+
+  it("gives identical code an identical id", () => {
+    expect(second!.version).toEqual(first!.version);
+  });
+
+  it("puts the build id into the page", () => {
+    expect(first!.html).toContain((first!.version as { build: string }).build);
+  });
+
+  it("leaves no placeholder in the page", () => {
+    expect(first!.html).not.toContain("__TAFEL_BUILD_ID__");
+  });
+});
+
+describe("relay bundle", () => {
+  const buildId = () => (first!.version as { build: string }).build;
+
+  it("writes server.js, prune-boards.sh and THIRD-PARTY-LICENSES.txt next to the page", async () => {
+    expect(await readdir(first!.dir)).toEqual(
+      expect.arrayContaining(["index.html", "version.json", "server.js", "prune-boards.sh", "THIRD-PARTY-LICENSES.txt"]),
+    );
+  });
+
+  it("copies prune-boards.sh unchanged", async () => {
+    expect(await readFile(join(first!.dir, "prune-boards.sh"), "utf8")).toBe(await readFile(join(ROOT, "scripts/prune-boards.sh"), "utf8"));
+  });
+
+  it("writes a package.json that makes server.js an ES module", async () => {
+    expect(JSON.parse(await readFile(join(first!.dir, "package.json"), "utf8"))).toEqual({ type: "module" });
+  });
+
+  it("ships no source map", async () => {
+    expect(await readdir(first!.dir)).not.toContain("server.js.map");
+  });
+
+  it("makes prune-boards.sh executable", async () => {
+    expect((await stat(join(first!.dir, "prune-boards.sh"))).mode & 0o111).not.toBe(0);
+  });
+
+  it("lists ws in THIRD-PARTY-LICENSES.txt", async () => {
+    expect(await readFile(join(first!.dir, "THIRD-PARTY-LICENSES.txt"), "utf8")).toMatch(/^ws \d+\.\d+\.\d+, MIT License$/m);
+  });
+
+  it("starts from a folder without node_modules", () => {
+    expect(relay!.port).toBeGreaterThan(0);
+  });
+
+  it("serves the page without DIST_DIR", async () => {
+    const response = await fetch(`http://127.0.0.1:${relay!.port}/`);
+    expect(response.status).toBe(200);
+    expect(response.headers.get("content-security-policy")).toContain("frame-ancestors 'none'");
+    expect(await response.text()).toContain(buildId());
+  });
+
+  it("reports the build and retention in /config", async () => {
+    expect(await (await fetch(`http://127.0.0.1:${relay!.port}/config`)).json()).toEqual({
+      createTokenRequired: false,
+      boardRetentionDays: 7,
+      build: buildId(),
+    });
+  });
+
+  it("accepts a new board over /sync", async () => {
+    const client = await connect(relay!.port, { board: boardId(), verifier: verifierOf("bundle-test-secret"), create: true });
+    expect((await client.next()).t).toBe("welcome");
+    client.socket.close();
+  });
+});

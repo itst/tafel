@@ -1,0 +1,229 @@
+import type { Controller } from "./controller";
+import type { Renderer } from "./render";
+import { BOARD_ID } from "../shared/protocol";
+import { serverConfig, servedByServer, syncAvailable, type SyncStatus } from "./sync";
+import { SyncError, type Workspace } from "./workspace";
+
+const CURSOR_THROTTLE_MS = 50;
+
+const STATUS_LABELS: Record<SyncStatus, string> = {
+  connecting: "Connecting…",
+  online: "Live",
+  offline: "Offline, retrying…",
+  denied: "Access denied",
+  missing: "Not found on server",
+};
+
+const $ = <T extends Element>(selector: string): T => {
+  const el = document.querySelector<T>(selector);
+  if (!el) throw new Error(`Missing element ${selector}`);
+  return el;
+};
+
+const JOIN_ERRORS: Partial<Record<SyncStatus, string>> = {
+  denied: "Wrong password.",
+  missing: "This board does not exist on the server.",
+};
+
+const SHARE_ERRORS: Partial<Record<SyncStatus, string>> = {
+  denied: "The server rejected the access token.",
+};
+
+const OFFLINE_ERROR = "Could not reach the server.";
+const INSECURE_ERROR = "Sharing needs an HTTPS address. Open Tafel via https:// instead of http://.";
+
+const boardFromHash = (): string | null => {
+  const id = new URLSearchParams(location.hash.slice(1)).get("board");
+  return id && BOARD_ID.test(id) ? id : null;
+};
+
+/** Share and join dialogs, connection status, peer list, cursor broadcasting and `#board=` links. */
+export function setupCollaboration(workspace: Workspace, controller: Controller, renderer: Renderer): void {
+  const shareButton = $<HTMLButtonElement>("#share-button");
+  const status = $<HTMLElement>("#sync-status");
+  const peerList = $<HTMLElement>("#peers");
+  const shareDialog = $<HTMLDialogElement>("#share-dialog");
+  const setupForm = $<HTMLFormElement>('#share-dialog [data-step="setup"]');
+  const linkForm = $<HTMLFormElement>('#share-dialog [data-step="link"]');
+  const joinDialog = $<HTMLDialogElement>("#join-dialog");
+  const joinForm = $<HTMLFormElement>("#join-dialog form");
+  const joinError = $<HTMLElement>("#join-dialog .error");
+  const shareError = $<HTMLElement>('#share-dialog [data-step="setup"] .error');
+  const tokenLabel = $<HTMLElement>('#share-dialog [data-step="setup"] [name="token"]').closest("label")!;
+  const field = (form: HTMLFormElement, name: string): HTMLInputElement =>
+    form.elements.namedItem(name) as HTMLInputElement;
+
+  if (!servedByServer()) {
+    shareButton.hidden = true;
+    return;
+  }
+
+  const retention = $<HTMLElement>("#help-retention");
+  serverConfig().then(
+    ({ createTokenRequired, boardRetentionDays, label }) => {
+      tokenLabel.hidden = createTokenRequired === false;
+      if (label) {
+        $<HTMLElement>("#help-version-label").textContent = label;
+        $<HTMLElement>("#help-version").hidden = false;
+      }
+      if (boardRetentionDays === undefined) return;
+      $<HTMLElement>("#help-retention-days").textContent =
+        boardRetentionDays === 1 ? "1 day" : `${boardRetentionDays} days`;
+      retention.hidden = false;
+    },
+    (error: unknown) => console.warn("Tafel could not read the server config; showing the token field.", error),
+  );
+
+  const blockIfInsecure = (form: HTMLFormElement, error: HTMLElement): void => {
+    const blocked = !syncAvailable();
+    form.querySelector<HTMLButtonElement>("button.primary")!.disabled = blocked;
+    if (!blocked) return;
+    error.textContent = INSECURE_ERROR;
+    error.hidden = false;
+  };
+
+  const showLink = (): void => {
+    setupForm.hidden = true;
+    linkForm.hidden = false;
+    field(linkForm, "link").value = workspace.shareLink;
+  };
+
+  shareButton.addEventListener("click", () => {
+    if (workspace.current.keys) {
+      showLink();
+    } else {
+      setupForm.hidden = false;
+      linkForm.hidden = true;
+      setupForm.reset();
+      shareError.hidden = true;
+      field(setupForm, "name").value = workspace.displayName;
+      field(setupForm, "token").value = workspace.createToken;
+      blockIfInsecure(setupForm, shareError);
+    }
+    shareDialog.showModal();
+  });
+
+  setupForm.addEventListener("submit", async (e) => {
+    if (e.submitter?.getAttribute("value") !== "share") return;
+    e.preventDefault();
+    const submit = e.submitter as HTMLButtonElement;
+    submit.disabled = true;
+    shareError.hidden = true;
+    workspace.displayName = field(setupForm, "name").value.trim();
+    try {
+      const token = tokenLabel.hidden ? "" : field(setupForm, "token").value.trim();
+      await workspace.share(field(setupForm, "password").value, token);
+      showLink();
+    } catch (error) {
+      if (!(error instanceof SyncError)) throw error;
+      shareError.textContent = SHARE_ERRORS[error.status] ?? OFFLINE_ERROR;
+      shareError.hidden = false;
+    } finally {
+      submit.disabled = false;
+    }
+  });
+
+  $<HTMLButtonElement>("#share-dialog [data-copy]").addEventListener("click", async (e) => {
+    await navigator.clipboard.writeText(workspace.shareLink);
+    (e.currentTarget as HTMLButtonElement).textContent = "Copied";
+  });
+  shareDialog.addEventListener("close", () => {
+    $<HTMLButtonElement>("#share-dialog [data-copy]").textContent = "Copy link";
+  });
+
+  const syncHash = (): void => {
+    const hash = workspace.current.keys ? `#board=${workspace.current.id}` : "";
+    if (location.hash !== hash) history.replaceState(null, "", hash || location.pathname + location.search);
+  };
+
+  let pendingJoin: string | null = null;
+  const openJoinDialog = (id: string): void => {
+    pendingJoin = id;
+    joinForm.reset();
+    joinError.hidden = true;
+    field(joinForm, "name").value = workspace.displayName;
+    blockIfInsecure(joinForm, joinError);
+    joinDialog.showModal();
+  };
+
+  joinForm.addEventListener("submit", async (e) => {
+    if (e.submitter?.getAttribute("value") !== "join" || !pendingJoin) return;
+    e.preventDefault();
+    const submit = e.submitter as HTMLButtonElement;
+    submit.disabled = true;
+    joinError.hidden = true;
+    workspace.displayName = field(joinForm, "name").value.trim();
+    try {
+      await workspace.join(pendingJoin, field(joinForm, "password").value);
+      joinDialog.close("joined");
+    } catch (error) {
+      if (!(error instanceof SyncError)) throw error;
+      joinError.textContent = JOIN_ERRORS[error.status] ?? OFFLINE_ERROR;
+      joinError.hidden = false;
+    } finally {
+      submit.disabled = false;
+    }
+  });
+  joinDialog.addEventListener("close", () => {
+    pendingJoin = null;
+    if (joinDialog.returnValue !== "joined") syncHash();
+  });
+
+  const handleHash = async (): Promise<void> => {
+    const id = boardFromHash();
+    if (!id || id === workspace.current.id) return;
+    if (workspace.has(id)) await workspace.open(id);
+    else openJoinDialog(id);
+  };
+  window.addEventListener("hashchange", () => void handleHash());
+
+  const render = (): void => {
+    const current = workspace.status;
+    status.hidden = current === undefined;
+    if (current) {
+      status.textContent = STATUS_LABELS[current];
+      status.title = STATUS_LABELS[current];
+      status.dataset.status = current;
+    }
+    shareButton.textContent = workspace.current.keys ? "Shared" : "Share";
+    if (!pendingJoin) syncHash();
+  };
+  workspace.onChange(render);
+
+  const store = workspace.store;
+  let peerSignature = "";
+  store.subscribe(() => {
+    const signature = store.peers.map((peer) => `${peer.id}:${peer.name}:${peer.color}`).join("|");
+    if (signature === peerSignature) return;
+    peerSignature = signature;
+    peerList.replaceChildren(
+      ...store.peers.map((peer) => {
+        const chip = document.createElement("span");
+        chip.className = "peer";
+        chip.textContent = peer.name.slice(0, 1).toUpperCase();
+        chip.title = peer.name;
+        chip.style.background = peer.color;
+        return chip;
+      }),
+    );
+  });
+
+  let lastCursorAt = 0;
+  renderer.svg.addEventListener("pointermove", (e) => {
+    if (e.timeStamp - lastCursorAt < CURSOR_THROTTLE_MS) return;
+    lastCursorAt = e.timeStamp;
+    workspace.setCursor(controller.toWorld(e));
+  });
+  const hideCursor = (): void => workspace.setCursor(undefined);
+  renderer.svg.addEventListener("pointerleave", hideCursor);
+  document.addEventListener("pointerout", (e) => {
+    if (!e.relatedTarget) hideCursor();
+  });
+  window.addEventListener("blur", hideCursor);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden") hideCursor();
+  });
+
+  void handleHash();
+  render();
+}

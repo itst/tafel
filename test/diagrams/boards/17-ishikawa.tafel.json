@@ -1,0 +1,556 @@
+{
+ "format": "tafel",
+ "version": 1,
+ "name": "Ishikawa (fishbone) diagram, 6M",
+ "items": [
+  {
+   "id": "ishikawa-title",
+   "kind": "text",
+   "x": 42.5,
+   "y": -150,
+   "w": 1400,
+   "h": 50,
+   "text": "Ishikawa (fishbone) diagram, 6M",
+   "color": "#212121",
+   "fontSize": 36
+  },
+  {
+   "id": "ishikawa-why",
+   "kind": "text",
+   "x": 42.5,
+   "y": -90,
+   "w": 1400,
+   "h": 90,
+   "text": "Source: Kaoru Ishikawa, 'Guide to Quality Control' (1968); the 6M cause-and-effect layout.\nStresses: bones as chains of connectors through zero-size anchors (an arrowhead at every joint, since connectors cannot be headless), two bones meeting in one anchor, a spine drawn as a 0 px-tall ink line.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "ishikawa-1",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1120,
+   "y": 260,
+   "w": 240,
+   "h": 120,
+   "text": "Effect:\nscratched housings",
+   "color": "#f48fb1",
+   "fontSize": 16
+  },
+  {
+   "id": "ishikawa-2",
+   "kind": "ink",
+   "x": 80,
+   "y": 320,
+   "w": 1040,
+   "h": 0,
+   "path": "M0 0L1040 0",
+   "vw": 1040,
+   "vh": 0,
+   "color": "#212121",
+   "width": 4
+  },
+  {
+   "id": "ishikawa-pt-3",
+   "kind": "text",
+   "x": 1080,
+   "y": 320,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "ishikawa-c-4",
+   "kind": "connector",
+   "from": "ishikawa-pt-3",
+   "to": "ishikawa-1",
+   "color": "#212121"
+  },
+  {
+   "id": "ishikawa-5",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 140,
+   "y": 40,
+   "w": 170,
+   "h": 60,
+   "text": "Man",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "ishikawa-pt-6",
+   "kind": "text",
+   "x": 300,
+   "y": 320,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "ishikawa-pt-7",
+   "kind": "text",
+   "x": 262.5,
+   "y": 195,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "ishikawa-c-8",
+   "kind": "connector",
+   "from": "ishikawa-5",
+   "to": "ishikawa-pt-7",
+   "color": "#212121",
+   "ends": "none"
+  },
+  {
+   "id": "ishikawa-c-9",
+   "kind": "connector",
+   "from": "ishikawa-pt-7",
+   "to": "ishikawa-pt-6",
+   "color": "#212121"
+  },
+  {
+   "id": "ishikawa-10",
+   "kind": "text",
+   "x": 42.5,
+   "y": 175,
+   "w": 180,
+   "h": 30,
+   "text": "Training",
+   "color": "#212121",
+   "fontSize": 14
+  },
+  {
+   "id": "ishikawa-c-11",
+   "kind": "connector",
+   "from": "ishikawa-10",
+   "to": "ishikawa-pt-7",
+   "color": "#757575",
+   "ends": "none"
+  },
+  {
+   "id": "ishikawa-12",
+   "kind": "text",
+   "x": 42.5,
+   "y": 125,
+   "w": 180,
+   "h": 30,
+   "text": "Fatigue",
+   "color": "#212121",
+   "fontSize": 14
+  },
+  {
+   "id": "ishikawa-c-13",
+   "kind": "connector",
+   "from": "ishikawa-12",
+   "to": "ishikawa-pt-7",
+   "color": "#757575",
+   "ends": "none"
+  },
+  {
+   "id": "ishikawa-14",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 460,
+   "y": 40,
+   "w": 170,
+   "h": 60,
+   "text": "Machine",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "ishikawa-pt-15",
+   "kind": "text",
+   "x": 620,
+   "y": 320,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "ishikawa-pt-16",
+   "kind": "text",
+   "x": 582.5,
+   "y": 195,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "ishikawa-c-17",
+   "kind": "connector",
+   "from": "ishikawa-14",
+   "to": "ishikawa-pt-16",
+   "color": "#212121",
+   "ends": "none"
+  },
+  {
+   "id": "ishikawa-c-18",
+   "kind": "connector",
+   "from": "ishikawa-pt-16",
+   "to": "ishikawa-pt-15",
+   "color": "#212121"
+  },
+  {
+   "id": "ishikawa-19",
+   "kind": "text",
+   "x": 362.5,
+   "y": 175,
+   "w": 180,
+   "h": 30,
+   "text": "Worn fixture",
+   "color": "#212121",
+   "fontSize": 14
+  },
+  {
+   "id": "ishikawa-c-20",
+   "kind": "connector",
+   "from": "ishikawa-19",
+   "to": "ishikawa-pt-16",
+   "color": "#757575",
+   "ends": "none"
+  },
+  {
+   "id": "ishikawa-21",
+   "kind": "text",
+   "x": 362.5,
+   "y": 125,
+   "w": 180,
+   "h": 30,
+   "text": "Spindle runout",
+   "color": "#212121",
+   "fontSize": 14
+  },
+  {
+   "id": "ishikawa-c-22",
+   "kind": "connector",
+   "from": "ishikawa-21",
+   "to": "ishikawa-pt-16",
+   "color": "#757575",
+   "ends": "none"
+  },
+  {
+   "id": "ishikawa-23",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 780,
+   "y": 40,
+   "w": 170,
+   "h": 60,
+   "text": "Method",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "ishikawa-pt-24",
+   "kind": "text",
+   "x": 940,
+   "y": 320,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "ishikawa-pt-25",
+   "kind": "text",
+   "x": 902.5,
+   "y": 195,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "ishikawa-c-26",
+   "kind": "connector",
+   "from": "ishikawa-23",
+   "to": "ishikawa-pt-25",
+   "color": "#212121",
+   "ends": "none"
+  },
+  {
+   "id": "ishikawa-c-27",
+   "kind": "connector",
+   "from": "ishikawa-pt-25",
+   "to": "ishikawa-pt-24",
+   "color": "#212121"
+  },
+  {
+   "id": "ishikawa-28",
+   "kind": "text",
+   "x": 682.5,
+   "y": 175,
+   "w": 180,
+   "h": 30,
+   "text": "No handling SOP",
+   "color": "#212121",
+   "fontSize": 14
+  },
+  {
+   "id": "ishikawa-c-29",
+   "kind": "connector",
+   "from": "ishikawa-28",
+   "to": "ishikawa-pt-25",
+   "color": "#757575",
+   "ends": "none"
+  },
+  {
+   "id": "ishikawa-30",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 140,
+   "y": 540,
+   "w": 170,
+   "h": 60,
+   "text": "Material",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "ishikawa-pt-31",
+   "kind": "text",
+   "x": 300,
+   "y": 320,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "ishikawa-pt-32",
+   "kind": "text",
+   "x": 262.5,
+   "y": 445,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "ishikawa-c-33",
+   "kind": "connector",
+   "from": "ishikawa-30",
+   "to": "ishikawa-pt-32",
+   "color": "#212121",
+   "ends": "none"
+  },
+  {
+   "id": "ishikawa-c-34",
+   "kind": "connector",
+   "from": "ishikawa-pt-32",
+   "to": "ishikawa-pt-31",
+   "color": "#212121"
+  },
+  {
+   "id": "ishikawa-35",
+   "kind": "text",
+   "x": 42.5,
+   "y": 425,
+   "w": 180,
+   "h": 30,
+   "text": "Soft alloy batch",
+   "color": "#212121",
+   "fontSize": 14
+  },
+  {
+   "id": "ishikawa-c-36",
+   "kind": "connector",
+   "from": "ishikawa-35",
+   "to": "ishikawa-pt-32",
+   "color": "#757575",
+   "ends": "none"
+  },
+  {
+   "id": "ishikawa-37",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 460,
+   "y": 540,
+   "w": 170,
+   "h": 60,
+   "text": "Measurement",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "ishikawa-pt-38",
+   "kind": "text",
+   "x": 620,
+   "y": 320,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "ishikawa-pt-39",
+   "kind": "text",
+   "x": 582.5,
+   "y": 445,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "ishikawa-c-40",
+   "kind": "connector",
+   "from": "ishikawa-37",
+   "to": "ishikawa-pt-39",
+   "color": "#212121",
+   "ends": "none"
+  },
+  {
+   "id": "ishikawa-c-41",
+   "kind": "connector",
+   "from": "ishikawa-pt-39",
+   "to": "ishikawa-pt-38",
+   "color": "#212121"
+  },
+  {
+   "id": "ishikawa-42",
+   "kind": "text",
+   "x": 362.5,
+   "y": 425,
+   "w": 180,
+   "h": 30,
+   "text": "Gauge not calibrated",
+   "color": "#212121",
+   "fontSize": 14
+  },
+  {
+   "id": "ishikawa-c-43",
+   "kind": "connector",
+   "from": "ishikawa-42",
+   "to": "ishikawa-pt-39",
+   "color": "#757575",
+   "ends": "none"
+  },
+  {
+   "id": "ishikawa-44",
+   "kind": "text",
+   "x": 362.5,
+   "y": 475,
+   "w": 180,
+   "h": 30,
+   "text": "Visual check only",
+   "color": "#212121",
+   "fontSize": 14
+  },
+  {
+   "id": "ishikawa-c-45",
+   "kind": "connector",
+   "from": "ishikawa-44",
+   "to": "ishikawa-pt-39",
+   "color": "#757575",
+   "ends": "none"
+  },
+  {
+   "id": "ishikawa-46",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 780,
+   "y": 540,
+   "w": 170,
+   "h": 60,
+   "text": "Mother Nature",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "ishikawa-pt-47",
+   "kind": "text",
+   "x": 940,
+   "y": 320,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "ishikawa-pt-48",
+   "kind": "text",
+   "x": 902.5,
+   "y": 445,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "ishikawa-c-49",
+   "kind": "connector",
+   "from": "ishikawa-46",
+   "to": "ishikawa-pt-48",
+   "color": "#212121",
+   "ends": "none"
+  },
+  {
+   "id": "ishikawa-c-50",
+   "kind": "connector",
+   "from": "ishikawa-pt-48",
+   "to": "ishikawa-pt-47",
+   "color": "#212121"
+  },
+  {
+   "id": "ishikawa-51",
+   "kind": "text",
+   "x": 682.5,
+   "y": 425,
+   "w": 180,
+   "h": 30,
+   "text": "Dust",
+   "color": "#212121",
+   "fontSize": 14
+  },
+  {
+   "id": "ishikawa-c-52",
+   "kind": "connector",
+   "from": "ishikawa-51",
+   "to": "ishikawa-pt-48",
+   "color": "#757575",
+   "ends": "none"
+  },
+  {
+   "id": "ishikawa-53",
+   "kind": "text",
+   "x": 682.5,
+   "y": 475,
+   "w": 180,
+   "h": 30,
+   "text": "Humidity",
+   "color": "#212121",
+   "fontSize": 14
+  },
+  {
+   "id": "ishikawa-c-54",
+   "kind": "connector",
+   "from": "ishikawa-53",
+   "to": "ishikawa-pt-48",
+   "color": "#757575",
+   "ends": "none"
+  }
+ ]
+}

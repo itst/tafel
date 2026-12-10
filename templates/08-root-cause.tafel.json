@@ -1,0 +1,350 @@
+{
+ "format": "tafel",
+ "version": 1,
+ "name": "Root cause",
+ "items": [
+  {
+   "id": "48f86485-e6a1-424b-b5b0-9b0dcef4bdfb",
+   "kind": "text",
+   "x": 0,
+   "y": -150,
+   "w": 1200,
+   "h": 50,
+   "text": "Root cause",
+   "color": "#212121",
+   "fontSize": 36
+  },
+  {
+   "id": "85b2edcf-5bc7-4032-a7f9-0507f964715c",
+   "kind": "text",
+   "x": 0,
+   "y": -90,
+   "w": 1200,
+   "h": 30,
+   "text": "Find out why a problem happens before fixing it. About 45 minutes.",
+   "color": "#757575",
+   "fontSize": 18
+  },
+  {
+   "id": "2575f747-6387-4d6e-839c-91551ecdf6c0",
+   "kind": "frame",
+   "x": 0,
+   "y": 0,
+   "w": 1160,
+   "h": 460,
+   "text": "1 · Fishbone (20 min)",
+   "color": "#eceff1"
+  },
+  {
+   "id": "497bc836-50fc-4a63-bc6a-2093a83848c7",
+   "kind": "text",
+   "x": 20,
+   "y": 16,
+   "w": 1120,
+   "h": 48,
+   "text": "Write the problem in the pink box. Add possible causes as stickies next to each category.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "2f0169e1-c7b3-418a-83c1-cc4e7b6f09b2",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 900,
+   "y": 180,
+   "w": 220,
+   "h": 110,
+   "text": "Problem: …",
+   "color": "#f48fb1",
+   "fontSize": 18
+  },
+  {
+   "id": "6f0c19e8-d41e-46a4-b1c5-3523a27e9771",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 40,
+   "y": 90,
+   "w": 180,
+   "h": 70,
+   "text": "People",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "4e3c1b31-2ace-43e2-adb9-72a372b8984c",
+   "kind": "connector",
+   "from": "6f0c19e8-d41e-46a4-b1c5-3523a27e9771",
+   "to": "2f0169e1-c7b3-418a-83c1-cc4e7b6f09b2",
+   "color": "#757575"
+  },
+  {
+   "id": "ba241de9-e89e-4357-8184-b8714ac857d9",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 460,
+   "y": 90,
+   "w": 180,
+   "h": 70,
+   "text": "Process",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "f71629ef-30a4-490c-9fd8-088f58b2fb1d",
+   "kind": "connector",
+   "from": "ba241de9-e89e-4357-8184-b8714ac857d9",
+   "to": "2f0169e1-c7b3-418a-83c1-cc4e7b6f09b2",
+   "color": "#757575"
+  },
+  {
+   "id": "b71a44c4-acf4-417a-bc50-fb6bccb19dc3",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 40,
+   "y": 330,
+   "w": 180,
+   "h": 70,
+   "text": "Tools",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "261542fe-b2f3-4de1-9ac8-5e73b4f321b0",
+   "kind": "connector",
+   "from": "b71a44c4-acf4-417a-bc50-fb6bccb19dc3",
+   "to": "2f0169e1-c7b3-418a-83c1-cc4e7b6f09b2",
+   "color": "#757575"
+  },
+  {
+   "id": "da370b0b-af41-4811-b60c-86dd0136cc0f",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 460,
+   "y": 330,
+   "w": 180,
+   "h": 70,
+   "text": "Environment",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "3a787587-76a3-42c4-a4f3-6ad1fa4915bc",
+   "kind": "connector",
+   "from": "da370b0b-af41-4811-b60c-86dd0136cc0f",
+   "to": "2f0169e1-c7b3-418a-83c1-cc4e7b6f09b2",
+   "color": "#757575"
+  },
+  {
+   "id": "03bb32dc-1281-4fed-8d6f-97805870e28d",
+   "kind": "frame",
+   "x": 0,
+   "y": 530,
+   "w": 1160,
+   "h": 260,
+   "text": "2 · 5 Whys (15 min)",
+   "color": "#eceff1"
+  },
+  {
+   "id": "23c243ad-c259-41fe-b81b-19957b041f9d",
+   "kind": "text",
+   "x": 20,
+   "y": 546,
+   "w": 1120,
+   "h": 48,
+   "text": "Take the most likely cause and ask \"why?\" five times. Write each answer in the next box.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "7576036e-9ce1-441d-aaf0-b52a78635d28",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 20,
+   "y": 640,
+   "w": 160,
+   "h": 100,
+   "text": "Why 1",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "67840762-272d-466d-a29b-f40ac3c60371",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 210,
+   "y": 640,
+   "w": 160,
+   "h": 100,
+   "text": "Why 2",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "ebcd555a-e73a-4b73-9738-e60463e0b215",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 400,
+   "y": 640,
+   "w": 160,
+   "h": 100,
+   "text": "Why 3",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "23847fad-bb49-40c2-b893-39dbe4147edb",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 590,
+   "y": 640,
+   "w": 160,
+   "h": 100,
+   "text": "Why 4",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "67178054-282d-45ab-8459-72465096cae9",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 780,
+   "y": 640,
+   "w": 160,
+   "h": 100,
+   "text": "Why 5",
+   "color": "#ffffff",
+   "fontSize": 16
+  },
+  {
+   "id": "4ad3e766-4f72-4fab-b3cd-ed3108f17a30",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 970,
+   "y": 640,
+   "w": 160,
+   "h": 100,
+   "text": "Root cause",
+   "color": "#a5d6a7",
+   "fontSize": 16
+  },
+  {
+   "id": "fc1a35c2-0ec6-4acf-8da6-3cc1b8631814",
+   "kind": "connector",
+   "from": "7576036e-9ce1-441d-aaf0-b52a78635d28",
+   "to": "67840762-272d-466d-a29b-f40ac3c60371",
+   "color": "#757575"
+  },
+  {
+   "id": "9feafc33-712c-460b-b0d2-96aa40b7f02e",
+   "kind": "connector",
+   "from": "67840762-272d-466d-a29b-f40ac3c60371",
+   "to": "ebcd555a-e73a-4b73-9738-e60463e0b215",
+   "color": "#757575"
+  },
+  {
+   "id": "61ef3482-992f-491f-8d6a-8d0f1d734e49",
+   "kind": "connector",
+   "from": "ebcd555a-e73a-4b73-9738-e60463e0b215",
+   "to": "23847fad-bb49-40c2-b893-39dbe4147edb",
+   "color": "#757575"
+  },
+  {
+   "id": "28abb80f-ec3d-4054-a273-91c6bb88b858",
+   "kind": "connector",
+   "from": "23847fad-bb49-40c2-b893-39dbe4147edb",
+   "to": "67178054-282d-45ab-8459-72465096cae9",
+   "color": "#757575"
+  },
+  {
+   "id": "9efa6d47-6eec-429a-8edf-25fbfb776f9e",
+   "kind": "connector",
+   "from": "67178054-282d-45ab-8459-72465096cae9",
+   "to": "4ad3e766-4f72-4fab-b3cd-ed3108f17a30",
+   "color": "#757575"
+  },
+  {
+   "id": "d8845b30-d55c-4440-b12d-148881873821",
+   "kind": "frame",
+   "x": 0,
+   "y": 860,
+   "w": 1160,
+   "h": 240,
+   "text": "3 · Countermeasures (10 min)",
+   "color": "#eceff1"
+  },
+  {
+   "id": "302e0634-8ee5-47a7-8cf8-16694bcf3c00",
+   "kind": "text",
+   "x": 20,
+   "y": 876,
+   "w": 1120,
+   "h": 48,
+   "text": "What would stop the root cause from happening again?",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "2918d60f-903a-422e-9185-8f4797275bae",
+   "kind": "frame",
+   "x": 0,
+   "y": 1170,
+   "w": 373,
+   "h": 300,
+   "text": "Decisions",
+   "color": "#e8f5e9"
+  },
+  {
+   "id": "b925ddba-5a59-4a63-ad18-3d4012299c9c",
+   "kind": "text",
+   "x": 20,
+   "y": 1186,
+   "w": 333,
+   "h": 48,
+   "text": "What did we decide? One decision per sticky.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "497d48e5-2b74-4ebd-b9a4-7a02ecc0d937",
+   "kind": "frame",
+   "x": 413,
+   "y": 1170,
+   "w": 373,
+   "h": 300,
+   "text": "Actions: who / what / by when",
+   "color": "#e8f5e9"
+  },
+  {
+   "id": "975ad85f-96b2-40d0-b0bd-48f575eedf6b",
+   "kind": "text",
+   "x": 433,
+   "y": 1186,
+   "w": 333,
+   "h": 48,
+   "text": "Every action needs an owner and a date.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "902cac02-7022-47dd-8853-8bff9e70ed83",
+   "kind": "frame",
+   "x": 826,
+   "y": 1170,
+   "w": 373,
+   "h": 300,
+   "text": "Parking lot",
+   "color": "#fff8e1"
+  },
+  {
+   "id": "8cd5d640-77b7-4088-a3f9-b2be065b0d13",
+   "kind": "text",
+   "x": 846,
+   "y": 1186,
+   "w": 333,
+   "h": 48,
+   "text": "Good topics that don't belong here. Decide at the end where they go.",
+   "color": "#757575",
+   "fontSize": 16
+  }
+ ]
+}

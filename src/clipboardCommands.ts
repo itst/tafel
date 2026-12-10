@@ -1,0 +1,144 @@
+import { clipboardContent, itemsFromHtml, itemsFromJson } from "./clipboard";
+import { isTypingTarget } from "./keys";
+import {
+  boundsOf,
+  center,
+  createBoxItem,
+  DEFAULT_SIZES,
+  isBoxItem,
+  type Item,
+  type Point,
+} from "./model";
+import { extractSubset } from "./ops";
+import type { Store } from "./store";
+
+/** What copying and pasting need from the controller. */
+export type ClipboardHost = {
+  /** The selected items that may be changed (cut removes only these). */
+  editableSelection(): ReadonlySet<string>;
+  deleteSelection(): void;
+  /** Where a keyboard paste goes: the last pointer position on the board, else the middle of the view. */
+  pastePoint(): Point;
+  viewportCenter(): Point;
+  /** Adds clones of `items` shifted by `dx`, `dy` and selects them. */
+  insertCopies(items: Item[], dx: number, dy: number): void;
+  insertImages(files: File[], at: Point): Promise<void>;
+  /** Adds `items` and selects them; false if the board is full. */
+  addAndSelect(items: Item[]): boolean;
+  notify(message: string): void;
+};
+
+export const imageFiles = (files: Iterable<File>): File[] => [...files].filter((file) => file.type.startsWith("image/"));
+
+/**
+ * Copy, cut and paste of board items, by keyboard (the document's clipboard events) and by button (the async
+ * Clipboard API). Items always travel inside `text/html` (`clipboardContent`), since Safari accepts only standard types.
+ */
+export class ClipboardCommands {
+  constructor(
+    private readonly store: Store,
+    private readonly host: ClipboardHost,
+  ) {
+    document.addEventListener("copy", (e) => this.onCopy(e, false));
+    document.addEventListener("cut", (e) => this.onCopy(e, true));
+    document.addEventListener("paste", this.onPaste);
+  }
+
+  /** Copies the selection with the async Clipboard API, for touch screens without a copy shortcut. */
+  async copySelection(): Promise<void> {
+    const subset = extractSubset(this.store.items, this.store.selection);
+    if (subset.length === 0) return;
+    const { html, text } = clipboardContent(subset);
+    try {
+      await navigator.clipboard.write([
+        new ClipboardItem({
+          "text/html": new Blob([html], { type: "text/html" }),
+          "text/plain": new Blob([text], { type: "text/plain" }),
+        }),
+      ]);
+      const count = subset.filter((item) => item.kind !== "connector").length || subset.length;
+      this.host.notify(`Copied ${count} ${count === 1 ? "item" : "items"}.`);
+    } catch {
+      this.host.notify("Copying failed: this browser did not allow access to the clipboard.");
+    }
+  }
+
+  /** Pastes Tafel items, an image or text from the async Clipboard API into the middle of the view. */
+  async pasteFromClipboard(): Promise<void> {
+    let contents: ClipboardItems;
+    try {
+      contents = await navigator.clipboard.read();
+    } catch {
+      this.host.notify("Pasting failed: this browser did not allow access to the clipboard.");
+      return;
+    }
+    const at = this.host.viewportCenter();
+    for (const content of contents) {
+      if (content.types.includes("text/html")) {
+        const copied = itemsFromHtml(await (await content.getType("text/html")).text());
+        if (copied) {
+          this.pasteItems(copied, at);
+          return;
+        }
+      }
+      const imageType = content.types.find((type) => type.startsWith("image/"));
+      if (imageType) {
+        const blob = await content.getType(imageType);
+        await this.host.insertImages([new File([blob], "", { type: imageType })], at);
+        return;
+      }
+      if (content.types.includes("text/plain")) {
+        if (this.pasteText(await (await content.getType("text/plain")).text(), at)) return;
+      }
+    }
+    this.host.notify("The clipboard holds nothing Tafel can paste.");
+  }
+
+  private onCopy(e: ClipboardEvent, cut: boolean): void {
+    if (isTypingTarget(document.activeElement) || !e.clipboardData) return;
+    const ids = cut ? this.host.editableSelection() : this.store.selection;
+    const subset = extractSubset(this.store.items, ids);
+    if (subset.length === 0) return;
+    const { html, text } = clipboardContent(subset);
+    e.clipboardData.setData("text/html", html);
+    e.clipboardData.setData("text/plain", text);
+    e.preventDefault();
+    if (cut) this.host.deleteSelection();
+  }
+
+  private onPaste = (e: ClipboardEvent): void => {
+    if (isTypingTarget(document.activeElement) || !e.clipboardData) return;
+    e.preventDefault();
+    const data = e.clipboardData;
+    const at = this.host.pastePoint();
+    const copied = itemsFromHtml(data.getData("text/html"));
+    if (copied) {
+      this.pasteItems(copied, at);
+      return;
+    }
+    const images = imageFiles(data.files);
+    if (images.length > 0) {
+      void this.host.insertImages(images, at);
+      return;
+    }
+    this.pasteText(data.getData("text/plain"), at);
+  };
+
+  /** Inserts copied items (JSON from another Tafel board) centred on `at`, keeping only valid ones. */
+  private pasteItems(json: string, at: Point): void {
+    const items = itemsFromJson(json);
+    const bounds = boundsOf(items.filter(isBoxItem));
+    if (!bounds) return;
+    const middle = center(bounds);
+    this.host.insertCopies(items, at.x - middle.x, at.y - middle.y);
+  }
+
+  /** Adds `text` as a sticky note centred on `at`; false if there is no text. */
+  private pasteText(text: string, at: Point): boolean {
+    const trimmed = text.trim();
+    if (!trimmed) return false;
+    const size = DEFAULT_SIZES.sticky;
+    this.host.addAndSelect([createBoxItem("sticky", { x: at.x - size.w / 2, y: at.y - size.h / 2, ...size }, trimmed)]);
+    return true;
+  }
+}

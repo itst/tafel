@@ -1,0 +1,176 @@
+{
+ "format": "tafel",
+ "version": 1,
+ "name": "Now / Next / Later",
+ "items": [
+  {
+   "id": "e15e036e-880b-4f23-952f-478839e68035",
+   "kind": "text",
+   "x": 0,
+   "y": -150,
+   "w": 1200,
+   "h": 50,
+   "text": "Now / Next / Later",
+   "color": "#212121",
+   "fontSize": 36
+  },
+  {
+   "id": "4002987e-dead-472e-ab71-0dcf81a28250",
+   "kind": "text",
+   "x": 0,
+   "y": -90,
+   "w": 1200,
+   "h": 30,
+   "text": "A roadmap without dates. About 45 minutes.",
+   "color": "#757575",
+   "fontSize": 18
+  },
+  {
+   "id": "352962b6-0dda-449f-af55-aa6649ffacda",
+   "kind": "frame",
+   "x": 0,
+   "y": 0,
+   "w": 560,
+   "h": 620,
+   "text": "Now",
+   "color": "#e8f5e9"
+  },
+  {
+   "id": "ab435cb5-c3b4-4aed-a7d0-58ba606fb4ca",
+   "kind": "text",
+   "x": 20,
+   "y": 16,
+   "w": 520,
+   "h": 48,
+   "text": "Committed and in progress. Keep this short.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "0f31a763-8575-424e-9c53-d3422d789e8d",
+   "kind": "frame",
+   "x": 600,
+   "y": 0,
+   "w": 560,
+   "h": 620,
+   "text": "Next",
+   "color": "#e3f2fd"
+  },
+  {
+   "id": "9135f3f4-ff45-43af-b4ef-fc5b957a8cd5",
+   "kind": "text",
+   "x": 620,
+   "y": 16,
+   "w": 520,
+   "h": 48,
+   "text": "Up next once Now frees capacity. Understood, but not started.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "336174be-a16a-4638-af73-2bdb0814f24b",
+   "kind": "frame",
+   "x": 1200,
+   "y": 0,
+   "w": 560,
+   "h": 620,
+   "text": "Later",
+   "color": "#f3e5f5"
+  },
+  {
+   "id": "1df4b9b4-2719-4b67-b265-364b22661252",
+   "kind": "text",
+   "x": 1220,
+   "y": 16,
+   "w": 520,
+   "h": 48,
+   "text": "Ideas and bets. No dates, no promises.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "010ab2c4-8b06-4881-ba44-9fb01a6cd79c",
+   "kind": "frame",
+   "x": 0,
+   "y": 690,
+   "w": 1760,
+   "h": 220,
+   "text": "Not doing",
+   "color": "#eceff1"
+  },
+  {
+   "id": "5bd90db0-a212-495c-aa0e-8b7d7afd6abf",
+   "kind": "text",
+   "x": 20,
+   "y": 706,
+   "w": 1720,
+   "h": 48,
+   "text": "What we decided against, so nobody has to ask again.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "8751958b-b402-4ee8-abc8-5a98ac60299a",
+   "kind": "frame",
+   "x": 0,
+   "y": 980,
+   "w": 560,
+   "h": 300,
+   "text": "Decisions",
+   "color": "#e8f5e9"
+  },
+  {
+   "id": "26eebadf-7e52-41b3-8f70-98eecfb2076f",
+   "kind": "text",
+   "x": 20,
+   "y": 996,
+   "w": 520,
+   "h": 48,
+   "text": "What did we decide? One decision per sticky.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "3a20a190-dfb4-4cf0-96d8-396a4b8c191b",
+   "kind": "frame",
+   "x": 600,
+   "y": 980,
+   "w": 560,
+   "h": 300,
+   "text": "Actions: who / what / by when",
+   "color": "#e8f5e9"
+  },
+  {
+   "id": "34ed8599-15e2-48bf-accb-80cb291f8d8d",
+   "kind": "text",
+   "x": 620,
+   "y": 996,
+   "w": 520,
+   "h": 48,
+   "text": "Every action needs an owner and a date.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "ffc72451-e471-46b0-8877-a58bc610228d",
+   "kind": "frame",
+   "x": 1200,
+   "y": 980,
+   "w": 560,
+   "h": 300,
+   "text": "Parking lot",
+   "color": "#fff8e1"
+  },
+  {
+   "id": "d6662dbb-3db2-4589-a45e-c8d013667991",
+   "kind": "text",
+   "x": 1220,
+   "y": 996,
+   "w": 520,
+   "h": 48,
+   "text": "Good topics that don't belong here. Decide at the end where they go.",
+   "color": "#757575",
+   "fontSize": 16
+  }
+ ]
+}

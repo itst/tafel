@@ -1,0 +1,230 @@
+{
+ "format": "tafel",
+ "version": 1,
+ "name": "Impact / Effort",
+ "items": [
+  {
+   "id": "c8f0b317-1d0f-4acc-abea-f4d5f9bf482a",
+   "kind": "text",
+   "x": 0,
+   "y": -150,
+   "w": 1200,
+   "h": 50,
+   "text": "Impact / Effort",
+   "color": "#212121",
+   "fontSize": 36
+  },
+  {
+   "id": "0921f03c-2870-4512-8ea0-e2aadb0edb86",
+   "kind": "text",
+   "x": 0,
+   "y": -90,
+   "w": 1200,
+   "h": 30,
+   "text": "Sort a list of ideas into what to do first. About 30 minutes.",
+   "color": "#757575",
+   "fontSize": 18
+  },
+  {
+   "id": "c82cccbb-ae0f-4dc8-95e1-5f1054f66ae9",
+   "kind": "frame",
+   "x": 0,
+   "y": 0,
+   "w": 1160,
+   "h": 220,
+   "text": "Ideas",
+   "color": "#eceff1"
+  },
+  {
+   "id": "823ce851-a935-4de3-8dd2-098836b0dc9a",
+   "kind": "text",
+   "x": 20,
+   "y": 16,
+   "w": 1120,
+   "h": 48,
+   "text": "Paste or write the ideas to sort here, one per sticky.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "1668ed94-8d86-4642-9180-65f78274c9f6",
+   "kind": "text",
+   "x": -140,
+   "y": 670,
+   "w": 120,
+   "h": 30,
+   "text": "Impact ↑",
+   "color": "#212121",
+   "fontSize": 18
+  },
+  {
+   "id": "cf9a2b1b-7b3a-4e2e-a43d-34adb8757526",
+   "kind": "frame",
+   "x": 0,
+   "y": 290,
+   "w": 560,
+   "h": 380,
+   "text": "Quick wins: high impact, low effort",
+   "color": "#e8f5e9"
+  },
+  {
+   "id": "cffae4af-d858-45f8-a57d-eff23dece7e1",
+   "kind": "text",
+   "x": 20,
+   "y": 306,
+   "w": 520,
+   "h": 48,
+   "text": "Do these first.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "bef509a2-fa4e-4b9d-92a8-3ac3c6cb1962",
+   "kind": "frame",
+   "x": 600,
+   "y": 290,
+   "w": 560,
+   "h": 380,
+   "text": "Big bets: high impact, high effort",
+   "color": "#e3f2fd"
+  },
+  {
+   "id": "3dc34646-9125-4658-8f24-b18bcea7da78",
+   "kind": "text",
+   "x": 620,
+   "y": 306,
+   "w": 520,
+   "h": 48,
+   "text": "Plan these deliberately.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "d6e14778-3883-46da-9295-04ec01dcee74",
+   "kind": "frame",
+   "x": 0,
+   "y": 740,
+   "w": 560,
+   "h": 380,
+   "text": "Fill-ins: low impact, low effort",
+   "color": "#fffde7"
+  },
+  {
+   "id": "82be053e-853e-445f-93c1-022450604b4c",
+   "kind": "text",
+   "x": 20,
+   "y": 756,
+   "w": 520,
+   "h": 48,
+   "text": "Do these when there's time.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "1dec6f97-0206-49b1-a8ee-14cd6dea5fc6",
+   "kind": "frame",
+   "x": 600,
+   "y": 740,
+   "w": 560,
+   "h": 380,
+   "text": "Money pits: low impact, high effort",
+   "color": "#ffebee"
+  },
+  {
+   "id": "c58c38da-9947-4d4d-b9c2-ab0ce8ff1b49",
+   "kind": "text",
+   "x": 620,
+   "y": 756,
+   "w": 520,
+   "h": 48,
+   "text": "Avoid or drop these.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "1a3e62ca-b060-42c7-b02c-a177696866a1",
+   "kind": "text",
+   "x": 960,
+   "y": 1130,
+   "w": 200,
+   "h": 30,
+   "text": "Effort →",
+   "color": "#212121",
+   "fontSize": 18
+  },
+  {
+   "id": "32c1c7be-4dc0-4ad9-9568-652cd393cc1b",
+   "kind": "text",
+   "x": 1200,
+   "y": 290,
+   "w": 400,
+   "h": 120,
+   "text": "1 · Place (15 min): place each idea relative to the others, not on an absolute scale.\n\n2 · Decide (10 min): start with Quick wins, then discuss Big bets.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "d2e5f1fc-505a-417a-95a3-8f571f9759a3",
+   "kind": "frame",
+   "x": 0,
+   "y": 1230,
+   "w": 506,
+   "h": 300,
+   "text": "Decisions",
+   "color": "#e8f5e9"
+  },
+  {
+   "id": "d1f3ce3a-2bba-43ad-9381-ca972eff836d",
+   "kind": "text",
+   "x": 20,
+   "y": 1246,
+   "w": 466,
+   "h": 48,
+   "text": "What did we decide? One decision per sticky.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "a9e83e80-e035-4cad-b5c8-f05d54e5e3a4",
+   "kind": "frame",
+   "x": 546,
+   "y": 1230,
+   "w": 506,
+   "h": 300,
+   "text": "Actions: who / what / by when",
+   "color": "#e8f5e9"
+  },
+  {
+   "id": "af1a4159-cf0c-49ac-b795-dd0bfdb4f401",
+   "kind": "text",
+   "x": 566,
+   "y": 1246,
+   "w": 466,
+   "h": 48,
+   "text": "Every action needs an owner and a date.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "6d148f34-8103-4051-9d7e-8f6090c3d604",
+   "kind": "frame",
+   "x": 1092,
+   "y": 1230,
+   "w": 506,
+   "h": 300,
+   "text": "Parking lot",
+   "color": "#fff8e1"
+  },
+  {
+   "id": "b6e0e333-627a-4f92-9a01-4090426188d3",
+   "kind": "text",
+   "x": 1112,
+   "y": 1246,
+   "w": 466,
+   "h": 48,
+   "text": "Good topics that don't belong here. Decide at the end where they go.",
+   "color": "#757575",
+   "fontSize": 16
+  }
+ ]
+}

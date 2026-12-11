@@ -3,19 +3,44 @@ import { BoardDoc } from "./boardDoc";
 import { deriveKeys } from "./crypto";
 import { deleteBoard, loadBoard, loadBoards, saveBoard, saveMerged, type BoardInfo, type BoardRecord } from "./db";
 import { newId, type Item, type Point } from "./model";
+import {
+  END_SIGNAL_MS,
+  TOMBSTONE_MS,
+  currentTimer,
+  isVisible,
+  parseModeration,
+  restoreModeration,
+  shouldDropOwn,
+  type ModerationPresence,
+  type OwnedTimer,
+  type TimerState,
+} from "./moderation";
 import { isColor, peerName, point } from "./sanitize";
 import { Store, type Peer } from "./store";
 import { SyncClient, syncAvailable, type SyncStatus } from "./sync";
 import { TabSync } from "./tabSync";
+import { Voting } from "./votingDoc";
 
 const LAST_BOARD_KEY = "tafel:last-board";
 const DISPLAY_NAME_KEY = "tafel:display-name";
 const CREATE_TOKEN_KEY = "tafel:create-token";
+const MODERATION_KEY_PREFIX = "tafel:moderation:";
+const VOTER_KEY_PREFIX = "tafel:voter:";
+const MAX_CLOCK_SKEW_MS = 60_000;
 const SAVE_DELAY_MS = 400;
 const PEER_COLORS = ["#e53935", "#8e24aa", "#3949ab", "#039be5", "#00897b", "#7cb342", "#fb8c00", "#6d4c41"];
 
-type Session = { record: BoardInfo; board: BoardDoc; awareness: Awareness; tabs: TabSync; sync?: SyncClient };
-type AwarenessState = { name?: unknown; color?: unknown; cursor?: unknown };
+type Session = {
+  record: BoardInfo;
+  board: BoardDoc;
+  awareness: Awareness;
+  tabs: TabSync;
+  voting: Voting;
+  moderation: ModerationPresence;
+  ownTimerExpiry?: ReturnType<typeof setTimeout>;
+  sync?: SyncClient;
+};
+type AwarenessState = { name?: unknown; color?: unknown; cursor?: unknown; moderating?: unknown; timer?: unknown };
 
 export class SyncError extends Error {
   constructor(readonly status: SyncStatus) {
@@ -39,10 +64,11 @@ export class Workspace {
   private session: Session;
   /** What changed since the last save: only the view, or the board itself (which saves the view too). */
   private unsaved?: "view" | "state";
-  private timer?: ReturnType<typeof setTimeout>;
+  private saveTimer?: ReturnType<typeof setTimeout>;
   private readonly listeners = new Set<() => void>();
   private readonly leaveListeners = new Set<() => void>();
   private readonly saveErrorListeners = new Set<() => void>();
+  private readonly moderationListeners = new Set<() => void>();
 
   private constructor(records: BoardRecord[], firstVisit: boolean) {
     this.firstVisit = firstVisit;
@@ -65,7 +91,11 @@ export class Workspace {
       this.saveOnLeave();
     });
     window.addEventListener("pageshow", (e) => {
-      if (e.persisted) this.session.awareness.setLocalState(this.presence(this.session.board));
+      if (!e.persisted) return;
+      const session = this.session;
+      session.moderation = this.storedModeration(session.record.id);
+      session.awareness.setLocalState(this.presence(session.board, session.moderation));
+      this.scheduleOwnTimerExpiry(session);
     });
   }
 
@@ -147,6 +177,58 @@ export class Workspace {
     this.session.awareness.setLocalStateField("cursor", cursor ?? null);
   }
 
+  /** Always present for the open board; the UI offers it on shared boards only. */
+  get voting(): Voting {
+    return this.session.voting;
+  }
+
+  /** This browser's id in the open board's awareness. */
+  get clientId(): number {
+    return this.session.board.doc.clientID;
+  }
+
+  /** This participant's own moderation state on the open board. */
+  get moderation(): ModerationPresence {
+    return this.session.moderation;
+  }
+
+  /** The timer everyone follows, from moderating participants only; undefined when none is visible. */
+  get timer(): OwnedTimer | undefined {
+    const current = this.currentOf(this.session);
+    return current && isVisible(current.timer, Date.now()) ? current : undefined;
+  }
+
+  /** Turning moderation off clears the own timer. */
+  setModerating(on: boolean): void {
+    this.updateModeration(this.session, on ? { moderating: true, timer: this.session.moderation.timer } : { moderating: false });
+  }
+
+  /** Only a moderating participant has a timer. */
+  setTimer(timer: TimerState | undefined): void {
+    const { moderation } = this.session;
+    if (!moderation.moderating) return;
+    this.updateModeration(this.session, timer ? { moderating: true, timer } : { moderating: true });
+  }
+
+  onModerationChange(listener: () => void): void {
+    this.moderationListeners.add(listener);
+  }
+
+  /** A random id for this browser's ballot in `round`; ids of this board's other rounds are forgotten. */
+  voterId(round: string): string {
+    const prefix = VOTER_KEY_PREFIX + this.current.id + ":";
+    const key = prefix + round;
+    const existing = localStorage.getItem(key);
+    if (existing) return existing;
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const other = localStorage.key(i);
+      if (other?.startsWith(prefix)) localStorage.removeItem(other);
+    }
+    const id = newId();
+    localStorage.setItem(key, id);
+    return id;
+  }
+
   /** Opens a board with its saved state; a board another tab has deleted meanwhile leaves the list instead. */
   async open(id: string): Promise<void> {
     const record = this.records.get(id);
@@ -218,15 +300,90 @@ export class Workspace {
 
   private startSession(record: BoardInfo, create: boolean, board: BoardDoc): Session {
     const awareness = new Awareness(board.doc);
-    awareness.setLocalState(this.presence(board));
-    const session: Session = { record, board, awareness, tabs: new TabSync(record.id, board.doc) };
+    const moderation = this.storedModeration(record.id);
+    awareness.setLocalState(this.presence(board, moderation));
+    const session: Session = {
+      record,
+      board,
+      awareness,
+      tabs: new TabSync(record.id, board.doc),
+      voting: new Voting(board),
+      moderation,
+    };
     if (record.keys && syncAvailable()) session.sync = this.connect(session, create);
     return session;
   }
 
   /** This user's presence on `board` as others see it, without a cursor. */
-  private presence(board: BoardDoc): AwarenessState {
-    return { name: this.displayName, color: PEER_COLORS[board.doc.clientID % PEER_COLORS.length] };
+  private presence(board: BoardDoc, moderation: ModerationPresence): AwarenessState {
+    return {
+      name: this.displayName,
+      color: PEER_COLORS[board.doc.clientID % PEER_COLORS.length],
+      moderating: moderation.moderating,
+      timer: moderation.timer ?? null,
+    };
+  }
+
+  private storedModeration(boardId: string): ModerationPresence {
+    let raw: string | null = null;
+    try {
+      raw = sessionStorage.getItem(MODERATION_KEY_PREFIX + boardId);
+    } catch {
+      raw = null;
+    }
+    return restoreModeration(raw, Date.now());
+  }
+
+  /** Applies and stores own moderation; a failing `sessionStorage` only means it is not restored after a reload. */
+  private updateModeration(session: Session, moderation: ModerationPresence): void {
+    session.moderation = moderation;
+    try {
+      sessionStorage.setItem(MODERATION_KEY_PREFIX + session.record.id, JSON.stringify(moderation));
+    } catch {}
+    session.awareness.setLocalStateField("moderating", moderation.moderating);
+    session.awareness.setLocalStateField("timer", moderation.timer ?? null);
+    this.scheduleOwnTimerExpiry(session);
+    if (this.session === session) this.emitModeration();
+  }
+
+  /** Timers of this browser and of moderating peers, ignoring peers whose clocks run far ahead. */
+  private currentOf({ awareness, board, moderation }: Session): OwnedTimer | undefined {
+    const timers: OwnedTimer[] = [];
+    const own = board.doc.clientID;
+    const latest = Date.now() + MAX_CLOCK_SKEW_MS;
+    if (moderation.moderating && moderation.timer) timers.push({ clientId: own, timer: moderation.timer });
+    for (const [id, state] of awareness.getStates() as Map<number, AwarenessState>) {
+      if (id === own) continue;
+      const { moderating, timer } = parseModeration(state);
+      if (moderating && timer && timer.changedAt <= latest) timers.push({ clientId: id, timer });
+    }
+    return currentTimer(timers);
+  }
+
+  /** Drops the own timer at once when another one took over, else lets it expire after its tombstone or end signal. */
+  private scheduleOwnTimerExpiry(session: Session): void {
+    clearTimeout(session.ownTimerExpiry);
+    session.ownTimerExpiry = undefined;
+    const own = session.moderation.timer;
+    if (!own) return;
+    const current = this.currentOf(session);
+    if (current && shouldDropOwn({ clientId: session.board.doc.clientID, timer: own }, current)) {
+      return this.updateModeration(session, { moderating: session.moderation.moderating });
+    }
+    let expiresAt: number;
+    if (own.state === "stopped") expiresAt = own.changedAt + TOMBSTONE_MS;
+    else if (own.state === "running") expiresAt = own.endsAt + END_SIGNAL_MS;
+    else return;
+    session.ownTimerExpiry = setTimeout(
+      () => {
+        if (session.moderation.timer?.id === own.id) this.updateModeration(session, { moderating: session.moderation.moderating });
+      },
+      Math.max(0, expiresAt - Date.now()),
+    );
+  }
+
+  private emitModeration(): void {
+    for (const listener of this.moderationListeners) listener();
   }
 
   private connect(session: Session, create: boolean): SyncClient {
@@ -237,6 +394,8 @@ export class Workspace {
   }
 
   private endSession(session: Session): void {
+    clearTimeout(session.ownTimerExpiry);
+    session.voting.destroy();
     session.sync?.destroy();
     session.tabs.destroy();
     session.awareness.destroy();
@@ -250,6 +409,7 @@ export class Workspace {
     this.store.open(session.record.id, session.board, session.record.view);
     this.activate(session);
     if (previous !== session) this.endSession(previous);
+    this.emitModeration();
   }
 
   private activate(session: Session): void {
@@ -263,9 +423,13 @@ export class Workspace {
       this.scheduleSave("state");
     });
     session.awareness.on("change", () => {
-      if (this.session === session) this.store.setPeers(this.peersOf(session));
+      if (this.session !== session) return;
+      this.store.setPeers(this.peersOf(session));
+      this.scheduleOwnTimerExpiry(session);
+      this.emitModeration();
     });
     this.store.setPeers(this.peersOf(session));
+    this.scheduleOwnTimerExpiry(session);
     this.emit();
   }
 
@@ -274,7 +438,8 @@ export class Workspace {
     for (const [id, state] of awareness.getStates() as Map<number, AwarenessState>) {
       const name = peerName(state.name);
       if (id === board.doc.clientID || !name) continue;
-      peers.push({ id, name, color: isColor(state.color) ? state.color : PEER_COLORS[0], cursor: point(state.cursor) });
+      const { moderating, timer } = parseModeration(state);
+      peers.push({ id, name, color: isColor(state.color) ? state.color : PEER_COLORS[0], cursor: point(state.cursor), moderating, timer });
     }
     return peers;
   }
@@ -292,8 +457,8 @@ export class Workspace {
 
   private scheduleSave(change: "view" | "state"): void {
     this.markUnsaved(change);
-    clearTimeout(this.timer);
-    this.timer = setTimeout(() => void this.flush(), SAVE_DELAY_MS);
+    clearTimeout(this.saveTimer);
+    this.saveTimer = setTimeout(() => void this.flush(), SAVE_DELAY_MS);
   }
 
   private markUnsaved(change: "view" | "state"): void {
@@ -302,7 +467,7 @@ export class Workspace {
 
   /** Saves what changed; on failure keeps it unsaved, so the next change retries, and reports it. False if it failed. */
   private async flush(): Promise<boolean> {
-    clearTimeout(this.timer);
+    clearTimeout(this.saveTimer);
     const change = this.unsaved;
     this.unsaved = undefined;
     if (!change || !this.records.has(this.session.record.id)) return true;

@@ -46,7 +46,7 @@ describe("Store notifications", () => {
       other.apply([...other.items, note(text)]);
       board.merge(other.encode());
     }
-    store.setPeers([{ id: 2, name: "Ada", color: "#e53935" }]);
+    store.setPeers([{ id: 2, name: "Ada", color: "#e53935", moderating: false }]);
     expect(calls()).toBe(0);
     nextFrame();
     expect(calls()).toBe(1);
@@ -78,7 +78,7 @@ describe("Store notifications", () => {
     const { store, board } = setup();
     const before = store.items;
     store.select([before[0].id]);
-    store.setPeers([{ id: 2, name: "Ada", color: "#e53935" }]);
+    store.setPeers([{ id: 2, name: "Ada", color: "#e53935", moderating: false }]);
     nextFrame();
     const { selection, peers } = store;
     store.setView({ x: 10, y: 20, zoom: 2 });

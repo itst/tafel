@@ -1,8 +1,9 @@
 import { LOCAL_ORIGIN, type BoardDoc } from "./boardDoc";
 import { latestPerFrame } from "./frameBatch";
 import type { Item, Point, View } from "./model";
+import type { TimerState } from "./moderation";
 
-export type Peer = { id: number; name: string; color: string; cursor?: Point };
+export type Peer = { id: number; name: string; color: string; cursor?: Point; moderating: boolean; timer?: TimerState };
 
 /**
  * The open board as seen by the UI: items, view, selection, peers and undo. Items are immutable.

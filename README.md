@@ -23,7 +23,7 @@ Requires Node.js 22.18 or newer and HTTPS (see below), nothing else: the server 
 1. Download `tafel-server-<version>.tar.gz` from the [latest release](../../releases/latest) and unpack it, for example to `/opt`:
 
    ```sh
-   tar -xzf tafel-server-v0.1.0.tar.gz -C /opt      # creates /opt/tafel/
+   tar -xzf tafel-server-v0.2.0.tar.gz -C /opt      # creates /opt/tafel/
    ```
 
 2. Start the relay:

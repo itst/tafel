@@ -6,4 +6,4 @@
 - Import them with **Import** (several files at once work), in a private window or another browser profile to keep them out of your own boards.
 - They are built the way a person would build them in Tafel: diamonds and stick figures are ink, lifelines are 2 px rectangles, joints and lifeline points are zero-size items.
 
-Check connector and renderer changes against them in the dev build. The issues they found are fixed and covered by unit tests in `src/route.test.ts`; the original findings are in the git history of this folder.
+Look at connector and renderer changes on them in the dev build. Regressions in routing are caught automatically by `src/route.rules.test.ts`, which checks what `route.ts` promises on generated layouts; the issues these boards found are covered by unit tests in `src/route.test.ts`, and the original findings are in the git history of this folder.

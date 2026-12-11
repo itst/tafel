@@ -21,19 +21,19 @@
       <button data-action="delete-board" class="not-phone" title="Delete this board">Delete</button>
       <span class="spacer"></span>
       <div id="peers"></div>
-      <span id="moderators" hidden></span>
+      <span id="moderators" hidden><span class="moderators-full not-phone"></span><span class="moderators-short phone-only"></span></span>
       <div id="timer" hidden>
         <span id="timer-display" role="timer">0:00</span>
         <span id="timer-controls" hidden>
-          <button type="button" data-timer="pause" title="Pause the timer">Pause</button>
-          <button type="button" data-timer="resume" title="Resume the timer">Resume</button>
-          <button type="button" data-timer="add" title="Add one minute">+1 min</button>
-          <button type="button" data-timer="stop" title="Stop the timer for everyone">Stop</button>
+          <button type="button" data-timer="pause" aria-label="Pause" title="Pause the timer"><span class="not-phone">Pause</span><svg class="icon phone-only" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4v12M13 4v12" /></svg></button>
+          <button type="button" data-timer="resume" aria-label="Resume" title="Resume the timer"><span class="not-phone">Resume</span><svg class="icon phone-only" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4l10 6-10 6z" /></svg></button>
+          <button type="button" data-timer="add" aria-label="Add one minute" title="Add one minute"><span class="not-phone">+1 min</span><span class="phone-only">+1</span></button>
+          <button type="button" data-timer="stop" aria-label="Stop" title="Stop the timer for everyone"><span class="not-phone">Stop</span><svg class="icon phone-only" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5h10v10H5z" /></svg></button>
         </span>
-        <label class="timer-sound" title="Beep when the timer ends"><input id="timer-sound" type="checkbox" /> Sound</label>
+        <label class="timer-sound" title="Beep when the timer ends"><input id="timer-sound" type="checkbox" aria-label="Sound" /><span class="not-phone">Sound</span><svg class="icon phone-only" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8h3l4-3v10l-4-3H3zM13 7a4 4 0 0 1 0 6" /></svg></label>
       </div>
-      <button id="timer-start" hidden title="Start a timer everyone sees">Timer</button>
-      <button id="moderation-button" hidden aria-pressed="false" title="Moderation: run a timer and dot voting for everyone">Moderate</button>
+      <button id="timer-start" class="not-phone" hidden title="Start a timer everyone sees">Timer</button>
+      <button id="moderation-button" class="not-phone" hidden aria-pressed="false" title="Moderation: run a timer and dot voting for everyone">Moderate</button>
       <span id="sync-status" hidden></span>
       <button id="share-button" class="primary" title="Share this board with a password-protected link">Share</button>
       <span class="divider not-phone"></span>
@@ -46,6 +46,8 @@
         <div id="export-menu" class="menu-list" role="menu" hidden>
           <button data-action="new-board" role="menuitem" class="phone-only" title="New board, blank or from a template">New board…</button>
           <button data-action="delete-board-confirm" role="menuitem" class="phone-only" title="Delete this board">Delete board…</button>
+          <button id="moderation-menu-item" role="menuitem" class="phone-only" hidden title="Moderation: run a timer and dot voting for everyone">Moderate</button>
+          <button id="timer-menu-item" role="menuitem" class="phone-only" hidden title="Start a timer everyone sees">Start timer…</button>
           <hr class="phone-only" />
           <button data-action="export-json" role="menuitem" title="A copy you can import again">JSON (Tafel board)</button>
           <button data-action="export-svg" role="menuitem" title="Vector image of the whole board">SVG image</button>

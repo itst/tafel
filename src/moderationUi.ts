@@ -84,6 +84,10 @@ function createBeeper(): { unlock: () => Promise<boolean>; beep: () => void } {
 export function setupModeration(workspace: Workspace, renderer: Renderer): void {
   const moderationButton = $<HTMLButtonElement>("#moderation-button");
   const moderators = $<HTMLElement>("#moderators");
+  const moderatorsFull = $<HTMLElement>("#moderators .moderators-full");
+  const moderatorsShort = $<HTMLElement>("#moderators .moderators-short");
+  const moderationMenuItem = $<HTMLButtonElement>("#moderation-menu-item");
+  const timerMenuItem = $<HTMLButtonElement>("#timer-menu-item");
   const timerBox = $<HTMLElement>("#timer");
   const display = $<HTMLElement>("#timer-display");
   const timerControls = $<HTMLElement>("#timer-controls");
@@ -147,7 +151,9 @@ export function setupModeration(workspace: Workspace, renderer: Renderer): void 
 
   const renderTimer = (): void => {
     const owned = shared() ? workspace.timer : undefined;
-    setHidden(startButton, !moderating() || owned !== undefined);
+    const cannotStart = !moderating() || owned !== undefined;
+    setHidden(startButton, cannotStart);
+    setHidden(timerMenuItem, cannotStart);
     setHidden(timerBox, owned === undefined);
     if (!owned) {
       clearInterval(ticker);
@@ -199,11 +205,14 @@ export function setupModeration(workspace: Workspace, renderer: Renderer): void 
     }),
   );
   minutesField.max = String(MAX_TIMER_MS / MINUTE_MS);
-  startButton.addEventListener("click", () => {
+  const openTimerDialog = (): void => {
+    if (!moderating()) return;
     timerForm.reset();
     timerDialog.returnValue = "";
     timerDialog.showModal();
-  });
+  };
+  startButton.addEventListener("click", openTimerDialog);
+  timerMenuItem.addEventListener("click", openTimerDialog);
   timerDialog.addEventListener("close", () => {
     const value = timerDialog.returnValue;
     const minutes = value.startsWith("pick:") ? Number(value.slice(5)) : value === "start" ? minutesField.valueAsNumber : NaN;
@@ -214,11 +223,13 @@ export function setupModeration(workspace: Workspace, renderer: Renderer): void 
 
   // Moderation mode and moderators
 
-  moderationButton.addEventListener("click", () => {
+  const toggleModeration = (): void => {
     if (!shared()) return;
     workspace.setModerating(!workspace.moderation.moderating);
     schedule();
-  });
+  };
+  moderationButton.addEventListener("click", toggleModeration);
+  moderationMenuItem.addEventListener("click", toggleModeration);
 
   const renderModeration = (): void => {
     const isShared = shared();
@@ -228,8 +239,13 @@ export function setupModeration(workspace: Workspace, renderer: Renderer): void 
     moderationButton.classList.toggle("active", on);
     if (moderationButton.getAttribute("aria-pressed") !== String(on)) moderationButton.setAttribute("aria-pressed", String(on));
     const names = [...(on ? ["you"] : []), ...store.peers.filter((peer) => peer.moderating).map((peer) => peer.name)];
+    setHidden(moderationMenuItem, !isShared);
+    setText(moderationMenuItem, on ? "Stop moderating" : "Moderate");
+    const full = names.length ? `Moderation: ${names.join(", ")}` : "";
     setHidden(moderators, !isShared || names.length === 0);
-    setText(moderators, names.length ? `Moderation: ${names.join(", ")}` : "");
+    setText(moderatorsFull, full);
+    setText(moderatorsShort, names.length > 1 ? `M${names.length}` : "M");
+    if (moderators.title !== full) moderators.title = full;
     if (!timerDialog.open || on) return;
     timerDialog.close("cancel");
   };

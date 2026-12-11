@@ -29,7 +29,6 @@ import type { Store } from "./store";
 import { templates } from "./templates";
 import type { Workspace } from "./workspace";
 
-const CONFIRM_TIMEOUT_MS = 3000;
 const TOAST_DURATION_MS = 5000;
 const MORE_COLORS_HOVER_MS = 500;
 const MORE_COLORS_LEAVE_MS = 250;
@@ -88,7 +87,6 @@ function setupActions(workspace: Workspace, controller: Controller, renderer: Re
   const helpDialog = $<HTMLDialogElement>("#help-dialog");
   const shortcutsDialog = $<HTMLDialogElement>("#shortcuts-dialog");
   const newDialog = $<HTMLDialogElement>("#new-dialog");
-  const deleteBoard = deleteBoardButton(workspace);
 
   const exportImage = async (format: typeof exportPng): Promise<void> => {
     try {
@@ -104,8 +102,7 @@ function setupActions(workspace: Workspace, controller: Controller, renderer: Re
       newDialog.returnValue = "";
       newDialog.showModal();
     },
-    "delete-board": deleteBoard,
-    "delete-board-confirm": async () => {
+    "delete-board": async () => {
       if (confirm(`Delete the board “${store.name}”? This can't be undone.`)) await workspace.remove(workspace.current.id);
     },
     undo: () => store.undo(),
@@ -153,28 +150,6 @@ function setupActions(workspace: Workspace, controller: Controller, renderer: Re
     for (const button of toolButtons) button.classList.toggle("active", button.dataset.tool === tool);
   });
   setupShapeTool(controller);
-}
-
-/** The Delete board button asks for a second click within `CONFIRM_TIMEOUT_MS` before it deletes. */
-function deleteBoardButton(workspace: Workspace): () => Promise<void> {
-  const button = $<HTMLButtonElement>('[data-action="delete-board"]');
-  let confirmTimer: ReturnType<typeof setTimeout> | undefined;
-  const reset = (): void => {
-    clearTimeout(confirmTimer);
-    confirmTimer = undefined;
-    button.textContent = "Delete";
-    button.classList.remove("danger");
-  };
-  return async () => {
-    if (!confirmTimer) {
-      button.textContent = "Confirm delete";
-      button.classList.add("danger");
-      confirmTimer = setTimeout(reset, CONFIRM_TIMEOUT_MS);
-      return;
-    }
-    reset();
-    await workspace.remove(workspace.current.id);
-  };
 }
 
 /** The Export menu: opens on its button, moves with the arrow keys, closes on Escape, Tab, a choice or a press outside. */

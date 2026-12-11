@@ -1,3 +1,4 @@
+import { $ } from "./dom";
 import type { Controller } from "./controller";
 import { isTypingTarget } from "./keys";
 import { currentFrame, frameItems, frameOutline, sameFrames, type FrameEntry } from "./frameIndex";
@@ -7,12 +8,6 @@ import type { Store } from "./store";
 const OPEN_KEY = "tafel:frames-panel";
 const PANEL_MARGIN = 12;
 const JUMP_MAX_ZOOM = 1;
-
-const $ = <T extends Element>(selector: string): T => {
-  const el = document.querySelector<T>(selector);
-  if (!el) throw new Error(`Missing element ${selector}`);
-  return el;
-};
 
 const entryKey = (entries: FrameEntry[]): string =>
   JSON.stringify(entries.map(({ id, title, color, depth }) => [id, title, color, depth]));

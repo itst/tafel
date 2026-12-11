@@ -1,3 +1,4 @@
+import { $, setHidden, setText } from "./dom";
 import { frameItems, frameTitle } from "./frameIndex";
 import { hasText, type Item } from "./model";
 import type { Renderer, VoteView } from "./render";
@@ -7,21 +8,6 @@ import type { Workspace } from "./workspace";
 
 const HIDDEN_KEY_PREFIX = "tafel:hidden-results:";
 const LABEL_CHARS = 60;
-
-export const $ = <T extends Element>(selector: string): T => {
-  const el = document.querySelector<T>(selector);
-  if (!el) throw new Error(`Missing element ${selector}`);
-  return el;
-};
-
-/** Sets text only when it differs, so unchanged updates leave the DOM alone. */
-export const setText = (el: Element, text: string): void => {
-  if (el.textContent !== text) el.textContent = text;
-};
-
-export const setHidden = (el: HTMLElement, hidden: boolean): void => {
-  if (el.hidden !== hidden) el.hidden = hidden;
-};
 
 function readHidden(boardId: string): Set<string> {
   try {

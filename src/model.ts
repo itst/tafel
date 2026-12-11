@@ -201,6 +201,8 @@ export function createConnector(from: string, to: string, route: ConnectorRoute 
   return { ...connector, ...(route === "straight" ? {} : { route }), ...(ends === "end" ? {} : { ends }) };
 }
 
+export const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
+
 export const center = (b: Box): Point => ({
   x: b.x + b.w / 2,
   y: b.y + b.h / 2,

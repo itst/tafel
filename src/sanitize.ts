@@ -23,8 +23,11 @@ const SIGNATURES: Record<string, { start: number[]; end: number[] }> = {
 
 const validated = new WeakSet<object>();
 
-const isNumber = (value: unknown, min: number, max: number): value is number =>
+export const isNumber = (value: unknown, min: number, max: number): value is number =>
   typeof value === "number" && Number.isFinite(value) && value >= min && value <= max;
+/** A plain object (`{}` literal or JSON), so no prototype can smuggle in inherited fields. */
+export const isPlainObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === "object" && value !== null && Object.getPrototypeOf(value) === Object.prototype;
 const isText = (value: unknown, max: number): value is string => typeof value === "string" && value.length <= max;
 const isFont = (value: unknown): boolean => value === undefined || value === "mono";
 /** An item id: a non-empty string of at most `MAX_ID` characters. */
@@ -110,8 +113,8 @@ function check(item: Record<string, unknown>): boolean {
 export function isValidItem(value: unknown): value is Item {
   if (typeof value !== "object" || value === null) return false;
   if (validated.has(value)) return true;
-  if (Object.getPrototypeOf(value) !== Object.prototype) return false;
-  const valid = check(value as Record<string, unknown>);
+  if (!isPlainObject(value)) return false;
+  const valid = check(value);
   if (valid) validated.add(value);
   return valid;
 }

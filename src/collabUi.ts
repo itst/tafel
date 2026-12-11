@@ -1,3 +1,4 @@
+import { $ } from "./dom";
 import type { Controller } from "./controller";
 import type { Renderer } from "./render";
 import { BOARD_ID } from "../shared/protocol";
@@ -12,12 +13,6 @@ const STATUS_LABELS: Record<SyncStatus, string> = {
   offline: "Offline, retrying…",
   denied: "Access denied",
   missing: "Not found on server",
-};
-
-const $ = <T extends Element>(selector: string): T => {
-  const el = document.querySelector<T>(selector);
-  if (!el) throw new Error(`Missing element ${selector}`);
-  return el;
 };
 
 const JOIN_ERRORS: Partial<Record<SyncStatus, string>> = {

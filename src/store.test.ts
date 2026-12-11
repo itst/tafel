@@ -39,6 +39,17 @@ describe("Store notifications", () => {
     expect(calls()).toBe(2);
   });
 
+  it("leaves the board and the undo stack alone when a commit changes no item", () => {
+    const { store, board, calls } = setup();
+    store.commit([...store.items, note("b")]);
+    const items = store.items;
+    store.commit([...items]);
+    expect(store.items).toBe(items);
+    expect(calls()).toBe(1);
+    store.undo();
+    expect(board.items.map((item) => (item as { text: string }).text)).toEqual(["a"]);
+  });
+
   it("tells listeners about remote changes and peers once per frame", () => {
     const { store, board, calls } = setup();
     for (const text of ["x", "y", "z"]) {

@@ -1,3 +1,4 @@
+import { $ } from "./dom";
 import type { ColorTarget, Controller } from "./controller";
 import { isTypingTarget, ZOOM_STEP } from "./keys";
 import { arrangeUnits, type ArrangeAction } from "./arrange";
@@ -32,12 +33,6 @@ const CONFIRM_TIMEOUT_MS = 3000;
 const TOAST_DURATION_MS = 5000;
 const MORE_COLORS_HOVER_MS = 500;
 const MORE_COLORS_LEAVE_MS = 250;
-
-const $ = <T extends Element>(selector: string): T => {
-  const el = document.querySelector<T>(selector);
-  if (!el) throw new Error(`Missing element ${selector}`);
-  return el;
-};
 
 type ShowToast = (message: string) => void;
 

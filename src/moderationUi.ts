@@ -12,7 +12,8 @@ import {
 } from "./moderation";
 import type { Renderer } from "./render";
 import { servedByServer } from "./sync";
-import { $, setHidden, setText, setupVotingPanel } from "./votingUi";
+import { $, setHidden, setText } from "./dom";
+import { setupVotingPanel } from "./votingUi";
 import type { Workspace } from "./workspace";
 
 const SOUND_KEY = "tafel:timer-sound";

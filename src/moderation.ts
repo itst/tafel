@@ -1,5 +1,5 @@
-import { newId } from "./model";
-import { isItemId, peerName } from "./sanitize";
+import { clamp, newId } from "./model";
+import { isItemId, isNumber, isPlainObject, peerName } from "./sanitize";
 
 export type TimerState = { id: string; changedAt: number; durationMs: number } & (
   | { state: "running"; endsAt: number }
@@ -18,12 +18,6 @@ export const TOMBSTONE_MS = 10_000;
 const MIN_TIMER_MS = 1_000;
 const MINUTE_MS = 60_000;
 const MAX_TIME = Number.MAX_SAFE_INTEGER;
-
-const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
-const isNumber = (value: unknown, min: number, max: number): value is number =>
-  typeof value === "number" && Number.isFinite(value) && value >= min && value <= max;
-const isPlainObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && Object.getPrototypeOf(value) === Object.prototype;
 
 export function startTimer(durationMs: number, now: number): TimerState {
   const duration = clamp(Number.isFinite(durationMs) ? durationMs : MIN_TIMER_MS, MIN_TIMER_MS, MAX_TIMER_MS);

@@ -1,5 +1,6 @@
 import { LOCAL_ORIGIN, type BoardDoc } from "./boardDoc";
 import { latestPerFrame } from "./frameBatch";
+import { Listeners } from "./listeners";
 import type { Item, Point, View } from "./model";
 import type { TimerState } from "./moderation";
 
@@ -16,8 +17,8 @@ export class Store {
   private currentView: View;
   private selected: ReadonlySet<string> = new Set();
   private currentPeers: Peer[] = [];
-  private readonly listeners = new Set<() => void>();
-  private readonly viewListeners = new Set<(view: View) => void>();
+  private readonly changes = new Listeners();
+  private readonly viewChanges = new Listeners<[View]>();
   private readonly remoteChanges = latestPerFrame<void>(() => this.emit());
   private itemsAtLastEmit?: Item[];
 
@@ -57,13 +58,11 @@ export class Store {
   }
 
   subscribe(listener: () => void): () => void {
-    this.listeners.add(listener);
-    return () => this.listeners.delete(listener);
+    return this.changes.add(listener);
   }
 
   onViewChange(listener: (view: View) => void): () => void {
-    this.viewListeners.add(listener);
-    return () => this.viewListeners.delete(listener);
+    return this.viewChanges.add(listener);
   }
 
   open(id: string, board: BoardDoc, view: View): void {
@@ -94,7 +93,10 @@ export class Store {
     this.board.apply(items);
   }
 
+  /** Writes `items` as one undo step; does nothing when every item is the same object as before. */
   commit(items: Item[]): void {
+    const current = this.items;
+    if (items.length === current.length && items.every((item, i) => item === current[i])) return;
     this.board.undoManager.stopCapturing();
     this.board.apply(items);
     this.board.undoManager.stopCapturing();
@@ -115,7 +117,7 @@ export class Store {
 
   setView(view: View): void {
     this.currentView = view;
-    for (const listener of this.viewListeners) listener(view);
+    this.viewChanges.emit(view);
     this.emit();
   }
 
@@ -139,7 +141,7 @@ export class Store {
       this.itemsAtLastEmit = this.items;
       this.dropMissingFromSelection();
     }
-    for (const listener of this.listeners) listener();
+    this.changes.emit();
   }
 
   private dropMissingFromSelection(): void {

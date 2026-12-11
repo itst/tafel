@@ -1,6 +1,7 @@
 import {
   boundsOf,
   boxFromPoints,
+  clamp,
   containsBox,
   createBoxItem,
   createConnector,
@@ -40,6 +41,7 @@ import {
 } from "./ops";
 import { expandGroups, groupItems, setLocked, ungroupItems, unlockedIds } from "./groups";
 import { latestPerFrame } from "./frameBatch";
+import { Listeners } from "./listeners";
 import { pathFromPoints, type Overlay, type Renderer } from "./render";
 import { reencodeImage } from "./images";
 import { MAX_BOARD_BYTES, MAX_BOARD_ITEMS } from "../shared/protocol";
@@ -156,8 +158,6 @@ type Press = {
   moved: boolean;
 };
 
-const clamp = (value: number, min: number, max: number): number => Math.min(max, Math.max(min, value));
-
 /** Whether double-clicking `item` edits its text or label. */
 const isEditable = (item: Item): boolean => !isLocked(item) && (item.kind === "connector" || hasText(item));
 
@@ -190,11 +190,11 @@ export class Controller {
   private lastPressType = "mouse";
   /** Set once an Apple Pencil (or other pen) touches the canvas; from then on fingers pan in the pen tool. */
   private pencilSeen = false;
-  private readonly toolListeners = new Set<(tool: Tool) => void>();
-  private readonly selectSeveralListeners = new Set<(on: boolean) => void>();
+  private readonly toolChanges = new Listeners<[Tool]>();
+  private readonly selectSeveralChanges = new Listeners<[boolean]>();
   /** Touch replacement for Shift-click: while on, a tap adds an item to the selection or removes it. */
   private selectSeveral = false;
-  private readonly noticeListeners = new Set<(message: string) => void>();
+  private readonly notices = new Listeners<[string]>();
   /**
    * Pointer moves during a gesture are applied at most once per frame, so a drag writes one document change per frame.
    * Pen strokes record every move as it arrives (`onPointerMove`); only redrawing the draft waits for the frame.
@@ -246,23 +246,23 @@ export class Controller {
   }
 
   onSelectSeveralChange(listener: (on: boolean) => void): void {
-    this.selectSeveralListeners.add(listener);
+    this.selectSeveralChanges.add(listener);
   }
 
   /** Turns "Select several" on or off; it ends by itself when the selection becomes empty or the tool changes. */
   setSelectSeveral(on: boolean): void {
     if (this.selectSeveral === on) return;
     this.selectSeveral = on;
-    for (const listener of this.selectSeveralListeners) listener(on);
+    this.selectSeveralChanges.emit(on);
   }
 
   onToolChange(listener: (tool: Tool) => void): void {
-    this.toolListeners.add(listener);
+    this.toolChanges.add(listener);
   }
 
   /** Messages for the user, e.g. why something was not added. */
   onNotice(listener: (message: string) => void): void {
-    this.noticeListeners.add(listener);
+    this.notices.add(listener);
   }
 
   setTool(tool: Tool): void {
@@ -271,7 +271,7 @@ export class Controller {
     this.tool = tool;
     this.renderer.svg.dataset.tool = tool;
     if (tool !== "select") this.store.select([]);
-    for (const listener of this.toolListeners) listener(tool);
+    this.toolChanges.emit(tool);
   }
 
   draw(): void {
@@ -342,8 +342,8 @@ export class Controller {
       const { route: _previous, ...rest } = item;
       return route === "straight" ? rest : { ...rest, route };
     });
-    if (next.some((item, i) => item !== store.items[i])) store.commit(next);
-    for (const listener of this.toolListeners) listener(this.tool);
+    store.commit(next);
+    this.toolChanges.emit(this.tool);
   }
 
   /** Applies an item option (see `applyOption`) to the editable selection as one undo step; arrowheads also become those of new connectors. */
@@ -351,8 +351,8 @@ export class Controller {
     if ("ends" in option) this.connectorEnds = option.ends;
     const { store } = this;
     const next = updateItems(store.items, this.editableSelection(), (item) => applyOption(item, option));
-    if (next.some((item, i) => item !== store.items[i])) store.commit(next);
-    for (const listener of this.toolListeners) listener(this.tool);
+    store.commit(next);
+    this.toolChanges.emit(this.tool);
   }
 
   /** Steps the font size of every selected note, text and shape one size up or down, as one undo step. */
@@ -370,7 +370,7 @@ export class Controller {
   /** Aligns, distributes, grids or equalises the selection as one undo step; does nothing if nothing would change. */
   arrangeSelection(action: ArrangeAction): void {
     const next = this.arranged(action);
-    if (next !== this.store.items) this.store.commit(next);
+    this.store.commit(next);
   }
 
   private arranged(action: ArrangeAction): Item[] {
@@ -388,7 +388,7 @@ export class Controller {
 
   deleteSelection(): void {
     const ids = this.editableSelection();
-    if (ids.size > 0) this.store.commit(removeItems(this.store.items, ids));
+    this.store.commit(removeItems(this.store.items, ids));
     this.store.select([...this.store.selection].filter((id) => !ids.has(id)));
   }
 
@@ -409,12 +409,12 @@ export class Controller {
 
   groupSelection(): void {
     const next = groupItems(this.store.items, this.store.selection);
-    if (next !== this.store.items) this.store.commit(next);
+    this.store.commit(next);
   }
 
   ungroupSelection(): void {
     const next = ungroupItems(this.store.items, this.editableSelection());
-    if (next !== this.store.items) this.store.commit(next);
+    this.store.commit(next);
   }
 
   duplicateSelection(): void {
@@ -434,7 +434,7 @@ export class Controller {
   }
 
   private notify(message: string): void {
-    for (const listener of this.noticeListeners) listener(message);
+    this.notices.emit(message);
   }
 
   /** Adds items in front of (or, for frames, behind) the rest, unless the board would exceed its limits. */

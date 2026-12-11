@@ -16,6 +16,7 @@ import {
   type OwnedTimer,
   type TimerState,
 } from "./moderation";
+import { Listeners } from "./listeners";
 import { isColor, peerName, point } from "./sanitize";
 import { Store, type Peer } from "./store";
 import { SyncClient, syncAvailable, type SyncStatus } from "./sync";
@@ -53,6 +54,15 @@ function newInfo(board: BoardDoc, id: string = newId()): BoardInfo {
   return { id, name: board.name, view: { x: 0, y: 0, zoom: 1 }, updatedAt: Date.now() };
 }
 
+/** Runs `use` on `sessionStorage`, which may throw (storage disabled); then moderation is just not restored after a reload. */
+function withSessionStorage<T>(use: (storage: Storage) => T): T | undefined {
+  try {
+    return use(sessionStorage);
+  } catch {
+    return undefined;
+  }
+}
+
 const withState = (info: BoardInfo, board: BoardDoc): BoardRecord => ({ ...info, state: board.encode() });
 
 /** Owns all boards in this browser, the open board's session, local persistence and sharing. */
@@ -66,10 +76,10 @@ export class Workspace {
   /** What changed since the last save: only the view, or the board itself (which saves the view too). */
   private unsaved?: "view" | "state";
   private saveTimer?: ReturnType<typeof setTimeout>;
-  private readonly listeners = new Set<() => void>();
-  private readonly leaveListeners = new Set<() => void>();
-  private readonly saveErrorListeners = new Set<() => void>();
-  private readonly moderationListeners = new Set<() => void>();
+  private readonly changes = new Listeners();
+  private readonly leaving = new Listeners();
+  private readonly saveErrors = new Listeners();
+  private readonly moderationChanges = new Listeners();
 
   private constructor(records: BoardRecord[], firstVisit: boolean) {
     this.firstVisit = firstVisit;
@@ -152,7 +162,7 @@ export class Workspace {
   }
 
   onChange(listener: () => void): void {
-    this.listeners.add(listener);
+    this.changes.add(listener);
   }
 
   /**
@@ -160,12 +170,12 @@ export class Workspace {
    * open text edit: a hidden tab may be unloaded by the browser without any further event.
    */
   beforeLeave(listener: () => void): void {
-    this.leaveListeners.add(listener);
+    this.leaving.add(listener);
   }
 
   /** Runs `listener` whenever saving the open board in this browser fails, e.g. because storage is full. */
   onSaveError(listener: () => void): void {
-    this.saveErrorListeners.add(listener);
+    this.saveErrors.add(listener);
   }
 
   /** Saves the open board now, merged with what other tabs saved, e.g. before reloading the page. Throws if saving fails. */
@@ -212,7 +222,7 @@ export class Workspace {
   }
 
   onModerationChange(listener: () => void): void {
-    this.moderationListeners.add(listener);
+    this.moderationChanges.add(listener);
   }
 
   /** A random id for this browser's ballot in `round`; ids of this board's other rounds are forgotten. */
@@ -326,21 +336,14 @@ export class Workspace {
   }
 
   private storedModeration(boardId: string): ModerationPresence {
-    let raw: string | null = null;
-    try {
-      raw = sessionStorage.getItem(MODERATION_KEY_PREFIX + boardId);
-    } catch {
-      raw = null;
-    }
+    const raw = withSessionStorage((storage) => storage.getItem(MODERATION_KEY_PREFIX + boardId)) ?? null;
     return restoreModeration(raw, Date.now());
   }
 
   /** Applies and stores own moderation; a failing `sessionStorage` only means it is not restored after a reload. */
   private updateModeration(session: Session, moderation: ModerationPresence): void {
     session.moderation = moderation;
-    try {
-      sessionStorage.setItem(MODERATION_KEY_PREFIX + session.record.id, JSON.stringify(moderation));
-    } catch {}
+    withSessionStorage((storage) => storage.setItem(MODERATION_KEY_PREFIX + session.record.id, JSON.stringify(moderation)));
     session.awareness.setLocalStateField("moderating", moderation.moderating);
     session.awareness.setLocalStateField("timer", moderation.timer ?? null);
     this.scheduleOwnTimerExpiry(session);
@@ -384,7 +387,7 @@ export class Workspace {
   }
 
   private emitModeration(): void {
-    for (const listener of this.moderationListeners) listener();
+    this.moderationChanges.emit();
   }
 
   private connect(session: Session, create: boolean): SyncClient {
@@ -411,9 +414,7 @@ export class Workspace {
     this.activate(session);
     if (previous !== session) {
       this.endSession(previous);
-      try {
-        sessionStorage.removeItem(MODERATION_KEY_PREFIX + previous.record.id);
-      } catch {}
+      withSessionStorage((storage) => storage.removeItem(MODERATION_KEY_PREFIX + previous.record.id));
     }
     this.emitModeration();
   }
@@ -457,7 +458,7 @@ export class Workspace {
   }
 
   private saveOnLeave(): void {
-    for (const listener of this.leaveListeners) listener();
+    this.leaving.emit();
     void this.flush();
   }
 
@@ -489,7 +490,7 @@ export class Workspace {
 
   private saveFailed(error: unknown): void {
     console.error("Tafel could not save the board", error);
-    for (const listener of this.saveErrorListeners) listener();
+    this.saveErrors.emit();
   }
 
   /**
@@ -510,6 +511,6 @@ export class Workspace {
   }
 
   private emit(): void {
-    for (const listener of this.listeners) listener();
+    this.changes.emit();
   }
 }

@@ -31,6 +31,7 @@ Local-first whiteboard (Mural-like) in the browser, with optional end-to-end enc
 | `src/crypto.ts`, `src/sync.ts` | Key derivation and AES-GCM; `SyncClient` (protocol, reconnect, compaction) |
 | `src/base64.ts` | Base64 for sync messages and the clipboard, chunked so big boards stay cheap |
 | `src/frameBatch.ts` | `latestPerFrame`: coalesces calls to at most one per animation frame (remote changes, pointer moves) |
+| `src/listeners.ts` | `Listeners`: the listeners of one event, used for every `on…`/`subscribe` method |
 | `src/memo.ts` | `whenChanged`: runs a function only when an argument changed by identity (skips redraws on pan and zoom) |
 | `src/sanitize.ts` | Validation at trust boundaries and per-board limits |
 | `src/images.ts` | Re-encodes every uploaded image (PNG or JPEG, no metadata, max 2048 px) |
@@ -45,6 +46,7 @@ Local-first whiteboard (Mural-like) in the browser, with optional end-to-end enc
 | `src/render.ts` | `Renderer`: SVG layers (frames → connectors → items → vote results → overlay → cursors → vote controls; exports hold frames, connectors, items and a badge group rebuilt at zoom 1), identity-based diffing, SVG export |
 | `src/controller.ts` | `Controller`: carries out what `keys.ts` and `press.ts` decide; pointer gestures, wheel and keyboard, selection commands. Delegates to `TextEditor` and `ClipboardCommands`. Keep new decisions out of it, as pure functions with tests |
 | `src/io.ts`, `src/pdf.ts` | JSON import/export (`readBoard` also loads templates), SVG/PNG/PDF export; dependency-free PDF writer |
+| `src/dom.ts` | `$` (element lookup that throws when missing), `setText`, `setHidden`: shared by the DOM chrome |
 | `src/ui.ts`, `collabUi.ts`, `framesPanel.ts`, `updateBar.ts` | DOM chrome: bars, menus, dialogs, sharing, peers, frames panel, update prompt. `setupUi` only composes one `setup…` function per part of the chrome; decisions such as `lockGroupState` (`groups.ts`) stay pure |
 | `src/voting.ts`, `votingDoc.ts` | Pure voting rules (ballots, totals, ranking, scope) and the Yjs storage for the open round, ballots and results (outside the undo manager) |
 | `src/moderation.ts` | Pure moderation and timer state from presence (moderators, timer end or remaining time, takeover, clock skew) |

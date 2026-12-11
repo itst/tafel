@@ -1,5 +1,5 @@
 import { containsBox, frameBox, type Item } from "./model";
-import { isItemId } from "./sanitize";
+import { isItemId, isPlainObject } from "./sanitize";
 
 export type VoteSettings = { votesPerPerson: number; allowStacking: boolean; scope?: string };
 export type Round = VoteSettings & { id: string; startedAt: number };
@@ -98,9 +98,6 @@ export function ranked(result: VoteResult, items: Item[]): { id: string; votes: 
   }
   return rows.sort((a, b) => b.votes - a.votes);
 }
-
-const isPlainObject = (value: unknown): value is Record<string, unknown> =>
-  typeof value === "object" && value !== null && Object.getPrototypeOf(value) === Object.prototype;
 
 const isId = (value: unknown): value is string => typeof value === "string" && UUID_V4.test(value);
 const isCount = (value: unknown, max: number): value is number =>

@@ -1,5 +1,6 @@
 import "./style.css";
 import { setupCollaboration } from "./collabUi";
+import { setupModeration } from "./moderationUi";
 import { Controller } from "./controller";
 import { setupFramesPanel } from "./framesPanel";
 import { Renderer } from "./render";
@@ -23,6 +24,7 @@ workspace.beforeLeave(() => controller.finishEditing());
 setupUi(workspace, controller, renderer);
 setupFramesPanel(workspace.store, controller);
 setupCollaboration(workspace, controller, renderer);
+setupModeration(workspace, renderer);
 setupUpdateBar(workspace);
 controller.draw();
 if (workspace.firstVisit) controller.fitToContent();

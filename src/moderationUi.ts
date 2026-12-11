@@ -1,0 +1,219 @@
+import { latestPerFrame } from "./frameBatch";
+import {
+  MAX_TIMER_MS,
+  TIMER_QUICK_PICKS_MIN,
+  addMinute,
+  pauseTimer,
+  remainingMs,
+  resumeTimer,
+  startTimer,
+  stopTimer,
+  type TimerState,
+} from "./moderation";
+import type { Renderer } from "./render";
+import { servedByServer } from "./sync";
+import { $, setHidden, setText, setupVotingPanel } from "./votingUi";
+import type { Workspace } from "./workspace";
+
+const SOUND_KEY = "tafel:timer-sound";
+const TICK_MS = 250;
+const WARNING_MS = 60_000;
+const MINUTE_MS = 60_000;
+const BEEP_HZ = 880;
+const BEEP_S = 0.35;
+
+const setFlag = (el: HTMLElement, name: string, on: boolean): void => {
+  if (el.hasAttribute(name) !== on) el.toggleAttribute(name, on);
+};
+
+/** `m:ss` of `ms`, rounded up to whole seconds. */
+export function formatTimer(ms: number): string {
+  const seconds = Math.ceil(Math.max(0, ms) / 1000);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+}
+
+function readSound(): boolean {
+  try {
+    return localStorage.getItem(SOUND_KEY) === "on";
+  } catch {
+    return false;
+  }
+}
+
+function writeSound(on: boolean): void {
+  try {
+    if (on) localStorage.setItem(SOUND_KEY, "on");
+    else localStorage.removeItem(SOUND_KEY);
+  } catch {
+    return;
+  }
+}
+
+/** A short beep; the audio context is created and resumed on a user gesture, as browsers require. */
+function createBeeper(): { unlock: () => void; beep: () => void } {
+  let audio: AudioContext | undefined;
+  const unlock = (): void => {
+    audio ??= new AudioContext();
+    if (audio.state === "suspended") void audio.resume();
+  };
+  const beep = (): void => {
+    if (!audio || audio.state !== "running") return;
+    const at = audio.currentTime;
+    const oscillator = audio.createOscillator();
+    const gain = audio.createGain();
+    oscillator.frequency.value = BEEP_HZ;
+    gain.gain.setValueAtTime(0.0001, at);
+    gain.gain.exponentialRampToValueAtTime(0.3, at + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + BEEP_S);
+    oscillator.connect(gain).connect(audio.destination);
+    oscillator.start(at);
+    oscillator.stop(at + BEEP_S);
+  };
+  return { unlock, beep };
+}
+
+/** Moderation toggle, list of moderators, the shared timer and the voting panel; only on shared, relay-served boards. */
+export function setupModeration(workspace: Workspace, renderer: Renderer): void {
+  const moderationButton = $<HTMLButtonElement>("#moderation-button");
+  const moderators = $<HTMLElement>("#moderators");
+  const timerBox = $<HTMLElement>("#timer");
+  const display = $<HTMLElement>("#timer-display");
+  const timerControls = $<HTMLElement>("#timer-controls");
+  const timerButton = (name: string): HTMLButtonElement => $<HTMLButtonElement>(`#timer [data-timer="${name}"]`);
+  const pauseButton = timerButton("pause");
+  const resumeButton = timerButton("resume");
+  const soundBox = $<HTMLInputElement>("#timer-sound");
+  const startButton = $<HTMLButtonElement>("#timer-start");
+  const timerDialog = $<HTMLDialogElement>("#timer-dialog");
+  const timerForm = $<HTMLFormElement>("#timer-dialog form");
+  const minutesField = timerForm.elements.namedItem("minutes") as HTMLInputElement;
+  const store = workspace.store;
+  const beeper = createBeeper();
+
+  const shared = (): boolean => servedByServer() && workspace.current.keys !== undefined;
+  const moderating = (): boolean => shared() && workspace.moderation.moderating;
+
+  let update = (): void => {};
+  const batch = latestPerFrame<void>(() => update());
+  const schedule = (): void => batch.push();
+  const updateVoting = setupVotingPanel(workspace, renderer, schedule);
+
+  // Timer
+
+  let soundOn = readSound();
+  soundBox.checked = soundOn;
+  const unlockOnGesture = (): void => {
+    if (soundOn) beeper.unlock();
+  };
+  document.addEventListener("pointerdown", unlockOnGesture);
+  document.addEventListener("keydown", unlockOnGesture);
+  soundBox.addEventListener("change", () => {
+    soundOn = soundBox.checked;
+    writeSound(soundOn);
+    if (soundOn) beeper.unlock();
+  });
+
+  let ticker: ReturnType<typeof setInterval> | undefined;
+  /** The timer and time left at the last update, to beep only when this client saw it run out. */
+  let lastSeen: { id: string; left: number } | undefined;
+
+  const renderTimer = (): void => {
+    const owned = shared() ? workspace.timer : undefined;
+    setHidden(startButton, !moderating() || owned !== undefined);
+    setHidden(timerBox, owned === undefined);
+    if (!owned) {
+      clearInterval(ticker);
+      ticker = undefined;
+      lastSeen = undefined;
+      return;
+    }
+    ticker ??= setInterval(renderTimer, TICK_MS);
+    const { timer } = owned;
+    const left = remainingMs(timer, Date.now());
+    const ended = timer.state === "running" && left === 0;
+    setText(display, formatTimer(left));
+    setFlag(timerBox, "data-warning", !ended && left <= WARNING_MS);
+    setFlag(timerBox, "data-ended", ended);
+    if (ended && soundOn && lastSeen?.id === timer.id && lastSeen.left > 0) beeper.beep();
+    lastSeen = { id: timer.id, left };
+    setHidden(timerControls, !moderating());
+    setHidden(pauseButton, timer.state !== "running" || ended);
+    setHidden(resumeButton, timer.state !== "paused");
+  };
+
+  /** Applies `change` to the visible timer, taking it over when another moderator owns it. */
+  const changeTimer = (change: (timer: TimerState, now: number) => TimerState): void => {
+    const owned = workspace.timer;
+    if (!moderating() || !owned) return;
+    workspace.setTimer(change(owned.timer, Date.now()));
+    schedule();
+  };
+  const timerActions: Record<string, (timer: TimerState, now: number) => TimerState> = {
+    pause: pauseTimer,
+    resume: resumeTimer,
+    add: addMinute,
+    stop: stopTimer,
+  };
+  timerControls.addEventListener("click", (e) => {
+    const action = (e.target as Element).closest<HTMLElement>("[data-timer]")?.dataset.timer;
+    const change = action ? timerActions[action] : undefined;
+    if (change) changeTimer(change);
+  });
+
+  const picks = $<HTMLElement>("#timer-picks");
+  picks.replaceChildren(
+    ...TIMER_QUICK_PICKS_MIN.map((minutes) => {
+      const button = document.createElement("button");
+      button.value = `pick:${minutes}`;
+      button.formNoValidate = true;
+      button.textContent = `${minutes} min`;
+      return button;
+    }),
+  );
+  minutesField.max = String(MAX_TIMER_MS / MINUTE_MS);
+  startButton.addEventListener("click", () => {
+    timerForm.reset();
+    timerDialog.returnValue = "";
+    timerDialog.showModal();
+  });
+  timerDialog.addEventListener("close", () => {
+    const value = timerDialog.returnValue;
+    const minutes = value.startsWith("pick:") ? Number(value.slice(5)) : value === "start" ? minutesField.valueAsNumber : NaN;
+    if (!(minutes > 0) || !moderating()) return;
+    workspace.setTimer(startTimer(minutes * MINUTE_MS, Date.now()));
+    schedule();
+  });
+
+  // Moderation mode and moderators
+
+  moderationButton.addEventListener("click", () => {
+    if (!shared()) return;
+    workspace.setModerating(!workspace.moderation.moderating);
+    schedule();
+  });
+
+  const renderModeration = (): void => {
+    const isShared = shared();
+    const on = moderating();
+    setHidden(moderationButton, !isShared);
+    setText(moderationButton, on ? "Moderating" : "Moderate");
+    moderationButton.classList.toggle("active", on);
+    if (moderationButton.getAttribute("aria-pressed") !== String(on)) moderationButton.setAttribute("aria-pressed", String(on));
+    const names = [...(on ? ["you"] : []), ...store.peers.filter((peer) => peer.moderating).map((peer) => peer.name)];
+    setHidden(moderators, !isShared || names.length === 0);
+    setText(moderators, names.length ? `Moderation: ${names.join(", ")}` : "");
+    if (!timerDialog.open || on) return;
+    timerDialog.close("cancel");
+  };
+
+  update = (): void => {
+    renderModeration();
+    renderTimer();
+    updateVoting(shared(), moderating());
+  };
+
+  workspace.onChange(schedule);
+  workspace.onModerationChange(schedule);
+  store.subscribe(schedule);
+  update();
+}

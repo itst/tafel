@@ -58,7 +58,7 @@ Local-first whiteboard (Mural-like) in the browser, with optional end-to-end enc
 | `vite.config.ts` | Single-file build; content-hash build id (`dist/version.json`); third-party license list injected into `index.html` (shares `licenses.ts`; build fails without license file or copyright line) |
 | `vite.server.config.ts` | Relay bundle into `dist/server.js`, plus `package.json`, `prune-boards.sh` and `THIRD-PARTY-LICENSES.txt` |
 | `licenses.ts` | License notices for both builds |
-| `test/diagrams/` | 29 real-world diagram boards, generator and acceptance checks; stress tests run in the dev build |
+| `test/diagrams/` | 29 real-world diagram boards and their generator, for checking connector and renderer changes by hand in the dev build |
 | `docs/` | Open design notes |
 | `server/server.ts` | Relay: stores and forwards opaque encrypted blobs; verifier check; optional `CREATE_TOKEN`; CSP; serves the page from its own folder when bundled, from `../dist` when run from source |
 

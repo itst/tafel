@@ -615,7 +615,8 @@ function patchConnector(target: SVGGElement, source: SVGGElement): void {
   }
 }
 
-const sameLane = (a: Lane, b: Lane): boolean => a.offset === b.offset && a.at === b.at && a.loop === b.loop;
+const sameLane = (a: Lane, b: Lane): boolean =>
+  a.offset === b.offset && a.at === b.at && a.loop === b.loop && a.paired === b.paired;
 
 const padded = (box: Box, p: number): Box => ({ x: box.x - p, y: box.y - p, w: box.w + 2 * p, h: box.h + 2 * p });
 

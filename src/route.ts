@@ -238,6 +238,7 @@ function search(from: Box, to: Box, obstacles: Box[], area: Box, padding: number
     const targetPorts = targets.get(node);
     if (targetPorts) {
       for (const k of targetPorts) {
+        if (dir === toPorts[k].dir) continue;
         const turn = dir === opposite(toPorts[k].dir) ? 0 : BEND_PENALTY;
         const key = [g + turn, bends + (turn ? 1 : 0), g, k];
         if (!best || compare(key, best.key) < 0) best = { key, state, toPort: k };
@@ -340,8 +341,10 @@ function searchWithRoom(from: Box, to: Box, obstacles: Box[], area: Box, roomAtS
 
 export type Route = {
   points: Point[];
-  /** Any box item added, removed or changed while touching this box may change the route. */
+  /** Any box item added, removed or changed within `ROUTE_PADDING` of this box may change the route. */
   area: Box;
+  /** No route clear of the obstacles exists: `points` take the shortest way across them. */
+  blocked?: true;
 };
 
 /** Orthogonal route from `from`'s border to `to`'s border that keeps `ROUTE_PADDING` (in tight spots `TIGHT_PADDING`) clear of `obstacles`; cost is length plus `BEND_PENALTY` per bend. */
@@ -356,7 +359,7 @@ export function routeConnector(from: Box, to: Box, obstacles: Box[], roomAtStart
   const retry =
     (near.length < obstacles.length ? searchWithRoom(from, to, obstacles, wide, roomAtStart) : undefined) ??
     searchPastCovering(from, to, obstacles, wide, roomAtStart);
-  return { points: retry ? retry.points : fallback(from, to), area: wide };
+  return retry ? { points: retry.points, area: wide } : { points: fallback(from, to), area: wide, blocked: true };
 }
 
 /** Searches again with the boxes that cover `from` or `to` treated as passable: they can block every port of an endpoint. */
@@ -422,9 +425,13 @@ export function pointAtFraction(points: Point[], fraction: number): Point {
   return points[points.length - 1] ?? { x: 0, y: 0 };
 }
 
-/** Where a connector runs among those joining the same items: `offset` px to the left of its direction, label at `at` of its length (spread evenly, so tall labels of short parallel connectors stay apart), `loop` the nesting of a self-loop. */
-export type Lane = { offset: number; at: number; loop: number };
-export const NO_LANE: Lane = { offset: 0, at: 0.5, loop: 0 };
+/**
+ * Where a connector runs among those joining the same items: `offset` px to the left of its direction, label at `at`
+ * of its length (spread evenly, so tall labels of short parallel connectors stay apart), `loop` the nesting of a
+ * self-loop, `paired` when another connector joins the same two items, so both follow one shared route.
+ */
+export type Lane = { offset: number; at: number; loop: number; paired: boolean };
+export const NO_LANE: Lane = { offset: 0, at: 0.5, loop: 0, paired: false };
 
 /**
  * Lanes of connectors that share both items with another connector (in either direction), and of self-loops, in
@@ -451,7 +458,7 @@ export function connectorLanes(items: Item[]): Map<string, Lane> {
       const forward = item.from < item.to;
       const offset = (k - (group.length - 1) / 2) * LANE_GAP;
       const at = (k + 0.5) / group.length;
-      lanes.set(item.id, { offset: forward ? offset : -offset, at: forward ? at : 1 - at, loop: 0 });
+      lanes.set(item.id, { offset: forward ? offset : -offset, at: forward ? at : 1 - at, loop: 0, paired: true });
     });
   }
   return lanes;
@@ -568,6 +575,18 @@ export function straightLane(from: BoxItem, to: BoxItem, distance: number): Poin
   return [insideOutline(from, a2) ? exitPoint(from, a2, b2) : a2, insideOutline(to, b2) ? exitPoint(to, b2, a2) : b2];
 }
 
+/**
+ * The one route every connector between `from` and `to` follows when several join them: routed from the item with
+ * the lower id with room for an arrowhead at both ends, and reversed for connectors running the other way, so their
+ * lanes mirror each other instead of taking routes of their own.
+ */
+function sharedRoute(from: BoxItem, to: BoxItem, items: Item[]): Route {
+  const forward = from.id < to.id;
+  const [a, b] = forward ? [from, to] : [to, from];
+  const route = routeConnector(a, b, routeObstacles(items, a, b), true);
+  return forward ? route : { ...route, points: [...route.points].reverse() };
+}
+
 export type ConnectorGeometry = { points: Point[]; label: Point; area?: Box };
 
 /**
@@ -591,7 +610,9 @@ export function connectorGeometry(
   const [p, q] = outlineEndpoints(from, to);
   const routed =
     route !== "straight" || (!nested && Math.hypot(q.x - p.x, q.y - p.y) < ARROW_LENGTH)
-      ? routeConnector(from, to, routeObstacles(items, from, to), ends === "both")
+      ? lane.paired
+        ? sharedRoute(from, to, items)
+        : routeConnector(from, to, routeObstacles(items, from, to), ends === "both")
       : undefined;
   const points = routed ? offsetPath(routed.points, lane.offset) : straightLane(from, to, lane.offset);
   return { points, label: pointAtFraction(points, lane.at), area: routed?.area };

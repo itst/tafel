@@ -23,6 +23,7 @@ import type { Peer, Store } from "./store";
 import { ITEM_STYLES } from "./itemStyles";
 import { whenChanged } from "./memo";
 import { fitFontSizes, sameFitInput } from "./textFit";
+import type { VoteResult } from "./voting";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const HANDLE_SIZE = 10;
@@ -45,6 +46,25 @@ type RenderedNode = { el: SVGGElement; item: Item; deps: BoxItem[]; area?: Box; 
 const LABEL_BOX = { w: 200, h: 60 };
 /** Notes and shapes smaller than this on a side get a label padding of an eighth of their shorter side instead of 12 px. */
 const SMALL_ITEM_SIDE = 96;
+
+/** What to show of voting: `round` puts a vote control on each votable item, `result` a total badge on each voted item. */
+export type VoteView = {
+  round?: { votable: ReadonlySet<string>; own: Record<string, number>; left: number };
+  result?: VoteResult;
+};
+
+export type VoteBadge = { id: string; x: number; y: number; text: string };
+
+/** One badge per existing box item with a positive total, anchored at its top-right corner. */
+export function voteBadges(items: Item[], result: VoteResult): VoteBadge[] {
+  const badges: VoteBadge[] = [];
+  for (const item of items) {
+    if (!isBoxItem(item) || !Object.hasOwn(result.totals, item.id)) continue;
+    const total = result.totals[item.id];
+    if (total > 0) badges.push({ id: item.id, x: item.x + item.w, y: item.y, text: String(total) });
+  }
+  return badges;
+}
 
 export type Overlay = {
   marquee?: Box;
@@ -96,6 +116,12 @@ export class Renderer {
   /** The item whose label is being edited; a connector being edited keeps its label element when re-routed. */
   editingId?: string;
   private zoom = 1;
+  private items: Item[] = [];
+  private votes: VoteView = {};
+  /** Total badges of the result shown; part of the export. */
+  private readonly resultLayer: SVGGElement;
+  /** Vote controls (add and remove per item); never exported. Listen for pointerdown here. */
+  readonly voteControlLayer: SVGGElement;
   /**
    * The store and the controller replace items, selection, peers and the overlay instead of changing them, so a
    * pan, which changes none of them, redraws nothing but the transform.
@@ -105,6 +131,7 @@ export class Renderer {
     (items: Item[], selection: ReadonlySet<string>, overlay: Overlay, _zoom: number, coarse: boolean) =>
       this.renderOverlay(items, selection, overlay, coarse),
   );
+  private readonly drawVotes = whenChanged((items: Item[], _zoom: number) => this.renderVotes(items));
   private readonly drawCursors = whenChanged((peers: Peer[], _zoom: number) => this.renderCursors(peers));
 
   constructor(host: HTMLElement) {
@@ -115,14 +142,18 @@ export class Renderer {
     };
     this.overlayLayer = svgElement("g", { class: "overlay" });
     this.cursorLayer = svgElement("g", { class: "cursors" });
+    this.resultLayer = svgElement("g", { class: "vote-results" });
+    this.voteControlLayer = svgElement("g", { class: "vote-controls" });
     this.world = svgElement(
       "g",
       {},
       this.layers.frames,
       this.layers.connectors,
       this.layers.items,
+      this.resultLayer,
       this.overlayLayer,
       this.cursorLayer,
+      this.voteControlLayer,
     );
     const style = svgElement("style");
     style.textContent = ITEM_STYLES;
@@ -136,9 +167,31 @@ export class Renderer {
     this.world.setAttribute("transform", `translate(${view.x} ${view.y}) scale(${view.zoom})`);
     this.svg.style.backgroundSize = `${24 * view.zoom}px ${24 * view.zoom}px`;
     this.svg.style.backgroundPosition = `${view.x}px ${view.y}px`;
+    this.items = items;
     this.drawItems(items);
+    this.drawVotes(items, view.zoom);
     this.drawOverlay(items, selection, overlay, view.zoom, matchMedia("(pointer: coarse)").matches);
     this.drawCursors(store.peers, view.zoom);
+  }
+
+  /** Shows the vote controls and result badges of `view`; items moving redraw them with the next `render`. */
+  setVotes(view: VoteView): void {
+    this.votes = view;
+    this.renderVotes(this.items);
+  }
+
+  private renderVotes(items: Item[]): void {
+    const { round, result } = this.votes;
+    this.resultLayer.replaceChildren(...(result ? voteBadges(items, result).map((badge) => badgeMarker(badge, this.zoom)) : []));
+    const controls: SVGGElement[] = [];
+    if (round) {
+      for (const item of items) {
+        if (!isBoxItem(item) || !round.votable.has(item.id)) continue;
+        const own = Object.hasOwn(round.own, item.id) ? round.own[item.id] : 0;
+        controls.push(voteControl(item, own, round.left > 0, this.zoom));
+      }
+    }
+    this.voteControlLayer.replaceChildren(...controls);
   }
 
   /** The editable label of a box item or connector. */
@@ -153,6 +206,7 @@ export class Renderer {
       "g",
       {},
       ...(["frames", "connectors", "items"] as const).map((layer) => this.layers[layer].cloneNode(true)),
+      this.resultLayer.cloneNode(true),
     );
     const root = svgElement(
       "svg",
@@ -453,6 +507,55 @@ function cursorMarker(peer: Peer & { cursor: Point }, zoom: number): SVGGElement
       fill: peer.color,
     }),
     label,
+  );
+}
+
+const VOTE_RED = "#e53935";
+const VOTE_FONT = "system-ui, -apple-system, sans-serif";
+
+function voteText(text: string, x: number, y: number, size: number, fill: string): SVGTextElement {
+  const el = svgElement("text", {
+    x,
+    y,
+    "text-anchor": "middle",
+    "dominant-baseline": "central",
+    "font-family": VOTE_FONT,
+    "font-size": size,
+    "font-weight": 700,
+    fill,
+    "pointer-events": "none",
+  });
+  el.textContent = text;
+  return el;
+}
+
+function badgeMarker(badge: VoteBadge, zoom: number): SVGGElement {
+  return svgElement(
+    "g",
+    { transform: `translate(${badge.x} ${badge.y}) scale(${1 / zoom})`, class: "vote-badge", "data-vote-badge": badge.id },
+    svgElement("circle", { r: 13, fill: VOTE_RED, stroke: "#ffffff", "stroke-width": 2 }),
+    voteText(badge.text, 0, 0, 13, "#ffffff"),
+  );
+}
+
+/** Controls below an item: add (+), and with votes of your own their count and remove (minus). Adding is dimmed without votes left. */
+function voteControl(item: BoxItem, own: number, canAdd: boolean, zoom: number): SVGGElement {
+  const button = (cx: number, glyph: string, attrs: Attrs, enabled: boolean): SVGGElement =>
+    svgElement(
+      "g",
+      { ...attrs, style: "cursor: pointer", opacity: enabled ? 1 : 0.4 },
+      svgElement("circle", { cx, cy: 0, r: 13, fill: enabled ? VOTE_RED : "#9e9e9e", stroke: "#ffffff", "stroke-width": 2 }),
+      voteText(glyph, cx, 0, 18, "#ffffff"),
+    );
+  const parts: SVGElement[] = [button(own > 0 ? 30 : 0, "+", { class: "vote-add", "data-vote-add": item.id }, canAdd)];
+  if (own > 0) {
+    parts.unshift(button(-30, "\u2212", { class: "vote-remove", "data-vote-remove": item.id }, true), voteText(String(own), 0, 0, 14, "#212121"));
+  }
+  return svgElement(
+    "g",
+    { transform: `translate(${item.x + item.w / 2} ${item.y + item.h}) scale(${1 / zoom}) translate(0 20)`, class: "vote-control", "data-vote-item": item.id },
+    ...(own > 0 ? [svgElement("rect", { x: -48, y: -16, width: 96, height: 32, rx: 16, fill: "#ffffff", stroke: VOTE_RED, "stroke-width": 1.5 })] : []),
+    ...parts,
   );
 }
 

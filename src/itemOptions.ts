@@ -1,6 +1,9 @@
-import { type ConnectorEnds, type Font, isLocked, type Item, SEE_THROUGH_OPACITY, type ShapeKind } from "./model";
+import { type ConnectorEnds, fillOpacityOf, type Font, isLocked, type Item, SEE_THROUGH_OPACITY, type ShapeKind } from "./model";
 
-/** One choice from the context bar's item options: arrowheads, shape outline, see-through fill or monospace font. */
+/**
+ * One choice from the context bar's item options: arrowheads, shape outline, see-through fill (shapes and frames)
+ * or monospace font.
+ */
 export type ItemOption = { ends: ConnectorEnds } | { shape: ShapeKind } | { seeThrough: boolean } | { mono: boolean };
 
 /**
@@ -26,9 +29,11 @@ export function applyOption(item: Item, option: ItemOption): Item {
   }
   if ("shape" in option) return item.kind === "shape" && item.shape !== option.shape ? { ...item, shape: option.shape } : item;
   if ("seeThrough" in option) {
-    if (item.kind !== "shape" || (item.fillOpacity !== undefined) === option.seeThrough) return item;
+    if ((item.kind !== "shape" && item.kind !== "frame") || fillOpacityOf(item) < 1 === option.seeThrough) return item;
+    if (option.seeThrough) return { ...item, fillOpacity: SEE_THROUGH_OPACITY };
+    if (item.kind === "frame") return { ...item, fillOpacity: 1 };
     const { fillOpacity: _previous, ...rest } = item;
-    return option.seeThrough ? { ...rest, fillOpacity: SEE_THROUGH_OPACITY } : rest;
+    return rest;
   }
   if (item.kind !== "sticky" && item.kind !== "text" && item.kind !== "shape") return item;
   if ((item.font === "mono") === option.mono) return item;
@@ -43,7 +48,8 @@ export function optionsState(selected: Item[]): OptionsState {
   const connectors = editable.flatMap((item) => (item.kind === "connector" ? [item] : []));
   const shapes = editable.flatMap((item) => (item.kind === "shape" ? [item] : []));
   const labelled = editable.filter((item) => item.kind === "sticky" || item.kind === "text" || item.kind === "shape");
-  const seeThrough = shared(shapes.map((item) => item.fillOpacity !== undefined));
+  const filled = editable.flatMap((item) => (item.kind === "shape" || item.kind === "frame" ? [item] : []));
+  const seeThrough = shared(filled.map((item) => fillOpacityOf(item) < 1));
   const mono = shared(labelled.map((item) => "font" in item && item.font === "mono"));
   return {
     ends: shared(connectors.map((item) => item.ends ?? "end")),

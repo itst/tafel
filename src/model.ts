@@ -17,7 +17,15 @@ export const isShapeKind = (value: unknown): value is ShapeKind => SHAPE_KINDS.s
 export type ShapeItem = Boxed & Labelled & { kind: "shape"; shape: ShapeKind; fillOpacity?: number };
 export const MIN_FILL_OPACITY = 0.1;
 export const SEE_THROUGH_OPACITY = 0.5;
-export type FrameItem = Boxed & { kind: "frame"; text: string; color: string };
+/**
+ * `fillOpacity` (0.1–1) as for shapes, but absent means `LEGACY_FRAME_OPACITY`, the fixed see-through fill frames
+ * had before they could be opaque, so frames saved back then keep their look; new frames store 1.
+ */
+export type FrameItem = Boxed & { kind: "frame"; text: string; color: string; fillOpacity?: number };
+export const LEGACY_FRAME_OPACITY = 0.6;
+/** The fill opacity a shape or frame is drawn with; see `ShapeItem` and `FrameItem` for what absent means. */
+export const fillOpacityOf = (item: ShapeItem | FrameItem): number =>
+  item.fillOpacity ?? (item.kind === "frame" ? LEGACY_FRAME_OPACITY : 1);
 export type InkItem = Boxed & {
   kind: "ink";
   path: string;
@@ -190,7 +198,7 @@ export function createBoxItem(kind: CreatableKind, box: Box, text = ""): BoxItem
     case "text":
       return { ...base, kind, text, color: INK_COLORS[0], fontSize: 24 };
     case "frame":
-      return { ...base, kind, text: text || "Frame", color: "#eceff1" };
+      return { ...base, kind, text: text || "Frame", color: "#eceff1", fillOpacity: 1 };
     default:
       return {
         ...base,

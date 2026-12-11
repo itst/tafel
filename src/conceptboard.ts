@@ -7,6 +7,7 @@ import {
   type ConnectorItem,
   type ConnectorRoute,
   type FrameItem,
+  fillOpacityOf,
   FONT_SIZES,
   type ImageItem,
   type InkItem,
@@ -266,7 +267,8 @@ function convertBox(item: Fields, id: string, images: Map<string, Fields>, pendi
         return { ...base, kind: "text", text, color: hexColor(item.tc) ?? DEFAULT_TEXT_COLOR, fontSize: fontSizeOf(item, 18) };
       }
       if (item.outline === true && typeof item.title === "string" && text.trim() === "") {
-        const frame: FrameItem = { ...base, kind: "frame", text: item.title, color: fill ?? "#ffffff" };
+        const opacity = clamp(numberOf(item.fo, 100) / 100, MIN_FILL_OPACITY, 1);
+        const frame: FrameItem = { ...base, kind: "frame", text: item.title, color: fill ?? "#ffffff", fillOpacity: opacity };
         return frame;
       }
       if (item.subtype === "hs_note") {
@@ -345,7 +347,7 @@ export function withBackdropsAsFrames(items: Item[]): Item[] {
     if (item.kind !== "shape" || item.text.trim() !== "") return item;
     const holds = items.slice(index + 1).some((other) => other.kind !== "connector" && other.kind !== "frame" && containsBox(item, other) && other.w * other.h < item.w * item.h);
     if (!holds) return item;
-    const frame: FrameItem = { id: item.id, kind: "frame", x: item.x, y: item.y, w: item.w, h: item.h, text: "", color: item.color };
+    const frame: FrameItem = { id: item.id, kind: "frame", x: item.x, y: item.y, w: item.w, h: item.h, text: "", color: item.color, fillOpacity: fillOpacityOf(item) };
     return frame;
   });
 }

@@ -425,7 +425,7 @@ function setupRouteButtons(store: Store, controller: Controller): () => boolean 
 
 /**
  * The item options: arrowheads (for selected connectors and in the connector tool, like the route buttons), shape
- * outline and see-through fill (for shapes), fixed-width font (for notes, text and shapes). Returns a render function
+ * outline (for shapes), see-through fill (for shapes and frames), fixed-width font (for notes, text and shapes). Returns a render function
  * that says whether all of them are hidden.
  */
 function setupItemOptions(store: Store, controller: Controller): () => boolean {

@@ -56,4 +56,14 @@ describe("isValidItem: item options", () => {
     expect(isValidItem({ ...shape, fillOpacity: "0.5" })).toBe(false);
     expect(isValidItem({ ...connector, ends: "end" })).toBe(false);
   });
+
+  it("checks a frame's fill opacity like a shape's and accepts frames without one", () => {
+    const frame = { id: "f", kind: "frame", x: 0, y: 0, w: 400, h: 300, text: "Area", color: "#505ade" };
+    expect(isValidItem(frame)).toBe(true);
+    expect(isValidItem({ ...frame, fillOpacity: 1 })).toBe(true);
+    expect(isValidItem({ ...frame, fillOpacity: 0.3 })).toBe(true);
+    expect(isValidItem({ ...frame, fillOpacity: 0 })).toBe(false);
+    expect(isValidItem({ ...frame, fillOpacity: 1.5 })).toBe(false);
+    expect(isValidItem({ ...frame, fillOpacity: "1" })).toBe(false);
+  });
 });

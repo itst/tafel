@@ -40,7 +40,7 @@ Local-first whiteboard (Mural-like) in the browser, with optional end-to-end enc
 | `src/clipboard.ts` | `clipboardContent`/`itemsFromHtml`/`itemsFromJson`: copied items in `text/html` (one paragraph per item for other apps) plus `text/plain` |
 | `src/clipboardCommands.ts` | `ClipboardCommands`: copy, cut and paste by keyboard and by button (async Clipboard API) |
 | `src/imageImport.ts` | Pure decisions for adding images: which files to accept, the notices for the rest, where the images go |
-| `src/itemOptions.ts` | `applyOption`/`optionsState`: arrowheads (`ends`), shape outline (any of `SHAPE_KINDS`), see-through fill (`fillOpacity`) and fixed-width font (`font: "mono"`) for the context bar |
+| `src/itemOptions.ts` | `applyOption`/`optionsState`: arrowheads (`ends`), shape outline (any of `SHAPE_KINDS`), see-through fill (`fillOpacity`, shapes and frames; `fillOpacityOf` reads it) and fixed-width font (`font: "mono"`) for the context bar |
 | `src/textEditor.ts` | `TextEditor`: in-place label editing; `applyEdit` (pure) decides what the edit changes |
 | `src/itemStyles.ts` | CSS for item labels, shared by the canvas and SVG/PNG/PDF export |
 | `src/render.ts` | `Renderer`: SVG layers (frames → connectors → items → vote results → overlay → cursors → vote controls; exports hold frames, connectors, items and a badge group rebuilt at zoom 1), identity-based diffing, SVG export |

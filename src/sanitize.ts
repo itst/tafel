@@ -92,7 +92,11 @@ function check(item: Record<string, unknown>): boolean {
         (item.fillOpacity === undefined || isNumber(item.fillOpacity, MIN_FILL_OPACITY, 1))
       );
     case "frame":
-      return isText(item.text, MAX_TEXT) && isColor(item.color);
+      return (
+        isText(item.text, MAX_TEXT) &&
+        isColor(item.color) &&
+        (item.fillOpacity === undefined || isNumber(item.fillOpacity, MIN_FILL_OPACITY, 1))
+      );
     case "ink":
       return (
         isText(item.path, MAX_PATH) &&

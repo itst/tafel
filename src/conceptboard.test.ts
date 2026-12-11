@@ -111,7 +111,9 @@ describe("convertConceptboard", () => {
     const caption = { ...area, id: "cap", z: "2", outline: null, title: "Business Process Model Diagram", a: { x: 10, y: 10 }, b: { x: 300, y: 40 }, rt: { root: [[{ p: 1, root: [[{ t: "Caption" }]] }]] } };
     const { items } = convertConceptboard(board([area, caption]));
     expect(items.every(isValidItem)).toBe(true);
-    expect(items[0]).toMatchObject({ kind: "frame", text: "I like", w: 600, h: 900 });
+    expect(items[0]).toMatchObject({ kind: "frame", text: "I like", w: 600, h: 900, fillOpacity: 1 });
+    const faint = convertConceptboard(board([{ ...area, fo: "30" }])).items[0];
+    expect(faint).toMatchObject({ kind: "frame", fillOpacity: 0.3 });
     expect(items[1]).toMatchObject({ kind: "shape", text: "Caption" });
   });
 
@@ -230,12 +232,12 @@ describe("convertConceptboard", () => {
 
 describe("withBackdropsAsFrames", () => {
   it("turns an unlabelled shape holding items above it into a frame, keeping labelled and lone shapes", () => {
-    const backdrop = { ...triangle, id: "bg", a: { x: 0, y: 0 }, b: { x: 1000, y: 800 }, z: "-1" };
+    const backdrop = { ...triangle, id: "bg", a: { x: 0, y: 0 }, b: { x: 1000, y: 800 }, z: "-1", fo: "100" };
     const inside = { ...triangle, id: "in", a: { x: 10, y: 10 }, b: { x: 100, y: 100 } };
     const labelled = { ...backdrop, id: "lab", rt: { root: [[{ t: "Area" }]] } };
     const { items } = convertConceptboard(board([backdrop, labelled, inside, { ...triangle, id: "lone" }]));
     expect(kinds(items)).toEqual(["frame", "shape", "shape", "shape"]);
-    expect(items[0]).toMatchObject({ x: 0, y: 0, w: 1000, h: 800, text: "", color: "#ffffff" });
+    expect(items[0]).toMatchObject({ x: 0, y: 0, w: 1000, h: 800, text: "", color: "#ffffff", fillOpacity: 1 });
     expect(isValidItem(items[0])).toBe(true);
   });
 

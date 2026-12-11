@@ -9,7 +9,7 @@ export const ITEM_STYLES = `
 .sticky-body { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.18)); }
 .shape-body { stroke: rgba(0, 0, 0, 0.35); stroke-width: 1.5; }
 .shape-detail { fill: none; stroke: rgba(0, 0, 0, 0.35); stroke-width: 1.5; }
-.frame-body { fill-opacity: 0.6; stroke: #b0bec5; stroke-width: 1.5; }
+.frame-body { stroke: #b0bec5; stroke-width: 1.5; }
 .ink-line { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .ink-hit { fill: none; stroke: transparent; stroke-width: 14; }
 .connector-line { fill: none; stroke-width: 2; }

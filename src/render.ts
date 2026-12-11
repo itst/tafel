@@ -3,6 +3,7 @@ import { groupBounds } from "./groups";
 import {
   boundsOf,
   connectorEndpoints,
+  fillOpacityOf,
   FRAME_TITLE_HEIGHT,
   intersects,
   isBoxItem,
@@ -338,7 +339,7 @@ export class Renderer {
         break;
       case "frame":
         g.append(
-          svgElement("rect", { ...size, rx: 6, class: "frame-body", fill: item.color }),
+          svgElement("rect", { ...size, rx: 6, class: "frame-body", fill: item.color, "fill-opacity": fillOpacityOf(item) }),
           this.textCell(item, { y: -FRAME_TITLE_HEIGHT, width: item.w, height: FRAME_TITLE_HEIGHT }),
         );
         break;

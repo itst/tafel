@@ -13,15 +13,20 @@ const STATUS_LABELS: Record<SyncStatus, string> = {
   offline: "Offline, retrying…",
   denied: "Access denied",
   missing: "Not found on server",
+  limited: "Too many wrong passwords, retrying…",
 };
+
+const LIMITED_ERROR = "Too many wrong passwords from your network. Try again in 10 minutes.";
 
 const JOIN_ERRORS: Partial<Record<SyncStatus, string>> = {
   denied: "Wrong password.",
   missing: "This board does not exist on the server.",
+  limited: LIMITED_ERROR,
 };
 
 const SHARE_ERRORS: Partial<Record<SyncStatus, string>> = {
   denied: "The server rejected the access token.",
+  limited: LIMITED_ERROR,
 };
 
 const OFFLINE_ERROR = "Could not reach the server.";

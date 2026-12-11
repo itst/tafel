@@ -5,7 +5,7 @@ import { fromBase64, toBase64 } from "./base64";
 import { decrypt, encrypt, type BoardKeys } from "./crypto";
 import { missingUpdate } from "./tabSync";
 
-export type SyncStatus = "connecting" | "online" | "offline" | "denied" | "missing";
+export type SyncStatus = "connecting" | "online" | "offline" | "denied" | "missing" | "limited";
 
 /** Settles once: resolves on the first successful handshake, rejects with the status of the first failure. */
 type Handshake = { resolve: () => void; reject: (status: SyncStatus) => void };
@@ -72,6 +72,8 @@ function syncUrl(): string {
 /**
  * Keeps a Yjs document and its awareness in sync with the Tafel relay.
  * Everything sent is AES-GCM encrypted; the server only stores and forwards opaque blobs.
+ * With a `createToken` (empty if the server needs none) the board is created on the server if it is missing, but only
+ * until the first successful login: a board the server deleted later must not come back by reconnecting.
  */
 export class SyncClient {
   readonly ready: Promise<void>;
@@ -93,7 +95,7 @@ export class SyncClient {
     private readonly doc: Y.Doc,
     private readonly awareness: Awareness,
     private readonly keys: BoardKeys,
-    private readonly createToken: string | undefined,
+    private createToken: string | undefined,
     private readonly onStatus: (status: SyncStatus) => void,
   ) {
     this.ready = new Promise((resolve, reject) => (this.settle = { resolve, reject }));
@@ -141,7 +143,7 @@ export class SyncClient {
     const remote = [...this.awareness.getStates().keys()].filter((id) => id !== this.doc.clientID);
     removeAwarenessStates(this.awareness, remote, REMOTE_ORIGIN);
     if (this.closed) return;
-    this.setStatus("offline");
+    if (this.currentStatus !== "limited") this.setStatus("offline");
     this.settle?.reject("offline");
     this.settle = undefined;
     this.retryTimer = setTimeout(() => this.connect(), this.retryMs);
@@ -168,6 +170,12 @@ export class SyncClient {
       case "leave":
         removeAwarenessStates(this.awareness, [message.client], REMOTE_ORIGIN);
         break;
+      case "limited":
+        this.retryMs = MAX_RETRY_MS;
+        this.setStatus("limited");
+        this.settle?.reject("limited");
+        this.settle = undefined;
+        break;
       case "denied":
       case "missing":
         this.closed = true;
@@ -180,6 +188,7 @@ export class SyncClient {
   }
 
   private async onWelcome(entries: Entry[], awareness: string[]): Promise<void> {
+    this.createToken = undefined;
     const updates = await Promise.all(entries.map((entry) => this.open(entry.data)));
     const peers = await Promise.all(awareness.map((data) => this.open(data)));
     const server = new Y.Doc();

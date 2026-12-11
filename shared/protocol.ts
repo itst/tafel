@@ -30,6 +30,7 @@ export type ServerMessage =
   | { t: "awareness"; data: string }
   | { t: "leave"; client: number }
   | { t: "denied" }
+  | { t: "limited" }
   | { t: "missing" };
 
 /** The deployed page: `build` is its build id, `label` names the deployed version (commit, branch, time). */

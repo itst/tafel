@@ -83,9 +83,9 @@ export type RawClient = {
   closed: Promise<void>;
 };
 
-/** A bare protocol client: sends `hello` and hands out the server's messages in order. */
-export async function connect(port: number, hello: Record<string, unknown>): Promise<RawClient> {
-  const socket = new WebSocket(`ws://127.0.0.1:${port}/sync`);
+/** A bare protocol client: sends `hello` and hands out the server's messages in order. `options` sets e.g. request headers. */
+export async function connect(port: number, hello: Record<string, unknown>, options: WebSocket.ClientOptions = {}): Promise<RawClient> {
+  const socket = new WebSocket(`ws://127.0.0.1:${port}/sync`, options);
   const inbox: Record<string, unknown>[] = [];
   const waiting: ((message: Record<string, unknown>) => void)[] = [];
   socket.on("message", (raw) => {

@@ -26,7 +26,11 @@ const STATIC_FILES: Record<string, { file: string; type: string }> = {
   "/icon-512.png": { file: "icon-512.png", type: "image/png" },
   "/manifest.webmanifest": { file: "manifest.webmanifest", type: "application/manifest+json" },
 };
-const TRUST_PROXY = process.env.TRUST_PROXY === "1";
+/** How many reverse proxies in front of the relay add to `X-Forwarded-For`; 0 ignores the header. */
+const TRUSTED_PROXIES = Number(process.env.TRUST_PROXY ?? 0);
+if (!Number.isInteger(TRUSTED_PROXIES) || TRUSTED_PROXIES < 0) {
+  throw new Error(`TRUST_PROXY must be the number of reverse proxies, got "${process.env.TRUST_PROXY}"`);
+}
 const MAX_FAILURES = 10;
 const FAILURE_WINDOW_MS = 10 * 60 * 1000;
 const HEARTBEAT_MS = Number(process.env.HEARTBEAT_MS ?? 30_000);
@@ -64,7 +68,14 @@ type Room = {
 /** `welcomeBytes` is the size of the welcome it was sent, which may still be waiting to go out on top of its backlog. */
 type Client = { socket: WebSocket; clientId: number; awareness?: string; welcomeBytes: number };
 
-const rooms = new Map<string, Promise<Room | undefined>>();
+/**
+ * A board in memory, or being loaded or created. `users` counts its connected clients and the logins still being
+ * checked; the last one to leave frees it, so nobody can be let into a room that has just been dropped.
+ */
+type Slot = { room: Promise<Room | undefined>; users: number };
+type Login = { room: Room; slot: Slot };
+
+const rooms = new Map<string, Slot>();
 const failures = new Map<string, number[]>();
 
 const metaPath = (id: string): string => join(DATA_DIR, `${id}.json`);
@@ -117,45 +128,60 @@ function parseEntry(line: string): Entry | undefined {
   }
 }
 
+/** Writes a file so that a crash leaves either the old or the new content, never a part of it. */
+async function replaceFile(path: string, content: string): Promise<void> {
+  await writeFile(`${path}.tmp`, content);
+  await rename(`${path}.tmp`, path);
+}
+
 /** Replaces the log file with the room's entries, atomically; lines still waiting are part of those entries. */
 function rewriteLog(room: Room): void {
   const content = room.entries.map((entry) => `${JSON.stringify(entry)}\n`).join("");
-  const target = logPath(room.id);
   room.unwritten = [];
   persist(room, async () => {
     await closeLog(room);
-    await writeFile(`${target}.tmp`, content);
-    await rename(`${target}.tmp`, target);
+    await replaceFile(logPath(room.id), content);
   });
 }
 
-/** Returns the loaded room, creating it when allowed; creation happens synchronously after the load so it cannot race. */
-async function openRoom(id: string, verifierHash: Buffer, create: boolean): Promise<Room | undefined> {
+/** Counts one more user of a board, loading it unless it is in memory; every call needs a matching `leaveSlot`. */
+function enterSlot(id: string): Slot {
+  const slot = rooms.get(id) ?? { room: loadRoom(id), users: 0 };
+  rooms.set(id, slot);
+  slot.users++;
+  return slot;
+}
+
+/** Counts one user less, and frees the board once nobody uses it and everything is written. */
+async function leaveSlot(id: string, slot: Slot): Promise<void> {
+  slot.users--;
+  const room = await slot.room.catch(() => undefined);
+  for (let writes: Promise<void> | undefined; room && writes !== room.writes; ) {
+    writes = room.writes;
+    await writes;
+  }
+  if (slot.users > 0 || rooms.get(id) !== slot) return;
+  rooms.delete(id);
+  if (room) await closeLog(room);
+}
+
+/** Returns the slot's room, creating the board when allowed; of several creating it at once, the first one wins. */
+async function openRoom(id: string, slot: Slot, verifierHash: Buffer, create: boolean): Promise<Room | undefined> {
   for (;;) {
-    let pending = rooms.get(id);
-    if (!pending) {
-      const loading = loadRoom(id);
-      pending = loading;
-      rooms.set(id, loading);
-      loading.catch(() => {
-        if (rooms.get(id) === loading) rooms.delete(id);
-      });
-    }
+    const pending = slot.room;
     const room = await pending;
     if (room) return room;
-    if (rooms.get(id) !== pending) continue;
-    if (!create) {
-      rooms.delete(id);
-      return undefined;
-    }
-    const created = newRoom(id, verifierHash, []);
-    rooms.set(id, Promise.resolve(created));
-    persist(created, async () => {
-      await writeFile(logPath(id), "");
-      await writeFile(metaPath(id), JSON.stringify({ verifierHash: verifierHash.toString("hex"), createdAt: Date.now() }));
-    });
-    return created;
+    if (slot.room !== pending) continue;
+    if (!create) return undefined;
+    slot.room = createRoom(id, verifierHash);
   }
+}
+
+/** Stores a new board before anyone is let in, its metadata last: a board exists once `<id>.json` does. */
+async function createRoom(id: string, verifierHash: Buffer): Promise<Room> {
+  await writeFile(logPath(id), "");
+  await replaceFile(metaPath(id), JSON.stringify({ verifierHash: verifierHash.toString("hex"), createdAt: Date.now() }));
+  return newRoom(id, verifierHash, []);
 }
 
 /** Appends an entry to the log; entries arriving before the previous append finished are written together. */
@@ -185,17 +211,6 @@ function persist(room: Room, write: () => Promise<void>): void {
   room.writes = room.writes.then(write).catch((error: unknown) => console.error(`Writing room ${room.id} failed`, error));
 }
 
-function closeRoomIfIdle(room: Room): void {
-  if (room.clients.size > 0) return;
-  void room.writes.then(async () => {
-    const current = rooms.get(room.id);
-    if (room.clients.size === 0 && current && (await current) === room) {
-      rooms.delete(room.id);
-      persist(room, () => closeLog(room));
-    }
-  });
-}
-
 /** IPv4 address, or the /64 prefix of an IPv6 address, since one IPv6 user usually controls a whole /64. */
 function rateLimitKey(address: string): string {
   const mapped = /^::ffff:(\d+\.\d+\.\d+\.\d+)$/i.exec(address);
@@ -208,11 +223,14 @@ function rateLimitKey(address: string): string {
   return `${groups.slice(0, 4).map((group) => parseInt(group, 16).toString(16)).join(":")}::/64`;
 }
 
+/**
+ * The address a connection comes from. Each proxy appends the address it saw to `X-Forwarded-For`, so only the last
+ * `TRUSTED_PROXIES` entries can be believed; whatever precedes them was sent by the client.
+ */
 function clientAddress(request: IncomingMessage): string {
   const forwarded = request.headers["x-forwarded-for"];
-  const address =
-    TRUST_PROXY && typeof forwarded === "string" ? forwarded.split(",")[0].trim() : (request.socket.remoteAddress ?? "unknown");
-  return rateLimitKey(address);
+  const added = TRUSTED_PROXIES > 0 && typeof forwarded === "string" ? forwarded.split(",").at(-TRUSTED_PROXIES)?.trim() : undefined;
+  return rateLimitKey(added || (request.socket.remoteAddress ?? "unknown"));
 }
 
 function forgetOldFailures(): void {
@@ -267,7 +285,7 @@ function parseMessage(text: string): ClientMessage | undefined {
 
 function handleConnection(socket: WebSocket, request: IncomingMessage): void {
   const address = clientAddress(request);
-  let room: Room | undefined;
+  let login: Login | undefined;
   let client: Client | undefined;
   const helloTimer = setTimeout(() => socket.close(1008, "no hello"), HELLO_TIMEOUT_MS);
   /**
@@ -287,16 +305,19 @@ function handleConnection(socket: WebSocket, request: IncomingMessage): void {
       socket.close(1003, "invalid message");
       return;
     }
-    if (!room || !client) {
+    if (!login || !client) {
       if (message.t !== "hello" || client) return;
       client = { socket, clientId: Number(message.client), welcomeBytes: 0 };
-      room = await authenticate(socket, address, message);
-      if (!room) return;
+      const accepted = await authenticate(socket, address, message);
+      if (!accepted) return;
+      if (socket.readyState !== socket.OPEN) return leaveSlot(message.board, accepted.slot);
+      login = accepted;
       clearTimeout(helloTimer);
       request.socket.off("data", limitBeforeLogin);
-      admit(room, client);
+      admit(login.room, client);
       return;
     }
+    const { room } = login;
     switch (message.t) {
       case "update": {
         const entry: Entry = { seq: ++room.lastSeq, data: String(message.data) };
@@ -329,39 +350,53 @@ function handleConnection(socket: WebSocket, request: IncomingMessage): void {
 
   socket.on("close", () => {
     clearTimeout(helloTimer);
-    if (!room || !client) return;
+    if (!login || !client) return;
+    const { room, slot } = login;
     room.clients.delete(client);
     broadcast(room, client, { t: "leave", client: client.clientId });
-    closeRoomIfIdle(room);
+    void leaveSlot(room.id, slot);
   });
 }
 
+/** Checks a hello. On success the caller holds the returned slot and must leave it; otherwise the client was refused. */
 async function authenticate(
   socket: WebSocket,
   address: string,
   hello: Extract<ClientMessage, { t: "hello" }>,
-): Promise<Room | undefined> {
-  if (!BOARD_ID.test(String(hello.board)) || typeof hello.verifier !== "string" || tooManyFailures(address)) {
-    return refuse(socket, "denied");
+): Promise<Login | undefined> {
+  if (!BOARD_ID.test(String(hello.board)) || typeof hello.verifier !== "string") return refuse(socket, "denied");
+  if (tooManyFailures(address)) return refuse(socket, "limited");
+  const slot = enterSlot(hello.board);
+  let room: Room | undefined;
+  try {
+    room = await checkLogin(socket, address, hello, slot);
+  } finally {
+    if (!room) void leaveSlot(hello.board, slot);
   }
+  return room && { room, slot };
+}
+
+/** The room `hello` may join. Failures are counted again after loading, since many logins can wait for one load. */
+async function checkLogin(
+  socket: WebSocket,
+  address: string,
+  hello: Extract<ClientMessage, { t: "hello" }>,
+  slot: Slot,
+): Promise<Room | undefined> {
   const verifierHash = hashVerifier(hello.verifier);
   const mayCreate = hello.create === true && (!CREATE_TOKEN || tokenMatches(String(hello.token ?? "")));
-  const room = await openRoom(hello.board, verifierHash, mayCreate);
-  if (!room && hello.create === true) {
+  const room = await openRoom(hello.board, slot, verifierHash, mayCreate);
+  if (tooManyFailures(address)) return refuse(socket, "limited");
+  if (!room && hello.create !== true) return refuse(socket, "missing");
+  if (!room || !timingSafeEqual(room.verifierHash, verifierHash)) {
     recordFailure(address);
-    return refuse(socket, "denied");
-  }
-  if (!room) return refuse(socket, "missing");
-  if (!timingSafeEqual(room.verifierHash, verifierHash)) {
-    recordFailure(address);
-    closeRoomIfIdle(room);
     return refuse(socket, "denied");
   }
   return room;
 }
 
 /** Tells the client why it may not join, then closes the connection. */
-function refuse(socket: WebSocket, reason: "denied" | "missing"): undefined {
+function refuse(socket: WebSocket, reason: "denied" | "missing" | "limited"): undefined {
   send(socket, { t: reason });
   socket.close();
   return undefined;

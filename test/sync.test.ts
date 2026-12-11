@@ -1,4 +1,4 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
@@ -7,7 +7,7 @@ import { toBase64 } from "../src/base64";
 import { deriveKeys, encrypt, type BoardKeys } from "../src/crypto";
 import { SyncClient, type SyncStatus } from "../src/sync";
 import { TAB_ORIGIN } from "../src/tabSync";
-import { boardId, startRelay, type Relay } from "./relay";
+import { boardId, connect, startRelay, verifierOf, type Relay } from "./relay";
 
 let relay: Relay;
 let keys: BoardKeys;
@@ -133,5 +133,52 @@ describe("SyncClient with the relay", () => {
     const c = peer(board, false);
     await c.client.ready;
     expect(text(c.doc)).toBe(`${"y".repeat(250)}start`);
+  });
+
+  /** Restarts the relay after `meanwhile`, and waits until `client` noticed. */
+  const restartRelay = async ({ statuses }: Peer, meanwhile: () => Promise<void> = async () => {}): Promise<void> => {
+    statuses.length = 0;
+    await meanwhile();
+    await relay.restart();
+    vi.stubGlobal("location", new URL(`http://127.0.0.1:${relay.port}/`));
+    await vi.waitFor(() => expect(statuses).toContain("offline"));
+  };
+
+  it("reconnects by itself after the relay restarted and sends what was edited meanwhile", async () => {
+    const board = boardId();
+    const a = peer(board, true);
+    await a.client.ready;
+    await restartRelay(a);
+    a.doc.getText("t").insert(0, "written offline");
+    await vi.waitFor(() => expect(a.client.status).toBe("online"), 5000);
+    const b = peer(board, false);
+    await b.client.ready;
+    await vi.waitFor(() => expect(text(b.doc)).toBe("written offline"));
+  });
+
+  it("does not create a board again that the server deleted", async () => {
+    const board = boardId();
+    const a = peer(board, true);
+    await a.client.ready;
+    await vi.waitFor(async () => expect(await readFile(join(relay.dataDir, `${board}.json`), "utf8")).not.toBe(""));
+    await restartRelay(a, async () => {
+      for (const suffix of ["json", "log"]) await rm(join(relay.dataDir, `${board}.${suffix}`));
+    });
+    await vi.waitFor(() => expect(["online", "missing"]).toContain(a.client.status), 5000);
+    expect(a.client.status).toBe("missing");
+  });
+
+  it("keeps trying while the server limits logins from this address", async () => {
+    const board = boardId();
+    await peer(board, true).client.ready;
+    const wrong = { board, verifier: verifierOf("wrong") };
+    for (let i = 0; i < 10; i++) {
+      const stranger = await connect(relay.port, wrong);
+      await stranger.next();
+    }
+    const b = peer(board, false);
+    await expect(b.client.ready).rejects.toBe("limited");
+    await vi.waitFor(() => expect(b.client.status).toBe("limited"));
+    expect((b.client as unknown as { closed: boolean }).closed).toBe(false);
   });
 });

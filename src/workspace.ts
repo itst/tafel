@@ -81,7 +81,7 @@ export class Workspace {
     const opened = records.find((record) => record.id === lastId) ?? records[0];
     this.records = new Map(records.map(({ state: _state, ...info }) => [info.id, info]));
     const record = this.records.get(opened.id)!;
-    this.session = this.startSession(record, true, new BoardDoc(opened.state));
+    this.session = this.startSession(record, new BoardDoc(opened.state));
     this.store = new Store(record.id, this.session.board, record.view);
     this.activate(this.session);
     this.store.onViewChange((view) => {
@@ -242,13 +242,13 @@ export class Workspace {
       return this.emit();
     }
     record.keys ??= stored.keys;
-    await this.switchTo(this.startSession(record, true, new BoardDoc(stored.state)));
+    await this.switchTo(this.startSession(record, new BoardDoc(stored.state)));
   }
 
   async create(name = "Untitled board", items: Item[] = []): Promise<void> {
     const board = BoardDoc.fromItems(name, items);
     const record = this.register(newInfo(board), board);
-    await this.switchTo(this.startSession(record, true, board));
+    await this.switchTo(this.startSession(record, board));
   }
 
   async remove(id: string): Promise<void> {
@@ -269,7 +269,7 @@ export class Workspace {
     write(CREATE_TOKEN_KEY, createToken);
     const session = this.session;
     session.record.keys = await deriveKeys(password, session.record.id);
-    session.sync = this.connect(session, true);
+    session.sync = this.connect(session, createToken);
     this.emit();
     try {
       await session.sync.ready;
@@ -284,12 +284,12 @@ export class Workspace {
     }
   }
 
-  /** Opens a board shared by someone else. Throws `JoinError` if the password is wrong or the board is unknown. */
+  /** Opens a board shared by someone else. Throws `SyncError` if the password is wrong or the board is unknown. */
   async join(id: string, password: string): Promise<void> {
     if (this.records.has(id)) return this.open(id);
     const board = new BoardDoc();
     const record: BoardInfo = { ...newInfo(board, id), keys: await deriveKeys(password, id) };
-    const session = this.startSession(record, false, board);
+    const session = this.startSession(record, board);
     try {
       await session.sync!.ready;
     } catch (status) {
@@ -301,7 +301,7 @@ export class Workspace {
     await this.switchTo(session);
   }
 
-  private startSession(record: BoardInfo, create: boolean, board: BoardDoc): Session {
+  private startSession(record: BoardInfo, board: BoardDoc): Session {
     const awareness = new Awareness(board.doc);
     const moderation = this.storedModeration(record.id);
     awareness.setLocalState(this.presence(board, moderation));
@@ -313,7 +313,7 @@ export class Workspace {
       voting: new Voting(board),
       moderation,
     };
-    if (record.keys && syncAvailable()) session.sync = this.connect(session, create);
+    if (record.keys && syncAvailable()) session.sync = this.connect(session);
     return session;
   }
 
@@ -382,9 +382,10 @@ export class Workspace {
     this.moderationChanges.emit();
   }
 
-  private connect(session: Session, create: boolean): SyncClient {
+  /** Connects to the relay; with a `createToken`, also creates the board there (see `SyncClient`). */
+  private connect(session: Session, createToken?: string): SyncClient {
     const { record, board, awareness } = session;
-    return new SyncClient(record.id, board.doc, awareness, record.keys!, create ? this.createToken : undefined, () => {
+    return new SyncClient(record.id, board.doc, awareness, record.keys!, createToken, () => {
       if (this.session === session) this.emit();
     });
   }

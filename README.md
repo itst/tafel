@@ -45,7 +45,7 @@ Set `DATA_DIR` to an absolute path, so the relay finds its data wherever it is s
 | `DATA_DIR` | `./data` | Where encrypted board logs are stored |
 | `CREATE_TOKEN` | unset | If set, sharing a new board requires this token, so strangers cannot store data on your server. At most 256 characters. Recommended. |
 | `MAX_AGE_DAYS` | `7` | Days without changes after which shared boards are deleted. Shown to users in the help text; `prune-boards.sh` reads the same variable, so set it to the same value in the cron job |
-| `TRUST_PROXY` | unset | Set to `1` behind a reverse proxy so login attempts are rate-limited per real client IP |
+| `TRUST_PROXY` | `0` | Number of reverse proxies in front of the relay, usually `1`, so wrong passwords are limited per real client IP. Each must append the address it saw to `X-Forwarded-For`, as below. If it is too low, everyone shares one limit; if too high, clients can fake their address |
 
 ### Behind nginx (HTTPS is required)
 
@@ -57,10 +57,13 @@ location /tafel/ {
     proxy_http_version 1.1;
     proxy_set_header Upgrade $http_upgrade;
     proxy_set_header Connection "upgrade";
+    proxy_set_header Host $host;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_read_timeout 1h;
 }
 ```
+
+The `Host` line is required: the relay accepts connections only from pages of its own host, so without it sharing fails with 403. If the address has a port, as in `https://example.com:8443`, use `$http_host` instead of `$host`.
 
 ### As a systemd service
 

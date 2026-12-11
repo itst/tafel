@@ -6,8 +6,8 @@ usage() {
 Usage: prune-boards.sh [--dry-run] [DATA_DIR]
 
 Deletes shared boards from DATA_DIR whose files have not changed for MAX_AGE_DAYS days (default 7).
-A board's last change is the newest modification time of its <id>.json, <id>.log and <id>.log.tmp files;
-all of them are deleted together. Files not named after a board id are never touched.
+A board's last change is the newest modification time of its <id>.json and <id>.log files and
+their .tmp versions; all of them are deleted together. Files not named after a board id are never touched.
 DATA_DIR defaults to $DATA_DIR. --dry-run lists what would be deleted without deleting.
 EOF
 }
@@ -34,7 +34,7 @@ CUTOFF=$((NOW - MAX_AGE_DAYS * 86400))
 
 shopt -s nullglob
 declare -A boards=()
-for file in "$DIR"/*.json "$DIR"/*.log "$DIR"/*.log.tmp; do
+for file in "$DIR"/*.json "$DIR"/*.json.tmp "$DIR"/*.log "$DIR"/*.log.tmp; do
   name=$(basename "$file")
   id=${name%%.*}
   [[ "$id" =~ $BOARD_ID ]] && boards[$id]=1
@@ -45,7 +45,7 @@ kept=0
 for id in "${!boards[@]}"; do
   files=()
   newest=0
-  for file in "$DIR/$id.json" "$DIR/$id.log" "$DIR/$id.log.tmp"; do
+  for file in "$DIR/$id.json" "$DIR/$id.json.tmp" "$DIR/$id.log" "$DIR/$id.log.tmp"; do
     [ -e "$file" ] || continue
     files+=("$file")
     modified=$(stat -c %Y "$file")

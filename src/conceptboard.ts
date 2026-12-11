@@ -61,18 +61,48 @@ function numberOf(value: unknown, fallback: number): number {
   return isNumber(parsed, -Infinity, Infinity) ? parsed : fallback;
 }
 
-/** Conceptboard's rich text (`rt.root`: paragraphs of runs `{ t }`) or plain `text`, as plain text with line breaks. */
+/** The text of one run of rich text: its `t`, or a line break for `{ ln: 1 }` unless it ends its line. */
+function runText(run: Fields, last: boolean): string {
+  if (typeof run.t === "string") return run.t;
+  return run.ln && !last ? "\n" : "";
+}
+
+/** The marker in front of each line of a nested block: bullets for `ul`, numbers for `ol`, nothing for `p`. */
+function marker(block: Fields, index: number): string {
+  if (block.ul) return "\u2022 ";
+  if (block.ol) return `${index + 1}. `;
+  return "";
+}
+
+/**
+ * The lines of rich text: each paragraph is a list of runs `{ t }` or of blocks (`{ p }`, `{ ul }`, `{ ol }`) that
+ * hold their own paragraphs in `root`, nested as deep as Conceptboard nests them.
+ */
+function richLines(root: unknown[], depth = 0): string[] {
+  if (depth > 8) return [];
+  return root.flatMap((paragraph): string[] => {
+    if (!Array.isArray(paragraph)) return [];
+    const parts = paragraph.filter(isPlainObject);
+    const lines: string[] = [];
+    let line: string | undefined;
+    parts.forEach((part, index) => {
+      if (Array.isArray(part.root)) {
+        if (line !== undefined) lines.push(line);
+        line = undefined;
+        lines.push(...richLines(part.root, depth + 1).map((text, at) => (text === "" ? text : marker(part, at) + text)));
+      } else {
+        line = (line ?? "") + runText(part, index === parts.length - 1);
+      }
+    });
+    if (line !== undefined) lines.push(line);
+    return lines.length > 0 ? lines : [""];
+  });
+}
+
+/** Conceptboard's rich text (`rt.root`, see `richLines`) or plain `text`, as plain text with line breaks. */
 export function plainText(item: Fields): string {
   const rich = isPlainObject(item.rt) ? item.rt.root : undefined;
-  if (Array.isArray(rich)) {
-    return rich
-      .map((paragraph) =>
-        Array.isArray(paragraph)
-          ? paragraph.map((run) => (isPlainObject(run) && typeof run.t === "string" ? run.t : "")).join("")
-          : "",
-      )
-      .join("\n");
-  }
+  if (Array.isArray(rich)) return richLines(rich).join("\n").replace(/\s+$/, "");
   return typeof item.text === "string" ? item.text : "";
 }
 
@@ -194,6 +224,11 @@ function convertBox(item: Fields, id: string, images: Map<string, Fields>, pendi
   switch (item.type) {
     case "hybridShape": {
       const fill = hexColor(item.fc);
+      if (item.subtype === "hs_svg") return undefined;
+      if (item.outline === true && typeof item.title === "string" && text.trim() === "") {
+        const frame: FrameItem = { ...base, kind: "frame", text: item.title, color: fill ?? "#ffffff" };
+        return frame;
+      }
       if (item.subtype === "hs_note") {
         return { ...base, kind: "sticky", text, color: fill ?? "#fff176", fontSize: fontSizeOf(item, 18) };
       }
@@ -226,7 +261,8 @@ function convertBox(item: Fields, id: string, images: Map<string, Fields>, pendi
  * Turns a Conceptboard board download into Tafel items, back to front. Sticky notes, shapes, text, pen strokes,
  * lines and images are kept; lines joining two items become connectors, other lines become ink with drawn
  * arrowheads. Rotation, line widths, text colors on notes and shapes, and shape kinds Tafel lacks (hexagons,
- * documents…, drawn as rectangles) are lost. Image items come back with an empty `src`, to be filled from `images`
+ * documents…, drawn as rectangles) are lost, and so are icons (`hs_svg`) and tables. Outlined areas with a title
+ * become frames named after it. Image items come back with an empty `src`, to be filled from `images`
  * once decoded; nothing here is validated yet.
  */
 export function convertConceptboard(data: unknown): ConvertedBoard {

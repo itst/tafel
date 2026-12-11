@@ -80,6 +80,25 @@ describe("helpers", () => {
     expect(plainText({ rt: null, text: null })).toBe("");
   });
 
+  it("reads text nested in paragraph and list blocks", () => {
+    const nested = { rt: { root: [[{ p: 1, root: [[{ b: 1, t: "I like " }, { t: "it" }]] }]] } };
+    expect(plainText(nested)).toBe("I like it");
+    const empty = { rt: { root: [[{ p: 1, root: [[{ ln: 1 }]] }]] } };
+    expect(plainText(empty)).toBe("");
+    const list = {
+      rt: {
+        root: [
+          [{ ul: 1, root: [[{ t: "One", li: 1 }]] }],
+          [{ p: 1, root: [[{ ln: 1 }]] }],
+          [{ ul: 1, root: [[{ t: "Two", li: 1 }]] }],
+          [{ ol: 1, root: [[{ t: "First" }], [{ t: "Second" }]] }],
+        ],
+      },
+    };
+    expect(plainText(list)).toBe("\u2022 One\n\n\u2022 Two\n1. First\n2. Second");
+    expect(plainText({ rt: { root: [[{ t: "a" }, { ln: 1 }, { t: "b" }]] } })).toBe("a\nb");
+  });
+
   it("finds the real image type behind a wrong label", () => {
     expect(sniffImageType(JPEG_START, "image/png")).toBe("image/jpeg");
     expect(sniffImageType(PNG, "image/jpeg")).toBe("image/png");
@@ -87,6 +106,20 @@ describe("helpers", () => {
 });
 
 describe("convertConceptboard", () => {
+  it("turns a titled outlined area into a frame with that title", () => {
+    const area = { a: { x: 0, y: 0 }, b: { x: 600, y: 900 }, z: "1", id: "area", fc: "#FFFFFF", fo: "100", rt: { root: [[{ p: 1, root: [[{ ln: 1 }]] }]] }, title: "I like", outline: true, type: "hybridShape", subtype: "hs_rect" };
+    const caption = { ...area, id: "cap", z: "2", outline: null, title: "Business Process Model Diagram", a: { x: 10, y: 10 }, b: { x: 300, y: 40 }, rt: { root: [[{ p: 1, root: [[{ t: "Caption" }]] }]] } };
+    const { items } = convertConceptboard(board([area, caption]));
+    expect(items.every(isValidItem)).toBe(true);
+    expect(items[0]).toMatchObject({ kind: "frame", text: "I like", w: 600, h: 900 });
+    expect(items[1]).toMatchObject({ kind: "shape", text: "Caption" });
+  });
+
+  it("leaves out icons", () => {
+    const icon = { a: { x: 0, y: 0 }, b: { x: 60, y: 60 }, z: "1", id: "icon", fc: "#868DE8", type: "hybridShape", subtype: "hs_svg", iconJSON: "{}" };
+    expect(convertConceptboard(board([icon])).items).toEqual([]);
+  });
+
   it("converts notes, shapes and text into valid items with their boxes", () => {
     const text = { a: { x: 8, y: -383 }, b: { x: 308, y: -323 }, z: "3", id: "t", rt: { root: [[{ t: "Text" }]] }, tc: "#000", ts: "48", type: "textBlock" };
     const { items, name } = convertConceptboard(board([note, triangle, text]));

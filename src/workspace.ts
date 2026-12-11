@@ -9,6 +9,7 @@ import {
   currentTimer,
   isVisible,
   parseModeration,
+  peerTimer,
   restoreModeration,
   shouldDropOwn,
   type ModerationPresence,
@@ -354,8 +355,8 @@ export class Workspace {
     if (moderation.moderating && moderation.timer) timers.push({ clientId: own, timer: moderation.timer });
     for (const [id, state] of awareness.getStates() as Map<number, AwarenessState>) {
       if (id === own) continue;
-      const { moderating, timer } = parseModeration(state);
-      if (moderating && timer && timer.changedAt <= latest) timers.push({ clientId: id, timer });
+      const timer = peerTimer(state, latest);
+      if (timer) timers.push({ clientId: id, timer });
     }
     return currentTimer(timers);
   }

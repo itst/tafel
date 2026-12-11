@@ -7,6 +7,7 @@ import {
   isVisible,
   parseModeration,
   parseTimer,
+  peerTimer,
   pauseTimer,
   remainingMs,
   restoreModeration,
@@ -155,5 +156,19 @@ describe("restoreModeration", () => {
   it("keeps a paused timer", () => {
     const paused: TimerState = pauseTimer(running, 2000);
     expect(restoreModeration(JSON.stringify({ moderating: true, timer: paused }), 9e9).timer).toEqual(paused);
+  });
+});
+
+describe("peerTimer", () => {
+  const timer = startTimer(1000, MIN);
+  it("counts only a named, moderating peer", () => {
+    expect(peerTimer({ name: "Ben", moderating: true, timer }, 5000)).toEqual(timer);
+    expect(peerTimer({ moderating: true, timer }, 5000)).toBeUndefined();
+    expect(peerTimer({ name: "  ", moderating: true, timer }, 5000)).toBeUndefined();
+    expect(peerTimer({ name: "Ben", moderating: false, timer }, 5000)).toBeUndefined();
+  });
+
+  it("ignores a clock beyond the limit", () => {
+    expect(peerTimer({ name: "Ben", moderating: true, timer }, 999)).toBeUndefined();
   });
 });

@@ -206,7 +206,11 @@ export class Renderer {
       "g",
       {},
       ...(["frames", "connectors", "items"] as const).map((layer) => this.layers[layer].cloneNode(true)),
-      this.resultLayer.cloneNode(true),
+      svgElement(
+        "g",
+        { class: "vote-results" },
+        ...(this.votes.result ? voteBadges(this.items, this.votes.result).map((badge) => badgeMarker(badge, 1)) : []),
+      ),
     );
     const root = svgElement(
       "svg",
@@ -529,10 +533,15 @@ function voteText(text: string, x: number, y: number, size: number, fill: string
   return el;
 }
 
+/** Badges keep their screen size, so the live view scales them by 1/zoom; exports use zoom 1 (board scale). */
+export function badgeTransform(badge: VoteBadge, zoom: number): string {
+  return `translate(${badge.x} ${badge.y}) scale(${1 / zoom})`;
+}
+
 function badgeMarker(badge: VoteBadge, zoom: number): SVGGElement {
   return svgElement(
     "g",
-    { transform: `translate(${badge.x} ${badge.y}) scale(${1 / zoom})`, class: "vote-badge", "data-vote-badge": badge.id },
+    { transform: badgeTransform(badge, zoom), class: "vote-badge", "data-vote-badge": badge.id },
     svgElement("circle", { r: 13, fill: VOTE_RED, stroke: "#ffffff", "stroke-width": 2 }),
     voteText(badge.text, 0, 0, 13, "#ffffff"),
   );

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createBoxItem } from "./model";
-import { inkViewport, voteBadges } from "./render";
+import { badgeTransform, inkViewport, voteBadges } from "./render";
 import type { VoteResult } from "./voting";
 
 describe("inkViewport", () => {
@@ -30,5 +30,13 @@ describe("voteBadges", () => {
     const constructorNote = { ...note, id: "constructor" };
     expect(voteBadges([constructorNote], result({}))).toEqual([]);
     expect(voteBadges([constructorNote], result(Object.defineProperty({}, "constructor", { value: 2, enumerable: true })))).toHaveLength(1);
+  });
+});
+
+describe("badgeTransform", () => {
+  const badge = { id: "a", x: 110, y: 20, text: "3" };
+  it("keeps screen size at the live zoom and board size at zoom 1", () => {
+    expect(badgeTransform(badge, 0.1)).toBe("translate(110 20) scale(10)");
+    expect(badgeTransform(badge, 1)).toBe("translate(110 20) scale(1)");
   });
 });

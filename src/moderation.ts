@@ -1,5 +1,5 @@
 import { newId } from "./model";
-import { isItemId } from "./sanitize";
+import { isItemId, peerName } from "./sanitize";
 
 export type TimerState = { id: string; changedAt: number; durationMs: number } & (
   | { state: "running"; endsAt: number }
@@ -104,6 +104,13 @@ export function parseModeration(state: { moderating?: unknown; timer?: unknown }
   if (!isPlainObject(state) || state.moderating !== true) return { moderating: false };
   const timer = parseTimer(state.timer);
   return timer ? { moderating: true, timer } : { moderating: true };
+}
+
+/** The timer of a remote peer, only when the peer is listed as moderating (has a valid name) and its clock is not beyond `latest`. */
+export function peerTimer(state: { name?: unknown; moderating?: unknown; timer?: unknown }, latest: number): TimerState | undefined {
+  if (!isPlainObject(state) || !peerName(state.name)) return undefined;
+  const { moderating, timer } = parseModeration(state);
+  return moderating && timer && timer.changedAt <= latest ? timer : undefined;
 }
 
 /** Moderation as saved in `sessionStorage`; drops a stopped or run-out timer. Never throws. */

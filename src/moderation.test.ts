@@ -160,7 +160,7 @@ describe("restoreModeration", () => {
 });
 
 describe("peerTimer", () => {
-  const timer = startTimer(1000, MIN);
+  const timer = startTimer(MIN, 1000);
   it("counts only a named, moderating peer", () => {
     expect(peerTimer({ name: "Ben", moderating: true, timer }, 5000)).toEqual(timer);
     expect(peerTimer({ moderating: true, timer }, 5000)).toBeUndefined();

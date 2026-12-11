@@ -1,3 +1,4 @@
+import { convertConceptboard, isConceptboardExport, type PendingImage, sniffImageType } from "./conceptboard";
 import { dataUrlToBlob, reencodeImage } from "./images";
 import { boundsOf, type Box, FRAME_TITLE_HEIGHT, isBoxItem, type ImageItem, type Item } from "./model";
 import { buildPdf, deflate, pdfPageSize, rgbOf } from "./pdf";
@@ -51,18 +52,52 @@ export async function readBoard(data: unknown, source: string): Promise<Imported
   if (board.format !== "tafel" || !Array.isArray(board.items)) throw new Error(`${source} is not a Tafel board file`);
   const valid = board.items.filter(isValidItem);
   const cleaned = await Promise.all(valid.map((item) => (item.kind === "image" ? cleanImage(item) : item)));
+  return finishImport(cleaned, board.name, source, board.items.length);
+}
+
+/** Keeps the valid items and checks the board limits; throws if the board is too large. */
+function finishImport(cleaned: (Item | undefined)[], name: unknown, source: string, total: number): ImportedBoard {
   const items = cleaned.filter((item): item is Item => item !== undefined && isValidItem(item));
   if (withinBoardLimits(items) !== items) {
     throw new Error(
       `${source} is too large to import: boards can hold at most ${MAX_BOARD_ITEMS} items and ${MAX_BOARD_BYTES / 1024 / 1024} MB.`,
     );
   }
-  return { name: boardName(board.name, source), items, skipped: board.items.length - items.length };
+  return { name: boardName(name, source), items, skipped: total - items.length };
 }
 
-/** Reads a `.tafel.json` file; see `readBoard`. */
+/** Decodes a Conceptboard image from its real bytes (whatever type it is labelled) and re-encodes it like an upload. */
+async function conceptboardImage(image: PendingImage): Promise<string | undefined> {
+  try {
+    const type = sniffImageType(image.data, image.type);
+    const encoded = await reencodeImage(dataUrlToBlob(`data:${type};base64,${image.data}`));
+    return encoded?.src;
+  } catch (error) {
+    console.warn(`Tafel: dropped imported image ${image.id}`, error);
+    return undefined;
+  }
+}
+
+/** Imports a Conceptboard board download (see `convertConceptboard`); validated and limited like a Tafel import. */
+export async function readConceptboard(data: unknown, source: string): Promise<ImportedBoard> {
+  const board = convertConceptboard(data);
+  const sources = new Map(
+    await Promise.all(board.images.map(async (image) => [image.id, await conceptboardImage(image)] as const)),
+  );
+  const cleaned = board.items.map((item) => {
+    if (item.kind !== "image") return item;
+    const src = sources.get(item.id);
+    return src ? { ...item, src } : undefined;
+  });
+  const ids = new Set(cleaned.flatMap((item) => (item ? [item.id] : [])));
+  const linked = cleaned.map((item) => (item?.kind === "connector" && !(ids.has(item.from) && ids.has(item.to)) ? undefined : item));
+  return finishImport(linked, board.name, source, board.total);
+}
+
+/** Reads a `.tafel.json` file or a Conceptboard board download; see `readBoard` and `readConceptboard`. */
 export async function importJson(file: File): Promise<ImportedBoard> {
-  return readBoard(JSON.parse(await file.text()), file.name);
+  const data: unknown = JSON.parse(await file.text());
+  return isConceptboardExport(data) ? readConceptboard(data, file.name) : readBoard(data, file.name);
 }
 
 /** The board area an export shows: every box item plus padding, with room for a frame title at the top. */

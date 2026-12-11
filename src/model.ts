@@ -177,6 +177,9 @@ export const isBoxItem = (item: Item): item is BoxItem => item.kind !== "connect
 export const hasText = (item: Item): item is TextBearingItem =>
   item.kind === "sticky" || item.kind === "text" || item.kind === "shape" || item.kind === "frame";
 
+/** The text or label of `item`, empty when it has none. */
+export const textOf = (item: Item): string => (item.kind === "connector" ? (item.label ?? "") : hasText(item) ? item.text : "");
+
 export type FontSizedItem = StickyItem | TextItem | ShapeItem;
 
 export const hasFontSize = (item: Item): item is FontSizedItem =>

@@ -9,6 +9,7 @@ import {
   isBoxItem,
   isLocked,
   isShapeKind,
+  textOf,
   type Box,
   type BoxItem,
   type ConnectorItem,
@@ -116,7 +117,7 @@ export class Renderer {
   private readonly overlayLayer: SVGGElement;
   private readonly cursorLayer: SVGGElement;
   private readonly nodes = new Map<string, RenderedNode>();
-  /** The item whose label is being edited; a connector being edited keeps its label element when re-routed. */
+  /** The item whose label is being edited. It keeps its label element when redrawn, since replacing it ends the edit. */
   editingId?: string;
   private zoom = 1;
   private items: Item[] = [];
@@ -249,8 +250,9 @@ export class Renderer {
         const previous = node;
         const previousSize = previous && this.fittedSize(item.id);
         const fresh = item.kind === "connector" ? this.buildConnector(item, deps[0], deps[1], items, lane) : { el: this.build(item), item, deps };
-        if (previous && item.kind === "connector" && item.id === this.editingId) {
-          patchConnector(previous.el, fresh.el);
+        if (previous?.item.kind === item.kind && item.id === this.editingId) {
+          if (item.kind === "connector") patchConnector(previous.el, fresh.el);
+          else patchBoxItem(previous.el, fresh.el);
           node = { ...fresh, el: previous.el };
         } else {
           previous?.el.remove();
@@ -271,9 +273,13 @@ export class Renderer {
     }
     for (const layer of Object.keys(ordered) as Layer[]) {
       const parent = this.layers[layer];
-      ordered[layer].forEach((el, index) => {
-        if (parent.children[index] !== el) parent.insertBefore(el, parent.children[index] ?? null);
-      });
+      const edited = this.editingId === undefined ? undefined : this.nodes.get(this.editingId)?.el;
+      const fixed = edited ? ordered[layer].indexOf(edited) : -1;
+      if (fixed >= 0) orderAround(ordered[layer], fixed);
+      else
+        ordered[layer].forEach((el, index) => {
+          if (parent.children[index] !== el) parent.insertBefore(el, parent.children[index] ?? null);
+        });
     }
     this.fitLabels(rebuilt);
   }
@@ -289,6 +295,17 @@ export class Renderer {
     }
     for (const [id, node] of this.nodes) if (!byId.has(id) && isBoxItem(node.item)) boxes.push(node.item);
     return boxes;
+  }
+
+  /** Shows the item's own text after an edit that changed nothing: someone else may have changed it during the edit. */
+  refreshLabel(id: string): void {
+    const item = this.nodes.get(id)?.item;
+    const label = this.labelOf(id);
+    if (!item || !label) return;
+    const text = textOf(item);
+    if (label.textContent === text) return;
+    label.textContent = text;
+    this.fitLabel(id);
   }
 
   /** Shrinks a sticky note's or shape's label until its text fits; other kinds are left alone. */
@@ -611,7 +628,37 @@ function patchConnector(target: SVGGElement, source: SVGGElement): void {
     const to = target.querySelector(selector);
     const from = source.querySelector(selector);
     if (!to || !from) continue;
-    for (const { name, value } of [...from.attributes]) to.setAttribute(name, value);
+    copyAttributes(to, from);
+  }
+}
+
+function copyAttributes(target: Element, source: Element): void {
+  for (const { name, value } of [...source.attributes]) target.setAttribute(name, value);
+}
+
+/** Redraws `target`, a box item being edited, as `source`, keeping `target`'s label element (and its focus and text). */
+function patchBoxItem(target: SVGGElement, source: SVGGElement): void {
+  const [to, from] = [target, source].map((el) => {
+    const cell = el.querySelector<HTMLElement>(".cell")!;
+    return { cell, box: cell.parentElement!, label: cell.querySelector<HTMLElement>(".label")! };
+  });
+  copyAttributes(target, source);
+  for (const child of [...target.children]) if (child !== to.box) child.remove();
+  to.box.before(...[...source.children].filter((child) => child !== from.box));
+  copyAttributes(to.box, from.box);
+  to.cell.style.cssText = from.cell.style.cssText;
+  to.label.className = from.label.className;
+  to.label.style.cssText = from.label.style.cssText;
+}
+
+/** Puts sibling elements in this order without moving the one at index `fixed`: moving an element takes its focus. */
+function orderAround(elements: Element[], fixed: number): void {
+  const anchor = elements[fixed];
+  for (let i = fixed - 1, next = anchor; i >= 0; next = elements[i--]) {
+    if (elements[i].nextElementSibling !== next) next.before(elements[i]);
+  }
+  for (let i = fixed + 1, previous = anchor; i < elements.length; previous = elements[i++]) {
+    if (previous.nextElementSibling !== elements[i]) previous.after(elements[i]);
   }
 }
 

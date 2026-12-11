@@ -1,10 +1,17 @@
 import { LOCAL_ORIGIN, type BoardDoc } from "./boardDoc";
 import { latestPerFrame } from "./frameBatch";
 import { Listeners } from "./listeners";
-import type { Item, Point, View } from "./model";
+import type { Box, Item, Point, View } from "./model";
 import type { TimerState } from "./moderation";
+import { withBoxes } from "./ops";
+
+/** How often a drag is written to the board; in between, only this browser shows it. */
+const DRAG_WRITE_MS = 100;
 
 export type Peer = { id: number; name: string; color: string; cursor?: Point; moderating: boolean; timer?: TimerState };
+
+/** A drag in progress: where the dragged items are now, and whether the board has been changed by it yet. */
+type Drag = { boxes: ReadonlyMap<string, Box>; written: boolean; nextWrite?: ReturnType<typeof setTimeout> };
 
 /**
  * The open board as seen by the UI: items, view, selection, peers and undo. Items are immutable.
@@ -21,6 +28,9 @@ export class Store {
   private readonly viewChanges = new Listeners<[View]>();
   private readonly remoteChanges = latestPerFrame<void>(() => this.emit());
   private itemsAtLastEmit?: Item[];
+  private drag?: Drag;
+  /** The board's items with the dragged ones moved, kept until either changes. */
+  private dragged?: { from: Item[]; boxes: ReadonlyMap<string, Box>; items: Item[] };
 
   constructor(id: string, board: BoardDoc, view: View) {
     this.boardKey = id;
@@ -37,8 +47,15 @@ export class Store {
     return this.board.name;
   }
 
+  /** The board's items, those being dragged at their current position. */
   get items(): Item[] {
-    return this.board.items;
+    const { items } = this.board;
+    if (!this.drag) return items;
+    const { boxes } = this.drag;
+    if (this.dragged?.from !== items || this.dragged.boxes !== boxes) {
+      this.dragged = { from: items, boxes, items: withBoxes(items, boxes) };
+    }
+    return this.dragged.items;
   }
 
   get selection(): ReadonlySet<string> {
@@ -66,6 +83,7 @@ export class Store {
   }
 
   open(id: string, board: BoardDoc, view: View): void {
+    this.stopDrag();
     this.board.doc.off("update", this.onDocUpdate);
     this.boardKey = id;
     this.board = board;
@@ -76,21 +94,59 @@ export class Store {
     this.emit();
   }
 
-  /** Starts a new undo step; subsequent `replace` calls merge into it until the next checkpoint or commit. */
-  checkpoint(): void {
+  /**
+   * Moves or resizes the items named in `boxes`. The first call starts a drag, which is one undo step until `endDrag`
+   * or `cancelDrag`. Only boxes are given, never whole items, so a drag cannot undo what others change meanwhile.
+   */
+  dragTo(boxes: ReadonlyMap<string, Box>): void {
+    if (!this.drag) this.board.undoManager.stopCapturing();
+    this.drag ??= { boxes, written: false };
+    this.drag.boxes = boxes;
+    if (this.drag.nextWrite === undefined) this.writeDrag(this.drag);
+    else this.emit();
+  }
+
+  /** Writes the final position of a drag, if one is in progress. */
+  endDrag(): void {
+    if (!this.drag) return;
+    const { items } = this;
+    this.stopDrag();
+    this.board.apply(items);
     this.board.undoManager.stopCapturing();
   }
 
-  /** Reverts everything `replace` changed since the last `checkpoint` and leaves no undo or redo step behind. */
-  cancelStep(): void {
+  /** Puts dragged items back, if a drag is in progress, and leaves no undo or redo step behind. */
+  cancelDrag(): void {
+    const drag = this.stopDrag();
+    if (!drag) return;
     const { undoManager } = this.board;
-    undoManager.stopCapturing();
-    undoManager.undo();
-    undoManager.clear(false, true);
+    if (drag.written) {
+      undoManager.stopCapturing();
+      undoManager.undo();
+      undoManager.clear(false, true);
+    }
+    this.emit();
   }
 
-  replace(items: Item[]): void {
+  private writeDrag(drag: Drag): void {
+    drag.nextWrite = setTimeout(() => {
+      const current = this.drag;
+      if (!current) return;
+      current.nextWrite = undefined;
+      if (this.items !== this.board.items) this.writeDrag(current);
+    }, DRAG_WRITE_MS);
+    const { items } = this;
+    if (items === this.board.items) return this.emit();
+    drag.written = true;
     this.board.apply(items);
+  }
+
+  private stopDrag(): Drag | undefined {
+    const { drag } = this;
+    clearTimeout(drag?.nextWrite);
+    this.drag = undefined;
+    this.dragged = undefined;
+    return drag;
   }
 
   /** Writes `items` as one undo step; does nothing when every item is the same object as before. */
@@ -102,11 +158,15 @@ export class Store {
     this.board.undoManager.stopCapturing();
   }
 
+  /** Does nothing during a drag, whose next step would bring the undone position back. */
   undo(): void {
+    if (this.drag) return;
     this.board.undoManager.undo();
   }
 
+  /** Does nothing during a drag, like `undo`. */
   redo(): void {
+    if (this.drag) return;
     this.board.undoManager.redo();
   }
 

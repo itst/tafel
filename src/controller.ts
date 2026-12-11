@@ -31,6 +31,7 @@ import {
 } from "./model";
 import {
   bringToFront,
+  changedBoxes,
   cloneItems,
   extractSubset,
   moveItems,
@@ -708,8 +709,7 @@ export class Controller {
   }
 
   /**
-   * How far a move or resize has dragged, in world px; undefined while it stays within the drag threshold. The first
-   * drag past it starts the undo step.
+   * How far a move or resize has dragged, in world px; undefined while it stays within the drag threshold.
    */
   private dragDelta(gesture: GestureOf<"move" | "resize">, e: PointerEvent): Point | undefined {
     const point = this.toWorld(e);
@@ -717,7 +717,6 @@ export class Controller {
     if (!gesture.moved) {
       if (Math.hypot(delta.x, delta.y) * this.store.view.zoom < this.slop) return undefined;
       gesture.moved = true;
-      this.store.checkpoint();
     }
     return delta;
   }
@@ -740,7 +739,7 @@ export class Controller {
       dy = snapped.box.y - bounds.y;
       this.overlay = { guides: snapped.guides, spacings: snapped.spacings };
     }
-    this.store.replace(moveItems(gesture.base, gesture.ids, dx, dy));
+    this.store.dragTo(changedBoxes(gesture.base, moveItems(gesture.base, gesture.ids, dx, dy)));
   }
 
   /** Corners keep the aspect ratio of images and of several items resized together. */
@@ -755,10 +754,8 @@ export class Controller {
       : snapBox(resizeBox(bounds, edges, delta.x, delta.y), targets, threshold, edges);
     const box = keepAspect ? snapped.box : resizeBox(snapped.box, edges, 0, 0);
     this.overlay = { guides: snapped.guides };
-    this.store.replace(
-      single
-        ? updateItems(gesture.base, new Set([single.id]), () => ({ ...single, ...box }))
-        : scaleItems(gesture.base, gesture.ids, bounds, box),
+    this.store.dragTo(
+      single ? new Map([[single.id, box]]) : changedBoxes(gesture.base, scaleItems(gesture.base, gesture.ids, bounds, box)),
     );
   }
 
@@ -811,7 +808,9 @@ export class Controller {
     if (e.pointerId === this.gesturePointer) this.abortGesture();
   };
 
+  /** Ends the current gesture; a drag keeps its last position. */
   private endGesture(): void {
+    this.store.endDrag();
     this.pointerMoves.cancel();
     clearTimeout(this.longPress);
     this.gesture = undefined;
@@ -823,9 +822,9 @@ export class Controller {
   /** Drops the current gesture and undoes what it changed so far, selection included. */
   private abortGesture(): void {
     const gesture = this.gesture;
+    this.store.cancelDrag();
     this.endGesture();
     if (!gesture) return;
-    if ((gesture.type === "move" || gesture.type === "resize") && gesture.moved) this.store.cancelStep();
     this.store.select(this.selectionBeforeGesture);
     this.draw();
   }

@@ -1,4 +1,4 @@
-import { containsBox, isBoxItem, isLocked, newId, type BoxItem, type Item } from "./model";
+import { containsBox, isBoxItem, isLocked, newId, type Box, type BoxItem, type Item } from "./model";
 
 export function updateItems(items: Item[], ids: ReadonlySet<string>, patch: (item: Item) => Item): Item[] {
   return items.map((item) => (ids.has(item.id) ? patch(item) : item));
@@ -13,6 +13,28 @@ export function removeItems(items: Item[], ids: ReadonlySet<string>): Item[] {
 
 export function moveItems(items: Item[], ids: ReadonlySet<string>, dx: number, dy: number): Item[] {
   return updateItems(items, ids, (item) => (isBoxItem(item) ? { ...item, x: item.x + dx, y: item.y + dy } : item));
+}
+
+/** The boxes of the items in `next` that differ from `base`, the same items in the same order. */
+export function changedBoxes(base: Item[], next: Item[]): Map<string, Box> {
+  const boxes = new Map<string, Box>();
+  next.forEach((item, index) => {
+    if (item !== base[index] && isBoxItem(item)) boxes.set(item.id, { x: item.x, y: item.y, w: item.w, h: item.h });
+  });
+  return boxes;
+}
+
+/** Gives the unlocked box items named in `boxes` their new box. Returns `items` itself when nothing changes. */
+export function withBoxes(items: Item[], boxes: ReadonlyMap<string, Box>): Item[] {
+  let changed = false;
+  const next = items.map((item) => {
+    const box = boxes.get(item.id);
+    if (!box || !isBoxItem(item) || isLocked(item)) return item;
+    if (item.x === box.x && item.y === box.y && item.w === box.w && item.h === box.h) return item;
+    changed = true;
+    return { ...item, ...box };
+  });
+  return changed ? next : items;
 }
 
 /** Expands a selection with all unlocked items lying fully inside selected frames. */

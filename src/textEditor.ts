@@ -1,4 +1,4 @@
-import { hasText, isLocked, type Item } from "./model";
+import { hasText, isLocked, textOf, type Item } from "./model";
 import { removeItems, updateItems } from "./ops";
 import type { Renderer } from "./render";
 import type { Store } from "./store";
@@ -7,13 +7,18 @@ import { shiftIntoBand } from "./touch";
 /** Screen px kept between the edited text and the top of the canvas or the bottom of the visual viewport. */
 const EDIT_MARGIN = 16;
 
+/** The text in a label as typed, without the line break browsers add at the end. */
+const typedText = (label: HTMLElement | null): string => label?.innerText.replace(/\n$/, "") ?? "";
+
 /**
  * `items` with the text of item `id` set to `text`: a connector loses its label when `text` is blank, a text item is
- * removed when blank. Returns `items` itself when nothing changes.
+ * removed when blank. `typed` equal to `initial`, the text when editing started, means nothing was typed: the item
+ * then keeps its current text, which someone else may have changed meanwhile. Returns `items` itself when nothing changes.
  */
-export function applyEdit(items: Item[], id: string, text: string): Item[] {
+export function applyEdit(items: Item[], id: string, typed: string, initial?: string): Item[] {
   const item = items.find((candidate) => candidate.id === id);
   if (!item) return items;
+  const text = typed === initial ? textOf(item) : typed;
   const ids = new Set([id]);
   if (item.kind === "connector") {
     const label = text.trim() === "" ? undefined : text;
@@ -35,8 +40,8 @@ function selectContents(element: HTMLElement): void {
 
 /** Edits the label of a box item or connector in place and commits the new text as one undo step when editing ends. */
 export class TextEditor {
-  /** The item being edited, and the listeners that end with the edit. */
-  private editing?: { id: string; listeners: AbortController };
+  /** The item being edited, its text when editing started, and the listeners that end with the edit. */
+  private editing?: { id: string; initial: string; listeners: AbortController };
 
   constructor(
     private readonly store: Store,
@@ -54,7 +59,7 @@ export class TextEditor {
     if (!label || !item || isLocked(item)) return;
     const listeners = new AbortController();
     const { signal } = listeners;
-    this.editing = { id, listeners };
+    this.editing = { id, initial: typedText(label), listeners };
     this.renderer.editingId = id;
     label.setAttribute("contenteditable", "plaintext-only");
     label.focus();
@@ -84,12 +89,13 @@ export class TextEditor {
     editing.listeners.abort();
     this.renderer.editingId = undefined;
     const label = this.renderer.labelOf(editing.id);
-    const text = label?.innerText.replace(/\n$/, "") ?? "";
+    const text = typedText(label);
     label?.removeAttribute("contenteditable");
     if (label && label === document.activeElement) label.blur();
     window.getSelection()?.removeAllRanges();
-    const next = applyEdit(this.store.items, editing.id, text);
+    const next = applyEdit(this.store.items, editing.id, text, editing.initial);
     if (next !== this.store.items) this.store.commit(next);
+    else this.renderer.refreshLabel(editing.id);
   }
 
   /**

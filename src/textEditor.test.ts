@@ -30,4 +30,16 @@ describe("applyEdit", () => {
     expect(applyEdit([labelled], connector.id, " ")).toEqual([connector]);
     expect(applyEdit([connector], connector.id, "")).toEqual([connector]);
   });
+
+  it("keeps a text someone else wrote meanwhile when nothing was typed", () => {
+    const note = createBoxItem("sticky", box, "theirs");
+    const items: Item[] = [note];
+    expect(applyEdit(items, note.id, "old", "old")).toBe(items);
+    expect(applyEdit(items, note.id, "mine", "old")).toEqual([{ ...note, text: "mine" }]);
+  });
+
+  it("still removes a new text item closed without typing", () => {
+    const text = createBoxItem("text", box, "");
+    expect(applyEdit([text], text.id, "", "")).toEqual([]);
+  });
 });

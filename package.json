@@ -17,6 +17,7 @@
   "devDependencies": {
     "@types/node": "^26.6.11",
     "@types/ws": "^8.18.2",
+    "happy-dom": "^21.0.4",
     "typescript": "^7.0.2",
     "vite": "^8.4.1",
     "vite-plugin-singlefile": "^2.3.4",

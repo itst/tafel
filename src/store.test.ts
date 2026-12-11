@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BoardDoc } from "./boardDoc";
-import { createBoxItem, type Item } from "./model";
+import { createBoxItem, type Box, type Item } from "./model";
 import { Store } from "./store";
 
 const note = (text: string): Item => createBoxItem("sticky", { x: 0, y: 0, w: 100, h: 100 }, text);
@@ -108,5 +108,116 @@ describe("Store notifications", () => {
     other.apply([...other.items, note("remote")]);
     board.merge(other.encode());
     expect(store.items).not.toBe(undone);
+  });
+});
+
+describe("Store drags", () => {
+  const texts = (board: BoardDoc): string[] => board.items.map((item) => (item as { text: string }).text);
+  const xOf = (items: Item[], id: string): number | undefined => (items.find((item) => item.id === id) as Box | undefined)?.x;
+  const at = (id: string, x: number): Map<string, Box> => new Map([[id, { x, y: 0, w: 100, h: 100 }]]);
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.stubGlobal("requestAnimationFrame", (callback: () => void) => setTimeout(callback, 16));
+    vi.stubGlobal("cancelAnimationFrame", (handle: number) => clearTimeout(handle));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  const setup = () => {
+    const [mine, theirs] = [note("mine"), note("theirs")];
+    const board = BoardDoc.fromItems("Board", [mine, theirs]);
+    const peer = new BoardDoc(board.encode());
+    const store = new Store("id", board, { x: 0, y: 0, zoom: 1 });
+    let writes = 0;
+    board.doc.on("update", () => writes++);
+    return { mine, theirs, board, peer, store, writes: () => writes };
+  };
+
+  it("keeps what others add and edit during a drag", () => {
+    const { mine, theirs, board, peer, store } = setup();
+    store.dragTo(at(mine.id, 10));
+    peer.apply([...peer.items.map((item) => (item.id === theirs.id ? { ...item, text: "edited" } : item)), note("added")] as Item[]);
+    board.merge(peer.encode());
+    store.dragTo(at(mine.id, 20));
+    store.endDrag();
+    expect(texts(board)).toEqual(["mine", "edited", "added"]);
+    expect(xOf(board.items, mine.id)).toBe(20);
+  });
+
+  it("keeps a text edit someone else makes to the dragged item", () => {
+    const { mine, board, peer, store } = setup();
+    store.dragTo(at(mine.id, 10));
+    peer.merge(board.encode());
+    peer.apply(peer.items.map((item) => (item.id === mine.id ? { ...item, text: "renamed" } : item)) as Item[]);
+    board.merge(peer.encode());
+    store.dragTo(at(mine.id, 20));
+    store.endDrag();
+    expect(texts(board)).toEqual(["renamed", "theirs"]);
+    expect(xOf(board.items, mine.id)).toBe(20);
+  });
+
+  it("does not bring back a dragged item someone else deleted", () => {
+    const { mine, theirs, board, peer, store } = setup();
+    store.dragTo(at(mine.id, 10));
+    peer.merge(board.encode());
+    peer.apply(peer.items.filter((item) => item.id === theirs.id));
+    board.merge(peer.encode());
+    store.dragTo(at(mine.id, 20));
+    store.endDrag();
+    expect(texts(board)).toEqual(["theirs"]);
+  });
+
+  it("shows every step at once but writes the board at most every 100 ms", () => {
+    const { mine, store, writes } = setup();
+    for (let x = 1; x <= 60; x++) {
+      store.dragTo(at(mine.id, x));
+      expect(xOf(store.items, mine.id)).toBe(x);
+      vi.advanceTimersByTime(16);
+    }
+    store.endDrag();
+    expect(writes()).toBeLessThanOrEqual(11);
+  });
+
+  it("writes the latest position when the pointer rests", () => {
+    const { mine, board, store } = setup();
+    store.dragTo(at(mine.id, 1));
+    store.dragTo(at(mine.id, 2));
+    expect(xOf(board.items, mine.id)).toBe(1);
+    vi.advanceTimersByTime(100);
+    expect(xOf(board.items, mine.id)).toBe(2);
+  });
+
+  it("undoes a whole drag as one step", () => {
+    const { mine, store } = setup();
+    for (const x of [10, 20, 30]) {
+      store.dragTo(at(mine.id, x));
+      vi.advanceTimersByTime(100);
+    }
+    store.endDrag();
+    expect(xOf(store.items, mine.id)).toBe(30);
+    store.undo();
+    expect(xOf(store.items, mine.id)).toBe(0);
+  });
+
+  it("reverts a cancelled drag and keeps the steps before it", () => {
+    const { mine, store } = setup();
+    store.commit([...store.items, note("earlier")]);
+    store.dragTo(at(mine.id, 10));
+    store.dragTo(at(mine.id, 20));
+    store.cancelDrag();
+    vi.advanceTimersByTime(200);
+    expect(xOf(store.items, mine.id)).toBe(0);
+    expect(store.items).toHaveLength(3);
+  });
+
+  it("keeps the steps before a cancelled drag that moved nothing", () => {
+    const { mine, store } = setup();
+    store.commit([...store.items, note("earlier")]);
+    store.dragTo(at(mine.id, 0));
+    store.cancelDrag();
+    expect(store.items).toHaveLength(3);
   });
 });

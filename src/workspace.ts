@@ -408,7 +408,12 @@ export class Workspace {
     this.session = session;
     this.store.open(session.record.id, session.board, session.record.view);
     this.activate(session);
-    if (previous !== session) this.endSession(previous);
+    if (previous !== session) {
+      this.endSession(previous);
+      try {
+        sessionStorage.removeItem(MODERATION_KEY_PREFIX + previous.record.id);
+      } catch {}
+    }
     this.emitModeration();
   }
 

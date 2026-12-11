@@ -5,6 +5,7 @@ import { arrangeUnits, type ArrangeAction } from "./arrange";
 import { lockGroupState } from "./groups";
 import { optionsState } from "./itemOptions";
 import { whenChanged } from "./memo";
+import { setupShapePicker, setupShapeTool } from "./shapePicker";
 import { exportJson, exportPdf, exportPng, exportSvg, importJson } from "./io";
 import {
   FILL_KINDS,
@@ -20,7 +21,6 @@ import {
   type ConnectorItem,
   type ConnectorEnds,
   type ConnectorRoute,
-  type ShapeKind,
   type Item,
   type Tool,
 } from "./model";
@@ -152,6 +152,7 @@ function setupActions(workspace: Workspace, controller: Controller, renderer: Re
   controller.onToolChange((tool) => {
     for (const button of toolButtons) button.classList.toggle("active", button.dataset.tool === tool);
   });
+  setupShapeTool(controller);
 }
 
 /** The Delete board button asks for a second click within `CONFIRM_TIMEOUT_MS` before it deletes. */
@@ -432,11 +433,14 @@ function setupItemOptions(store: Store, controller: Controller): () => boolean {
   const shapeGroup = $<HTMLElement>(".shape-kind");
   const toggles = $<HTMLElement>(".item-options");
   const endButtons = [...endsGroup.querySelectorAll<HTMLButtonElement>("[data-ends]")];
-  const shapeButtons = [...shapeGroup.querySelectorAll<HTMLButtonElement>("[data-shape]")];
+  const shapeButton = shapeGroup.querySelector<HTMLButtonElement>(".shape-kind-button")!;
+  const shapePicker = setupShapePicker(shapeButton, shapeGroup.querySelector<HTMLElement>(".shape-picker")!, (shape) =>
+    controller.setItemOption({ shape }),
+  );
+  shapeButton.addEventListener("click", () => shapePicker.setOpen(!shapePicker.isOpen()));
   const seeThrough = $<HTMLButtonElement>('[data-option="see-through"]');
   const mono = $<HTMLButtonElement>('[data-option="mono"]');
   for (const button of endButtons) button.addEventListener("click", () => controller.setItemOption({ ends: button.dataset.ends as ConnectorEnds }));
-  for (const button of shapeButtons) button.addEventListener("click", () => controller.setItemOption({ shape: button.dataset.shape as ShapeKind }));
   const pressed = (button: HTMLButtonElement): boolean => button.getAttribute("aria-pressed") === "true";
   seeThrough.addEventListener("click", () => controller.setItemOption({ seeThrough: !pressed(seeThrough) }));
   mono.addEventListener("click", () => controller.setItemOption({ mono: !pressed(mono) }));
@@ -447,7 +451,8 @@ function setupItemOptions(store: Store, controller: Controller): () => boolean {
     const ends = state.ends === undefined ? controller.connectorEnds : state.ends;
     for (const button of endButtons) button.setAttribute("aria-pressed", String(button.dataset.ends === ends));
     shapeGroup.hidden = state.shape === undefined;
-    for (const button of shapeButtons) button.setAttribute("aria-pressed", String(button.dataset.shape === state.shape));
+    if (shapeGroup.hidden) shapePicker.setOpen(false);
+    else shapePicker.setCurrent(state.shape ?? null);
     seeThrough.hidden = state.seeThrough === undefined;
     seeThrough.setAttribute("aria-pressed", String(state.seeThrough === true));
     mono.hidden = state.mono === undefined;

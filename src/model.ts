@@ -9,8 +9,10 @@ export type Font = "mono";
 type Labelled = { text: string; color: string; fontSize: number; font?: Font };
 export type StickyItem = Boxed & Labelled & { kind: "sticky" };
 export type TextItem = Boxed & Labelled & { kind: "text" };
-export type ShapeKind = "rect" | "ellipse" | "diamond";
-export const SHAPE_KINDS: readonly ShapeKind[] = ["rect", "ellipse", "diamond"];
+export type ShapeKind = "rect" | "ellipse" | "triangle" | "diamond" | "cylinder" | "chevron" | "speech" | "cloud" | "star";
+/** Every shape, in the order the shape picker shows them: basic, diagram and workshop shapes, three of each. */
+export const SHAPE_KINDS: readonly ShapeKind[] = ["rect", "ellipse", "triangle", "diamond", "cylinder", "chevron", "speech", "cloud", "star"];
+export const isShapeKind = (value: unknown): value is ShapeKind => SHAPE_KINDS.some((shape) => shape === value);
 /** `fillOpacity` (0.1–1) makes the fill see-through, the outline and label stay opaque; absent means opaque. */
 export type ShapeItem = Boxed & Labelled & { kind: "shape"; shape: ShapeKind; fillOpacity?: number };
 export const MIN_FILL_OPACITY = 0.1;
@@ -46,10 +48,10 @@ export type BoxItem = StickyItem | TextItem | ShapeItem | FrameItem | InkItem | 
 export type TextBearingItem = StickyItem | TextItem | ShapeItem | FrameItem;
 export type Item = BoxItem | ConnectorItem;
 
-export type CreatableKind = "sticky" | "text" | "rect" | "ellipse" | "frame";
+export type CreatableKind = "sticky" | "text" | "frame" | ShapeKind;
 export type Tool = "select" | CreatableKind | "pen" | "connector";
 
-const CREATABLE_KINDS: ReadonlySet<Tool> = new Set<CreatableKind>(["sticky", "text", "rect", "ellipse", "frame"]);
+const CREATABLE_KINDS: ReadonlySet<Tool> = new Set<CreatableKind>(["sticky", "text", "frame", ...SHAPE_KINDS]);
 
 /** Whether `tool` draws a new box item of its own kind. */
 export const isCreatableKind = (tool: Tool): tool is CreatableKind => CREATABLE_KINDS.has(tool);
@@ -134,6 +136,13 @@ export const DEFAULT_SIZES: Record<CreatableKind, { w: number; h: number }> = {
   text: { w: 240, h: 40 },
   rect: { w: 180, h: 110 },
   ellipse: { w: 180, h: 110 },
+  triangle: { w: 160, h: 140 },
+  diamond: { w: 180, h: 120 },
+  cylinder: { w: 140, h: 160 },
+  chevron: { w: 200, h: 100 },
+  speech: { w: 200, h: 140 },
+  cloud: { w: 220, h: 140 },
+  star: { w: 170, h: 160 },
   frame: { w: 560, h: 380 },
 };
 
@@ -180,8 +189,9 @@ export function createBoxItem(kind: CreatableKind, box: Box, text = ""): BoxItem
       return { ...base, kind, text, color: STICKY_COLORS[0], fontSize: 18 };
     case "text":
       return { ...base, kind, text, color: INK_COLORS[0], fontSize: 24 };
-    case "rect":
-    case "ellipse":
+    case "frame":
+      return { ...base, kind, text: text || "Frame", color: "#eceff1" };
+    default:
       return {
         ...base,
         kind: "shape",
@@ -190,8 +200,6 @@ export function createBoxItem(kind: CreatableKind, box: Box, text = ""): BoxItem
         color: STICKY_COLORS[4],
         fontSize: 18,
       };
-    case "frame":
-      return { ...base, kind, text: text || "Frame", color: "#eceff1" };
   }
 }
 

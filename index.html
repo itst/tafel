@@ -78,12 +78,12 @@
       <button data-tool="text" title="Text (T)">
         <svg viewBox="0 0 20 20"><path d="M4 5h12M10 5v11" /></svg>
       </button>
-      <button data-tool="rect" title="Rectangle (R)">
-        <svg viewBox="0 0 20 20"><rect x="3" y="5" width="14" height="10" rx="2" /></svg>
-      </button>
-      <button data-tool="ellipse" title="Ellipse (O)">
-        <svg viewBox="0 0 20 20"><ellipse cx="10" cy="10" rx="7" ry="5" /></svg>
-      </button>
+      <div class="shape-tool">
+        <button id="shape-tool-button" title="Shapes: rectangle (R), ellipse (O) and more" aria-label="Shapes" aria-haspopup="true" aria-expanded="false">
+          <svg viewBox="0 0 20 20" aria-hidden="true"></svg>
+        </button>
+        <div id="shape-tool-picker" class="shape-picker" hidden></div>
+      </div>
       <button data-tool="frame" title="Frame (F)">
         <svg viewBox="0 0 20 20"><path d="M3 6h14M3 14h14M6 3v14M14 3v14" /></svg>
       </button>
@@ -150,10 +150,11 @@
         <button data-ends="both" title="Arrowheads at both ends" aria-label="Arrowheads at both ends" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8H14M10 4L14 8L10 12M6 4L2 8L6 12" /></svg></button>
         <button data-ends="none" title="No arrowheads: a plain line" aria-label="No arrowheads" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8H14" /></svg></button>
       </div>
-      <div class="shape-kind toggle-group" role="group" aria-label="Shape">
-        <button data-shape="rect" title="Rectangle" aria-label="Rectangle" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="4" width="12" height="8" rx="2" /></svg></button>
-        <button data-shape="ellipse" title="Ellipse" aria-label="Ellipse" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="8" cy="8" rx="6" ry="4.5" /></svg></button>
-        <button data-shape="diamond" title="Diamond: decisions, gateways, relationships" aria-label="Diamond" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2L14 8L8 14L2 8Z" /></svg></button>
+      <div class="shape-kind">
+        <button class="shape-kind-button" title="Change the shape" aria-label="Change the shape" aria-haspopup="true" aria-expanded="false">
+          <svg viewBox="0 0 20 20" aria-hidden="true"></svg>
+        </button>
+        <div class="shape-picker" hidden></div>
       </div>
       <div class="item-options toggle-group">
         <button data-option="see-through" title="See-through fill, so overlapping shapes show" aria-pressed="false">See-through</button>
@@ -243,7 +244,7 @@
 
         <h3>What you can do</h3>
         <ul>
-          <li>Put sticky notes, text, shapes, frames, drawings and images on an endless board and arrange them freely.</li>
+          <li>Put sticky notes, text, shapes, frames, drawings and images on an endless board and arrange them freely. The shape button offers boxes, diamonds and cylinders for diagrams, and speech bubbles, clouds and stars for workshops.</li>
           <li><strong>New</strong> starts a blank board or one from a workshop template. <em>Welcome to Tafel</em> is a hands-on tour.</li>
           <li>Connect things with arrows: straight, angled or rounded. Angled and rounded arrows find their way around other items, and any arrow can have a label.</li>
           <li>Things snap to each other's edges, centers and spacing. Select several to align, distribute, arrange them as a grid, make them the same size or resize them together.</li>

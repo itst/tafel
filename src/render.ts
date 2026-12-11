@@ -7,6 +7,7 @@ import {
   intersects,
   isBoxItem,
   isLocked,
+  isShapeKind,
   type Box,
   type BoxItem,
   type ConnectorItem,
@@ -17,6 +18,7 @@ import {
   type ShapeItem,
   type TextBearingItem,
 } from "./model";
+import { shapeGeometry } from "./shapes";
 import { ARROW_LENGTH, connectorGeometry, connectorLanes, type Lane, NO_LANE, pathData, ROUTE_PADDING } from "./route";
 import { RESIZE_HANDLES, type Guide, type ResizeHandle, type Spacing } from "./snap";
 import type { Peer, Store } from "./store";
@@ -326,7 +328,10 @@ export class Renderer {
         g.append(svgElement("rect", { ...size, class: "sticky-body", fill: item.color }), this.textCell(item, size));
         break;
       case "shape":
-        g.append(shapeBody(item), this.textCell(item, item.shape === "diamond" ? { x: item.w / 4, y: item.h / 4, width: item.w / 2, height: item.h / 2 } : size));
+        {
+          const { label } = shapeGeometry(item.shape, item.w, item.h);
+          g.append(...shapeBody(item), this.textCell(item, { x: label.x, y: label.y, width: label.w, height: label.h }));
+        }
         break;
       case "text":
         g.append(this.textCell(item, size));
@@ -469,8 +474,8 @@ export class Renderer {
     if (overlay.draftBox) {
       const { kind, box } = overlay.draftBox;
       children.push(
-        kind === "ellipse"
-          ? svgElement("ellipse", { cx: box.x + box.w / 2, cy: box.y + box.h / 2, rx: box.w / 2, ry: box.h / 2, class: "draft" })
+        isShapeKind(kind)
+          ? svgElement("path", { d: shapeGeometry(kind, box.w, box.h).path, transform: `translate(${box.x} ${box.y})`, class: "draft" })
           : svgElement("rect", { x: box.x, y: box.y, width: box.w, height: box.h, class: "draft" }),
       );
     }
@@ -613,18 +618,11 @@ const sameLane = (a: Lane, b: Lane): boolean => a.offset === b.offset && a.at ==
 
 const padded = (box: Box, p: number): Box => ({ x: box.x - p, y: box.y - p, w: box.w + 2 * p, h: box.h + 2 * p });
 
-/** The body of a shape: a rounded rectangle, an ellipse or a diamond, with its fill made see-through by `fillOpacity`. */
-function shapeBody(item: ShapeItem): SVGElement {
-  const { w, h } = item;
+/** The body of a shape (see `shapeGeometry`), with its fill made see-through by `fillOpacity`, plus any detail stroke. */
+function shapeBody(item: ShapeItem): SVGElement[] {
+  const { path, detail } = shapeGeometry(item.shape, item.w, item.h);
   const attrs: Attrs = { class: "shape-body", fill: item.color, ...(item.fillOpacity === undefined ? {} : { "fill-opacity": item.fillOpacity }) };
-  switch (item.shape) {
-    case "rect":
-      return svgElement("rect", { width: w, height: h, rx: 10, ...attrs });
-    case "ellipse":
-      return svgElement("ellipse", { cx: w / 2, cy: h / 2, rx: w / 2, ry: h / 2, ...attrs });
-    case "diamond":
-      return svgElement("polygon", { points: `${w / 2},0 ${w},${h / 2} ${w / 2},${h} 0,${h / 2}`, ...attrs });
-  }
+  return [svgElement("path", { d: path, ...attrs }), ...(detail ? [svgElement("path", { d: detail, class: "shape-detail" })] : [])];
 }
 
 /** Path data of a connector's arrowheads: at the end, at both ends, or none. */

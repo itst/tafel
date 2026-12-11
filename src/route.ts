@@ -11,8 +11,8 @@ import {
   type ConnectorRoute,
   type Item,
   type Point,
-  type ShapeKind,
 } from "./model";
+import { type ConnectorOutline, insidePolygon, polygonExit, shapeGeometry } from "./shapes";
 
 export const ROUTE_PADDING = 16;
 export const ROUTE_STUB = 16;
@@ -488,8 +488,9 @@ export function offsetPath(points: Point[], distance: number): Point[] {
   });
 }
 
-/** The outline a connector ends on: notes, text, frames, ink and images end on their box. */
-const outlineOf = (item: BoxItem): ShapeKind => (item.kind === "shape" ? item.shape : "rect");
+/** The outline a connector ends on (see `shapeGeometry`): notes, text, frames, ink and images end on their box. */
+const outlineOf = (item: BoxItem): ConnectorOutline =>
+  item.kind === "shape" && item.w > 0 && item.h > 0 ? shapeGeometry(item.shape, item.w, item.h).outline : "box";
 
 /** Where the ray from `origin` (inside `box`) toward `target` leaves the box. */
 function exitBox(box: Box, origin: Point, target: Point): Point {
@@ -525,29 +526,34 @@ function exitParameter(shape: "ellipse" | "diamond", u: number, v: number, a: nu
 function insideOutline(item: BoxItem, p: Point): boolean {
   if (p.x < item.x || p.x > item.x + item.w || p.y < item.y || p.y > item.y + item.h) return false;
   const shape = outlineOf(item);
-  if (shape === "rect" || item.w === 0 || item.h === 0) return true;
+  if (shape === "box") return true;
+  if (Array.isArray(shape)) return insidePolygon(shape, { x: p.x - item.x, y: p.y - item.y });
   const u = Math.abs((p.x - item.x - item.w / 2) / (item.w / 2));
   const v = Math.abs((p.y - item.y - item.h / 2) / (item.h / 2));
   return shape === "ellipse" ? u * u + v * v <= 1 + 1e-9 : u + v <= 1 + 1e-9;
 }
 
-/** Where the ray from `origin` (inside the item) toward `target` leaves the item's outline: its box, ellipse or diamond. */
+/** Where the ray from `origin` (inside the item) toward `target` leaves the item's outline: its box, ellipse, diamond or polygon. */
 function exitPoint(item: BoxItem, origin: Point, target: Point): Point {
   const shape = outlineOf(item);
-  if (shape === "rect" || item.w === 0 || item.h === 0) return exitBox(item, origin, target);
+  if (shape === "box") return exitBox(item, origin, target);
+  if (Array.isArray(shape)) {
+    const t = polygonExit(shape, { x: origin.x - item.x, y: origin.y - item.y }, { x: target.x - origin.x, y: target.y - origin.y });
+    return t === undefined ? exitBox(item, origin, target) : { x: origin.x + (target.x - origin.x) * t, y: origin.y + (target.y - origin.y) * t };
+  }
   const rx = item.w / 2;
   const ry = item.h / 2;
   const t = exitParameter(shape, (origin.x - item.x - rx) / rx, (origin.y - item.y - ry) / ry, (target.x - origin.x) / rx, (target.y - origin.y) / ry);
   return t === undefined ? origin : { x: origin.x + (target.x - origin.x) * t, y: origin.y + (target.y - origin.y) * t };
 }
 
-/** The ends of a straight connector between the centres: on the box for rectangles (as `connectorEndpoints`), on the outline for ellipses and diamonds. */
+/** The ends of a straight connector between the centres: on the box for boxes (as `connectorEndpoints`), on the outline for other shapes. */
 export function outlineEndpoints(from: BoxItem, to: BoxItem): [Point, Point] {
   const [p, q] = connectorEndpoints(from, to);
   const a = center(from);
   const b = center(to);
   if (a.x === b.x && a.y === b.y) return [p, q];
-  return [outlineOf(from) === "rect" ? p : exitPoint(from, a, b), outlineOf(to) === "rect" ? q : exitPoint(to, b, a)];
+  return [outlineOf(from) === "box" ? p : exitPoint(from, a, b), outlineOf(to) === "box" ? q : exitPoint(to, b, a)];
 }
 
 /** A straight connector parallel to the centre line, `distance` px to its left; an end whose item is too small for the lane starts beside it. */

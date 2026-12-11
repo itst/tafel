@@ -49,7 +49,8 @@ describe("isValidItem: item options", () => {
   });
 
   it("rejects unknown outlines, fonts, opacities and arrowheads", () => {
-    expect(isValidItem({ ...shape, shape: "triangle" })).toBe(false);
+    expect(isValidItem({ ...shape, shape: "hexagon" })).toBe(false);
+    expect(isValidItem({ ...shape, shape: "__proto__" })).toBe(false);
     expect(isValidItem({ ...shape, font: "comic" })).toBe(false);
     expect(isValidItem({ ...shape, fillOpacity: 0 })).toBe(false);
     expect(isValidItem({ ...shape, fillOpacity: "0.5" })).toBe(false);

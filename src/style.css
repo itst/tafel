@@ -189,6 +189,94 @@ button.danger {
   stroke-linejoin: round;
 }
 
+.shape-tool,
+.shape-kind {
+  position: relative;
+}
+
+.shape-tool > button {
+  position: relative;
+}
+
+.shape-tool > button::after {
+  content: "";
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  border: 3px solid transparent;
+  border-right-color: currentColor;
+  border-bottom-color: currentColor;
+  opacity: 0.6;
+}
+
+.shape-picker {
+  position: absolute;
+  display: grid;
+  gap: 2px;
+  padding: 6px 8px;
+  background: var(--ui-bg);
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  z-index: 3;
+}
+
+.shape-tool .shape-picker {
+  left: calc(100% + 12px);
+  top: -6px;
+}
+
+.shape-kind .shape-picker {
+  top: calc(100% + 6px);
+  left: -8px;
+}
+
+.shape-picker[hidden] {
+  display: none;
+}
+
+.shape-row {
+  display: grid;
+  grid-template-columns: 64px repeat(3, 38px);
+  align-items: center;
+  gap: 2px;
+}
+
+.shape-row-name {
+  color: var(--ui-muted);
+  font-size: 12px;
+}
+
+.shape-picker button,
+.shape-kind-button {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+}
+
+.shape-kind-button {
+  width: 30px;
+  height: 28px;
+}
+
+.shape-picker button[aria-pressed="true"] {
+  background: #e3ebff;
+  color: var(--accent);
+}
+
+.shape-picker svg,
+.shape-kind-button svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 .contextbar {
   position: fixed;
   top: calc(var(--topbar-height) + 12px);
@@ -1364,6 +1452,12 @@ kbd {
     min-height: 40px;
   }
 
+  .shape-row {
+    grid-template-columns: 64px repeat(3, 44px);
+  }
+
+  .shape-picker button,
+  .shape-kind-button,
   .toolbar button,
   .connector-route button,
   .toggle-group button:has(svg),
@@ -1401,6 +1495,15 @@ kbd {
 @media (max-width: 640px) {
   .not-phone {
     display: none;
+  }
+
+  .shape-kind {
+    position: static;
+  }
+
+  .shape-kind .shape-picker {
+    left: 50%;
+    transform: translateX(-50%);
   }
 
   .phone-only {

@@ -142,7 +142,7 @@ export class Renderer {
     };
     this.overlayLayer = svgElement("g", { class: "overlay" });
     this.cursorLayer = svgElement("g", { class: "cursors" });
-    this.resultLayer = svgElement("g", { class: "vote-results" });
+    this.resultLayer = svgElement("g", { class: "vote-results", "pointer-events": "none" });
     this.voteControlLayer = svgElement("g", { class: "vote-controls" });
     this.world = svgElement(
       "g",

@@ -50,11 +50,19 @@ function writeSound(on: boolean): void {
 }
 
 /** A short beep; the audio context is created and resumed on a user gesture, as browsers require. */
-function createBeeper(): { unlock: () => void; beep: () => void } {
+function createBeeper(): { unlock: () => Promise<boolean>; beep: () => void } {
   let audio: AudioContext | undefined;
-  const unlock = (): void => {
+  /** True once the context runs; false while the browser still holds it back (no user gesture yet). */
+  const unlock = async (): Promise<boolean> => {
     audio ??= new AudioContext();
-    if (audio.state === "suspended") void audio.resume();
+    if (audio.state === "suspended") {
+      try {
+        await audio.resume();
+      } catch {
+        return false;
+      }
+    }
+    return audio.state === "running";
   };
   const beep = (): void => {
     if (!audio || audio.state !== "running") return;
@@ -102,15 +110,35 @@ export function setupModeration(workspace: Workspace, renderer: Renderer): void 
 
   let soundOn = readSound();
   soundBox.checked = soundOn;
+  /**
+   * Browsers allow audio only after a user gesture; a touch `pointerdown` does not count, `pointerup` and `click` do.
+   * Listens in the capture phase so other handlers stopping propagation cannot hide the gesture.
+   */
+  const GESTURES = ["pointerdown", "pointerup", "click", "keydown"] as const;
+  let listening = false;
   const unlockOnGesture = (): void => {
-    if (soundOn) beeper.unlock();
+    if (!soundOn) return;
+    void beeper.unlock().then((running) => {
+      if (running) stopListening();
+    });
   };
-  document.addEventListener("pointerdown", unlockOnGesture);
-  document.addEventListener("keydown", unlockOnGesture);
+  const stopListening = (): void => {
+    if (!listening) return;
+    listening = false;
+    for (const type of GESTURES) document.removeEventListener(type, unlockOnGesture, true);
+  };
+  const listenForGesture = (): void => {
+    if (listening) return;
+    listening = true;
+    for (const type of GESTURES) document.addEventListener(type, unlockOnGesture, true);
+  };
+  if (soundOn) listenForGesture();
   soundBox.addEventListener("change", () => {
     soundOn = soundBox.checked;
     writeSound(soundOn);
-    if (soundOn) beeper.unlock();
+    if (!soundOn) return stopListening();
+    listenForGesture();
+    unlockOnGesture();
   });
 
   let ticker: ReturnType<typeof setInterval> | undefined;

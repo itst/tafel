@@ -1,4 +1,5 @@
 import { $ } from "./dom";
+import { read, write } from "./storage";
 import type { Controller } from "./controller";
 import { isTypingTarget } from "./keys";
 import { currentFrame, frameItems, frameOutline, sameFrames, type FrameEntry } from "./frameIndex";
@@ -12,24 +13,9 @@ const JUMP_MAX_ZOOM = 1;
 const entryKey = (entries: FrameEntry[]): string =>
   JSON.stringify(entries.map(({ id, title, color, depth }) => [id, title, color, depth]));
 
-/** Whether the panel was left open, `false` when storage is unavailable (e.g. blocked by the browser). */
-function readOpen(): boolean {
-  try {
-    return localStorage.getItem(OPEN_KEY) === "open";
-  } catch {
-    return false;
-  }
-}
-
-/** Remembers the open state; does nothing when storage is unavailable. */
-function writeOpen(open: boolean): void {
-  try {
-    if (open) localStorage.setItem(OPEN_KEY, "open");
-    else localStorage.removeItem(OPEN_KEY);
-  } catch {
-    return;
-  }
-}
+/** Whether the panel was left open. */
+const readOpen = (): boolean => read(OPEN_KEY) === "open";
+const writeOpen = (open: boolean): void => write(OPEN_KEY, open ? "open" : undefined);
 
 /** The Frames panel: the open board's frames as a table of contents, with jump-to and "you are here". */
 export function setupFramesPanel(store: Store, controller: Controller): void {

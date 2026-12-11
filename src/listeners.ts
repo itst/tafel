@@ -10,7 +10,12 @@ export class Listeners<Args extends unknown[] = []> {
     };
   }
 
+  /** Calls the listeners present when the event started; one added or removed meanwhile waits for the next event. */
   emit(...args: Args): void {
-    for (const listener of this.set) listener(...args);
+    for (const listener of [...this.set]) listener(...args);
+  }
+
+  clear(): void {
+    this.set.clear();
   }
 }

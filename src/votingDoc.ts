@@ -1,5 +1,6 @@
 import type * as Y from "yjs";
 import { LOCAL_ORIGIN, type BoardDoc } from "./boardDoc";
+import { Listeners } from "./listeners";
 import { newId } from "./model";
 import {
   MAX_RESULTS,
@@ -28,10 +29,10 @@ export class Voting {
   private readonly state: Y.Map<unknown>;
   private readonly ballots: Y.Map<unknown>;
   private readonly resultMap: Y.Map<unknown>;
-  private readonly listeners = new Set<() => void>();
+  private readonly changes = new Listeners();
   private readonly onTransaction = (transaction: Y.Transaction): void => {
     const changed = transaction.changed as Map<unknown, unknown>;
-    if (changed.has(this.state) || changed.has(this.ballots) || changed.has(this.resultMap)) for (const listener of [...this.listeners]) listener();
+    if (changed.has(this.state) || changed.has(this.ballots) || changed.has(this.resultMap)) this.changes.emit();
   };
 
   constructor(private readonly board: BoardDoc) {
@@ -116,13 +117,12 @@ export class Voting {
   }
 
   onChange(listener: () => void): () => void {
-    this.listeners.add(listener);
-    return () => this.listeners.delete(listener);
+    return this.changes.add(listener);
   }
 
   destroy(): void {
     this.board.doc.off("afterTransaction", this.onTransaction);
-    this.listeners.clear();
+    this.changes.clear();
   }
 
   private roundBallots(round: Round): Ballot[] {

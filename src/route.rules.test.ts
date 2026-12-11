@@ -307,11 +307,7 @@ describe("connector geometry on generated layouts", () => {
       const from = asItem("from", layout.from, random);
       const to = asItem("to", layout.to, random);
       const route = random() < 0.5 ? "straight" : "angled";
-      const connectors = [0, 1, 2].map((k): ConnectorItem => {
-        const forward = random() < 0.5;
-        const ends = forward ? { from: "from", to: "to" } : { from: "to", to: "from" };
-        return { id: `c${k}`, kind: "connector", ...ends, color: "#90a4ae", ...(route === "angled" ? { route } : {}) };
-      });
+      const connectors = pairedConnectors(3, route, random);
       const items: Item[] = [from, to, ...connectors];
       const lanes = connectorLanes(items);
       const byLane = connectors
@@ -333,4 +329,41 @@ describe("connector geometry on generated layouts", () => {
       return undefined;
     });
   });
+
+  it("keeps every lane of angled parallel connectors clear of obstacles", () => {
+    holdsFor((layout) => {
+      if (nested(layout)) return undefined;
+      const random = seeded(layout.from.x + 31 * layout.to.y + 1);
+      const from = asItem("from", layout.from, random);
+      const to = asItem("to", layout.to, random);
+      const obstacles = layout.obstacles.map((box, i) => asItem(`obstacle ${i + 1}`, box, random));
+      const connectors = pairedConnectors(2 + Math.floor(random() * 4), "angled", random);
+      const items: Item[] = [...obstacles, from, to, ...connectors];
+      const lanes = connectorLanes(items);
+      const widestOffset = Math.max(...connectors.map((connector) => Math.abs(lanes.get(connector.id)!.offset)));
+      const crowding = [padded(from, ROUTE_PADDING + widestOffset), padded(to, ROUTE_PADDING + widestOffset)];
+      for (const connector of connectors) {
+        const [a, b] = connector.from === "from" ? [from, to] : [to, from];
+        const { points, blocked } = connectorGeometry("angled", a, b, items, lanes.get(connector.id));
+        if (blocked) continue;
+        for (const obstacle of obstacles) {
+          if (crowding.some((area) => intersects(obstacle, area))) continue;
+          if (segments(points).some((segment) => entersBox(segment, padded(obstacle, TIGHT_PADDING)))) {
+            return `lane ${show(points)} of ${connectors.length} runs through ${JSON.stringify(boxOf(obstacle))}`;
+          }
+        }
+      }
+      return undefined;
+    });
+  });
 });
+
+/** `count` connectors between the items "from" and "to", each running either way. */
+function pairedConnectors(count: number, route: "straight" | "angled", random: Random): ConnectorItem[] {
+  return Array.from({ length: count }, (_, k): ConnectorItem => {
+    const ends = random() < 0.5 ? { from: "from", to: "to" } : { from: "to", to: "from" };
+    return { id: `c${k}`, kind: "connector", ...ends, color: "#90a4ae", ...(route === "angled" ? { route } : {}) };
+  });
+}
+
+const boxOf = ({ x, y, w, h }: Box): Box => ({ x, y, w, h });

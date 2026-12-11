@@ -428,10 +428,11 @@ export function pointAtFraction(points: Point[], fraction: number): Point {
 /**
  * Where a connector runs among those joining the same items: `offset` px to the left of its direction, label at `at`
  * of its length (spread evenly, so tall labels of short parallel connectors stay apart), `loop` the nesting of a
- * self-loop, `paired` when another connector joins the same two items, so both follow one shared route.
+ * self-loop, `spread` how far the outermost lane of its group runs from their shared route (0 when no other
+ * connector joins the same two items).
  */
-export type Lane = { offset: number; at: number; loop: number; paired: boolean };
-export const NO_LANE: Lane = { offset: 0, at: 0.5, loop: 0, paired: false };
+export type Lane = { offset: number; at: number; loop: number; spread: number };
+export const NO_LANE: Lane = { offset: 0, at: 0.5, loop: 0, spread: 0 };
 
 /**
  * Lanes of connectors that share both items with another connector (in either direction), and of self-loops, in
@@ -456,9 +457,10 @@ export function connectorLanes(items: Item[]): Map<string, Lane> {
       }
       if (group.length === 1) return;
       const forward = item.from < item.to;
-      const offset = (k - (group.length - 1) / 2) * LANE_GAP;
+      const spread = ((group.length - 1) / 2) * LANE_GAP;
+      const offset = k * LANE_GAP - spread;
       const at = (k + 0.5) / group.length;
-      lanes.set(item.id, { offset: forward ? offset : -offset, at: forward ? at : 1 - at, loop: 0, paired: true });
+      lanes.set(item.id, { offset: forward ? offset : -offset, at: forward ? at : 1 - at, loop: 0, spread });
     });
   }
   return lanes;
@@ -578,16 +580,19 @@ export function straightLane(from: BoxItem, to: BoxItem, distance: number): Poin
 /**
  * The one route every connector between `from` and `to` follows when several join them: routed from the item with
  * the lower id with room for an arrowhead at both ends, and reversed for connectors running the other way, so their
- * lanes mirror each other instead of taking routes of their own.
+ * lanes mirror each other instead of taking routes of their own. It keeps `spread` further from obstacles, so the
+ * outermost lane still clears them; its area grows by as much, since boxes that near can now change it.
  */
-function sharedRoute(from: BoxItem, to: BoxItem, items: Item[]): Route {
+function sharedRoute(from: BoxItem, to: BoxItem, items: Item[], spread: number): Route {
   const forward = from.id < to.id;
   const [a, b] = forward ? [from, to] : [to, from];
-  const route = routeConnector(a, b, routeObstacles(items, a, b), true);
-  return forward ? route : { ...route, points: [...route.points].reverse() };
+  const obstacles = routeObstacles(items, a, b).map((box) => padded(box, spread));
+  const route = routeConnector(a, b, obstacles, true);
+  const points = forward ? route.points : [...route.points].reverse();
+  return { ...route, points, area: padded(route.area, spread) };
 }
 
-export type ConnectorGeometry = { points: Point[]; label: Point; area?: Box };
+export type ConnectorGeometry = { points: Point[]; label: Point; area?: Box; blocked?: true };
 
 /**
  * Everything a connector draws: its points, where its label goes and, for routed ones, the area whose changes
@@ -610,10 +615,10 @@ export function connectorGeometry(
   const [p, q] = outlineEndpoints(from, to);
   const routed =
     route !== "straight" || (!nested && Math.hypot(q.x - p.x, q.y - p.y) < ARROW_LENGTH)
-      ? lane.paired
-        ? sharedRoute(from, to, items)
+      ? lane.spread > 0
+        ? sharedRoute(from, to, items, lane.spread)
         : routeConnector(from, to, routeObstacles(items, from, to), ends === "both")
       : undefined;
   const points = routed ? offsetPath(routed.points, lane.offset) : straightLane(from, to, lane.offset);
-  return { points, label: pointAtFraction(points, lane.at), area: routed?.area };
+  return { points, label: pointAtFraction(points, lane.at), area: routed?.area, ...(routed?.blocked ? { blocked: true as const } : {}) };
 }

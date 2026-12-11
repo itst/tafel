@@ -221,7 +221,7 @@ describe("connectors in diagrams", () => {
   it("puts connectors on the same pair into separate lanes, also when they run in opposite directions", () => {
     const items = [connector("1", "a", "b"), connector("2", "b", "a"), connector("3", "a", "c"), connector("4", "c", "c"), connector("5", "c", "c")];
     const lanes = connectorLanes(items);
-    expect(lanes.get("1")).toEqual({ offset: -LANE_GAP / 2, at: 1 / 4, loop: 0, paired: true });
+    expect(lanes.get("1")).toEqual({ offset: -LANE_GAP / 2, at: 1 / 4, loop: 0, spread: LANE_GAP / 2 });
     expect(lanes.get("2")!.offset).toBe(-LANE_GAP / 2);
     expect(lanes.get("2")!.at).toBeCloseTo(1 / 4);
     expect(lanes.has("3")).toBe(false);

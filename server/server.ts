@@ -71,6 +71,19 @@ const metaPath = (id: string): string => join(DATA_DIR, `${id}.json`);
 const logPath = (id: string): string => join(DATA_DIR, `${id}.log`);
 const hashVerifier = (verifier: string): Buffer => createHash("sha256").update(Buffer.from(verifier, "base64")).digest();
 
+/** A room holding `entries`, with no one connected and nothing waiting to be written. */
+function newRoom(id: string, verifierHash: Buffer, entries: Entry[]): Room {
+  return {
+    id,
+    verifierHash,
+    entries,
+    lastSeq: entries.reduce((max, entry) => Math.max(max, entry.seq), 0),
+    clients: new Set(),
+    writes: Promise.resolve(),
+    unwritten: [],
+  };
+}
+
 async function loadRoom(id: string): Promise<Room | undefined> {
   let meta: { verifierHash: string };
   try {
@@ -82,15 +95,7 @@ async function loadRoom(id: string): Promise<Room | undefined> {
   const log = await readFile(logPath(id), "utf8");
   const lines = log.split("\n").filter(Boolean);
   const entries = lines.map(parseEntry).filter((entry): entry is Entry => entry !== undefined);
-  const room: Room = {
-    id,
-    verifierHash: Buffer.from(meta.verifierHash, "hex"),
-    entries,
-    lastSeq: entries.reduce((max, entry) => Math.max(max, entry.seq), 0),
-    clients: new Set(),
-    writes: Promise.resolve(),
-    unwritten: [],
-  };
+  const room = newRoom(id, Buffer.from(meta.verifierHash, "hex"), entries);
   if (entries.length < lines.length) {
     console.warn(`Room ${id}: dropped ${lines.length - entries.length} unreadable log line(s)`);
     rewriteLog(room);
@@ -143,15 +148,7 @@ async function openRoom(id: string, verifierHash: Buffer, create: boolean): Prom
       rooms.delete(id);
       return undefined;
     }
-    const created: Room = {
-      id,
-      verifierHash,
-      entries: [],
-      lastSeq: 0,
-      clients: new Set(),
-      writes: Promise.resolve(),
-      unwritten: [],
-    };
+    const created = newRoom(id, verifierHash, []);
     rooms.set(id, Promise.resolve(created));
     persist(created, async () => {
       await writeFile(logPath(id), "");
@@ -219,9 +216,8 @@ function clientAddress(request: IncomingMessage): string {
 }
 
 function forgetOldFailures(): void {
-  const now = Date.now();
-  for (const [address, times] of failures) {
-    const recent = times.filter((time) => now - time < FAILURE_WINDOW_MS);
+  for (const address of failures.keys()) {
+    const recent = recentFailures(address);
     if (recent.length === 0) failures.delete(address);
     else failures.set(address, recent);
   }

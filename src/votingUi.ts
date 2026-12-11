@@ -1,4 +1,5 @@
 import { $, setHidden, setText } from "./dom";
+import { read, write } from "./storage";
 import { frameItems, frameTitle } from "./frameIndex";
 import { hasText, type Item } from "./model";
 import type { Renderer, VoteView } from "./render";
@@ -11,7 +12,7 @@ const LABEL_CHARS = 60;
 
 function readHidden(boardId: string): Set<string> {
   try {
-    const parsed: unknown = JSON.parse(localStorage.getItem(HIDDEN_KEY_PREFIX + boardId) ?? "[]");
+    const parsed: unknown = JSON.parse(read(HIDDEN_KEY_PREFIX + boardId) ?? "[]");
     return new Set(Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === "string") : []);
   } catch {
     return new Set();
@@ -19,12 +20,7 @@ function readHidden(boardId: string): Set<string> {
 }
 
 function writeHidden(boardId: string, hidden: ReadonlySet<string>): void {
-  try {
-    if (hidden.size) localStorage.setItem(HIDDEN_KEY_PREFIX + boardId, JSON.stringify([...hidden]));
-    else localStorage.removeItem(HIDDEN_KEY_PREFIX + boardId);
-  } catch {
-    return;
-  }
+  write(HIDDEN_KEY_PREFIX + boardId, hidden.size ? JSON.stringify([...hidden]) : undefined);
 }
 
 /** How an item is named in a ranked list: its text (first 60 characters, whitespace collapsed), or "Image". */

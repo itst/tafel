@@ -13,6 +13,7 @@ import {
 import type { Renderer } from "./render";
 import { servedByServer } from "./sync";
 import { $, setHidden, setText } from "./dom";
+import { read, write } from "./storage";
 import { setupVotingPanel } from "./votingUi";
 import type { Workspace } from "./workspace";
 
@@ -33,22 +34,8 @@ export function formatTimer(ms: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
-function readSound(): boolean {
-  try {
-    return localStorage.getItem(SOUND_KEY) === "on";
-  } catch {
-    return false;
-  }
-}
-
-function writeSound(on: boolean): void {
-  try {
-    if (on) localStorage.setItem(SOUND_KEY, "on");
-    else localStorage.removeItem(SOUND_KEY);
-  } catch {
-    return;
-  }
-}
+const readSound = (): boolean => read(SOUND_KEY) === "on";
+const writeSound = (on: boolean): void => write(SOUND_KEY, on ? "on" : undefined);
 
 /** A short beep; the audio context is created and resumed on a user gesture, as browsers require. */
 function createBeeper(): { unlock: () => Promise<boolean>; beep: () => void } {

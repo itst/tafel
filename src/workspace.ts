@@ -18,6 +18,7 @@ import {
 } from "./moderation";
 import { Listeners } from "./listeners";
 import { isColor, peerName, point } from "./sanitize";
+import { read, removeAll, write } from "./storage";
 import { Store, type Peer } from "./store";
 import { SyncClient, syncAvailable, type SyncStatus } from "./sync";
 import { TabSync } from "./tabSync";
@@ -54,15 +55,6 @@ function newInfo(board: BoardDoc, id: string = newId()): BoardInfo {
   return { id, name: board.name, view: { x: 0, y: 0, zoom: 1 }, updatedAt: Date.now() };
 }
 
-/** Runs `use` on `sessionStorage`, which may throw (storage disabled); then moderation is just not restored after a reload. */
-function withSessionStorage<T>(use: (storage: Storage) => T): T | undefined {
-  try {
-    return use(sessionStorage);
-  } catch {
-    return undefined;
-  }
-}
-
 const withState = (info: BoardInfo, board: BoardDoc): BoardRecord => ({ ...info, state: board.encode() });
 
 /** Owns all boards in this browser, the open board's session, local persistence and sharing. */
@@ -72,6 +64,8 @@ export class Workspace {
   readonly firstVisit: boolean;
   /** Every board in this browser, without content: a board's content is read from storage when it opens. */
   private readonly records: Map<string, BoardInfo>;
+  /** Voter ids handed out on this page, so a browser that cannot store them still votes under one id per round. */
+  private readonly voterIds = new Map<string, string>();
   private session: Session;
   /** What changed since the last save: only the view, or the board itself (which saves the view too). */
   private unsaved?: "view" | "state";
@@ -83,7 +77,7 @@ export class Workspace {
 
   private constructor(records: BoardRecord[], firstVisit: boolean) {
     this.firstVisit = firstVisit;
-    const lastId = localStorage.getItem(LAST_BOARD_KEY);
+    const lastId = read(LAST_BOARD_KEY);
     const opened = records.find((record) => record.id === lastId) ?? records[0];
     this.records = new Map(records.map(({ state: _state, ...info }) => [info.id, info]));
     const record = this.records.get(opened.id)!;
@@ -139,16 +133,16 @@ export class Workspace {
   }
 
   get displayName(): string {
-    return localStorage.getItem(DISPLAY_NAME_KEY) ?? "";
+    return read(DISPLAY_NAME_KEY) ?? "";
   }
 
   set displayName(name: string) {
-    localStorage.setItem(DISPLAY_NAME_KEY, name);
+    write(DISPLAY_NAME_KEY, name);
     this.session.awareness.setLocalStateField("name", name);
   }
 
   get createToken(): string {
-    return localStorage.getItem(CREATE_TOKEN_KEY) ?? "";
+    return read(CREATE_TOKEN_KEY) ?? "";
   }
 
   get shareLink(): string {
@@ -229,14 +223,12 @@ export class Workspace {
   voterId(round: string): string {
     const prefix = VOTER_KEY_PREFIX + this.current.id + ":";
     const key = prefix + round;
-    const existing = localStorage.getItem(key);
+    const existing = this.voterIds.get(key) ?? read(key);
     if (existing) return existing;
-    for (let i = localStorage.length - 1; i >= 0; i--) {
-      const other = localStorage.key(i);
-      if (other?.startsWith(prefix)) localStorage.removeItem(other);
-    }
+    removeAll(prefix);
     const id = newId();
-    localStorage.setItem(key, id);
+    write(key, id);
+    this.voterIds.set(key, id);
     return id;
   }
 
@@ -274,7 +266,7 @@ export class Workspace {
    * `createToken` is only needed when the server restricts board creation. Throws `SyncError` on failure.
    */
   async share(password: string, createToken: string): Promise<void> {
-    localStorage.setItem(CREATE_TOKEN_KEY, createToken);
+    write(CREATE_TOKEN_KEY, createToken);
     const session = this.session;
     session.record.keys = await deriveKeys(password, session.record.id);
     session.sync = this.connect(session, true);
@@ -336,14 +328,14 @@ export class Workspace {
   }
 
   private storedModeration(boardId: string): ModerationPresence {
-    const raw = withSessionStorage((storage) => storage.getItem(MODERATION_KEY_PREFIX + boardId)) ?? null;
+    const raw = read(MODERATION_KEY_PREFIX + boardId, "session") ?? null;
     return restoreModeration(raw, Date.now());
   }
 
-  /** Applies and stores own moderation; a failing `sessionStorage` only means it is not restored after a reload. */
+  /** Applies and stores own moderation; if storage is unavailable, it is just not restored after a reload. */
   private updateModeration(session: Session, moderation: ModerationPresence): void {
     session.moderation = moderation;
-    withSessionStorage((storage) => storage.setItem(MODERATION_KEY_PREFIX + session.record.id, JSON.stringify(moderation)));
+    write(MODERATION_KEY_PREFIX + session.record.id, JSON.stringify(moderation), "session");
     session.awareness.setLocalStateField("moderating", moderation.moderating);
     session.awareness.setLocalStateField("timer", moderation.timer ?? null);
     this.scheduleOwnTimerExpiry(session);
@@ -414,13 +406,13 @@ export class Workspace {
     this.activate(session);
     if (previous !== session) {
       this.endSession(previous);
-      withSessionStorage((storage) => storage.removeItem(MODERATION_KEY_PREFIX + previous.record.id));
+      write(MODERATION_KEY_PREFIX + previous.record.id, undefined, "session");
     }
     this.emitModeration();
   }
 
   private activate(session: Session): void {
-    localStorage.setItem(LAST_BOARD_KEY, session.record.id);
+    write(LAST_BOARD_KEY, session.record.id);
     session.board.doc.on("update", () => {
       if (this.session !== session) return;
       if (session.record.name !== session.board.name) {

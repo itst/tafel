@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, stat, symlink, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -517,5 +517,112 @@ describe("keeping one room per board", () => {
     await wait(1000);
     for (const suffix of ["json", "log"]) await rm(join(relay.dataDir, `${board}.${suffix}`));
     expect(await answerTo(relay.port, right)).toBe("missing");
+  });
+});
+
+describe("removing inactive boards", () => {
+  const DAY_MS = 86_400_000;
+  const wait = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
+  const filesOf = async (board: string): Promise<string[]> => (await readdir(relay.dataDir)).filter((file) => file.startsWith(board)).sort();
+  const age = async (board: string, days: number): Promise<void> => {
+    const time = new Date(Date.now() - days * DAY_MS);
+    for (const file of await filesOf(board)) await utimes(join(relay.dataDir, file), time, time);
+  };
+  const daysSinceChange = async (board: string): Promise<number> =>
+    Math.round((Date.now() - (await stat(join(relay.dataDir, `${board}.log`))).mtimeMs) / DAY_MS);
+  const restartWith = async (env: Record<string, string>): Promise<void> => {
+    await relay.stop();
+    relay = await startRelay({ env });
+  };
+
+  it("removes all files of boards unchanged for MAX_AGE_DAYS, and nothing else", async () => {
+    await restartWith({ MAX_AGE_DAYS: "3", PRUNE_INTERVAL_MS: "50" });
+    const [old, recent, orphan] = [boardId(), boardId(), boardId()];
+    await writeBoard(relay.dataDir, old, "secret", entry(1));
+    for (const suffix of ["log.tmp", "json.tmp"]) await writeFile(join(relay.dataDir, `${old}.${suffix}`), "");
+    await writeBoard(relay.dataDir, recent, "secret", entry(1));
+    await writeFile(join(relay.dataDir, `${orphan}.log`), entry(1));
+    await writeFile(join(relay.dataDir, "notes.log"), "not a board");
+    await utimes(join(relay.dataDir, "notes.log"), new Date(0), new Date(0));
+    await age(old, 4);
+    await age(orphan, 4);
+    await age(recent, 2);
+    await relay.restart();
+    await wait(200);
+    expect((await readdir(relay.dataDir)).sort()).toEqual([`${recent}.json`, `${recent}.log`, "notes.log"].sort());
+  });
+
+  it("gives open boards time to reconnect after a restart before removing any", async () => {
+    const { right } = await logins(relay);
+    await age(String(right.board), 30);
+    await relay.restart();
+    await wait(200);
+    expect(await answerTo(relay.port, right)).toBe("welcome");
+  });
+
+  it("keeps a board when it cannot tell how old its log is", async () => {
+    await restartWith({ PRUNE_INTERVAL_MS: "50" });
+    const board = boardId();
+    await writeBoard(relay.dataDir, board, "secret", "");
+    await age(board, 30);
+    const log = join(relay.dataDir, `${board}.log`);
+    await rm(log);
+    await symlink(log, log);
+    await relay.restart();
+    await wait(200);
+    expect(await filesOf(board)).toEqual([`${board}.json`, `${board}.log`]);
+  });
+
+  it("keeps a board while someone has it open, with everything they write", async () => {
+    await restartWith({ PRUNE_INTERVAL_MS: "50" });
+    const board = boardId();
+    await writeBoard(relay.dataDir, board, "secret", entry(1));
+    const client = await connect(relay.port, { board, verifier: verifierOf("secret") });
+    expect((await client.next()).t).toBe("welcome");
+    await age(board, 30);
+    await wait(200);
+    client.send({ t: "update", data: "data-2" });
+    expect((await client.next()).t).toBe("ack");
+    await wait(100);
+    expect(await readFile(join(relay.dataDir, `${board}.log`), "utf8")).toBe(entry(1) + entry(2));
+    await age(board, 30);
+    client.socket.close();
+    await wait(300);
+    expect(await filesOf(board)).toEqual([]);
+    expect(await answerTo(relay.port, { board, verifier: verifierOf("secret") })).toBe("missing");
+  });
+
+  it("does not count opening or compacting a board as a change, but an edit", async () => {
+    const { right } = await logins(relay);
+    const board = String(right.board);
+    await writeFile(join(relay.dataDir, `${board}.log`), entry(1) + entry(2));
+    await age(board, 5);
+    const client = await connect(relay.port, right);
+    await client.next();
+    client.send({ t: "compact", upTo: 2, data: "snapshot" });
+    await wait(200);
+    expect(await readFile(join(relay.dataDir, `${board}.log`), "utf8")).toBe(`${JSON.stringify({ seq: 2, data: "snapshot" })}\n`);
+    expect(await daysSinceChange(board)).toBe(5);
+    client.send({ t: "update", data: "edit" });
+    await client.next();
+    await wait(100);
+    expect(await daysSinceChange(board)).toBe(0);
+    client.send({ t: "compact", upTo: 3, data: "snapshot" });
+    await wait(100);
+    expect(await daysSinceChange(board)).toBe(0);
+    client.socket.close();
+  });
+
+  it("does not count repairing a log as a change", async () => {
+    const { right } = await logins(relay);
+    const board = String(right.board);
+    for (const log of [`${entry(1)}{"seq":2,"da`, entry(1).trimEnd()]) {
+      await writeFile(join(relay.dataDir, `${board}.log`), log);
+      await age(board, 5);
+      expect(await answerTo(relay.port, right)).toBe("welcome");
+      await wait(150);
+      expect(await readFile(join(relay.dataDir, `${board}.log`), "utf8")).toBe(entry(1));
+      expect(await daysSinceChange(board)).toBe(5);
+    }
   });
 });

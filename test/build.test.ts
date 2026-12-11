@@ -1,5 +1,5 @@
 import { execFile } from "node:child_process";
-import { mkdtemp, readdir, readFile, rm, stat } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { promisify } from "node:util";
@@ -58,14 +58,10 @@ describe("build id", () => {
 describe("relay bundle", () => {
   const buildId = () => (first!.version as { build: string }).build;
 
-  it("writes server.js, prune-boards.sh and THIRD-PARTY-LICENSES.txt next to the page", async () => {
+  it("writes server.js and THIRD-PARTY-LICENSES.txt next to the page", async () => {
     expect(await readdir(first!.dir)).toEqual(
-      expect.arrayContaining(["index.html", "version.json", "server.js", "prune-boards.sh", "THIRD-PARTY-LICENSES.txt"]),
+      expect.arrayContaining(["index.html", "version.json", "server.js", "THIRD-PARTY-LICENSES.txt"]),
     );
-  });
-
-  it("copies prune-boards.sh unchanged", async () => {
-    expect(await readFile(join(first!.dir, "prune-boards.sh"), "utf8")).toBe(await readFile(join(ROOT, "scripts/prune-boards.sh"), "utf8"));
   });
 
   it("writes a package.json that makes server.js an ES module", async () => {
@@ -74,10 +70,6 @@ describe("relay bundle", () => {
 
   it("ships no source map", async () => {
     expect(await readdir(first!.dir)).not.toContain("server.js.map");
-  });
-
-  it("makes prune-boards.sh executable", async () => {
-    expect((await stat(join(first!.dir, "prune-boards.sh"))).mode & 0o111).not.toBe(0);
   });
 
   it("lists ws in THIRD-PARTY-LICENSES.txt", async () => {

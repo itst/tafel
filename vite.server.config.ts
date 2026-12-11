@@ -1,12 +1,10 @@
-import { chmodSync, readFileSync } from "node:fs";
-import { join } from "node:path";
 import { defineConfig, type Plugin } from "vite";
 import { packageOf, readNotice } from "./licenses.ts";
 
 /**
  * Emits what a deployment needs besides the bundle: a package.json that makes server.js an ES module wherever it runs,
- * the executable prune script, byte for byte, and the license notices of every
- * package that ended up in the bundle. Fails when no package was found, so the notices cannot silently go missing.
+ * and the license notices of every package that ended up in the bundle. Fails when no package was found, so the notices
+ * cannot silently go missing.
  */
 function deploymentFiles(): Plugin {
   return {
@@ -22,11 +20,7 @@ function deploymentFiles(): Plugin {
         ({ name, version, license, copyright, text }) => `${name} ${version}, ${license} License\n\n${copyright}\n\n${text}`,
       );
       this.emitFile({ type: "asset", fileName: "THIRD-PARTY-LICENSES.txt", source: `${notices.join("\n\n\n")}\n` });
-      this.emitFile({ type: "asset", fileName: "prune-boards.sh", source: readFileSync("scripts/prune-boards.sh") });
       this.emitFile({ type: "asset", fileName: "package.json", source: '{"type":"module"}' });
-    },
-    writeBundle(options) {
-      chmodSync(join(options.dir ?? "dist", "prune-boards.sh"), 0o755);
     },
   };
 }

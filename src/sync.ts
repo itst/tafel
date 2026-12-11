@@ -3,7 +3,6 @@ import { applyAwarenessUpdate, encodeAwarenessUpdate, removeAwarenessStates, typ
 import { MAX_MESSAGE_BYTES, parseVersion, type ClientMessage, type Entry, type ServerMessage, type Version } from "../shared/protocol";
 import { fromBase64, toBase64 } from "./base64";
 import { decrypt, encrypt, type BoardKeys } from "./crypto";
-import { missingUpdate } from "./tabSync";
 
 export type SyncStatus = "connecting" | "online" | "offline" | "denied" | "missing" | "limited";
 
@@ -187,6 +186,10 @@ export class SyncClient {
     }
   }
 
+  /**
+   * Takes over the server's state and sends back what it lacks. Deletions are compared too: Yjs adds all of them to
+   * every update, so without that each visit would store one and the board would never count as inactive.
+   */
   private async onWelcome(entries: Entry[], awareness: string[]): Promise<void> {
     this.createToken = undefined;
     const updates = await Promise.all(entries.map((entry) => this.open(entry.data)));
@@ -194,7 +197,9 @@ export class SyncClient {
     const server = new Y.Doc();
     for (const update of updates) Y.applyUpdate(server, update);
     Y.applyUpdate(this.doc, Y.encodeStateAsUpdate(server), REMOTE_ORIGIN);
-    const missing = missingUpdate(this.doc, Y.encodeStateVector(server));
+    const missing = Y.equalSnapshots(Y.snapshot(this.doc), Y.snapshot(server))
+      ? undefined
+      : (Y.encodeStateAsUpdate(this.doc, Y.encodeStateVector(server)) as Uint8Array<ArrayBuffer>);
     server.destroy();
     for (const peer of peers) applyAwarenessUpdate(this.awareness, peer, REMOTE_ORIGIN);
     this.lastSeq = entries.reduce((max, entry) => Math.max(max, entry.seq), 0);

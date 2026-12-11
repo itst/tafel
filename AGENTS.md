@@ -6,13 +6,12 @@ Local-first whiteboard (Mural-like) in the browser, with optional end-to-end enc
 
 - `npm run dev` – Vite dev server (local boards only; sharing needs the relay)
 - `npm run build` – typecheck client and server, then `npm run bundle`
-- `npm run bundle` – page and relay into `dist/`, the complete deployment: single self-contained `index.html`, icons, `manifest.webmanifest`, `version.json`, `server.js` (relay with `ws` bundled, no source map), `package.json` (`{"type":"module"}`), `prune-boards.sh` (executable), `THIRD-PARTY-LICENSES.txt`
+- `npm run bundle` – page and relay into `dist/`, the complete deployment: single self-contained `index.html`, icons, `manifest.webmanifest`, `version.json`, `server.js` (relay with `ws` bundled, no source map), `package.json` (`{"type":"module"}`), `THIRD-PARTY-LICENSES.txt`
 - `npm start` – `node dist/server.js` (needs a prior `npm run bundle`); serves the page and the `/sync` WebSocket. From source (`server/server.ts`, run directly by Node ≥ 22.18 via type stripping) it serves `../dist`
 - `npm test` – Vitest: unit tests (`src/*.test.ts`) and integration tests (`test/*.test.ts`) that start the real relay on a free port with a temporary `DATA_DIR` (`test/relay.ts`). Tests that need a DOM start with `/** @vitest-environment happy-dom */`; it has no layout, so check sizes and focus quirks in a browser
 - `npm run typecheck` – client, server, integration tests and build config
 - `npm run check` – typecheck and tests; on success remembers the working tree's git tree hash (`.git/tafel-checked-tree`), so a deploy can skip checks for files that already passed, also after committing or merging them
 - `scripts/package-release.sh <version> <out-dir>` – after a build, makes the release downloads: `tafel.html`, `tafel-server-<version>.tar.gz` (`dist/` plus `LICENSE` in a `tafel/` folder) and `SHA256SUMS`; run by `.github/workflows/release.yml` on a `v*` tag matching `package.json`
-- `scripts/prune-boards.sh [--dry-run] [DATA_DIR]` – deletes boards untouched for `MAX_AGE_DAYS` (default 7); shipped as `dist/prune-boards.sh`, run daily by cron on the server; GNU `stat`/`date`
 
 ## Architecture
 
@@ -59,7 +58,7 @@ Local-first whiteboard (Mural-like) in the browser, with optional end-to-end enc
 | `src/templates.ts` | Bundles `templates/` and loads a template like an import (`readBoard`) |
 | `templates/` | Workshop templates (`.tafel.json`), offered by **New**; `00-welcome` is the first board of a new browser |
 | `vite.config.ts` | Single-file build; content-hash build id (`dist/version.json`); third-party license list injected into `index.html` (shares `licenses.ts`; build fails without license file or copyright line) |
-| `vite.server.config.ts` | Relay bundle into `dist/server.js`, plus `package.json`, `prune-boards.sh` and `THIRD-PARTY-LICENSES.txt` |
+| `vite.server.config.ts` | Relay bundle into `dist/server.js`, plus `package.json` and `THIRD-PARTY-LICENSES.txt` |
 | `licenses.ts` | License notices for both builds |
 | `src/route.rules.test.ts` | The rules `route.ts` promises (orthogonal, ends on the items, clear of obstacles unless `blocked`, end runs, route area, translation, lanes, self-loops, outlines), each checked on 1,500 generated layouts; a failure is shrunk and printed as an importable `.tafel.json` board |
 | `test/diagrams/` | 29 real-world diagram boards and their generator, for looking at connector and renderer changes by hand in the dev build |
@@ -105,7 +104,8 @@ One pointer drives a gesture; other presses are ignored meanwhile (palm rejectio
 - Only **Share** creates a board: its hello has `create: true` until the first successful login. Every other login to a board the server does not have is answered `missing`, so deleted boards stay deleted.
 - A new board is on disk before its creator is let in, metadata last and written atomically.
 - **Rooms are counted, not guessed idle:** a login takes its board's `Slot` (`enterSlot`) before loading it and gives it back (`leaveSlot`) when refused or disconnected; the last one out frees the room. Never drop a room any other way, or two people can end up in separate copies of one board.
-- Clients send local changes merged per 100 ms. On welcome a client applies the server state, then sends what the server lacks (offline edits).
+- Clients send local changes merged per 100 ms. On welcome a client applies the server state, then sends what the server lacks (offline edits). It sends nothing when both are equal, deletions included.
+- **Inactive boards:** the relay deletes boards unchanged for `MAX_AGE_DAYS`, every `PRUNE_INTERVAL_MS` (1 h), first that long after the start so open boards can reconnect. The last change is the log's modification time, so anything that rewrites a log without an edit (compaction, repair) must keep it (`Room.lastChange`). Boards in use are skipped, and a deletion holds the board's slot so nobody loads half of it.
 - Compaction: the client with the lowest Yjs client id replaces the log with one encrypted snapshot once the log outweighs the snapshot (or grows very long); see `shouldCompact`.
 - Heartbeat: the relay pings every `HEARTBEAT_MS` (30 s). A pong only arrives after everything queued before the ping, so an unanswered ping times out after one heartbeat plus the time those bytes take at `MIN_RECEIVE_BYTES_PER_SECOND` (128 KB/s); slow clients receiving a large board stay connected, stalled ones are dropped.
 - Backlog: broadcasts are encoded once and shared by all recipients. A client whose unsent data would exceed its welcome plus `MAX_BACKLOG_BYTES` (2 × `MAX_MESSAGE_BYTES`) receives more slowly than the board changes and is disconnected; it resyncs on reconnect.

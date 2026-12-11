@@ -181,4 +181,31 @@ describe("SyncClient with the relay", () => {
     await vi.waitFor(() => expect(b.client.status).toBe("limited"));
     expect((b.client as unknown as { closed: boolean }).closed).toBe(false);
   });
+
+  it("stores nothing when a board is opened again without changes, also after something was deleted", async () => {
+    const board = boardId();
+    const a = peer(board, true);
+    await a.client.ready;
+    a.doc.getText("t").insert(0, "hello");
+    await vi.waitFor(async () => expect(await logLines(board)).toHaveLength(1));
+    a.doc.getText("t").delete(0, 2);
+    await vi.waitFor(async () => expect(await logLines(board)).toHaveLength(2));
+    a.client.destroy();
+    await peer(board, false, a.doc).client.ready;
+    await new Promise((done) => setTimeout(done, 200));
+    expect(await logLines(board)).toHaveLength(2);
+  });
+
+  it("sends deletions made while offline", async () => {
+    const board = boardId();
+    const a = peer(board, true);
+    await a.client.ready;
+    a.doc.getText("t").insert(0, "hello");
+    await vi.waitFor(async () => expect(await logLines(board)).toHaveLength(1));
+    a.client.destroy();
+    a.doc.getText("t").delete(0, 4);
+    await peer(board, false, a.doc).client.ready;
+    const b = peer(board, false);
+    await vi.waitFor(() => expect(text(b.doc)).toBe("o"));
+  });
 });

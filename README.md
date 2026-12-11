@@ -18,7 +18,7 @@ Boards are saved in your browser's storage (IndexedDB) and work offline. Use **E
 
 ## Host it for your team
 
-Requires Node.js 22.18 or newer and HTTPS (see below), nothing else: the server package holds the page, the relay with its dependency bundled, the prune script and the license notices.
+Requires Node.js 22.18 or newer and HTTPS (see below), nothing else: the server package holds the page, the relay with its dependency bundled and the license notices.
 
 1. Download `tafel-server-<version>.tar.gz` from the [latest release](../../releases/latest) and unpack it, for example to `/opt`:
 
@@ -44,7 +44,7 @@ Set `DATA_DIR` to an absolute path, so the relay finds its data wherever it is s
 | `HOST` | `127.0.0.1` | Listen address; keep it local behind a reverse proxy |
 | `DATA_DIR` | `./data` | Where encrypted board logs are stored |
 | `CREATE_TOKEN` | unset | If set, sharing a new board requires this token, so strangers cannot store data on your server. At most 256 characters. Recommended. |
-| `MAX_AGE_DAYS` | `7` | Days without changes after which shared boards are deleted. Shown to users in the help text; `prune-boards.sh` reads the same variable, so set it to the same value in the cron job |
+| `MAX_AGE_DAYS` | `7` | Days without changes after which shared boards are deleted. Shown to users in the help text |
 | `TRUST_PROXY` | `0` | Number of reverse proxies in front of the relay, usually `1`, so wrong passwords are limited per real client IP. Each must append the address it saw to `X-Forwarded-For`, as below. If it is too low, everyone shares one limit; if too high, clients can fake their address |
 
 ### Behind nginx (HTTPS is required)
@@ -85,18 +85,9 @@ WantedBy=multi-user.target
 
 ### Removing inactive boards
 
-`prune-boards.sh` deletes shared boards from the server whose files have not changed for 7 days (`MAX_AGE_DAYS` to change). It only touches files named after a board id and always removes a board's files together.
+The relay deletes shared boards that nobody has changed for 7 days (`MAX_AGE_DAYS` to change), checking every hour, first an hour after it starts. Opening or viewing a board is not a change, but a board is never deleted while someone has it open. Each deletion is logged.
 
-```sh
-bash /opt/tafel/prune-boards.sh --dry-run /var/lib/tafel   # list what would be deleted
-bash /opt/tafel/prune-boards.sh /var/lib/tafel             # delete
-```
-
-To run it daily, add a cron job on the server (`crontab -e`):
-
-```cron
-17 3 * * * bash /opt/tafel/prune-boards.sh /var/lib/tafel >> /var/log/tafel-prune.log 2>&1
-```
+Versions up to 0.2.0 needed a cron job with `prune-boards.sh` for this. Remove that cron job when you update. If you never had one, set `MAX_AGE_DAYS` before the first start, or boards unchanged for 7 days are deleted an hour later.
 
 Deleting removes the board from the server only. Participants keep their local copy, but can no longer sync it; to share it again, export it, import it as a new board and share that.
 
@@ -163,7 +154,7 @@ Requires Node.js 22.18 or newer.
 ```sh
 npm ci
 npm run dev                    # Vite dev server; local boards only, sharing needs the relay
-npm run build                  # typecheck, then dist/: page, relay, package.json, prune script, licenses
+npm run build                  # typecheck, then dist/: page, relay, package.json, licenses
 npm start                      # node dist/server.js, http://127.0.0.1:8787
 npm run check                  # typecheck and all tests
 ```

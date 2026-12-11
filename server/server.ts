@@ -1,5 +1,5 @@
 import { createHash, timingSafeEqual } from "node:crypto";
-import { appendFile, mkdir, open, readFile, rename, writeFile, type FileHandle } from "node:fs/promises";
+import { mkdir, open, readdir, readFile, rename, rm, stat, utimes, writeFile, type FileHandle } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -52,12 +52,15 @@ const BOARD_RETENTION_DAYS = Number(process.env.MAX_AGE_DAYS ?? 7);
 if (!Number.isInteger(BOARD_RETENTION_DAYS) || BOARD_RETENTION_DAYS < 1) {
   throw new Error(`MAX_AGE_DAYS must be a whole number of days, got "${process.env.MAX_AGE_DAYS}"`);
 }
+const PRUNE_INTERVAL_MS = Number(process.env.PRUNE_INTERVAL_MS ?? 60 * 60 * 1000);
 
 type Room = {
   id: string;
   verifierHash: Buffer;
   entries: Entry[];
   lastSeq: number;
+  /** When someone last changed the board, kept as the log file's modification time; rewriting the log is no change. */
+  lastChange: Date;
   clients: Set<Client>;
   writes: Promise<void>;
   /** The log, open for appending while the room is loaded; opened on the first append. */
@@ -80,15 +83,18 @@ const failures = new Map<string, number[]>();
 
 const metaPath = (id: string): string => join(DATA_DIR, `${id}.json`);
 const logPath = (id: string): string => join(DATA_DIR, `${id}.log`);
+/** Every file a board can have, its metadata first: without it the board no longer exists. */
+const boardFiles = (id: string): string[] => [metaPath(id), `${metaPath(id)}.tmp`, logPath(id), `${logPath(id)}.tmp`];
 const hashVerifier = (verifier: string): Buffer => createHash("sha256").update(Buffer.from(verifier, "base64")).digest();
 
 /** A room holding `entries`, with no one connected and nothing waiting to be written. */
-function newRoom(id: string, verifierHash: Buffer, entries: Entry[]): Room {
+function newRoom(id: string, verifierHash: Buffer, entries: Entry[], lastChange: Date): Room {
   return {
     id,
     verifierHash,
     entries,
     lastSeq: entries.reduce((max, entry) => Math.max(max, entry.seq), 0),
+    lastChange,
     clients: new Set(),
     writes: Promise.resolve(),
     unwritten: [],
@@ -100,19 +106,18 @@ async function loadRoom(id: string): Promise<Room | undefined> {
   try {
     meta = JSON.parse(await readFile(metaPath(id), "utf8"));
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return undefined;
+    if (isMissing(error)) return undefined;
     throw error;
   }
+  const { mtime } = await stat(logPath(id));
   const log = await readFile(logPath(id), "utf8");
   const lines = log.split("\n").filter(Boolean);
   const entries = lines.map(parseEntry).filter((entry): entry is Entry => entry !== undefined);
-  const room = newRoom(id, Buffer.from(meta.verifierHash, "hex"), entries);
+  const room = newRoom(id, Buffer.from(meta.verifierHash, "hex"), entries, mtime);
   if (entries.length < lines.length) {
     console.warn(`Room ${id}: dropped ${lines.length - entries.length} unreadable log line(s)`);
-    rewriteLog(room);
-  } else if (log.length > 0 && !log.endsWith("\n")) {
-    persist(room, () => appendFile(logPath(id), "\n"));
   }
+  if (entries.length < lines.length || (log.length > 0 && !log.endsWith("\n"))) rewriteLog(room);
   return room;
 }
 
@@ -129,18 +134,20 @@ function parseEntry(line: string): Entry | undefined {
 }
 
 /** Writes a file so that a crash leaves either the old or the new content, never a part of it. */
-async function replaceFile(path: string, content: string): Promise<void> {
+async function replaceFile(path: string, content: string, modified = new Date()): Promise<void> {
   await writeFile(`${path}.tmp`, content);
+  await utimes(`${path}.tmp`, modified, modified);
   await rename(`${path}.tmp`, path);
 }
 
 /** Replaces the log file with the room's entries, atomically; lines still waiting are part of those entries. */
 function rewriteLog(room: Room): void {
   const content = room.entries.map((entry) => `${JSON.stringify(entry)}\n`).join("");
+  const { lastChange } = room;
   room.unwritten = [];
   persist(room, async () => {
     await closeLog(room);
-    await replaceFile(logPath(room.id), content);
+    await replaceFile(logPath(room.id), content, lastChange);
   });
 }
 
@@ -181,7 +188,7 @@ async function openRoom(id: string, slot: Slot, verifierHash: Buffer, create: bo
 async function createRoom(id: string, verifierHash: Buffer): Promise<Room> {
   await writeFile(logPath(id), "");
   await replaceFile(metaPath(id), JSON.stringify({ verifierHash: verifierHash.toString("hex"), createdAt: Date.now() }));
-  return newRoom(id, verifierHash, []);
+  return newRoom(id, verifierHash, [], new Date());
 }
 
 /** Appends an entry to the log; entries arriving before the previous append finished are written together. */
@@ -209,6 +216,66 @@ async function closeLog(room: Room): Promise<void> {
 
 function persist(room: Room, write: () => Promise<void>): void {
   room.writes = room.writes.then(write).catch((error: unknown) => console.error(`Writing room ${room.id} failed`, error));
+}
+
+const isMissing = (error: unknown): boolean => (error as NodeJS.ErrnoException).code === "ENOENT";
+
+/** When a file was last modified, or undefined if it does not exist. Throws when that cannot be told. */
+async function modifiedAt(file: string): Promise<number | undefined> {
+  try {
+    return (await stat(file)).mtimeMs;
+  } catch (error) {
+    if (isMissing(error)) return undefined;
+    throw error;
+  }
+}
+
+/** When a board was last changed, or undefined if it has no files (any more). */
+async function lastChangeOf(id: string): Promise<number | undefined> {
+  const times = await Promise.all(boardFiles(id).map(modifiedAt));
+  const found = times.filter((time) => time !== undefined);
+  return found.length > 0 ? Math.max(...found) : undefined;
+}
+
+/**
+ * Deletes a board unchanged since `cutoff`, unless it is in use. The deletion takes the board's slot, so a login
+ * meanwhile waits for it and then finds the board missing, instead of loading half-deleted files.
+ */
+async function removeIfInactive(id: string, cutoff: number): Promise<void> {
+  const changed = await lastChangeOf(id);
+  if (changed === undefined || changed >= cutoff || rooms.has(id)) return;
+  const removal = (async () => {
+    for (const file of boardFiles(id)) await rm(file, { force: true });
+    return undefined;
+  })();
+  const slot: Slot = { room: removal, users: 1 };
+  rooms.set(id, slot);
+  try {
+    await removal;
+    console.log(`Removed board ${id}, last changed ${new Date(changed).toISOString()}`);
+  } finally {
+    await leaveSlot(id, slot);
+  }
+}
+
+/** Deletes every board unchanged for `BOARD_RETENTION_DAYS`; files not named after a board id are left alone. */
+async function removeInactiveBoards(): Promise<void> {
+  const cutoff = Date.now() - BOARD_RETENTION_DAYS * 24 * 60 * 60 * 1000;
+  const ids = new Set((await readdir(DATA_DIR)).map((file) => file.split(".")[0]).filter((id) => BOARD_ID.test(id)));
+  for (const id of ids) {
+    await removeIfInactive(id, cutoff).catch((error: unknown) => console.error(`Removing board ${id} failed`, error));
+  }
+}
+
+/**
+ * Looks for inactive boards every `PRUNE_INTERVAL_MS`, never twice at once. The first look waits as long, so that
+ * boards open during a restart are in use again by then.
+ */
+function keepRemovingInactiveBoards(): void {
+  setTimeout(async () => {
+    await removeInactiveBoards().catch((error: unknown) => console.error("Looking for inactive boards failed", error));
+    keepRemovingInactiveBoards();
+  }, PRUNE_INTERVAL_MS);
 }
 
 /** IPv4 address, or the /64 prefix of an IPv6 address, since one IPv6 user usually controls a whole /64. */
@@ -322,6 +389,7 @@ function handleConnection(socket: WebSocket, request: IncomingMessage): void {
       case "update": {
         const entry: Entry = { seq: ++room.lastSeq, data: String(message.data) };
         room.entries.push(entry);
+        room.lastChange = new Date();
         appendEntry(room, entry);
         send(socket, { t: "ack", seq: entry.seq });
         broadcast(room, client, { t: "update", ...entry });
@@ -545,4 +613,5 @@ server.listen(PORT, HOST, () => {
   const address = server.address();
   const port = typeof address === "object" && address ? address.port : PORT;
   console.log(`Tafel listening on http://${HOST}:${port}`);
+  keepRemovingInactiveBoards();
 });

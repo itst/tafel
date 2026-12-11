@@ -46,6 +46,9 @@ Local-first whiteboard (Mural-like) in the browser, with optional end-to-end enc
 | `src/controller.ts` | `Controller`: carries out what `keys.ts` and `press.ts` decide; pointer gestures, wheel and keyboard, selection commands. Delegates to `TextEditor` and `ClipboardCommands`. Keep new decisions out of it, as pure functions with tests |
 | `src/io.ts`, `src/pdf.ts` | JSON import/export (`readBoard` also loads templates), SVG/PNG/PDF export; dependency-free PDF writer |
 | `src/ui.ts`, `collabUi.ts`, `framesPanel.ts`, `updateBar.ts` | DOM chrome: bars, menus, dialogs, sharing, peers, frames panel, update prompt. `setupUi` only composes one `setup…` function per part of the chrome; decisions such as `lockGroupState` (`groups.ts`) stay pure |
+| `src/voting.ts`, `votingDoc.ts` | Pure voting rules (ballots, totals, ranking, scope) and the Yjs storage for the open round, ballots and results (outside the undo manager) |
+| `src/moderation.ts` | Pure moderation and timer state from presence (moderators, timer end or remaining time, takeover, clock skew) |
+| `src/moderationUi.ts`, `votingUi.ts` | DOM chrome for moderation and timer, and for voting rounds, vote controls and results |
 | `src/updates.ts`, `src/version.ts` | Build id and the check for a newer live build |
 | `src/templates.ts` | Bundles `templates/` and loads a template like an import (`readBoard`) |
 | `templates/` | Workshop templates (`.tafel.json`), offered by **New**; `00-welcome` is the first board of a new browser |
@@ -115,3 +118,4 @@ One pointer drives a gesture; other presses are ignored meanwhile (palm rejectio
 - The relay sends a strict CSP (inline scripts by hash, computed per request), Trusted Types, `connect-src` to this host only, `frame-ancestors 'none'` and related headers. Cross-origin WebSockets get 403; before login, large or non-`hello` messages close the socket; failed logins are rate-limited per IPv4 address or IPv6 /64 (`TRUST_PROXY=1` uses `X-Forwarded-For`).
 - Sharing requires a password of at least 12 characters: it is the only secret protecting the board.
 - Known limits: anyone with the password can read and change the whole board, including replacing its history via `compact`; the server can withhold updates; local browser copies are unencrypted; without `CREATE_TOKEN`, anyone can create boards on the server.
+- Moderation, voting and the timer: votes are hidden only in the UI until the reveal. Anyone with the board password can read ballots in the (encrypted) board document with developer tools. Ballots carry a random per-round id and no name, and are deleted when the round ends, so only totals remain. Moderation is a mode, not a permission: anyone can switch it on, and the document is not protected against edits from non-moderators. Timer and moderation live in awareness (presence) and are validated like other presence data in `Workspace.peersOf`.

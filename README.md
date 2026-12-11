@@ -43,7 +43,7 @@ Set `DATA_DIR` to an absolute path, so the relay finds its data wherever it is s
 | `PORT` | `8787` | Listen port |
 | `HOST` | `127.0.0.1` | Listen address; keep it local behind a reverse proxy |
 | `DATA_DIR` | `./data` | Where encrypted board logs are stored |
-| `CREATE_TOKEN` | unset | If set, sharing a new board requires this token, so strangers cannot store data on your server. Recommended. |
+| `CREATE_TOKEN` | unset | If set, sharing a new board requires this token, so strangers cannot store data on your server. At most 256 characters. Recommended. |
 | `MAX_AGE_DAYS` | `7` | Days without changes after which shared boards are deleted. Shown to users in the help text; `prune-boards.sh` reads the same variable, so set it to the same value in the cron job |
 | `TRUST_PROXY` | unset | Set to `1` behind a reverse proxy so login attempts are rate-limited per real client IP |
 

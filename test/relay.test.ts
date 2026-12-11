@@ -2,6 +2,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import WebSocket from "ws";
 import { boardId, connect, slowProxy, startRelay, verifierOf, writeBoard, type RawClient, type Relay } from "./relay";
 
 let relay: Relay;
@@ -340,5 +341,53 @@ describe("app files", () => {
     }
     const icon = await fetch(`http://127.0.0.1:${withDist.port}/mobile/icon-512.png`);
     expect(icon.headers.get("content-type")).toBe("image/png");
+  });
+});
+
+describe("before login", () => {
+  const closesWithin = (closed: Promise<void>, ms: number): Promise<boolean> =>
+    Promise.race([closed.then(() => true), new Promise<boolean>((done) => setTimeout(() => done(false), ms))]);
+
+  it("drops a connection that sends more than a hello's worth of data before logging in", async () => {
+    const socket = new WebSocket(`ws://127.0.0.1:${relay.port}/sync`);
+    const closed = new Promise<void>((done) => socket.on("close", () => done()));
+    socket.on("error", () => {});
+    await new Promise((open) => socket.once("open", open));
+    const chunk = Buffer.alloc(64 * 1024, "x");
+    for (let i = 0; i < 4; i++) socket.send(chunk, { fin: false });
+    expect(await closesWithin(closed, 2000)).toBe(true);
+  });
+
+  it("drops a hello longer than any real login", async () => {
+    const id = boardId();
+    await writeBoard(relay.dataDir, id, "secret", "");
+    const client = await connect(relay.port, { board: id, verifier: verifierOf("secret"), padding: "x".repeat(2000) });
+    await expect(client.next()).rejects.toThrow("socket closed");
+  });
+
+  it("lets a hello with the longest allowed create token through", async () => {
+    const token = "€".repeat(256);
+    const withToken = await startRelay({ env: { CREATE_TOKEN: token } });
+    try {
+      const client = await connect(withToken.port, { board: boardId(), verifier: verifierOf("secret"), create: true, token });
+      expect((await client.next()).t).toBe("welcome");
+      client.socket.close();
+    } finally {
+      await withToken.stop();
+    }
+  });
+
+  it("refuses to start with a create token too long to fit a hello", async () => {
+    await expect(startRelay({ env: { CREATE_TOKEN: "x".repeat(257) } })).rejects.toThrow("CREATE_TOKEN");
+  });
+
+  it("accepts large updates once logged in", async () => {
+    const id = boardId();
+    await writeBoard(relay.dataDir, id, "secret", "");
+    const client = await connect(relay.port, { board: id, verifier: verifierOf("secret") });
+    expect((await client.next()).t).toBe("welcome");
+    client.send({ t: "update", data: "x".repeat(1024 * 1024) });
+    expect(await client.next()).toEqual({ t: "ack", seq: 1 });
+    client.socket.close();
   });
 });

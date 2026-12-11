@@ -33,8 +33,17 @@ const HEARTBEAT_MS = Number(process.env.HEARTBEAT_MS ?? 30_000);
 const MIN_RECEIVE_BYTES_PER_SECOND = 128 * 1024;
 const MAX_BACKLOG_BYTES = Number(process.env.MAX_BACKLOG_BYTES ?? 2 * MAX_MESSAGE_BYTES);
 const HELLO_TIMEOUT_MS = 10_000;
-const MAX_HELLO_BYTES = 4096;
+/** Longest `CREATE_TOKEN`, in characters, so that a hello carrying it fits `MAX_BYTES_BEFORE_LOGIN`. */
+const MAX_CREATE_TOKEN = 256;
+/**
+ * Bytes a connection may send before it has logged in: one hello, which is about 150 bytes plus the create token
+ * (at most `MAX_CREATE_TOKEN` characters of up to 3 bytes each in UTF-8), with its frame header.
+ */
+const MAX_BYTES_BEFORE_LOGIN = 1024;
 const CREATE_TOKEN = process.env.CREATE_TOKEN;
+if (CREATE_TOKEN !== undefined && CREATE_TOKEN.length > MAX_CREATE_TOKEN) {
+  throw new Error(`CREATE_TOKEN must be at most ${MAX_CREATE_TOKEN} characters, got ${CREATE_TOKEN.length}`);
+}
 const BOARD_RETENTION_DAYS = Number(process.env.MAX_AGE_DAYS ?? 7);
 if (!Number.isInteger(BOARD_RETENTION_DAYS) || BOARD_RETENTION_DAYS < 1) {
   throw new Error(`MAX_AGE_DAYS must be a whole number of days, got "${process.env.MAX_AGE_DAYS}"`);
@@ -265,14 +274,19 @@ function handleConnection(socket: WebSocket, request: IncomingMessage): void {
   let room: Room | undefined;
   let client: Client | undefined;
   const helloTimer = setTimeout(() => socket.close(1008, "no hello"), HELLO_TIMEOUT_MS);
+  /**
+   * The socket accepts messages up to `MAX_MESSAGE_BYTES` and buffers each until it is complete, so until login the
+   * raw bytes are counted as they arrive: a connection without the password cannot make the relay hold 100 MB.
+   */
+  let bytesBeforeLogin = 0;
+  const limitBeforeLogin = (chunk: Buffer): void => {
+    bytesBeforeLogin += chunk.length;
+    if (bytesBeforeLogin > MAX_BYTES_BEFORE_LOGIN) request.socket.destroy();
+  };
+  request.socket.on("data", limitBeforeLogin);
 
   const handle = async (raw: RawData): Promise<void> => {
-    const text = raw.toString();
-    if (!room && text.length > MAX_HELLO_BYTES) {
-      socket.close(1009, "message too large");
-      return;
-    }
-    const message = parseMessage(text);
+    const message = parseMessage(raw.toString());
     if (!message) {
       socket.close(1003, "invalid message");
       return;
@@ -283,6 +297,7 @@ function handleConnection(socket: WebSocket, request: IncomingMessage): void {
       room = await authenticate(socket, address, message);
       if (!room) return;
       clearTimeout(helloTimer);
+      request.socket.off("data", limitBeforeLogin);
       admit(room, client);
       return;
     }

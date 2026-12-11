@@ -15,7 +15,10 @@ export type Relay = { port: number; dataDir: string; restart: () => Promise<void
 export async function startRelay(options: { distDir?: string; env?: Record<string, string>; server?: string } = {}): Promise<Relay> {
   const dataDir = await mkdtemp(join(tmpdir(), "tafel-test-"));
   const spawnRelay = (dir: string) => spawnRelayProcess(dir, options.distDir, options.env, options.server ?? SERVER);
-  let running = await spawnRelay(dataDir);
+  let running = await spawnRelay(dataDir).catch(async (error: unknown) => {
+    await rm(dataDir, { recursive: true, force: true });
+    throw error;
+  });
   const relay: Relay = {
     port: running.port,
     dataDir,

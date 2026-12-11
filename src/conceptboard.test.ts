@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { convertConceptboard, hexColor, shapeOf, isConceptboardExport, overWhite, plainText, sniffImageType } from "./conceptboard";
+import { convertConceptboard, hexColor, iconSvg, shapeOf, isConceptboardExport, overWhite, plainText, sniffImageType } from "./conceptboard";
 import type { Item } from "./model";
 import { isValidItem } from "./sanitize";
 
@@ -115,9 +115,29 @@ describe("convertConceptboard", () => {
     expect(items[1]).toMatchObject({ kind: "shape", text: "Caption" });
   });
 
-  it("leaves out icons", () => {
-    const icon = { a: { x: 0, y: 0 }, b: { x: 60, y: 60 }, z: "1", id: "icon", fc: "#868DE8", type: "hybridShape", subtype: "hs_svg", iconJSON: "{}" };
-    expect(convertConceptboard(board([icon])).items).toEqual([]);
+  it("redraws icons as tinted SVG images and turns see-through captions into text", () => {
+    const iconJSON = JSON.stringify({ name: "svg", attrs: { viewBox: "0 0 64 64" }, childs: [{ name: "path", attrs: { d: "M0 0L64 64z", fill: "#202020" } }] });
+    const icon = { a: { x: 0, y: 0 }, b: { x: 60, y: 60 }, z: "1", id: "icon", fc: "#868DE8", type: "hybridShape", subtype: "hs_svg", iconJSON };
+    const caption = { a: { x: 0, y: 70 }, b: { x: 500, y: 130 }, z: "2", id: "cap", fc: "#FFFFFF", fo: "0", lw: "0", tc: "#012BC7", ts: "48", rt: { root: [[{ p: 1, root: [[{ b: 1, t: "I wish" }]] }]] }, type: "hybridShape", subtype: "hs_rect" };
+    const group = { id: "g", ids: ["icon", "cap"], type: "group" };
+    const { items, images, total } = convertConceptboard(board([icon, caption, group]));
+    expect(total).toBe(2);
+    expect(items[0]).toMatchObject({ kind: "image", src: "", w: 60, h: 60 });
+    expect(images).toEqual([{ id: items[0].id, type: "image/svg+xml", data: expect.any(String) }]);
+    expect(atob(images[0].data)).toBe('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="120" height="120"><path d="M0 0L64 64z" fill="#868de8"/></svg>');
+    expect(items[1]).toMatchObject({ kind: "text", text: "I wish", color: "#012bc7", fontSize: 48 });
+    expect(items.every((item) => item.kind === "image" || isValidItem(item))).toBe(true);
+  });
+
+  it("keeps nothing but plain path data from an icon", () => {
+    const svg = (childs: unknown[], viewBox = "0 0 64 64") => JSON.stringify({ name: "svg", attrs: { viewBox }, childs });
+    expect(iconSvg(svg([{ name: "path", attrs: { d: 'M0 0"/><script>alert(1)</script><path d="' } }]), "#000000", 10, 10)).toBeUndefined();
+    expect(iconSvg(svg([{ name: "script", attrs: { d: "M0 0" } }]), "#000000", 10, 10)).toBeUndefined();
+    expect(iconSvg(svg([{ name: "path", attrs: { d: "M0 0" } }], '0 0 64 64" onload="x'), "#000000", 10, 10)).toBeUndefined();
+    expect(iconSvg("not json", "#000000", 10, 10)).toBeUndefined();
+    expect(iconSvg(svg([{ name: "path", attrs: { d: "M0 0L1 1", onclick: "x" } }]), "#000000", 400, 10)).toBe(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="512" height="20"><path d="M0 0L1 1" fill="#000000"/></svg>',
+    );
   });
 
   it("converts notes, shapes and text into valid items with their boxes", () => {

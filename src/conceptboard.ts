@@ -19,7 +19,10 @@ import {
 import { pathFromPoints } from "./render";
 import { isNumber, isPlainObject, point } from "./sanitize";
 
-/** An image item whose `src` is still empty, and the base64 bytes Conceptboard stored for it. */
+/**
+ * An image item whose `src` is still empty, and the base64 bytes for it: a picture Conceptboard stored, or an icon
+ * redrawn as SVG by `iconSvg` (type `image/svg+xml`), to be rasterised before use.
+ */
 export type PendingImage = { id: string; data: string; type: string };
 
 export type ConvertedBoard = { name: unknown; items: Item[]; images: PendingImage[]; total: number };
@@ -29,6 +32,10 @@ type Fields = Record<string, unknown>;
 const DEFAULT_TEXT_COLOR = "#212121";
 const DEFAULT_LINE_COLOR = "#212121";
 const ARROW_LENGTH = 14;
+const ICON_SCALE = 2;
+const MAX_ICON_SIDE = 512;
+const SAFE_PATH = /^[MmLlHhVvCcSsQqTtAaZz0-9.,\s+-]{1,20000}$/;
+const SAFE_VIEW_BOX = /^-?[\d.]+(?:[\s,]+-?[\d.]+){3}$/;
 const ARROW_ANGLE = Math.PI / 7;
 
 /** True for the JSON a Conceptboard board download holds: `{ BOARD_NAME, ITEMS: { changes }, SNAPS: { images } }`. */
@@ -59,6 +66,30 @@ export function overWhite(color: string, opacity: number): string {
 function numberOf(value: unknown, fallback: number): number {
   const parsed = typeof value === "string" && value.trim() !== "" ? Number(value) : value;
   return isNumber(parsed, -Infinity, Infinity) ? parsed : fallback;
+}
+
+/**
+ * A Conceptboard icon (`hs_svg`, its drawing in `iconJSON`) as a standalone SVG of `w` × `h` pixels, every path
+ * filled with `color` the way Conceptboard tints icons. Only `path` elements whose `d` holds nothing but path
+ * commands and numbers are kept, so the result carries no markup from the file; undefined when nothing is left.
+ */
+export function iconSvg(iconJSON: unknown, color: string, w: number, h: number): string | undefined {
+  let icon: unknown;
+  try {
+    icon = typeof iconJSON === "string" ? JSON.parse(iconJSON) : undefined;
+  } catch {
+    return undefined;
+  }
+  if (!isPlainObject(icon) || icon.name !== "svg" || !isPlainObject(icon.attrs) || !Array.isArray(icon.childs)) return undefined;
+  const viewBox = typeof icon.attrs.viewBox === "string" && SAFE_VIEW_BOX.test(icon.attrs.viewBox.trim()) ? icon.attrs.viewBox.trim() : undefined;
+  const paths = icon.childs
+    .filter(isPlainObject)
+    .flatMap((child) => (child.name === "path" && isPlainObject(child.attrs) && typeof child.attrs.d === "string" ? [child.attrs.d] : []))
+    .filter((d) => SAFE_PATH.test(d));
+  if (!viewBox || paths.length === 0) return undefined;
+  const size = (side: number): number => Math.max(1, Math.min(MAX_ICON_SIDE, Math.round(side * ICON_SCALE)));
+  const body = paths.map((d) => `<path d="${d}" fill="${color}"/>`).join("");
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}" width="${size(w)}" height="${size(h)}">${body}</svg>`;
 }
 
 /** The text of one run of rich text: its `t`, or a line break for `{ ln: 1 }` unless it ends its line. */
@@ -224,7 +255,16 @@ function convertBox(item: Fields, id: string, images: Map<string, Fields>, pendi
   switch (item.type) {
     case "hybridShape": {
       const fill = hexColor(item.fc);
-      if (item.subtype === "hs_svg") return undefined;
+      if (item.subtype === "hs_svg") {
+        const svg = iconSvg(item.iconJSON, fill ?? DEFAULT_TEXT_COLOR, box.w, box.h);
+        if (!svg) return undefined;
+        pending.push({ id, data: btoa(svg), type: "image/svg+xml" });
+        const icon: ImageItem = { ...base, kind: "image", src: "" };
+        return icon;
+      }
+      if (numberOf(item.fo, 100) === 0 && numberOf(item.lw, 1) === 0 && text.trim() !== "") {
+        return { ...base, kind: "text", text, color: hexColor(item.tc) ?? DEFAULT_TEXT_COLOR, fontSize: fontSizeOf(item, 18) };
+      }
       if (item.outline === true && typeof item.title === "string" && text.trim() === "") {
         const frame: FrameItem = { ...base, kind: "frame", text: item.title, color: fill ?? "#ffffff" };
         return frame;
@@ -261,9 +301,10 @@ function convertBox(item: Fields, id: string, images: Map<string, Fields>, pendi
  * Turns a Conceptboard board download into Tafel items, back to front. Sticky notes, shapes, text, pen strokes,
  * lines and images are kept; lines joining two items become connectors, other lines become ink with drawn
  * arrowheads. Rotation, line widths, text colors on notes and shapes, and shape kinds Tafel lacks (hexagons,
- * documents…, drawn as rectangles) are lost, and so are icons (`hs_svg`) and tables. Outlined areas with a title
- * become frames named after it. Image items come back with an empty `src`, to be filled from `images`
- * once decoded; nothing here is validated yet.
+ * documents…, drawn as rectangles) are lost, and so are tables. Outlined areas with a title become frames
+ * named after it, see-through borderless shapes become text in their text color, and icons (`hs_svg`) become
+ * images. Image items come back with an empty `src`, to be filled from `images` once decoded; nothing here is
+ * validated yet. Groups are not items and are left out of `total`.
  */
 export function convertConceptboard(data: unknown): ConvertedBoard {
   const root = data as { BOARD_NAME?: unknown; ITEMS: { changes: unknown[] }; SNAPS?: unknown };
@@ -291,7 +332,8 @@ export function convertConceptboard(data: unknown): ConvertedBoard {
       item.type === "line" ? convertLine(item, ids) : item.type === "freeLine" ? convertFreeLine(item) : boxes.get(item);
     return converted ? [converted] : [];
   });
-  return { name: root.BOARD_NAME, items: withBackdropsAsFrames(items), images: pending, total: root.ITEMS.changes.length };
+  const total = root.ITEMS.changes.filter((item) => !isPlainObject(item) || item.type !== "group").length;
+  return { name: root.BOARD_NAME, items: withBackdropsAsFrames(items), images: pending, total };
 }
 
 /**

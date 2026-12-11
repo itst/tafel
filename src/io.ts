@@ -66,9 +66,30 @@ function finishImport(cleaned: (Item | undefined)[], name: unknown, source: stri
   return { name: boardName(name, source), items, skipped: total - items.length };
 }
 
-/** Decodes a Conceptboard image from its real bytes (whatever type it is labelled) and re-encodes it like an upload. */
+/** Draws an SVG (built by `iconSvg`, sized by its own width and height) onto a canvas and returns it as PNG. */
+async function rasterizeSvg(base64: string): Promise<Blob> {
+  const url = URL.createObjectURL(dataUrlToBlob(`data:image/svg+xml;base64,${base64}`));
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const canvas = Object.assign(document.createElement("canvas"), { width: image.naturalWidth, height: image.naturalHeight });
+    canvas.getContext("2d")!.drawImage(image, 0, 0);
+    return await new Promise<Blob>((resolve, reject) =>
+      canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("icon could not be drawn"))), "image/png"),
+    );
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+/**
+ * Decodes a Conceptboard image from its real bytes (whatever type it is labelled), or draws an icon, and
+ * re-encodes it like an upload.
+ */
 async function conceptboardImage(image: PendingImage): Promise<string | undefined> {
   try {
+    if (image.type === "image/svg+xml") return (await reencodeImage(await rasterizeSvg(image.data)))?.src;
     const type = sniffImageType(image.data, image.type);
     const encoded = await reencodeImage(dataUrlToBlob(`data:${type};base64,${image.data}`));
     return encoded?.src;

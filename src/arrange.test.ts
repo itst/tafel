@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { alignItems, arrangeGrid, distributeItems, makeSameSize, scaleItems } from "./arrange";
+import { alignItems, arrangeGrid, distributeItems, makeSameSize, scaleItems, spreadInFrame } from "./arrange";
 import { createBoxItem, type BoxItem, type IconItem, type ImageItem, type Item, type StickyItem } from "./model";
 
 const sticky = (id: string, x: number, y: number, w = 100, h = 100): BoxItem => ({
@@ -144,6 +144,54 @@ describe("arrangeGrid", () => {
     const ids = new Set(["a", "b", "c", "d"]);
     const once = arrangeGrid([sticky("a", 300, 0), sticky("b", 0, 0), sticky("c", 0, 300), sticky("d", 500, 500)], ids);
     expect(arrangeGrid(once, ids)).toEqual(once);
+  });
+});
+
+describe("spreadInFrame", () => {
+  const pile = (n: number): BoxItem[] => Array.from({ length: n }, (_, i) => sticky(`n${i}`, 300 + i, 200 + i));
+  const idsOf = (notes: BoxItem[]): Set<string> => new Set(notes.map((note) => note.id));
+
+  it("fills the frame's width from its top-left", () => {
+    const notes = pile(5);
+    const out = spreadInFrame([frame("f", 0, 0, 500, 400), ...notes], idsOf(notes), "f");
+    expect(notes.map((note) => pos(out, note.id))).toEqual([
+      [20, 20],
+      [140, 20],
+      [260, 20],
+      [380, 20],
+      [20, 140],
+    ]);
+  });
+  it("skips the places taken by a heading or a locked note", () => {
+    const notes = pile(3);
+    const heading = { ...createBoxItem("text", { x: 20, y: 16, w: 340, h: 48 }), id: "h" } as Item;
+    const locked: Item = { ...sticky("l", 20, 140), locked: true };
+    const out = spreadInFrame([frame("f", 0, 0, 380, 400), heading, locked, ...notes], idsOf(notes), "f");
+    expect(notes.map((note) => pos(out, note.id))).toEqual([
+      [140, 140],
+      [260, 140],
+      [20, 260],
+    ]);
+    expect(pos(out, "l")).toEqual([20, 140]);
+  });
+  it("continues below a full frame in the same columns, and is idempotent", () => {
+    const notes = pile(4);
+    const out = spreadInFrame([frame("f", 0, 0, 260, 140), ...notes], idsOf(notes), "f");
+    expect(notes.map((note) => pos(out, note.id))).toEqual([
+      [20, 20],
+      [140, 20],
+      [20, 140],
+      [140, 140],
+    ]);
+    expect(spreadInFrame(out, idsOf(notes), "f")).toEqual(out);
+  });
+  it("keeps one column in a frame narrower than a note", () => {
+    const notes = pile(2);
+    const out = spreadInFrame([frame("f", 0, 0, 80, 80), ...notes], idsOf(notes), "f");
+    expect(notes.map((note) => pos(out, note.id))).toEqual([
+      [20, 20],
+      [20, 140],
+    ]);
   });
 });
 

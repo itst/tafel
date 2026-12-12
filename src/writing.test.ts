@@ -53,7 +53,13 @@ describe("notesToSpread", () => {
   const text = createBoxItem("text", { x: 20, y: 20, w: 100, h: 40 }, "label");
   const outside = createBoxItem("sticky", { x: 900, y: 20, w: 100, h: 100 }, "out");
 
-  it("takes the unlocked sticky notes fully inside the frame", () => {
+  it("takes a note that pokes out of the frame but has its middle in it", () => {
+    const poking = createBoxItem("sticky", { x: 540, y: 340, w: 100, h: 100 }, "edge");
+    const beyond = createBoxItem("sticky", { x: 560, y: 20, w: 100, h: 100 }, "beyond");
+    expect(notesToSpread([frame, poking, beyond], frame.id)).toEqual(new Set([poking.id]));
+  });
+
+  it("takes the unlocked sticky notes in the frame", () => {
     expect(notesToSpread([frame, inside, locked, text, outside], frame.id)).toEqual(new Set([inside.id]));
   });
 

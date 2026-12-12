@@ -1,4 +1,4 @@
-import { boundsOf, containsBox, isBoxItem, isLocked, keepsAspect, MIN_SIZE, type Box, type BoxItem, type Item } from "./model";
+import { boundsOf, containsBox, intersects, isBoxItem, isLocked, keepsAspect, MIN_SIZE, type Box, type BoxItem, type Item } from "./model";
 import { withFrameContents } from "./ops";
 
 export type AlignEdge = "left" | "center" | "right" | "top" | "middle" | "bottom";
@@ -129,6 +129,31 @@ export function arrangeGrid(items: Item[], ids: ReadonlySet<string>, gap = GRID_
     const i = index.get(unit)!;
     return { x: bounds.x + (i % columns) * cellW, y: bounds.y + Math.floor(i / columns) * cellH };
   });
+}
+
+/**
+ * Reading order, in rows as wide as the frame, from its top-left. Places where a heading or another note lies are left
+ * free. Notes that find no place inside the frame continue below it in the same columns.
+ */
+export function spreadInFrame(items: Item[], ids: ReadonlySet<string>, frameId: string, gap = GRID_GAP): Item[] {
+  const frame = items.find((item): item is BoxItem => item.id === frameId && isBoxItem(item));
+  const units = arrangeBlocks(items, ids);
+  if (!frame || units.length === 0) return items;
+  const cellW = Math.max(...units.map((unit) => unit.w)) + gap;
+  const cellH = Math.max(...units.map((unit) => unit.h)) + gap;
+  const columns = Math.max(1, Math.floor((frame.w - gap) / cellW));
+  const taken = items.filter((item): item is BoxItem => (item.kind === "sticky" || item.kind === "text") && !ids.has(item.id));
+  const places = new Map<Block, { x: number; y: number }>();
+  let cell = 0;
+  for (const unit of readingOrder(units)) {
+    let place: Box;
+    do {
+      place = { x: frame.x + gap + (cell % columns) * cellW, y: frame.y + gap + Math.floor(cell / columns) * cellH, w: unit.w, h: unit.h };
+      cell++;
+    } while (taken.some((item) => intersects(place, item)));
+    places.set(unit, place);
+  }
+  return placeBlocks(items, units, (unit) => places.get(unit)!);
 }
 
 function sizedLike(item: BoxItem, target: Box): BoxItem {

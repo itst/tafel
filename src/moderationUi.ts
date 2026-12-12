@@ -17,7 +17,7 @@ import type { Renderer } from "./render";
 import { servedByServer } from "./sync";
 import { $, setHidden, setText } from "./dom";
 import { TOOLSETS, toolsetName, type ToolsetName } from "./toolset";
-import { arrangeGrid } from "./arrange";
+import { arrangeGrid, spreadInFrame } from "./arrange";
 import { currentFrame, frameItems } from "./frameIndex";
 import { frameBox } from "./model";
 import { JUMP_MAX_ZOOM } from "./framesPanel";
@@ -232,9 +232,10 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
 
   writingEnd.addEventListener("click", () => workspace.endWriting());
   $<HTMLButtonElement>("#spread-item").addEventListener("click", () => {
-    const ids = notesToSpread(store.items, currentFrame(frameItems(store.items), controller.visibleWorldBox()));
+    const frame = currentFrame(frameItems(store.items), controller.visibleWorldBox());
+    const ids = notesToSpread(store.items, frame);
     if (ids.size < 2) return controller.notify("There are no notes to spread out here");
-    store.commit(arrangeGrid(store.items, ids));
+    store.commit(frame === undefined ? arrangeGrid(store.items, ids) : spreadInFrame(store.items, ids, frame));
   });
 
   /** The phase at the last update, to tell people when it ends. */

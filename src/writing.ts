@@ -1,4 +1,4 @@
-import { containsBox, isBoxItem, isLocked, type Item } from "./model";
+import { isBoxItem, isLocked, type Item } from "./model";
 import { MAX_TIMER_MS } from "./moderation";
 import { isItemId } from "./sanitize";
 
@@ -31,8 +31,8 @@ export function activePhase(phase: WritingPhase | undefined, now: number): Writi
 }
 
 /**
- * The notes to untangle after a phase: unlocked sticky notes fully inside `frameId`, or all of them on the board
- * without a frame.
+ * The notes to untangle after a phase: unlocked sticky notes whose middle lies in `frameId`, or all of them on the
+ * board without a frame.
  */
 export function notesToSpread(items: Item[], frameId: string | undefined): Set<string> {
   const frame = frameId === undefined ? undefined : items.find((item) => item.id === frameId);
@@ -40,7 +40,9 @@ export function notesToSpread(items: Item[], frameId: string | undefined): Set<s
   const ids = new Set<string>();
   for (const item of items) {
     if (item.kind !== "sticky" || isLocked(item)) continue;
-    if (!frame || (isBoxItem(frame) && containsBox(frame, item))) ids.add(item.id);
+    const x = item.x + item.w / 2;
+    const y = item.y + item.h / 2;
+    if (!frame || (isBoxItem(frame) && x >= frame.x && x <= frame.x + frame.w && y >= frame.y && y <= frame.y + frame.h)) ids.add(item.id);
   }
   return ids;
 }

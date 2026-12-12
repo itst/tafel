@@ -24,7 +24,7 @@ const controller = new Controller(workspace.store, renderer);
 workspace.beforeLeave(() => controller.finishEditing());
 setupDialogs();
 setupUi(workspace, controller, renderer);
-setupFramesPanel(workspace.store, controller);
+setupFramesPanel(workspace, controller);
 setupCollaboration(workspace, controller, renderer);
 setupModeration(workspace, renderer);
 setupUpdateBar(workspace);

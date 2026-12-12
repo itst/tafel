@@ -4,11 +4,12 @@ import type { Controller } from "./controller";
 import { isTypingTarget } from "./keys";
 import { currentFrame, frameItems, frameOutline, sameFrames, type FrameEntry } from "./frameIndex";
 import { frameBox, type FrameItem } from "./model";
-import type { Store } from "./store";
+import { startFrame } from "./session";
+import type { Workspace } from "./workspace";
 
 const OPEN_KEY = "tafel:frames-panel";
 const PANEL_MARGIN = 12;
-const JUMP_MAX_ZOOM = 1;
+export const JUMP_MAX_ZOOM = 1;
 
 const entryKey = (entries: FrameEntry[]): string =>
   JSON.stringify(entries.map(({ id, title, color, depth }) => [id, title, color, depth]));
@@ -17,20 +18,41 @@ const entryKey = (entries: FrameEntry[]): string =>
 const readOpen = (): boolean => read(OPEN_KEY) === "open";
 const writeOpen = (open: boolean): void => write(OPEN_KEY, open ? "open" : undefined);
 
-/** The Frames panel: the open board's frames as a table of contents, with jump-to and "you are here". */
-export function setupFramesPanel(store: Store, controller: Controller): void {
+/**
+ * The Frames panel: the open board's frames as a table of contents, with jump-to and "you are here". While moderating
+ * a shared board, each frame can be made the one the board opens on for people who join.
+ */
+export function setupFramesPanel(workspace: Workspace, controller: Controller): void {
+  const { store } = workspace;
   const panel = $<HTMLElement>("#frames-panel");
   const list = $<HTMLOListElement>("#frames-list");
   const empty = $<HTMLElement>(".frames-empty");
   const toggle = $<HTMLButtonElement>("#frames-toggle");
   let frames: FrameItem[] = [];
   let shownKey: string | undefined;
+  let shownSession: string | undefined;
   let currentId: string | undefined;
   let pending = false;
 
   const isOpen = (): boolean => !panel.hidden;
   const inset = (): number => (isOpen() ? panel.offsetWidth + PANEL_MARGIN : 0);
   const userIsInList = (): boolean => panel.matches(":hover") || panel.contains(document.activeElement);
+
+  const moderating = (): boolean => workspace.shared && workspace.moderation.moderating;
+  const startId = (): string | undefined => startFrame(frames, workspace.settings.settings.start)?.id;
+  const sessionKey = (): string => JSON.stringify([moderating(), startId()]);
+
+  const startButton = (entry: FrameEntry): HTMLButtonElement => {
+    const button = document.createElement("button");
+    const isStart = entry.id === startId();
+    button.type = "button";
+    button.className = "frame-action";
+    button.dataset.start = entry.id;
+    button.textContent = "Start";
+    button.title = isStart ? "People who join open the board here. Click to clear." : "Open the board here for people who join";
+    button.setAttribute("aria-pressed", String(isStart));
+    return button;
+  };
 
   const entryButton = (entry: FrameEntry): HTMLLIElement => {
     const li = document.createElement("li");
@@ -47,17 +69,21 @@ export function setupFramesPanel(store: Store, controller: Controller): void {
     title.textContent = entry.title;
     button.append(swatch, title);
     li.append(button);
+    if (moderating()) li.append(startButton(entry));
     return li;
   };
 
   const renderList = (): void => {
     const next = frameItems(store.items);
-    if (shownKey !== undefined && sameFrames(next, frames)) return;
+    const unchanged = shownKey !== undefined && sameFrames(next, frames);
     frames = next;
+    const session = sessionKey();
+    if (unchanged && session === shownSession) return;
     const entries = frameOutline(frames);
     const key = entryKey(entries);
-    if (key === shownKey) return;
+    if (key === shownKey && session === shownSession) return;
     shownKey = key;
+    shownSession = session;
     currentId = undefined;
     const focusedId = list.contains(document.activeElement)
       ? (document.activeElement as HTMLElement).dataset.id
@@ -104,6 +130,8 @@ export function setupFramesPanel(store: Store, controller: Controller): void {
   };
 
   list.addEventListener("click", (e) => {
+    const start = (e.target as Element).closest<HTMLButtonElement>("button[data-start]")?.dataset.start;
+    if (start) return workspace.settings.setStart(start === startId() ? undefined : start);
     const id = (e.target as Element).closest<HTMLButtonElement>("button[data-id]")?.dataset.id;
     const item = id ? store.find(id) : undefined;
     if (item?.kind === "frame") controller.fitBox(frameBox(item), JUMP_MAX_ZOOM, inset());
@@ -120,5 +148,7 @@ export function setupFramesPanel(store: Store, controller: Controller): void {
     scheduleUpdate();
   });
   store.subscribe(scheduleUpdate);
+  workspace.onModerationChange(scheduleUpdate);
+  workspace.onSettingsChange(scheduleUpdate);
   setOpen(readOpen());
 }

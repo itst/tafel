@@ -1,5 +1,8 @@
 import { $ } from "./dom";
 import type { Controller } from "./controller";
+import { JUMP_MAX_ZOOM } from "./framesPanel";
+import { frameBox } from "./model";
+import { startFrame } from "./session";
 import type { Renderer } from "./render";
 import { BOARD_ID } from "../shared/protocol";
 import { serverConfig, servedByServer, syncAvailable, type SyncStatus } from "./sync";
@@ -155,6 +158,9 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
     workspace.displayName = field(joinForm, "name").value.trim();
     try {
       await workspace.join(pendingJoin, field(joinForm, "password").value);
+      const start = startFrame(workspace.store.items, workspace.settings.settings.start);
+      if (start) controller.fitBox(frameBox(start), JUMP_MAX_ZOOM);
+      else controller.fitToContent();
       joinDialog.close("joined");
     } catch (error) {
       if (!(error instanceof SyncError)) throw error;

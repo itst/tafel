@@ -1,0 +1,55 @@
+import type * as Y from "yjs";
+import { LOCAL_ORIGIN, type BoardDoc } from "./boardDoc";
+import { Listeners } from "./listeners";
+import { isItemId } from "./sanitize";
+import type { SessionSettings } from "./session";
+
+/**
+ * Session settings stored in the board document. Everything read back is untrusted and parsed; what fails to parse
+ * counts as not set. These maps are not tracked by the undo manager.
+ */
+export class SessionDoc {
+  private readonly state: Y.Map<unknown>;
+  private readonly hiddenMap: Y.Map<unknown>;
+  private readonly changes = new Listeners();
+  private current?: SessionSettings;
+  private readonly onTransaction = (transaction: Y.Transaction): void => {
+    const changed = transaction.changed as Map<unknown, unknown>;
+    if (!changed.has(this.state) && !changed.has(this.hiddenMap)) return;
+    this.current = undefined;
+    this.changes.emit();
+  };
+
+  constructor(private readonly board: BoardDoc) {
+    this.state = board.doc.getMap("session");
+    this.hiddenMap = board.doc.getMap("hidden");
+    board.doc.on("afterTransaction", this.onTransaction);
+  }
+
+  /** The same object until a setting changes. */
+  get settings(): SessionSettings {
+    this.current ??= this.read();
+    return this.current;
+  }
+
+  setStart(frameId: string | undefined): void {
+    this.board.doc.transact(() => {
+      if (frameId === undefined) this.state.delete("start");
+      else this.state.set("start", frameId);
+    }, LOCAL_ORIGIN);
+  }
+
+  onChange(listener: () => void): () => void {
+    return this.changes.add(listener);
+  }
+
+  destroy(): void {
+    this.board.doc.off("afterTransaction", this.onTransaction);
+    this.changes.clear();
+  }
+
+  private read(): SessionSettings {
+    const start = this.state.get("start");
+    return { ...(isItemId(start) ? { start } : {}), hidden: new Set(), layoutLocked: false };
+  }
+}

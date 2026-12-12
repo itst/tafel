@@ -1361,6 +1361,30 @@ kbd {
   text-align: left;
 }
 
+#frames-list li {
+  display: flex;
+  align-items: center;
+}
+
+#frames-list button[data-id] {
+  flex: 1;
+  min-width: 0;
+}
+
+#frames-list .frame-action {
+  flex: none;
+  width: auto;
+  padding: 3px 6px;
+  font-size: 12px;
+  color: var(--ui-muted);
+}
+
+#frames-list .frame-action[aria-pressed="true"] {
+  background: #e3ebff;
+  color: inherit;
+  font-weight: 600;
+}
+
 #frames-list button[aria-current] {
   background: #e3ebff;
 }

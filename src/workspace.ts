@@ -22,6 +22,8 @@ import { read, removeAll, write } from "./storage";
 import { Store, type Peer } from "./store";
 import { SyncClient, syncAvailable, type SyncStatus } from "./sync";
 import { TabSync } from "./tabSync";
+import { isGuided } from "./session";
+import { SessionDoc } from "./sessionDoc";
 import { Voting } from "./votingDoc";
 
 const LAST_BOARD_KEY = "tafel:last-board";
@@ -39,6 +41,7 @@ type Session = {
   awareness: Awareness;
   tabs: TabSync;
   voting: Voting;
+  settings: SessionDoc;
   moderation: ModerationPresence;
   ownTimerExpiry?: ReturnType<typeof setTimeout>;
   sync?: SyncClient;
@@ -74,6 +77,7 @@ export class Workspace {
   private readonly leaving = new Listeners();
   private readonly saveErrors = new Listeners();
   private readonly moderationChanges = new Listeners();
+  private readonly settingsChanges = new Listeners();
 
   private constructor(records: BoardRecord[], firstVisit: boolean) {
     this.firstVisit = firstVisit;
@@ -185,6 +189,25 @@ export class Workspace {
   /** Always present for the open board; the UI offers it on shared boards only. */
   get voting(): Voting {
     return this.session.voting;
+  }
+
+  /** What moderators have set for the open board; it only binds people who are `guided`. */
+  get settings(): SessionDoc {
+    return this.session.settings;
+  }
+
+  /** Runs `listener` when the open board's session settings change, also by opening another board. */
+  onSettingsChange(listener: () => void): void {
+    this.settingsChanges.add(listener);
+  }
+
+  get shared(): boolean {
+    return this.session.record.keys !== undefined;
+  }
+
+  /** On a shared board without moderating: session settings apply to this person. */
+  get guided(): boolean {
+    return isGuided(this.shared, this.session.moderation.moderating);
   }
 
   /** This browser's id in the open board's awareness. */
@@ -311,6 +334,7 @@ export class Workspace {
       awareness,
       tabs: new TabSync(record.id, board.doc),
       voting: new Voting(board),
+      settings: new SessionDoc(board),
       moderation,
     };
     if (record.keys && syncAvailable()) session.sync = this.connect(session);
@@ -393,6 +417,7 @@ export class Workspace {
   private endSession(session: Session): void {
     clearTimeout(session.ownTimerExpiry);
     session.voting.destroy();
+    session.settings.destroy();
     session.sync?.destroy();
     session.tabs.destroy();
     session.awareness.destroy();
@@ -428,8 +453,12 @@ export class Workspace {
       this.scheduleOwnTimerExpiry(session);
       this.emitModeration();
     });
+    session.settings.onChange(() => {
+      if (this.session === session) this.settingsChanges.emit();
+    });
     this.store.setPeers(this.peersOf(session));
     this.scheduleOwnTimerExpiry(session);
+    this.settingsChanges.emit();
     this.emit();
   }
 

@@ -85,7 +85,7 @@ describe("lockGroupState", () => {
   const state = (items: Item[], selected: string[]) => lockGroupState(items, new Set(selected));
 
   it("offers nothing without a selection", () => {
-    expect(state([sticky("a")], [])).toEqual({ anySelected: false, allLocked: false, canGroup: false, canUngroup: false });
+    expect(state([sticky("a")], [])).toEqual({ anySelected: false, allLocked: false, canGroup: false, canUngroup: false, canToggleLock: false });
   });
 
   it("offers grouping for two unlocked box items, ignoring locked ones and connectors", () => {
@@ -104,5 +104,21 @@ describe("lockGroupState", () => {
     const items = [{ ...sticky("a"), locked: true as const }, sticky("b")];
     expect(state(items, ["a"]).allLocked).toBe(true);
     expect(state(items, ["a", "b"]).allLocked).toBe(false);
+  });
+});
+
+describe("lockGroupState with a locked layout", () => {
+  const sticky = createBoxItem("sticky", { x: 0, y: 0, w: 100, h: 100 }, "a");
+  const lockedSticky: Item = { ...createBoxItem("sticky", { x: 200, y: 0, w: 100, h: 100 }, "b"), locked: true };
+
+  it("offers no unlock for locked items while the layout is locked for this person", () => {
+    expect(lockGroupState([lockedSticky], new Set([lockedSticky.id]), false).canToggleLock).toBe(false);
+    expect(lockGroupState([lockedSticky], new Set([lockedSticky.id]), true).canToggleLock).toBe(true);
+    expect(lockGroupState([sticky], new Set([sticky.id]), false).canToggleLock).toBe(true);
+  });
+
+  it("offers no lock toggle for a mixed selection that could only be locked further", () => {
+    expect(lockGroupState([sticky, lockedSticky], new Set([sticky.id, lockedSticky.id]), false).canToggleLock).toBe(true);
+    expect(lockGroupState([sticky], new Set(), false).canToggleLock).toBe(false);
   });
 });

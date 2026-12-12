@@ -41,7 +41,7 @@ import {
   updateItems,
   withFrameContents,
 } from "./ops";
-import { expandGroups, groupItems, setLocked, ungroupItems, unlockedIds } from "./groups";
+import { expandGroups, groupItems, lockGroupState, setLocked, ungroupItems, unlockedIds } from "./groups";
 import { latestPerFrame } from "./frameBatch";
 import { Listeners } from "./listeners";
 import { pathFromPoints, type Overlay, type Renderer } from "./render";
@@ -417,7 +417,7 @@ export class Controller {
   toggleLockSelection(): void {
     const { store } = this;
     const selected = store.items.filter((item) => store.selection.has(item.id));
-    if (selected.length === 0) return;
+    if (!lockGroupState(store.items, store.selection, store.canUnlock).canToggleLock) return;
     store.commit(setLocked(store.items, store.selection, !selected.every(isLocked)));
   }
 

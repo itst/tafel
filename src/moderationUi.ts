@@ -236,7 +236,8 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
     const names = [...(on ? ["you"] : []), ...store.peers.filter((peer) => peer.moderating).map((peer) => peer.name)];
     setHidden(moderationMenuItem, !isShared);
     setText(moderationMenuItem, on ? "Stop moderating" : "Moderate");
-    const full = names.length ? `Moderation: ${names.join(", ")}` : "";
+    const locked = workspace.settings.settings.layoutLocked ? " · Layout locked" : "";
+    const full = names.length ? `Moderation: ${names.join(", ")}${locked}` : "";
     setHidden(moderators, !isShared || names.length === 0);
     setText(moderatorsFull, full);
     setText(moderatorsShort, names.length > 1 ? `M${names.length}` : "M");
@@ -249,6 +250,9 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
 
   setupMenu($<HTMLButtonElement>("#guide-button"), $<HTMLElement>("#guide-menu"));
   $<HTMLButtonElement>("#gather-item").addEventListener("click", () => workspace.gather(controller.visibleWorldBox()));
+
+  const layoutLockItem = $<HTMLButtonElement>("#layout-lock-item");
+  layoutLockItem.addEventListener("click", () => workspace.settings.setLayoutLocked(!workspace.settings.settings.layoutLocked));
 
   const seenGathersKey = (): string => SEEN_GATHERS_PREFIX + workspace.current.id;
   const seenGathers = (): string[] => {
@@ -273,6 +277,9 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
 
   update = (): void => {
     setHidden(guide, !moderating());
+    const { layoutLocked } = workspace.settings.settings;
+    setText(layoutLockItem, layoutLocked ? "✓ Lock layout" : "Lock layout");
+    if (layoutLockItem.getAttribute("aria-checked") !== String(layoutLocked)) layoutLockItem.setAttribute("aria-checked", String(layoutLocked));
     followGather();
     renderModeration();
     renderTimer();
@@ -281,6 +288,7 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
 
   workspace.onChange(schedule);
   workspace.onModerationChange(schedule);
+  workspace.onSettingsChange(schedule);
   store.subscribe(schedule);
   update();
 }

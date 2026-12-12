@@ -416,7 +416,8 @@ export class Workspace {
 
   /** Tells the store which frames are hidden and whether that binds this person. */
   private syncStoreSession(): void {
-    this.store.setSession(this.session.settings.settings.hidden, this.guided);
+    const { hidden, layoutLocked } = this.session.settings.settings;
+    this.store.setSession(hidden, this.guided, layoutLocked);
   }
 
   private emitModeration(): void {

@@ -79,16 +79,21 @@ export type LockGroupState = {
   canGroup: boolean;
   /** A whole group is selected. */
   canUngroup: boolean;
+  /** The lock command would do something this person may do: lock, or unlock where `canUnlock` allows it. */
+  canToggleLock: boolean;
 };
 
-export function lockGroupState(items: Item[], selection: ReadonlySet<string>): LockGroupState {
+/** `canUnlock` is false for a guided person while moderators keep the layout locked. */
+export function lockGroupState(items: Item[], selection: ReadonlySet<string>, canUnlock = true): LockGroupState {
   const selected = items.filter((item) => selection.has(item.id));
   const groupable = selected.filter((item): item is BoxItem => isBoxItem(item) && !isLocked(item));
   const groups = new Set(groupable.map((item) => item.group));
   const alreadyOneGroup = groups.size === 1 && groupable[0].group !== undefined;
+  const allLocked = selected.length > 0 && selected.every(isLocked);
   return {
     anySelected: selected.length > 0,
-    allLocked: selected.length > 0 && selected.every(isLocked),
+    allLocked,
+    canToggleLock: selected.length > 0 && (canUnlock || !allLocked),
     canGroup: groupable.length >= 2 && !alreadyOneGroup,
     canUngroup: groupBounds(items, selection).length > 0,
   };

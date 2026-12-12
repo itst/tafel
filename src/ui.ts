@@ -325,8 +325,9 @@ function setupLockGroup(store: Store): () => void {
   const ungroupButton = $<HTMLButtonElement>('[data-action="ungroup"]');
   const editOnlyButtons = ["front", "back", "delete"].map((action) => $<HTMLButtonElement>(`[data-action="${action}"]`));
   return () => {
-    const state = lockGroupState(store.items, store.selection);
+    const state = lockGroupState(store.items, store.selection, store.canUnlock);
     lockGroup.hidden = !state.anySelected;
+    lockButton.hidden = !state.canToggleLock;
     lockButton.textContent = state.allLocked ? "Unlock" : "Lock";
     groupButton.hidden = !state.canGroup;
     ungroupButton.hidden = !state.canUngroup;

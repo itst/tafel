@@ -269,6 +269,15 @@ describe("Store concealment", () => {
     expect(store.selection).toEqual(new Set());
   });
 
+  it("lets a guided person unlock items unless the layout is locked", () => {
+    const store = setup();
+    expect(store.canUnlock).toBe(true);
+    store.setSession(new Set(), true, true);
+    expect(store.canUnlock).toBe(false);
+    store.setSession(new Set(), false, true);
+    expect(store.canUnlock).toBe(true);
+  });
+
   it("forgets the session when another board opens", () => {
     const store = setup();
     store.setSession(new Set([frame.id]), true);

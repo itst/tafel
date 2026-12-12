@@ -53,6 +53,14 @@ export class SessionDoc {
     }, LOCAL_ORIGIN);
   }
 
+  /** While on, guided people cannot unlock locked items. */
+  setLayoutLocked(on: boolean): void {
+    this.board.doc.transact(() => {
+      if (on) this.state.set("layoutLocked", true);
+      else this.state.delete("layoutLocked");
+    }, LOCAL_ORIGIN);
+  }
+
   onChange(listener: () => void): () => void {
     return this.changes.add(listener);
   }
@@ -66,6 +74,6 @@ export class SessionDoc {
     const start = this.state.get("start");
     const hidden = new Set<string>();
     for (const [id, value] of this.hiddenMap) if (value === true && isItemId(id)) hidden.add(id);
-    return { ...(isItemId(start) ? { start } : {}), hidden, layoutLocked: false };
+    return { ...(isItemId(start) ? { start } : {}), hidden, layoutLocked: this.state.get("layoutLocked") === true };
   }
 }

@@ -33,6 +33,7 @@ export class Store {
   private readonly concealedSelections = new Listeners();
   private hidden: ReadonlySet<string> = NONE;
   private guided = false;
+  private layoutLocked = false;
   /** What is hidden and concealed, kept until the items or the session change. */
   private concealment?: { items: Item[]; hidden: ReadonlySet<string>; frames: ReadonlySet<string>; concealed: ReadonlySet<string> };
   private readonly remoteChanges = latestPerFrame<void>(() => this.emit());
@@ -94,11 +95,17 @@ export class Store {
     return this.guided ? this.currentConcealment().concealed : NONE;
   }
 
-  /** Which frames moderators have hidden, and whether that applies to this person. */
-  setSession(hidden: ReadonlySet<string>, guided: boolean): void {
-    if (hidden === this.hidden && guided === this.guided) return;
+  /** False for a guided person while moderators keep the layout locked. */
+  get canUnlock(): boolean {
+    return !(this.guided && this.layoutLocked);
+  }
+
+  /** What moderators have set (hidden frames, locked layout), and whether that applies to this person. */
+  setSession(hidden: ReadonlySet<string>, guided: boolean, layoutLocked = false): void {
+    if (hidden === this.hidden && guided === this.guided && layoutLocked === this.layoutLocked) return;
     this.hidden = hidden;
     this.guided = guided;
+    this.layoutLocked = layoutLocked;
     this.emit();
   }
 
@@ -137,6 +144,7 @@ export class Store {
     this.currentPeers = [];
     this.hidden = NONE;
     this.guided = false;
+    this.layoutLocked = false;
     this.concealment = undefined;
     board.doc.on("update", this.onDocUpdate);
     this.emit();

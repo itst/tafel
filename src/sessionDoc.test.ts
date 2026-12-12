@@ -58,6 +58,16 @@ describe("SessionDoc", () => {
     expect(session.settings.hidden).toEqual(new Set());
   });
 
+  it("locks and unlocks the layout, and reads anything but true as unlocked", () => {
+    const { board, session } = setup();
+    session.setLayoutLocked(true);
+    expect(new SessionDoc(new BoardDoc(board.encode())).settings.layoutLocked).toBe(true);
+    session.setLayoutLocked(false);
+    expect(session.settings.layoutLocked).toBe(false);
+    board.doc.getMap("session").set("layoutLocked", "yes");
+    expect(session.settings.layoutLocked).toBe(false);
+  });
+
   it("tells listeners about a change, and no longer after destroy", () => {
     const { session } = setup();
     let calls = 0;

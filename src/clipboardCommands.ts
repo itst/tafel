@@ -1,4 +1,5 @@
 import { clipboardContent, itemsFromHtml, itemsFromJson } from "./clipboard";
+import { isHeic } from "./imageImport";
 import { isTypingTarget } from "./keys";
 import {
   boundsOf,
@@ -28,7 +29,16 @@ export type ClipboardHost = {
   notify(message: string): void;
 };
 
-export const imageFiles = (files: Iterable<File>): File[] => [...files].filter((file) => file.type.startsWith("image/"));
+/**
+ * The files to add from a paste that also holds `text`: all of them if there is an image, or if there is no text but
+ * their names (a file manager's copy), so those that cannot be added are reported. Otherwise none: the text counts.
+ */
+export function pastedFiles(files: Iterable<File>, text: string): File[] {
+  const all = [...files];
+  const names = new Set(all.map((file) => file.name));
+  const onlyNames = text.split(/\r?\n/).every((line) => !line.trim() || names.has(line.trim()));
+  return onlyNames || all.some((file) => file.type.startsWith("image/") || isHeic(file)) ? all : [];
+}
 
 /**
  * Copy, cut and paste of board items, by keyboard (the document's clipboard events) and by button (the async
@@ -116,12 +126,13 @@ export class ClipboardCommands {
       this.pasteItems(copied, at);
       return;
     }
-    const images = imageFiles(data.files);
-    if (images.length > 0) {
-      void this.host.insertImages(images, at);
+    const text = data.getData("text/plain");
+    const files = pastedFiles(data.files, text);
+    if (files.length > 0) {
+      void this.host.insertImages(files, at);
       return;
     }
-    this.pasteText(data.getData("text/plain"), at);
+    this.pasteText(text, at);
   };
 
   /** Inserts copied items (JSON from another Tafel board) centred on `at`, keeping only valid ones. */

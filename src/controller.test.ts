@@ -108,6 +108,25 @@ describe("adding image files", () => {
     expect(notices).toEqual(["c.svg could not be read as an image and was not added."]);
     vi.restoreAllMocks();
   });
+
+  it("reports every dropped file it cannot add, all at once", async () => {
+    vi.spyOn(images, "importImage").mockRejectedValue(new Error("broken"));
+    const { renderer, controller } = setup();
+    const batches: string[][] = [];
+    let batch: string[] | undefined;
+    controller.onNotice((message) => {
+      if (!batch) {
+        batches.push((batch = []));
+        setTimeout(() => (batch = undefined));
+      }
+      batch.push(message);
+    });
+    const files = [new File(["a"], "a.pdf", { type: "application/pdf" }), new File(["b"], "b.heic"), new File(["c"], "c.svg", { type: "image/svg+xml" })];
+    renderer.svg.dispatchEvent(Object.assign(new MouseEvent("drop", { cancelable: true }), { dataTransfer: { files } }));
+    await vi.advanceTimersByTimeAsync(50);
+    expect(batches).toEqual([[expect.stringMatching(/^b\.heic: HEIC/), expect.stringMatching(/^a\.pdf: only/), expect.stringMatching(/^c\.svg could not/)]]);
+    vi.restoreAllMocks();
+  });
 });
 
 describe("dragging while others edit", () => {

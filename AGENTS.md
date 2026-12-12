@@ -50,6 +50,7 @@ Local-first whiteboard (Mural-like) in the browser, with optional end-to-end enc
 | `src/shapePicker.ts` | The shape picker (3 × 3 grid) for the toolbar's shape button, which arms the last shape used, and for changing selected shapes in the context bar |
 | `src/conceptboard.ts` | Pure conversion of a Conceptboard board download into Tafel items (images decoded later in `io.ts`) |
 | `src/storage.ts` | `read`/`write`/`removeAll` for small settings in `localStorage` or `sessionStorage`; never throw when the browser blocks storage |
+| `src/toast.ts` | `createToast`: messages that arrive together share one toast |
 | `src/dom.ts` | `$` (element lookup that throws when missing), `setText`, `setHidden`: shared by the DOM chrome |
 | `src/ui.ts`, `collabUi.ts`, `framesPanel.ts`, `updateBar.ts` | DOM chrome: bars, menus, dialogs, sharing, peers, frames panel, update prompt. `setupUi` only composes one `setup…` function per part of the chrome; decisions such as `lockGroupState` (`groups.ts`) stay pure |
 | `src/voting.ts`, `votingDoc.ts` | Pure voting rules (ballots, totals, ranking, scope) and the Yjs storage for the open round, ballots and results (outside the undo manager) |

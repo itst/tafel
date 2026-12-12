@@ -27,17 +27,15 @@ import {
 import type { Renderer } from "./render";
 import type { Store } from "./store";
 import { templates } from "./templates";
+import { createToast, type ShowToast } from "./toast";
 import type { Workspace } from "./workspace";
 
-const TOAST_DURATION_MS = 5000;
 const MORE_COLORS_HOVER_MS = 500;
 const MORE_COLORS_LEAVE_MS = 250;
 
-type ShowToast = (message: string) => void;
-
 /** Wires the static HTML chrome (top bar, toolbar, context bar, zoom bar) to the app. */
 export function setupUi(workspace: Workspace, controller: Controller, renderer: Renderer): void {
-  const showToast = setupToast();
+  const showToast = createToast($<HTMLElement>("#toast"));
   controller.onNotice(showToast);
   workspace.onSaveError(() =>
     showToast("Tafel could not save this board in this browser, maybe because storage is full. Export it to keep a copy."),
@@ -51,17 +49,6 @@ export function setupUi(workspace: Workspace, controller: Controller, renderer: 
   setupContextBar(workspace.store, controller, renderer);
   setupBoardControls(workspace, controller, showToast);
   controller.setTool(controller.tool);
-}
-
-function setupToast(): ShowToast {
-  const toast = $<HTMLElement>("#toast");
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  return (message) => {
-    toast.textContent = message;
-    toast.hidden = false;
-    clearTimeout(timer);
-    timer = setTimeout(() => (toast.hidden = true), TOAST_DURATION_MS);
-  };
 }
 
 /** Tells the controller which canvas edges the toolbar and zoom bar cover, so fitting the view keeps clear of them. */

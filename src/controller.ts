@@ -76,7 +76,7 @@ import {
   pinchView,
   type Tap,
 } from "./touch";
-import { ClipboardCommands, imageFiles } from "./clipboardCommands";
+import { ClipboardCommands } from "./clipboardCommands";
 import { fitArea, fitView, MIN_FIT_WIDTH, NO_INSETS, type Insets } from "./fit";
 import { classifyImageFiles, placeImages, reencodeNotices } from "./imageImport";
 import { isTypingTarget, keyCommand, type KeyCommand } from "./keys";
@@ -436,13 +436,12 @@ export class Controller {
 
   /**
    * Adds image files up to 4 MB: simple SVGs as icons, everything else re-encoded as clean PNG/JPEG without metadata.
-   * Skipped files are reported via `onNotice`.
+   * Skipped files are reported via `onNotice`, all at once so that they share a toast.
    */
   async insertImages(files: File[], at: Point = this.viewportCenter()): Promise<void> {
     const { accepted, notices } = classifyImageFiles(files);
-    for (const notice of notices) this.notify(notice);
     const results = await Promise.allSettled(accepted.map((file) => importImage(file)));
-    for (const notice of reencodeNotices(accepted, results)) this.notify(notice);
+    for (const notice of [...notices, ...reencodeNotices(accepted, results)]) this.notify(notice);
     this.addAndSelect(placeImages(results, at, PASTE_OFFSET));
   }
 
@@ -1197,7 +1196,7 @@ export class Controller {
 
   private onDrop = (e: DragEvent): void => {
     e.preventDefault();
-    void this.insertImages(imageFiles(e.dataTransfer?.files ?? []), this.toWorld(e));
+    void this.insertImages([...(e.dataTransfer?.files ?? [])], this.toWorld(e));
   };
 
   private insertCopies(source: Item[], dx: number, dy: number): void {

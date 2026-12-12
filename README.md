@@ -86,7 +86,7 @@ WantedBy=multi-user.target
 
 ### Removing inactive boards
 
-The relay deletes shared boards that nobody has changed for 7 days (`MAX_AGE_DAYS` to change), checking every hour, first an hour after it starts. Opening or viewing a board is not a change, but a board is never deleted while someone has it open. Each deletion is logged.
+The relay deletes shared boards that nobody has changed for 7 days (`MAX_AGE_DAYS` to change), checking every hour, first an hour after it starts. Opening or viewing a board is not a change, but a board is never deleted while someone has it open. Each deletion is logged. People on a board see a warning with the date during its last two days (or the second half of a shorter period).
 
 Versions up to 0.2.0 needed a cron job with `prune-boards.sh` for this. Remove that cron job when you update. If you never had one, set `MAX_AGE_DAYS` before the first start, or boards unchanged for 7 days are deleted an hour later.
 

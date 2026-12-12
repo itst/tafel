@@ -24,7 +24,7 @@ export type ClientMessage =
   | { t: "compact"; upTo: number; data: string };
 
 export type ServerMessage =
-  | { t: "welcome"; entries: Entry[]; awareness: string[] }
+  | { t: "welcome"; entries: Entry[]; awareness: string[]; lastChange?: number }
   | { t: "update"; seq: number; data: string }
   | { t: "ack"; seq: number }
   | { t: "awareness"; data: string }

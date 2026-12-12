@@ -14,6 +14,7 @@ const REMOTE_ORIGIN = Symbol("remote");
 const COMPACT_AFTER_ENTRIES = 200;
 const MAX_LOG_ENTRIES = 10_000;
 const SEND_DELAY_MS = 100;
+const CHANGE_NEWS_MS = 60_000;
 const MIN_RETRY_MS = 1000;
 const MAX_RETRY_MS = 30_000;
 
@@ -78,6 +79,8 @@ function syncUrl(): string {
  */
 export class SyncClient {
   readonly ready: Promise<void>;
+  /** When the relay last stored a change to the board, as far as this client knows; decides when the board expires. */
+  lastChange?: number;
   private currentStatus: SyncStatus = "connecting";
   private socket?: WebSocket;
   private queue: Promise<void> = Promise.resolve();
@@ -178,10 +181,12 @@ export class SyncClient {
   private async handle(message: ServerMessage): Promise<void> {
     switch (message.t) {
       case "welcome":
+        this.lastChange = typeof message.lastChange === "number" && Number.isFinite(message.lastChange) ? message.lastChange : undefined;
         await this.onWelcome(message.entries, message.awareness);
         this.settle = undefined;
         break;
       case "update":
+        this.noteChange();
         Y.applyUpdate(this.doc, await this.open(message.data), REMOTE_ORIGIN);
         this.log.bytes += message.data.length;
         this.track(message.seq);
@@ -293,7 +298,15 @@ export class SyncClient {
     this.enqueue(() => this.sendSealed("awareness", encodeAwarenessUpdate(this.awareness, clients) as Uint8Array<ArrayBuffer>));
   };
 
+  /** The board changed just now. Says so through `onStatus` when that is news, so an expiry warning goes away. */
+  private noteChange(): void {
+    const before = this.lastChange;
+    this.lastChange = Date.now();
+    if (before === undefined || this.lastChange - before > CHANGE_NEWS_MS) this.onStatus(this.currentStatus);
+  }
+
   private async sendUpdate(update: Uint8Array<ArrayBuffer>): Promise<void> {
+    this.noteChange();
     this.log.bytes += await this.sendSealed("update", update);
   }
 

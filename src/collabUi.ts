@@ -5,6 +5,7 @@ import { frameBox } from "./model";
 import { startFrame } from "./session";
 import type { Renderer } from "./render";
 import { BOARD_ID } from "../shared/protocol";
+import { expiryWarning } from "./expiry";
 import { serverConfig, servedByServer, syncAvailable, type ServerConfig, type SyncStatus } from "./sync";
 import { SyncError, type Workspace } from "./workspace";
 
@@ -35,6 +36,9 @@ const SHARE_ERRORS: Partial<Record<SyncStatus, string>> = {
 const OFFLINE_ERROR = "Could not reach the server.";
 const INSECURE_ERROR = "Sharing needs an HTTPS address. Open Tafel via https:// instead of http://.";
 
+const EXPIRY_DATE = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+const EXPIRY_CHECK_MS = 60 * 60 * 1000;
+
 const boardFromHash = (): string | null => {
   const id = new URLSearchParams(location.hash.slice(1)).get("board");
   return id && BOARD_ID.test(id) ? id : null;
@@ -63,6 +67,7 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
 
   const noticeBar = $<HTMLElement>("#server-notice");
   const noticeText = $<HTMLElement>("#server-notice-text");
+  const expiryLine = $<HTMLElement>("#server-expiry");
   let config: ServerConfig = {};
   /** The operator's notice, on shared boards; with the lines below it the bar shows only while one of them does. */
   const renderNotice = (): void => {
@@ -70,6 +75,14 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
     setText(noticeText, notice ?? "");
     if (noticeText.title !== (notice ?? "")) noticeText.title = notice ?? "";
     setHidden(noticeText, !notice);
+    const deletion = workspace.current.keys ? expiryWarning(workspace.lastServerChange, config.boardRetentionDays, Date.now()) : undefined;
+    const warning =
+      deletion === undefined
+        ? ""
+        : `This board will be deleted from the server on ${EXPIRY_DATE.format(deletion)} unless someone changes it. Export it to keep a copy.`;
+    setText(expiryLine, warning);
+    if (expiryLine.title !== warning) expiryLine.title = warning;
+    setHidden(expiryLine, !warning);
     setHidden(noticeBar, [...noticeBar.children].every((line) => (line as HTMLElement).hidden));
   };
 
@@ -215,6 +228,7 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
     if (!pendingJoin) syncHash();
   };
   workspace.onChange(render);
+  setInterval(renderNotice, EXPIRY_CHECK_MS);
 
   const store = workspace.store;
   let peerSignature = "";

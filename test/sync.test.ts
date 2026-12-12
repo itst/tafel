@@ -1,4 +1,4 @@
-import { readFile, rm, writeFile } from "node:fs/promises";
+import { readFile, rm, utimes, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
@@ -349,5 +349,27 @@ describe("SyncClient with the relay", () => {
       expect((await logLines(board)).length - before).toBe(1);
       expect(text(a.doc)).toBe("one two start");
     });
+  });
+
+  it("knows when the board was last changed: from the welcome, then from every update sent or received", async () => {
+    const board = boardId();
+    const a = peer(board, true);
+    a.doc.getText("t").insert(0, "start");
+    await a.client.ready;
+    await vi.waitFor(async () => expect(await logLines(board)).toHaveLength(1));
+    const old = new Date(Date.now() - 3 * 86_400_000);
+    a.client.destroy();
+    await relay.restart();
+    vi.stubGlobal("location", new URL(`http://127.0.0.1:${relay.port}/`));
+    await utimes(join(relay.dataDir, `${board}.log`), old, old);
+    const b = peer(board, false);
+    await b.client.ready;
+    expect(Math.abs(b.client.lastChange! - old.getTime())).toBeLessThan(2000);
+    const c = peer(board, false);
+    await c.client.ready;
+    b.doc.getText("t").insert(0, "edit ");
+    await vi.waitFor(() => expect(text(c.doc)).toBe("edit start"));
+    expect(Date.now() - b.client.lastChange!).toBeLessThan(5000);
+    expect(Date.now() - c.client.lastChange!).toBeLessThan(5000);
   });
 });

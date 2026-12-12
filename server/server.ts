@@ -483,7 +483,12 @@ function tokenMatches(token: string): boolean {
 function admit(room: Room, client: Client): void {
   room.clients.add(client);
   const awareness = [...room.clients].flatMap((other) => (other !== client && other.awareness ? [other.awareness] : []));
-  const welcome = JSON.stringify({ t: "welcome", entries: room.entries, awareness } satisfies ServerMessage);
+  const welcome = JSON.stringify({
+    t: "welcome",
+    entries: room.entries,
+    awareness,
+    lastChange: room.lastChange.getTime(),
+  } satisfies ServerMessage);
   client.welcomeBytes = Buffer.byteLength(welcome);
   if (client.socket.readyState === client.socket.OPEN) client.socket.send(welcome);
 }

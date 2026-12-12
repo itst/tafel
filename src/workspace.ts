@@ -245,6 +245,11 @@ export class Workspace {
     this.updateModeration(this.session, timer ? { moderating: true, timer } : { moderating: true });
   }
 
+  /** When the relay last stored a change to the open board, if it is shared and the relay said so. */
+  get lastServerChange(): number | undefined {
+    return this.session.sync?.lastChange;
+  }
+
   /** The private writing phase of the open board, while it can still hold anyone's changes. */
   get writing(): WritingPhase | undefined {
     return activePhase(this.session.settings.settings.writing, Date.now());

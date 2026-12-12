@@ -580,6 +580,22 @@ describe("removing inactive boards", () => {
     expect((await readdir(relay.dataDir)).sort()).toEqual([`${recent}.json`, `${recent}.log`, "notes.log"].sort());
   });
 
+  it("tells a client when the board was last changed, and after an edit that it was just now", async () => {
+    const { right } = await logins(relay);
+    const board = String(right.board);
+    await age(board, 3);
+    await relay.restart();
+    const client = await connect(relay.port, right);
+    const welcome = await client.next();
+    expect(Math.round((Date.now() - Number(welcome.lastChange)) / DAY_MS)).toBe(3);
+    client.send({ t: "update", data: "edit" });
+    await client.next();
+    const second = await connect(relay.port, right);
+    expect(Date.now() - Number((await second.next()).lastChange)).toBeLessThan(5000);
+    client.socket.close();
+    second.socket.close();
+  });
+
   it("gives open boards time to reconnect after a restart before removing any", async () => {
     const { right } = await logins(relay);
     await age(String(right.board), 30);

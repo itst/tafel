@@ -558,6 +558,16 @@ describe("removing inactive boards", () => {
   };
   const daysSinceChange = async (board: string): Promise<number> =>
     Math.round((Date.now() - (await stat(join(relay.dataDir, `${board}.log`))).mtimeMs) / DAY_MS);
+  const trashed = async (): Promise<string[]> => (await readdir(join(relay.dataDir, "trash")).catch(() => [])).sort();
+  const daysOld = async (file: string): Promise<number> => Math.round((Date.now() - (await stat(file)).mtimeMs) / DAY_MS);
+  /** A board in the trash as the relay leaves it there, trashed `days` ago. */
+  const putInTrash = async (board: string, days: number): Promise<void> => {
+    const trash = join(relay.dataDir, "trash");
+    await mkdir(trash, { recursive: true });
+    await writeBoard(trash, board, "secret", entry(1));
+    const time = new Date(Date.now() - days * DAY_MS);
+    await utimes(join(trash, `${board}.json`), time, time);
+  };
   const restartWith = async (env: Record<string, string>): Promise<void> => {
     await relay.stop();
     relay = await startRelay({ env });
@@ -577,7 +587,63 @@ describe("removing inactive boards", () => {
     await age(recent, 2);
     await relay.restart();
     await wait(200);
-    expect((await readdir(relay.dataDir)).sort()).toEqual([`${recent}.json`, `${recent}.log`, "notes.log"].sort());
+    expect((await readdir(relay.dataDir)).sort()).toEqual([`${recent}.json`, `${recent}.log`, "notes.log", "trash"].sort());
+    expect(await trashed()).toEqual([`${old}.json`, `${old}.log`, `${orphan}.log`].sort());
+  });
+
+  it("moves an inactive board to the trash and answers its link with missing", async () => {
+    await restartWith({ MAX_AGE_DAYS: "3", PRUNE_INTERVAL_MS: "50" });
+    const board = boardId();
+    await writeBoard(relay.dataDir, board, "secret", entry(1));
+    await age(board, 4);
+    await relay.restart();
+    await wait(200);
+    expect(await filesOf(board)).toEqual([]);
+    expect(await trashed()).toEqual([`${board}.json`, `${board}.log`]);
+    expect(await readFile(join(relay.dataDir, "trash", `${board}.log`), "utf8")).toBe(entry(1));
+    expect(await daysOld(join(relay.dataDir, "trash", `${board}.json`))).toBe(0);
+    expect(await daysOld(join(relay.dataDir, "trash", `${board}.log`))).toBe(4);
+    expect(await answerTo(relay.port, { board, verifier: verifierOf("secret") })).toBe("missing");
+  });
+
+  it("purges a trashed board after TRASH_DAYS", async () => {
+    await restartWith({ TRASH_DAYS: "2", PRUNE_INTERVAL_MS: "50" });
+    const [gone, kept] = [boardId(), boardId()];
+    await putInTrash(gone, 3);
+    await putInTrash(kept, 1);
+    await writeFile(join(relay.dataDir, "trash", "notes.txt"), "not a board");
+    await utimes(join(relay.dataDir, "trash", "notes.txt"), new Date(0), new Date(0));
+    await relay.restart();
+    await wait(200);
+    expect(await trashed()).toEqual([`${kept}.json`, `${kept}.log`, "notes.txt"].sort());
+  });
+
+  it("deletes at once with TRASH_DAYS=0", async () => {
+    await restartWith({ MAX_AGE_DAYS: "3", TRASH_DAYS: "0", PRUNE_INTERVAL_MS: "50" });
+    const board = boardId();
+    await writeBoard(relay.dataDir, board, "secret", entry(1));
+    await age(board, 4);
+    await relay.restart();
+    await wait(200);
+    expect(await filesOf(board)).toEqual([]);
+    expect(await trashed()).toEqual([]);
+  });
+
+  it("creates a fresh board for an id that is in the trash, and the trash copy is gone", async () => {
+    const board = boardId();
+    await putInTrash(board, 1);
+    const hello = { board, verifier: verifierOf("another secret") };
+    expect(await answerTo(relay.port, hello)).toBe("missing");
+    const creator = await connect(relay.port, { ...hello, create: true });
+    expect(await creator.next()).toMatchObject({ t: "welcome", entries: [] });
+    creator.socket.close();
+    expect(await trashed()).toEqual([]);
+    expect(await filesOf(board)).toEqual([`${board}.json`, `${board}.log`]);
+  });
+
+  it("refuses to start when TRASH_DAYS is not a whole number", async () => {
+    await expect(startRelay({ env: { TRASH_DAYS: "1.5" } })).rejects.toThrow("TRASH_DAYS");
+    await expect(startRelay({ env: { TRASH_DAYS: "-1" } })).rejects.toThrow("TRASH_DAYS");
   });
 
   it("tells a client when the board was last changed, and after an edit that it was just now", async () => {

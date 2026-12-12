@@ -45,6 +45,7 @@ Set `DATA_DIR` to an absolute path, so the relay finds its data wherever it is s
 | `DATA_DIR` | `./data` | Where encrypted board logs are stored |
 | `CREATE_TOKEN` | unset | If set, sharing a new board requires this token, so strangers cannot store data on your server. At most 256 characters. Recommended. |
 | `MAX_AGE_DAYS` | `7` | Days without changes after which shared boards are deleted. Shown to users in the help text |
+| `TRASH_DAYS` | `7` | Days a removed board stays in `DATA_DIR/trash/` before it is deleted for good. `0` deletes at once |
 | `NOTICE` | unset | A line from you to everyone using the server, for example "For internal use, no client data". Shown on every shared board and in the Share and Join dialogs; it cannot be dismissed. Plain text, at most 300 characters |
 | `TRUST_PROXY` | `0` | Number of reverse proxies in front of the relay, usually `1`, so wrong passwords are limited per real client IP. Each must append the address it saw to `X-Forwarded-For`, as below. If it is too low, everyone shares one limit; if too high, clients can fake their address |
 
@@ -90,7 +91,9 @@ The relay deletes shared boards that nobody has changed for 7 days (`MAX_AGE_DAY
 
 Versions up to 0.2.0 needed a cron job with `prune-boards.sh` for this. Remove that cron job when you update. If you never had one, set `MAX_AGE_DAYS` before the first start, or boards unchanged for 7 days are deleted an hour later.
 
-Deleting removes the board from the server only. Participants keep their local copy, but can no longer sync it; to share it again, export it, import it as a new board and share that.
+A removed board is not gone at once: its two files move to `DATA_DIR/trash/` and are deleted for good 7 days later (`TRASH_DAYS`). Its link answers as if the board did not exist. To bring one back by hand, stop the relay, move `<id>.json` and `<id>.log` from `trash/` back into `DATA_DIR`, run `touch` on the `.log` so it counts as changed now, and start the relay. Sharing a new board under an id that is in the trash deletes the trashed copy. If you must be able to say that data is deleted after `MAX_AGE_DAYS`, set `TRASH_DAYS=0`.
+
+Removing takes the board off the server only. Participants keep their local copy, but can no longer sync it; to share it again, export it, import it as a new board and share that.
 
 ## Sharing a board
 

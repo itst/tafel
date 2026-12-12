@@ -52,6 +52,13 @@ const BOARD_RETENTION_DAYS = Number(process.env.MAX_AGE_DAYS ?? 7);
 if (!Number.isInteger(BOARD_RETENTION_DAYS) || BOARD_RETENTION_DAYS < 1) {
   throw new Error(`MAX_AGE_DAYS must be a whole number of days, got "${process.env.MAX_AGE_DAYS}"`);
 }
+/** Days a removed board stays in `TRASH_DIR` before it is deleted for good; 0 deletes at once. */
+const TRASH_DAYS = Number(process.env.TRASH_DAYS ?? 7);
+if (!Number.isInteger(TRASH_DAYS) || TRASH_DAYS < 0) {
+  throw new Error(`TRASH_DAYS must be a whole number of days, got "${process.env.TRASH_DAYS}"`);
+}
+const TRASH_DIR = join(DATA_DIR, "trash");
+const DAY_MS = 24 * 60 * 60 * 1000;
 /** A line from whoever runs this relay, shown to everyone on a shared board. */
 const NOTICE = (process.env.NOTICE ?? "").trim();
 if (NOTICE.length > MAX_NOTICE) {
@@ -90,6 +97,8 @@ const metaPath = (id: string): string => join(DATA_DIR, `${id}.json`);
 const logPath = (id: string): string => join(DATA_DIR, `${id}.log`);
 /** Every file a board can have, its metadata first: without it the board no longer exists. */
 const boardFiles = (id: string): string[] => [metaPath(id), `${metaPath(id)}.tmp`, logPath(id), `${logPath(id)}.tmp`];
+const trashedMeta = (id: string): string => join(TRASH_DIR, `${id}.json`);
+const trashedLog = (id: string): string => join(TRASH_DIR, `${id}.log`);
 const hashVerifier = (verifier: string): Buffer => createHash("sha256").update(Buffer.from(verifier, "base64")).digest();
 
 /** A room holding `entries`, with no one connected and nothing waiting to be written. */
@@ -191,6 +200,7 @@ async function openRoom(id: string, slot: Slot, verifierHash: Buffer, create: bo
 
 /** Stores a new board before anyone is let in, its metadata last: a board exists once `<id>.json` does. */
 async function createRoom(id: string, verifierHash: Buffer): Promise<Room> {
+  await deleteFromTrash(id);
   await writeFile(logPath(id), "");
   await replaceFile(metaPath(id), JSON.stringify({ verifierHash: verifierHash.toString("hex"), createdAt: Date.now() }));
   return newRoom(id, verifierHash, [], new Date());
@@ -242,32 +252,96 @@ async function lastChangeOf(id: string): Promise<number | undefined> {
   return found.length > 0 ? Math.max(...found) : undefined;
 }
 
+const IN_USE = Symbol("in use");
+
 /**
- * Deletes a board unchanged since `cutoff`, unless it is in use. The deletion takes the board's slot, so a login
- * meanwhile waits for it and then finds the board missing, instead of loading half-deleted files.
+ * Runs `work` on the files of a board nobody has open, or returns `IN_USE`. It takes the board's slot, so a login
+ * meanwhile waits for `work` and then finds the board as `work` left it: missing, unless `work` restored it.
  */
-async function removeIfInactive(id: string, cutoff: number): Promise<void> {
-  const changed = await lastChangeOf(id);
-  if (changed === undefined || changed >= cutoff || rooms.has(id)) return;
-  const removal = (async () => {
-    for (const file of boardFiles(id)) await rm(file, { force: true });
-    return undefined;
-  })();
-  const slot: Slot = { room: removal, users: 1 };
+async function holdBoard<T>(id: string, work: () => Promise<T>): Promise<T | typeof IN_USE> {
+  if (rooms.has(id)) return IN_USE;
+  const working = work();
+  const slot: Slot = { room: working.then(() => undefined), users: 1 };
   rooms.set(id, slot);
   try {
-    await removal;
-    console.log(`Removed board ${id}, last changed ${new Date(changed).toISOString()}`);
+    return await working;
   } finally {
     await leaveSlot(id, slot);
   }
 }
 
-/** Deletes every board unchanged for `BOARD_RETENTION_DAYS`; files not named after a board id are left alone. */
+/** Moves a file, replacing the target; false when there was nothing to move. */
+async function moveFile(from: string, to: string): Promise<boolean> {
+  try {
+    await rename(from, to);
+    return true;
+  } catch (error) {
+    if (isMissing(error)) return false;
+    throw error;
+  }
+}
+
+/** Deletes all files of a board for good. Call it while holding the board's slot. */
+async function deleteBoard(id: string): Promise<void> {
+  for (const file of boardFiles(id)) await rm(file, { force: true });
+}
+
+async function deleteFromTrash(id: string): Promise<void> {
+  for (const file of [trashedMeta(id), trashedLog(id)]) await rm(file, { force: true });
+}
+
+/**
+ * Takes a board off the relay: into the trash, where it waits `TRASH_DAYS` from now, or for good when that is 0.
+ * Its metadata goes first, since without it the board no longer exists. Call it while holding the board's slot.
+ */
+async function trashBoard(id: string): Promise<void> {
+  if (TRASH_DAYS === 0) return deleteBoard(id);
+  await mkdir(TRASH_DIR, { recursive: true });
+  const now = new Date();
+  if (await moveFile(metaPath(id), trashedMeta(id))) await utimes(trashedMeta(id), now, now);
+  await moveFile(logPath(id), trashedLog(id));
+  await deleteBoard(id);
+}
+
+/** The ids of the boards with a file in `dir`; files not named after a board id are left out. */
+async function boardIdsIn(dir: string): Promise<Set<string>> {
+  const files = await readdir(dir).catch((error: unknown) => {
+    if (isMissing(error)) return [];
+    throw error;
+  });
+  return new Set(files.map((file) => file.split(".")[0]).filter((id) => BOARD_ID.test(id)));
+}
+
+/** When a board went into the trash: the time on its metadata, or on its log when it had none. */
+async function trashedAt(id: string): Promise<number | undefined> {
+  return (await modifiedAt(trashedMeta(id))) ?? (await modifiedAt(trashedLog(id)));
+}
+
+/** Deletes for good what has been in the trash for `TRASH_DAYS`. */
+async function purgeTrash(): Promise<void> {
+  const cutoff = Date.now() - TRASH_DAYS * DAY_MS;
+  for (const id of await boardIdsIn(TRASH_DIR)) {
+    await holdBoard(id, async () => {
+      const since = await trashedAt(id);
+      if (since === undefined || since >= cutoff) return;
+      await deleteFromTrash(id);
+      console.log(`Purged board ${id} from the trash`);
+    }).catch((error: unknown) => console.error(`Purging board ${id} failed`, error));
+  }
+}
+
+/** Removes a board unchanged since `cutoff`, unless it is in use. */
+async function removeIfInactive(id: string, cutoff: number): Promise<void> {
+  const changed = await lastChangeOf(id);
+  if (changed === undefined || changed >= cutoff) return;
+  const removed = await holdBoard(id, () => trashBoard(id));
+  if (removed !== IN_USE) console.log(`Removed board ${id}, last changed ${new Date(changed).toISOString()}`);
+}
+
+/** Removes every board unchanged for `BOARD_RETENTION_DAYS`; files not named after a board id are left alone. */
 async function removeInactiveBoards(): Promise<void> {
-  const cutoff = Date.now() - BOARD_RETENTION_DAYS * 24 * 60 * 60 * 1000;
-  const ids = new Set((await readdir(DATA_DIR)).map((file) => file.split(".")[0]).filter((id) => BOARD_ID.test(id)));
-  for (const id of ids) {
+  const cutoff = Date.now() - BOARD_RETENTION_DAYS * DAY_MS;
+  for (const id of await boardIdsIn(DATA_DIR)) {
     await removeIfInactive(id, cutoff).catch((error: unknown) => console.error(`Removing board ${id} failed`, error));
   }
 }
@@ -279,6 +353,7 @@ async function removeInactiveBoards(): Promise<void> {
 function keepRemovingInactiveBoards(): void {
   setTimeout(async () => {
     await removeInactiveBoards().catch((error: unknown) => console.error("Looking for inactive boards failed", error));
+    await purgeTrash().catch((error: unknown) => console.error("Emptying the trash failed", error));
     keepRemovingInactiveBoards();
   }, PRUNE_INTERVAL_MS);
 }

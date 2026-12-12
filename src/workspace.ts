@@ -24,6 +24,7 @@ import { SyncClient, syncAvailable, type SyncStatus } from "./sync";
 import { TabSync } from "./tabSync";
 import { GATHER_TTL_MS, newGather, parseGather } from "./gather";
 import { isGuided } from "./session";
+import { MAX_WRITING_MS, activePhase, isHolding, type WritingPhase } from "./writing";
 import { SessionDoc } from "./sessionDoc";
 import { Voting } from "./votingDoc";
 
@@ -46,6 +47,10 @@ type Session = {
   moderation: ModerationPresence;
   ownTimerExpiry?: ReturnType<typeof setTimeout>;
   gatherExpiry?: ReturnType<typeof setTimeout>;
+  /** Fires when a writing phase can hold nobody any longer. */
+  writingRelease?: ReturnType<typeof setTimeout>;
+  /** Fires when this moderator's timer runs out during a writing phase. */
+  writingEnd?: ReturnType<typeof setTimeout>;
   sync?: SyncClient;
 };
 type AwarenessState = { name?: unknown; color?: unknown; cursor?: unknown; moderating?: unknown; timer?: unknown; gather?: unknown };
@@ -240,6 +245,26 @@ export class Workspace {
     this.updateModeration(this.session, timer ? { moderating: true, timer } : { moderating: true });
   }
 
+  /** The private writing phase of the open board, while it can still hold anyone's changes. */
+  get writing(): WritingPhase | undefined {
+    return activePhase(this.session.settings.settings.writing, Date.now());
+  }
+
+  /**
+   * Starts a private writing phase: until it ends, the browsers of guided people keep their board changes to
+   * themselves. Only while moderating a shared board, and not during a voting round, whose ballots would be kept too.
+   */
+  startWriting(frame: string | undefined): void {
+    const session = this.session;
+    if (!this.shared || !session.moderation.moderating || session.voting.round) return;
+    session.settings.startWriting(frame, Date.now());
+  }
+
+  /** Ends the phase, so everyone's kept changes go out; only while moderating. */
+  endWriting(): void {
+    if (this.session.moderation.moderating) this.session.settings.endWriting();
+  }
+
   /** Asks everyone else on the open board to look at `box` (board coordinates); only while moderating. */
   gather(box: Box): void {
     const session = this.session;
@@ -414,8 +439,37 @@ export class Workspace {
     );
   }
 
+  private holds(session: Session): boolean {
+    return isHolding(session.settings.settings.writing, isGuided(session.record.keys !== undefined, session.moderation.moderating), Date.now());
+  }
+
+  /**
+   * Keeps the connection's hold in step with the writing phase and with whether this person is guided, lets the
+   * phase lapse after `MAX_WRITING_MS`, and ends it when this moderator's running timer reaches zero.
+   */
+  private syncWriting(session: Session): void {
+    session.sync?.holdChanged();
+    clearTimeout(session.writingRelease);
+    clearTimeout(session.writingEnd);
+    session.writingRelease = session.writingEnd = undefined;
+    const phase = session.settings.settings.writing;
+    const now = Date.now();
+    if (!phase || !activePhase(phase, now)) return;
+    session.writingRelease = setTimeout(() => {
+      session.sync?.holdChanged();
+      if (this.session === session) this.settingsChanges.emit();
+    }, phase.startedAt + MAX_WRITING_MS - now);
+    const timer = session.moderation.timer;
+    if (!session.moderation.moderating || timer?.state !== "running") return;
+    session.writingEnd = setTimeout(() => {
+      const current = session.moderation;
+      if (current.moderating && current.timer?.id === timer.id && session.settings.settings.writing?.id === phase.id) session.settings.endWriting();
+    }, Math.max(0, timer.endsAt - now));
+  }
+
   /** Tells the store which frames are hidden and whether that binds this person. */
   private syncStoreSession(): void {
+    this.syncWriting(this.session);
     const { hidden, layoutLocked, tools } = this.session.settings.settings;
     this.store.setSession(hidden, this.guided, layoutLocked, tools);
   }
@@ -428,14 +482,24 @@ export class Workspace {
   /** Connects to the relay; with a `createToken`, also creates the board there (see `SyncClient`). */
   private connect(session: Session, createToken?: string): SyncClient {
     const { record, board, awareness } = session;
-    return new SyncClient(record.id, board.doc, awareness, record.keys!, createToken, () => {
-      if (this.session === session) this.emit();
-    });
+    return new SyncClient(
+      record.id,
+      board.doc,
+      awareness,
+      record.keys!,
+      createToken,
+      () => {
+        if (this.session === session) this.emit();
+      },
+      () => this.holds(session),
+    );
   }
 
   private endSession(session: Session): void {
     clearTimeout(session.ownTimerExpiry);
     clearTimeout(session.gatherExpiry);
+    clearTimeout(session.writingRelease);
+    clearTimeout(session.writingEnd);
     session.voting.destroy();
     session.settings.destroy();
     session.sync?.destroy();

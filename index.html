@@ -22,6 +22,10 @@
       <span class="spacer"></span>
       <div id="peers"></div>
       <span id="moderators" hidden><span class="moderators-full not-phone"></span><span class="moderators-short phone-only"></span></span>
+      <div id="writing" hidden>
+        <span id="writing-text"></span>
+        <button type="button" id="writing-end" hidden title="End private writing: everyone's notes appear for everyone">Show notes now</button>
+      </div>
       <div id="timer" hidden>
         <span id="timer-display" role="timer">0:00</span>
         <span id="timer-controls" hidden>
@@ -38,6 +42,7 @@
         <div id="guide-menu" class="menu-list" role="menu" hidden>
           <button id="gather-item" role="menuitem" title="Everyone else's view moves to what you see now">Bring everyone here</button>
           <button id="layout-lock-item" role="menuitemcheckbox" aria-checked="false" title="Participants cannot unlock locked items">Lock layout</button>
+          <button id="spread-item" role="menuitem" title="Lays the sticky notes in the frame you are looking at out as a grid, for example after private writing">Spread out notes</button>
           <hr />
           <span class="menu-heading" id="tools-heading">Participants' tools</span>
           <button data-toolset="all" role="menuitemradio" aria-checked="true">Everything</button>
@@ -513,6 +518,7 @@
         <p class="hint">Everyone on this board sees the countdown.</p>
         <div id="timer-picks" class="timer-picks"></div>
         <label>Minutes <input name="minutes" type="number" min="1" max="99" step="1" value="5" required /></label>
+        <label class="check" title="Until then, participants' browsers keep their changes to themselves"><input name="private" type="checkbox" /> Private writing: notes appear for everyone when the time is up</label>
         <div class="dialog-actions">
           <button value="cancel" formnovalidate>Cancel</button>
           <button value="start" class="primary">Start</button>

@@ -115,7 +115,7 @@ export function setupVotingPanel(
   });
   dialog.addEventListener("close", () => {
     const voting = bind();
-    if (dialog.returnValue !== "start" || !state.moderating || voting.round) return;
+    if (dialog.returnValue !== "start" || !state.moderating || voting.round || workspace.writing) return;
     const scope = scopeField.value || undefined;
     const settings = normalizeSettings({ votesPerPerson: votesField.valueAsNumber, allowStacking: stackingField.checked });
     voting.start({ ...settings, ...(scope ? { scope } : {}) }, Date.now());
@@ -269,6 +269,10 @@ export function setupVotingPanel(
     setHidden(body, collapsed);
     if (heading.getAttribute("aria-expanded") !== String(!collapsed)) heading.setAttribute("aria-expanded", String(!collapsed));
     setHidden(startButton, !moderating || round !== undefined);
+    const writing = workspace.writing !== undefined;
+    if (startButton.disabled !== writing) startButton.disabled = writing;
+    const startTitle = writing ? "Voting starts after private writing: votes would stay private too" : "";
+    if (startButton.title !== startTitle) startButton.title = startTitle;
     setHidden(roundSection, !round);
 
     let view: VoteView = {};

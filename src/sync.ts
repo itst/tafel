@@ -84,6 +84,8 @@ export class SyncClient {
   private nextCompactCheck = COMPACT_AFTER_ENTRIES;
   private outbox: Uint8Array[] = [];
   private outboxTimer?: ReturnType<typeof setTimeout>;
+  /** While holding: the local changes kept back, to be sent as one update on release. */
+  private held?: Uint8Array[];
   private retryMs = MIN_RETRY_MS;
   private retryTimer?: ReturnType<typeof setTimeout>;
   private closed = false;
@@ -96,12 +98,34 @@ export class SyncClient {
     private readonly keys: BoardKeys,
     private createToken: string | undefined,
     private readonly onStatus: (status: SyncStatus) => void,
+    /** While this answers true, local board changes are kept back (see `holdChanged`). Presence is always sent. */
+    private readonly shouldHold: () => boolean = () => false,
   ) {
     this.ready = new Promise((resolve, reject) => (this.settle = { resolve, reject }));
     this.ready.catch(() => undefined);
     doc.on("update", this.onDocUpdate);
     awareness.on("update", this.onAwarenessUpdate);
     this.connect();
+  }
+
+  /**
+   * Aligns with `shouldHold()`; call it whenever its answer may have changed. A hold that begins sends what is
+   * waiting and keeps back everything after it; a hold that ends sends all of that as one update. Changes from
+   * others keep arriving. Yjs applies one client's changes in order, so it is all or nothing.
+   */
+  holdChanged(): void {
+    const hold = this.shouldHold();
+    if (hold === (this.held !== undefined)) return;
+    if (hold) {
+      this.flushOutbox();
+      this.held = [];
+      return;
+    }
+    const held = this.held ?? [];
+    this.held = undefined;
+    if (this.currentStatus !== "online") return;
+    if (held.length > 0) this.enqueue(() => this.sendUpdate(Y.mergeUpdates(held) as Uint8Array<ArrayBuffer>));
+    this.enqueue(() => this.compactIfDue());
   }
 
   get status(): SyncStatus {
@@ -209,7 +233,8 @@ export class SyncClient {
     this.retryMs = MIN_RETRY_MS;
     this.setStatus("online");
     this.settle?.resolve();
-    if (missing) await this.sendUpdate(missing);
+    this.held = this.shouldHold() ? (missing ? [missing] : []) : undefined;
+    if (missing && !this.held) await this.sendUpdate(missing);
     await this.sendSealed("awareness", encodeAwarenessUpdate(this.awareness, [this.doc.clientID]) as Uint8Array<ArrayBuffer>);
     await this.compactIfDue();
   }
@@ -220,9 +245,12 @@ export class SyncClient {
     if (this.log.entries > this.nextCompactCheck) this.enqueue(() => this.compactIfDue());
   }
 
-  /** Compacts when this client is the board's compactor and `shouldCompact` agrees; otherwise checks again 200 entries later. */
+  /**
+   * Compacts when this client is the board's compactor and `shouldCompact` agrees; otherwise checks again 200 entries
+   * later. Never while holding: the snapshot would carry what is kept back.
+   */
   private async compactIfDue(): Promise<void> {
-    if (this.currentStatus !== "online" || this.log.entries <= this.nextCompactCheck) return;
+    if (this.held !== undefined || this.currentStatus !== "online" || this.log.entries <= this.nextCompactCheck) return;
     this.nextCompactCheck = this.log.entries + COMPACT_AFTER_ENTRIES;
     if (!isCompactor(this.doc.clientID, this.awareness.getStates().keys())) return;
     const state = Y.encodeStateAsUpdate(this.doc) as Uint8Array<ArrayBuffer>;
@@ -237,14 +265,22 @@ export class SyncClient {
   /** Local changes are collected for up to 100 ms and sent as one merged update, so a drag is a few log entries, not hundreds. */
   private onDocUpdate = (update: Uint8Array, origin: unknown): void => {
     if (origin === REMOTE_ORIGIN || this.currentStatus !== "online") return;
+    this.holdChanged();
+    if (this.held) {
+      this.held.push(update);
+      return;
+    }
     this.outbox.push(update);
-    this.outboxTimer ??= setTimeout(() => {
-      this.outboxTimer = undefined;
-      const updates = this.outbox;
-      this.outbox = [];
-      if (updates.length > 0) this.enqueue(() => this.sendUpdate(Y.mergeUpdates(updates) as Uint8Array<ArrayBuffer>));
-    }, SEND_DELAY_MS);
+    this.outboxTimer ??= setTimeout(() => this.flushOutbox(), SEND_DELAY_MS);
   };
+
+  private flushOutbox(): void {
+    clearTimeout(this.outboxTimer);
+    this.outboxTimer = undefined;
+    const updates = this.outbox;
+    this.outbox = [];
+    if (updates.length > 0) this.enqueue(() => this.sendUpdate(Y.mergeUpdates(updates) as Uint8Array<ArrayBuffer>));
+  }
 
   private onAwarenessUpdate = (
     changes: { added: number[]; updated: number[]; removed: number[] },

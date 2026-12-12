@@ -115,6 +115,12 @@ These tools work on shared boards only.
   - **Hide a frame.** **Hide** next to a frame covers it for participants and hides everything fully inside it, with connectors to those items, on screen and in their exports. **Show** reveals it, **Show all** reveals every frame. A hidden frame stays hidden when everybody leaves, until a moderator shows it. Voting rounds are not changed by hiding, but participants get no vote controls on hidden items.
   - **Lock layout.** Participants cannot unlock locked items. They can still lock items.
   - **Participants' tools.** **Everything**, **Notes only**, or **Notes, text and arrows**. Other tools disappear from participants' toolbars. Pasting and double-click still work.
+- **Private writing.** In the timer dialog, tick **Private writing** to let everyone write without seeing each other's notes. Until the phase ends, each participant's browser keeps all of that person's board changes to itself; they see their own notes and whatever moderators change. Participants are brought to the frame you were looking at. The phase ends when your timer runs out or when you click **Show notes now**; then everyone's notes appear at once. **Guide ▾ Spread out notes** lays the notes in the frame you are looking at out as a grid, since notes written blind often lie on top of each other. Limits:
+  - Everything a participant changes is kept back, not only new notes, so ask people to write and not to rearrange.
+  - No voting round can start during a phase, and no phase during a round.
+  - Kept notes live only in that participant's browser. Someone who closes the tab and never comes back takes their notes along; reloading keeps them.
+  - A participant who switches on **Moderate** sends their notes at once. So does a participant whose page is older than this feature, and one who has the board open in a second tab that is moderating.
+  - If nobody ends the phase, every browser ends it by itself 99 minutes after its start.
 
 Votes are hidden only in the interface until the reveal, and the same goes for everything under "Guiding participants": the interface keeps to it, but anyone who switches on **Moderate** is no longer bound, and anyone with the board password can read a hidden frame with developer tools. See "Security model" in `AGENTS.md`.
 

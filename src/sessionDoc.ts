@@ -2,9 +2,10 @@ import type * as Y from "yjs";
 import { LOCAL_ORIGIN, type BoardDoc } from "./boardDoc";
 import { Listeners } from "./listeners";
 import { isItemId } from "./sanitize";
-import type { Tool } from "./model";
+import { newId, type Tool } from "./model";
 import type { SessionSettings } from "./session";
 import { parseToolset } from "./toolset";
+import { parseWriting, type WritingPhase } from "./writing";
 
 /**
  * Session settings stored in the board document. Everything read back is untrusted and parsed; what fails to parse
@@ -71,6 +72,17 @@ export class SessionDoc {
     }, LOCAL_ORIGIN);
   }
 
+  /** Starts a private writing phase, replacing one that is running. `frame` says where people are meant to write. */
+  startWriting(frame: string | undefined, now: number): WritingPhase {
+    const phase: WritingPhase = { id: newId(), startedAt: now, ...(frame === undefined ? {} : { frame }) };
+    this.board.doc.transact(() => this.state.set("writing", phase), LOCAL_ORIGIN);
+    return phase;
+  }
+
+  endWriting(): void {
+    this.board.doc.transact(() => this.state.delete("writing"), LOCAL_ORIGIN);
+  }
+
   onChange(listener: () => void): () => void {
     return this.changes.add(listener);
   }
@@ -83,8 +95,9 @@ export class SessionDoc {
   private read(): SessionSettings {
     const start = this.state.get("start");
     const tools = parseToolset(this.state.get("tools"));
+    const writing = parseWriting(this.state.get("writing"));
     const hidden = new Set<string>();
     for (const [id, value] of this.hiddenMap) if (value === true && isItemId(id)) hidden.add(id);
-    return { ...(isItemId(start) ? { start } : {}), hidden, layoutLocked: this.state.get("layoutLocked") === true, ...(tools ? { tools } : {}) };
+    return { ...(isItemId(start) ? { start } : {}), hidden, layoutLocked: this.state.get("layoutLocked") === true, ...(tools ? { tools } : {}), ...(writing ? { writing } : {}) };
   }
 }

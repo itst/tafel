@@ -76,6 +76,20 @@ describe("SessionDoc", () => {
     expect(session.settings.tools).toBeUndefined();
   });
 
+  it("starts a writing phase everyone reads, and ends it", () => {
+    const { board, session } = setup();
+    const phase = session.startWriting(frame.id, 5_000);
+    expect(phase).toMatchObject({ startedAt: 5_000, frame: frame.id });
+    expect(new SessionDoc(new BoardDoc(board.encode())).settings.writing).toEqual(phase);
+    session.endWriting();
+    expect(session.settings.writing).toBeUndefined();
+  });
+
+  it("gives every writing phase its own id", () => {
+    const { session } = setup();
+    expect(session.startWriting(undefined, 1).id).not.toBe(session.startWriting(undefined, 1).id);
+  });
+
   it("tells listeners about a change, and no longer after destroy", () => {
     const { session } = setup();
     let calls = 0;

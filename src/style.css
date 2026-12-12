@@ -136,6 +136,22 @@ button.danger {
   display: none;
 }
 
+#writing {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: #fff8e1;
+  color: #5d4037;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+#writing[hidden] {
+  display: none;
+}
+
 .menu-heading {
   padding: 4px 10px 2px;
   font-size: 12px;

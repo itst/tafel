@@ -30,10 +30,16 @@ afterEach(async () => {
 
 type Peer = { doc: Y.Doc; client: SyncClient; statuses: SyncStatus[] };
 
-function peer(board: string, create: boolean, doc = new Y.Doc()): Peer {
+function peer(board: string, create: boolean, doc = new Y.Doc(), shouldHold: () => boolean = () => false): Peer {
   const statuses: SyncStatus[] = [];
-  const client = new SyncClient(board, doc, new Awareness(doc), keys, create ? "" : undefined, (status) =>
-    statuses.push(status),
+  const client = new SyncClient(
+    board,
+    doc,
+    new Awareness(doc),
+    keys,
+    create ? "" : undefined,
+    (status) => statuses.push(status),
+    shouldHold,
   );
   clients.push(client);
   return { doc, client, statuses };
@@ -207,5 +213,141 @@ describe("SyncClient with the relay", () => {
     await peer(board, false, a.doc).client.ready;
     const b = peer(board, false);
     await vi.waitFor(() => expect(text(b.doc)).toBe("o"));
+  });
+
+  describe("holding changes back", () => {
+    const pause = (ms = 400): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+    /** A board with client `a`, and client `b` that holds while `hold.on`. */
+    const pair = async (): Promise<{ board: string; a: Peer; b: Peer; hold: { on: boolean } }> => {
+      const board = boardId();
+      const a = peer(board, true);
+      a.doc.getText("t").insert(0, "start");
+      await a.client.ready;
+      const hold = { on: false };
+      const b = peer(board, false, new Y.Doc(), () => hold.on);
+      await b.client.ready;
+      await vi.waitFor(() => expect(text(b.doc)).toBe("start"));
+      return { board, a, b, hold };
+    };
+
+    it("keeps a held client's note from the other client until release, then delivers it", async () => {
+      const { a, b, hold } = await pair();
+      b.doc.getText("t").insert(5, " sent");
+      hold.on = true;
+      b.client.holdChanged();
+      b.doc.getText("t").insert(0, "held ");
+      await vi.waitFor(() => expect(text(a.doc)).toBe("start sent"));
+      await pause();
+      expect(text(a.doc)).toBe("start sent");
+      hold.on = false;
+      b.client.holdChanged();
+      await vi.waitFor(() => expect(text(a.doc)).toBe("held start sent"));
+    });
+
+    it("holds a change made before anyone announced the hold", async () => {
+      const { a, b, hold } = await pair();
+      hold.on = true;
+      b.doc.getText("t").insert(0, "held ");
+      await pause();
+      expect(text(a.doc)).toBe("start");
+    });
+
+    it("still delivers the other client's changes to a held client", async () => {
+      const { a, b, hold } = await pair();
+      hold.on = true;
+      b.client.holdChanged();
+      b.doc.getText("t").insert(0, "mine ");
+      a.doc.getText("t").insert(5, " theirs");
+      await vi.waitFor(() => expect(text(b.doc)).toBe("mine start theirs"));
+      expect(text(a.doc)).toBe("start theirs");
+    });
+
+    it("sends nothing at login from a browser reopened during a hold, and everything at release", async () => {
+      const board = boardId();
+      const a = peer(board, true);
+      a.doc.getText("t").insert(0, "start");
+      await a.client.ready;
+      const reopened = new Y.Doc();
+      Y.applyUpdate(reopened, Y.encodeStateAsUpdate(a.doc));
+      reopened.getText("t").insert(0, "unsent ");
+      const hold = { on: true };
+      const b = peer(board, false, reopened, () => hold.on);
+      await b.client.ready;
+      await pause();
+      expect(text(a.doc)).toBe("start");
+      hold.on = false;
+      b.client.holdChanged();
+      await vi.waitFor(() => expect(text(a.doc)).toBe("unsent start"));
+    });
+
+    it("keeps holding across a reconnect", async () => {
+      const { a, b, hold } = await pair();
+      hold.on = true;
+      b.client.holdChanged();
+      b.doc.getText("t").insert(0, "held ");
+      await restartRelay(b);
+      await vi.waitFor(() => expect(b.statuses.at(-1)).toBe("online"), { timeout: 5000 });
+      await vi.waitFor(() => expect(a.statuses.at(-1)).toBe("online"), { timeout: 5000 });
+      await pause();
+      expect(text(a.doc)).toBe("start");
+      hold.on = false;
+      b.client.holdChanged();
+      await vi.waitFor(() => expect(text(a.doc)).toBe("held start"));
+    });
+
+    it("never compacts while holding", async () => {
+      const board = boardId();
+      const a = peer(board, true);
+      a.doc.getText("t").insert(0, "start");
+      await a.client.ready;
+      await vi.waitFor(async () => expect(await logLines(board)).toHaveLength(1));
+      a.client.destroy();
+      const source = new Y.Doc();
+      Y.applyUpdate(source, Y.encodeStateAsUpdate(a.doc));
+      const updates: Uint8Array[] = [];
+      source.on("update", (update: Uint8Array) => updates.push(update));
+      for (let i = 0; i < 250; i++) source.getText("t").insert(0, "y");
+      const lines = await logLines(board);
+      const appended = await Promise.all(
+        updates.map(async (update, i) =>
+          JSON.stringify({ seq: lines.length + i + 1, data: toBase64(await encrypt(keys.key, update as Uint8Array<ArrayBuffer>)) }),
+        ),
+      );
+      await relay.restart();
+      vi.stubGlobal("location", new URL(`http://127.0.0.1:${relay.port}/`));
+      await writeFile(join(relay.dataDir, `${board}.log`), [...lines, ...appended].map((line) => `${line}\n`).join(""));
+
+      const reopened = new Y.Doc();
+      Y.applyUpdate(reopened, Y.encodeStateAsUpdate(a.doc));
+      reopened.getText("t").insert(0, "held ");
+      const hold = { on: true };
+      const b = peer(board, false, reopened, () => hold.on);
+      await b.client.ready;
+      await pause();
+      expect(await logLines(board)).toHaveLength(251);
+      hold.on = false;
+      b.client.holdChanged();
+      await vi.waitFor(async () => expect((await logLines(board)).length).toBeLessThan(5));
+      const c = peer(board, false);
+      await c.client.ready;
+      expect(text(c.doc)).toContain("held ");
+      expect(text(c.doc)).toHaveLength(260);
+    });
+
+    it("sends each held change once", async () => {
+      const { board, a, b, hold } = await pair();
+      hold.on = true;
+      b.client.holdChanged();
+      b.doc.getText("t").insert(0, "one ");
+      b.doc.getText("t").insert(4, "two ");
+      const before = (await logLines(board)).length;
+      hold.on = false;
+      b.client.holdChanged();
+      await vi.waitFor(() => expect(text(a.doc)).toBe("one two start"));
+      b.client.holdChanged();
+      await pause();
+      expect((await logLines(board)).length - before).toBe(1);
+      expect(text(a.doc)).toBe("one two start");
+    });
   });
 });

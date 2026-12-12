@@ -17,6 +17,11 @@ import type { Renderer } from "./render";
 import { servedByServer } from "./sync";
 import { $, setHidden, setText } from "./dom";
 import { TOOLSETS, toolsetName, type ToolsetName } from "./toolset";
+import { arrangeGrid } from "./arrange";
+import { currentFrame, frameItems } from "./frameIndex";
+import { frameBox } from "./model";
+import { JUMP_MAX_ZOOM } from "./framesPanel";
+import { notesToSpread, type WritingPhase } from "./writing";
 import { read, write } from "./storage";
 import { setupVotingPanel } from "./votingUi";
 import { MAX_CLOCK_SKEW_MS, type Workspace } from "./workspace";
@@ -94,6 +99,10 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
   const timerDialog = $<HTMLDialogElement>("#timer-dialog");
   const timerForm = $<HTMLFormElement>("#timer-dialog form");
   const minutesField = timerForm.elements.namedItem("minutes") as HTMLInputElement;
+  const privateField = timerForm.elements.namedItem("private") as HTMLInputElement;
+  const writingBar = $<HTMLElement>("#writing");
+  const writingText = $<HTMLElement>("#writing-text");
+  const writingEnd = $<HTMLButtonElement>("#writing-end");
   const guide = $<HTMLElement>("#guide");
   const store = workspace.store;
   const beeper = createBeeper();
@@ -204,6 +213,7 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
   const openTimerDialog = (): void => {
     if (!moderating()) return;
     timerForm.reset();
+    privateField.disabled = workspace.voting.round !== undefined;
     timerDialog.returnValue = "";
     timerDialog.showModal();
   };
@@ -214,8 +224,34 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
     const minutes = value.startsWith("pick:") ? Number(value.slice(5)) : value === "start" ? minutesField.valueAsNumber : NaN;
     if (!(minutes > 0) || !moderating()) return;
     workspace.setTimer(startTimer(minutes * MINUTE_MS, Date.now()));
+    if (privateField.checked) workspace.startWriting(currentFrame(frameItems(store.items), controller.visibleWorldBox()));
     schedule();
   });
+
+  // Private writing
+
+  writingEnd.addEventListener("click", () => workspace.endWriting());
+  $<HTMLButtonElement>("#spread-item").addEventListener("click", () => {
+    const ids = notesToSpread(store.items, currentFrame(frameItems(store.items), controller.visibleWorldBox()));
+    if (ids.size < 2) return controller.notify("There are no notes to spread out here");
+    store.commit(arrangeGrid(store.items, ids));
+  });
+
+  /** The phase at the last update, to tell people when it ends. */
+  let lastPhase: { board: string; id: string } | undefined;
+  const renderWriting = (): void => {
+    const phase = shared() ? workspace.writing : undefined;
+    const on = moderating();
+    setHidden(writingBar, !phase);
+    setHidden(writingEnd, !phase || !on);
+    if (phase) setText(writingText, on ? "Private writing" : "Your changes stay private until the moderator shows everyone's notes");
+    const board = workspace.current.id;
+    if (lastPhase?.board === board && !phase) {
+      controller.notify(on ? "Everyone's notes are shown now. Guide ▾ has Spread out notes" : "Everyone's notes are shown now");
+    }
+    if (phase && !on && lastPhase?.id !== phase.id) followWriting(phase);
+    lastPhase = phase ? { board, id: phase.id } : undefined;
+  };
 
   // Moderation mode and moderators
 
@@ -269,6 +305,15 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
       return [];
     }
   };
+  /** Brings a participant to the frame of a writing phase once, as a gather does. */
+  const followWriting = (phase: WritingPhase): void => {
+    const seen = seenGathers();
+    const frame = phase.frame === undefined ? undefined : store.find(phase.frame);
+    if (seen.includes(phase.id) || frame?.kind !== "frame" || controller.isEditingText()) return;
+    write(seenGathersKey(), JSON.stringify([...seen, phase.id].slice(-MAX_SEEN_GATHERS)), "session");
+    controller.fitBox(frameBox(frame), JUMP_MAX_ZOOM);
+  };
+
   /** Moves the view to a moderator's gather once; waits while a label is being edited, so typing is not interrupted. */
   const followGather = (): void => {
     if (!shared() || controller.isEditingText()) return;
@@ -291,6 +336,7 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
       if (item.getAttribute("aria-checked") !== checked) item.setAttribute("aria-checked", checked);
     }
     followGather();
+    renderWriting();
     renderModeration();
     renderTimer();
     updateVoting(shared(), moderating());

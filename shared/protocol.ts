@@ -33,6 +33,9 @@ export type ServerMessage =
   | { t: "limited" }
   | { t: "missing" };
 
+/** Longest notice an operator can set for the people using their relay, in characters. */
+export const MAX_NOTICE = 300;
+
 /** The deployed page: `build` is its build id, `label` names the deployed version (commit, branch, time). */
 export type Version = { build?: string; label?: string };
 

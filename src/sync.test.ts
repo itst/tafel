@@ -34,6 +34,13 @@ describe("parseServerConfig", () => {
     expect(parseServerConfig({ build: "0123456789ab", label: "  x  " })).toEqual({ build: "0123456789ab", label: "x" });
   });
 
+  it("keeps a notice as trimmed text of at most 300 characters and drops other types", () => {
+    expect(parseServerConfig({ notice: "  <b>Hi</b>  " }).notice).toBe("<b>Hi</b>");
+    expect(parseServerConfig({ notice: "x".repeat(400) }).notice).toHaveLength(300);
+    expect(parseServerConfig({ notice: 5 }).notice).toBeUndefined();
+    expect(parseServerConfig({ notice: "   " })).not.toHaveProperty("notice");
+  });
+
   it("drops malformed build ids and labels", () => {
     const config = parseServerConfig({ build: "<script>", label: 3 });
     expect(config).not.toHaveProperty("build");

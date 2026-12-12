@@ -1,6 +1,6 @@
 import * as Y from "yjs";
 import { applyAwarenessUpdate, encodeAwarenessUpdate, removeAwarenessStates, type Awareness } from "y-protocols/awareness";
-import { MAX_MESSAGE_BYTES, parseVersion, type ClientMessage, type Entry, type ServerMessage, type Version } from "../shared/protocol";
+import { MAX_MESSAGE_BYTES, MAX_NOTICE, parseVersion, type ClientMessage, type Entry, type ServerMessage, type Version } from "../shared/protocol";
 import { fromBase64, toBase64 } from "./base64";
 import { decrypt, encrypt, type BoardKeys } from "./crypto";
 
@@ -23,13 +23,15 @@ export const servedByServer = (): boolean => location.protocol === "http:" || lo
 export const syncAvailable = (): boolean => servedByServer() && window.isSecureContext;
 
 /** What the relay reports about itself, including the live `Version`; a field is absent when the server does not say. */
-export type ServerConfig = Version & { createTokenRequired?: boolean; boardRetentionDays?: number };
+export type ServerConfig = Version & { createTokenRequired?: boolean; boardRetentionDays?: number; notice?: string };
 
 /** Keeps only the well-formed fields of a `/config` answer. */
 export function parseServerConfig(value: unknown): ServerConfig {
   if (typeof value !== "object" || value === null) return {};
-  const { createTokenRequired, boardRetentionDays: days } = value as Record<string, unknown>;
+  const { createTokenRequired, boardRetentionDays: days, notice } = value as Record<string, unknown>;
+  const noticeText = typeof notice === "string" ? notice.trim().slice(0, MAX_NOTICE) : "";
   return {
+    ...(noticeText ? { notice: noticeText } : {}),
     ...(typeof createTokenRequired === "boolean" ? { createTokenRequired } : {}),
     ...(typeof days === "number" && Number.isInteger(days) && days > 0 ? { boardRetentionDays: days } : {}),
     ...parseVersion(value),

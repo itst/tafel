@@ -316,6 +316,34 @@ describe("/config", () => {
   });
 });
 
+describe("the operator's notice", () => {
+  const configOf = async (port: number): Promise<Record<string, unknown>> =>
+    (await fetch(`http://127.0.0.1:${port}/config`)).json() as Promise<Record<string, unknown>>;
+
+  it("reports NOTICE, trimmed, in /config", async () => {
+    const withNotice = await startRelay({ env: { NOTICE: "  Internal use only  " } });
+    try {
+      expect(await configOf(withNotice.port)).toMatchObject({ notice: "Internal use only" });
+    } finally {
+      await withNotice.stop();
+    }
+  });
+
+  it("has no notice field without NOTICE, or with a blank one", async () => {
+    expect(await configOf(relay.port)).not.toHaveProperty("notice");
+    const blank = await startRelay({ env: { NOTICE: "   " } });
+    try {
+      expect(await configOf(blank.port)).not.toHaveProperty("notice");
+    } finally {
+      await blank.stop();
+    }
+  });
+
+  it("refuses to start with a notice longer than 300 characters", async () => {
+    await expect(startRelay({ env: { NOTICE: "x".repeat(301) } })).rejects.toThrow("NOTICE must be at most 300 characters");
+  });
+});
+
 describe("app files", () => {
   let dist: string;
   let withDist: Relay;

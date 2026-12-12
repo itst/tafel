@@ -1,11 +1,11 @@
-import { $ } from "./dom";
+import { $, setHidden, setText } from "./dom";
 import type { Controller } from "./controller";
 import { JUMP_MAX_ZOOM } from "./framesPanel";
 import { frameBox } from "./model";
 import { startFrame } from "./session";
 import type { Renderer } from "./render";
 import { BOARD_ID } from "../shared/protocol";
-import { serverConfig, servedByServer, syncAvailable, type SyncStatus } from "./sync";
+import { serverConfig, servedByServer, syncAvailable, type ServerConfig, type SyncStatus } from "./sync";
 import { SyncError, type Workspace } from "./workspace";
 
 const CURSOR_THROTTLE_MS = 50;
@@ -61,9 +61,28 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
     return;
   }
 
+  const noticeBar = $<HTMLElement>("#server-notice");
+  const noticeText = $<HTMLElement>("#server-notice-text");
+  let config: ServerConfig = {};
+  /** The operator's notice, on shared boards; with the lines below it the bar shows only while one of them does. */
+  const renderNotice = (): void => {
+    const notice = workspace.current.keys ? config.notice : undefined;
+    setText(noticeText, notice ?? "");
+    if (noticeText.title !== (notice ?? "")) noticeText.title = notice ?? "";
+    setHidden(noticeText, !notice);
+    setHidden(noticeBar, [...noticeBar.children].every((line) => (line as HTMLElement).hidden));
+  };
+
   const retention = $<HTMLElement>("#help-retention");
   serverConfig().then(
-    ({ createTokenRequired, boardRetentionDays, label }) => {
+    (answer) => {
+      config = answer;
+      const { createTokenRequired, boardRetentionDays, label, notice } = answer;
+      for (const paragraph of document.querySelectorAll<HTMLElement>(".operator-notice")) {
+        setText(paragraph, notice ?? "");
+        setHidden(paragraph, !notice);
+      }
+      renderNotice();
       tokenLabel.hidden = createTokenRequired === false;
       if (label) {
         $<HTMLElement>("#help-version-label").textContent = label;
@@ -192,6 +211,7 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
       status.dataset.status = current;
     }
     shareButton.textContent = workspace.current.keys ? "Shared" : "Share";
+    renderNotice();
     if (!pendingJoin) syncHash();
   };
   workspace.onChange(render);

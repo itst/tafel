@@ -4,7 +4,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { WebSocketServer, type RawData, type WebSocket } from "ws";
-import { BOARD_ID, MAX_MESSAGE_BYTES, parseVersion, type ClientMessage, type Entry, type ServerMessage, type Version } from "../shared/protocol.ts";
+import { BOARD_ID, MAX_MESSAGE_BYTES, MAX_NOTICE, parseVersion, type ClientMessage, type Entry, type ServerMessage, type Version } from "../shared/protocol.ts";
 
 const PORT = Number(process.env.PORT ?? 8787);
 const HOST = process.env.HOST ?? "127.0.0.1";
@@ -51,6 +51,11 @@ if (CREATE_TOKEN !== undefined && CREATE_TOKEN.length > MAX_CREATE_TOKEN) {
 const BOARD_RETENTION_DAYS = Number(process.env.MAX_AGE_DAYS ?? 7);
 if (!Number.isInteger(BOARD_RETENTION_DAYS) || BOARD_RETENTION_DAYS < 1) {
   throw new Error(`MAX_AGE_DAYS must be a whole number of days, got "${process.env.MAX_AGE_DAYS}"`);
+}
+/** A line from whoever runs this relay, shown to everyone on a shared board. */
+const NOTICE = (process.env.NOTICE ?? "").trim();
+if (NOTICE.length > MAX_NOTICE) {
+  throw new Error(`NOTICE must be at most ${MAX_NOTICE} characters, got ${NOTICE.length}`);
 }
 const PRUNE_INTERVAL_MS = Number(process.env.PRUNE_INTERVAL_MS ?? 60 * 60 * 1000);
 
@@ -544,7 +549,12 @@ async function respond(request: IncomingMessage, response: ServerResponse): Prom
   if (request.method === "GET" && path.endsWith("/config")) {
     response.writeHead(200, { ...BASE_HEADERS, "content-type": "application/json", "cache-control": "no-cache" });
     response.end(
-      JSON.stringify({ createTokenRequired: Boolean(CREATE_TOKEN), boardRetentionDays: BOARD_RETENTION_DAYS, ...(await liveVersion()) }),
+      JSON.stringify({
+        createTokenRequired: Boolean(CREATE_TOKEN),
+        boardRetentionDays: BOARD_RETENTION_DAYS,
+        ...(NOTICE ? { notice: NOTICE } : {}),
+        ...(await liveVersion()),
+      }),
     );
     return;
   }

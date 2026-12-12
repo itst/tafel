@@ -1172,6 +1172,35 @@ dialog input {
   pointer-events: none;
 }
 
+#server-notice {
+  position: fixed;
+  left: 12px;
+  bottom: calc(12px + var(--safe-bottom));
+  max-width: min(520px, calc(100vw - 280px));
+  padding: 4px 10px;
+  background: #fff8e1;
+  color: #5d4037;
+  border: 1px solid #ffe082;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+#server-notice[hidden],
+#server-notice p[hidden] {
+  display: none;
+}
+
+#server-notice p {
+  margin: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.operator-notice {
+  overflow-wrap: anywhere;
+}
+
 #update-bar {
   position: fixed;
   left: 50%;

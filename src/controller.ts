@@ -208,7 +208,7 @@ export class Controller {
     private readonly store: Store,
     private readonly renderer: Renderer,
   ) {
-    this.text = new TextEditor(store, renderer);
+    this.text = new TextEditor(store, renderer, (message) => this.notify(message));
     this.clipboard = new ClipboardCommands(store, {
       editableSelection: () => this.editableSelection(),
       deleteSelection: () => this.deleteSelection(),
@@ -238,6 +238,7 @@ export class Controller {
     window.addEventListener("blur", this.releaseSpace);
     store.subscribe(() => {
       if (store.selection.size === 0) this.setSelectSeveral(false);
+      this.text.follow();
       this.draw();
     });
   }

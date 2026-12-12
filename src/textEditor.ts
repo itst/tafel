@@ -1,4 +1,4 @@
-import { hasText, isLocked, textOf, type Item } from "./model";
+import { createBoxItem, DEFAULT_SIZES, hasText, isLocked, newId, textOf, type BoxItem, type Item, type Point } from "./model";
 import { removeItems, updateItems } from "./ops";
 import type { Renderer } from "./render";
 import type { Store } from "./store";
@@ -31,6 +31,34 @@ export function applyEdit(items: Item[], id: string, typed: string, initial?: st
   return item.text === text ? items : updateItems(items, ids, () => ({ ...item, text }));
 }
 
+/**
+ * A new item holding `text`, typed into `item` while someone else deleted it: looks like `item`, but is not locked or
+ * in its group. For a frame or connector, which would bring back more than the text, it is a note around `at`.
+ */
+export function keptCopy(item: Item, text: string, at: Point): BoxItem {
+  if (item.kind === "connector" || item.kind === "frame" || !hasText(item)) {
+    const { w, h } = DEFAULT_SIZES.sticky;
+    return createBoxItem("sticky", { x: at.x - w / 2, y: at.y - h / 2, w, h }, text);
+  }
+  const { locked: _locked, group: _group, ...look } = item;
+  return { ...look, id: newId(), text };
+}
+
+/** How many characters of `label` are before the cursor; all of them if it is elsewhere. */
+function cursorIn(label: HTMLElement): number {
+  const selection = window.getSelection();
+  if (!selection?.focusNode || !label.contains(selection.focusNode)) return Infinity;
+  const before = document.createRange();
+  before.selectNodeContents(label);
+  before.setEnd(selection.focusNode, selection.focusOffset);
+  return before.toString().length;
+}
+
+function setCursor(label: HTMLElement, offset: number): void {
+  const text = label.firstChild;
+  if (text instanceof Text) window.getSelection()?.collapse(text, Math.min(offset, text.length));
+}
+
 function selectContents(element: HTMLElement): void {
   const range = document.createRange();
   range.selectNodeContents(element);
@@ -40,12 +68,13 @@ function selectContents(element: HTMLElement): void {
 
 /** Edits the label of a box item or connector in place and commits the new text as one undo step when editing ends. */
 export class TextEditor {
-  /** The item being edited, its text when editing started, and the listeners that end with the edit. */
-  private editing?: { id: string; initial: string; listeners: AbortController };
+  /** The item being edited as it was last seen, its text when editing started, and the listeners that end with the edit. */
+  private editing?: { id: string; boardId: string; item: Item; initial: string; listeners: AbortController };
 
   constructor(
     private readonly store: Store,
     private readonly renderer: Renderer,
+    private readonly notify: (message: string) => void,
   ) {}
 
   get editingId(): string | undefined {
@@ -59,7 +88,7 @@ export class TextEditor {
     if (!label || !item || isLocked(item)) return;
     const listeners = new AbortController();
     const { signal } = listeners;
-    this.editing = { id, initial: typedText(label), listeners };
+    this.editing = { id, boardId: this.store.boardId, item, initial: typedText(label), listeners };
     this.renderer.editingId = id;
     label.setAttribute("contenteditable", "plaintext-only");
     label.focus();
@@ -81,8 +110,32 @@ export class TextEditor {
     window.visualViewport?.addEventListener("scroll", this.keepVisible, { signal });
   }
 
-  /** Ends editing, if any, and commits the edited text as one undo step. */
-  finish(): void {
+  /**
+   * Call when the board changed, before it is drawn. If the item being edited was deleted, editing goes on in a copy:
+   * were it to end, the next keys typed would be taken for shortcuts.
+   */
+  follow(): void {
+    if (!this.editing) return;
+    const item = this.store.find(this.editing.id);
+    if (item) {
+      this.editing.item = item;
+      return;
+    }
+    const label = this.renderer.labelOf(this.editing.id);
+    const cursor = label ? cursorIn(label) : Infinity;
+    const copy = this.finish();
+    if (!copy) return;
+    this.store.select([copy.id]);
+    this.start(copy.id);
+    const copyLabel = this.renderer.labelOf(copy.id);
+    if (copyLabel) setCursor(copyLabel, cursor);
+  }
+
+  /**
+   * Ends editing, if any, and commits the edited text as one undo step. If the item was deleted meanwhile, the text
+   * typed goes into a copy, which is returned.
+   */
+  finish(): BoxItem | undefined {
     const editing = this.editing;
     if (!editing) return;
     this.editing = undefined;
@@ -90,12 +143,32 @@ export class TextEditor {
     this.renderer.editingId = undefined;
     const label = this.renderer.labelOf(editing.id);
     const text = typedText(label);
+    const at = label ? this.boardPoint(label) : { x: 0, y: 0 };
     label?.removeAttribute("contenteditable");
     if (label && label === document.activeElement) label.blur();
     window.getSelection()?.removeAllRanges();
+    if (editing.boardId !== this.store.boardId) return;
+    if (!this.store.find(editing.id)) {
+      if (text === editing.initial || text.trim() === "") {
+        this.notify("Someone deleted the item you were editing.");
+        return;
+      }
+      const copy = keptCopy(editing.item, text, at);
+      this.store.commit([...this.store.items, copy]);
+      this.notify("Someone deleted the item you were typing in. Your text was kept in a copy.");
+      return copy;
+    }
     const next = applyEdit(this.store.items, editing.id, text, editing.initial);
     if (next !== this.store.items) this.store.commit(next);
     else this.renderer.refreshLabel(editing.id);
+  }
+
+  /** The middle of `element` in board coordinates. */
+  private boardPoint(element: HTMLElement): Point {
+    const rect = element.getBoundingClientRect();
+    const canvas = this.renderer.svg.getBoundingClientRect();
+    const { x, y, zoom } = this.store.view;
+    return { x: (rect.left + rect.width / 2 - canvas.left - x) / zoom, y: (rect.top + rect.height / 2 - canvas.top - y) / zoom };
   }
 
   /**

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { createBoxItem, createConnector, type ConnectorItem, type Item } from "./model";
-import { applyEdit } from "./textEditor";
+import { center, createBoxItem, createConnector, type ConnectorItem, type Item } from "./model";
+import { applyEdit, keptCopy } from "./textEditor";
 
 const box = { x: 0, y: 0, w: 100, h: 100 };
 
@@ -41,5 +41,25 @@ describe("applyEdit", () => {
   it("still removes a new text item closed without typing", () => {
     const text = createBoxItem("text", box, "");
     expect(applyEdit([text], text.id, "", "")).toEqual([]);
+  });
+});
+
+describe("keptCopy", () => {
+  const at = { x: 300, y: 200 };
+
+  it.each(["sticky", "text", "cloud"] as const)("looks like the deleted %s, with the text typed", (kind) => {
+    const item = { ...createBoxItem(kind, box, "old"), locked: true, group: "g" } as const;
+    const copy = keptCopy(item, "typed", at);
+    const { locked: _locked, group: _group, ...look } = item;
+    expect(copy).toEqual({ ...look, id: copy.id, text: "typed" });
+    expect(copy.id).not.toBe(item.id);
+  });
+
+  it("is a note where the text was, if a frame or a connector was deleted", () => {
+    for (const item of [createBoxItem("frame", box, "old"), createConnector("a", "b")]) {
+      const copy = keptCopy(item, "typed", at);
+      expect(copy).toMatchObject({ kind: "sticky", text: "typed" });
+      expect(center(copy)).toEqual(at);
+    }
   });
 });

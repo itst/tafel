@@ -128,4 +128,76 @@ describe("typing while others edit", () => {
     expect(store.find(mine.id)).toMatchObject({ text: "theirs now" });
     expect(renderer.labelOf(mine.id)!.textContent).toBe("theirs now");
   });
+
+  describe("and someone deletes the item", () => {
+    const setupDeletion = () => {
+      const board = edit();
+      const notices: string[] = [];
+      board.controller.onNotice((message) => notices.push(message));
+      const remove = (): void => board.fromPeer((items) => items.filter((item) => item.id !== board.mine.id));
+      const kept = (): BoxItem | undefined => board.store.items.find((item): item is BoxItem => item.id !== board.mine.id && item.id !== board.theirs.id);
+      return { ...board, notices, remove, kept };
+    };
+
+    it("keeps the text in a copy and goes on editing there, with the cursor where it was", () => {
+      const { mine, store, controller, renderer, type, label, remove, kept, notices } = setupDeletion();
+      type("half a sentence");
+      window.getSelection()!.collapse(label.firstChild, 4);
+      remove();
+      const copy = kept()!;
+      expect(copy).toEqual({ ...mine, id: copy.id, text: "half a sentence" });
+      expect(store.find(mine.id)).toBeUndefined();
+      expect([...store.selection]).toEqual([copy.id]);
+      const copyLabel = renderer.labelOf(copy.id)!;
+      expect(document.activeElement).toBe(copyLabel);
+      const cursor = window.getSelection()!;
+      expect([cursor.isCollapsed, cursor.anchorNode, cursor.anchorOffset]).toEqual([true, copyLabel.firstChild, 4]);
+      copyLabel.textContent = "half a sentence, finished";
+      controller.finishEditing();
+      expect(store.find(copy.id)).toMatchObject({ text: "half a sentence, finished" });
+      expect(notices).toHaveLength(1);
+      expect(notices[0]).toContain("kept");
+    });
+
+    it("puts the copy where the item was last, not where it was when editing started", () => {
+      const { mine, fromPeer, type, remove, kept } = setupDeletion();
+      type("typed");
+      fromPeer((items) => items.map((item) => (item.id === mine.id ? { ...item, x: 300 } : item)) as Item[]);
+      remove();
+      expect(kept()).toMatchObject({ x: 300, text: "typed" });
+    });
+
+    it("leaves it deleted when nothing was typed, and says so", () => {
+      const { store, controller, remove, kept, notices } = setupDeletion();
+      remove();
+      controller.finishEditing();
+      expect(kept()).toBeUndefined();
+      expect(store.items).toHaveLength(1);
+      expect(notices).toHaveLength(1);
+      expect(notices[0]).not.toContain("kept");
+    });
+
+    it("keeps the text also when the edit ends before the deletion is shown", () => {
+      const { mine, board, controller, type, kept, notices } = setupDeletion();
+      type("typed");
+      const peer = new BoardDoc(board.encode());
+      peer.apply(peer.items.filter((item) => item.id !== mine.id));
+      board.merge(peer.encode());
+      controller.finishEditing();
+      vi.advanceTimersByTime(20);
+      expect(kept()).toMatchObject({ text: "typed" });
+      expect(document.activeElement).toBe(document.body);
+      expect(notices).toHaveLength(1);
+    });
+
+    it("never puts the text on another board", () => {
+      const { store, controller, type, notices } = setupDeletion();
+      type("typed");
+      const other = BoardDoc.fromItems("Other", [note("other", 0)]);
+      store.open("other", other, { x: 0, y: 0, zoom: 1 });
+      controller.finishEditing();
+      expect(texts(other)).toEqual(["other"]);
+      expect(notices).toEqual([]);
+    });
+  });
 });

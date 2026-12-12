@@ -404,10 +404,13 @@ export class Renderer {
     label.className = "label connector-label";
     label.dir = "auto";
     label.textContent = item.label ?? "";
+    const cell = document.createElement("div");
+    cell.className = "cell";
+    cell.append(label);
     const box = svgElement(
       "foreignObject",
       { x: middle.x - LABEL_BOX.w / 2, y: middle.y - LABEL_BOX.h / 2, width: LABEL_BOX.w, height: LABEL_BOX.h, class: "connector-label-box" },
-      label,
+      cell,
     );
     const el = svgElement(
       "g",

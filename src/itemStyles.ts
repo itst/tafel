@@ -16,6 +16,7 @@ export const ITEM_STYLES = `
 .connector-hit { fill: none; stroke: transparent; stroke-width: 14; }
 @media (pointer: coarse) { .ink-hit, .connector-hit { stroke-width: 32px; vector-effect: non-scaling-stroke; } }
 .connector-label-box { overflow: visible; pointer-events: none; }
-.connector-label { position: relative; top: 50%; transform: translateY(-50%); width: fit-content; min-width: 1ch; max-width: 100%; max-height: none; margin: 0 auto; box-sizing: border-box; padding: 2px 6px; border-radius: 4px; background: #ffffff; font-size: 14px; pointer-events: auto; }
+.connector .cell { justify-content: center; padding: 0; overflow: visible; }
+.connector-label { flex: none; width: fit-content; min-width: 1ch; max-width: 100%; max-height: none; box-sizing: border-box; padding: 2px 6px; border-radius: 4px; background: #ffffff; font-size: 14px; pointer-events: auto; }
 .connector-label:empty:not([contenteditable]) { display: none; }
 `;

@@ -1,7 +1,7 @@
 import { LOCAL_ORIGIN, type BoardDoc } from "./boardDoc";
 import { latestPerFrame } from "./frameBatch";
 import { Listeners } from "./listeners";
-import type { Box, Item, Point, Tool, View } from "./model";
+import { containsBox, isBoxItem, type Box, type Item, type Point, type Tool, type View } from "./model";
 import type { Gather } from "./gather";
 import type { TimerState } from "./moderation";
 import { withBoxes } from "./ops";
@@ -110,6 +110,12 @@ export class Store {
   /** True while moderators have limited what this person adds. */
   get toolsLimited(): boolean {
     return this.guided && this.tools !== undefined;
+  }
+
+  /** Whether an item added at `box` would vanish for this person at once, lying fully inside a covered frame. */
+  wouldConceal(box: Box): boolean {
+    const { covered } = this;
+    return covered.size > 0 && this.items.some((item) => covered.has(item.id) && isBoxItem(item) && containsBox(item, box));
   }
 
   /** What moderators have set (hidden frames, locked layout, tools), and whether that applies to this person. */
@@ -240,10 +246,10 @@ export class Store {
     this.board.undoManager.redo();
   }
 
-  /** Concealed items are left out. */
+  /** Concealed items and covered frames are left out, so a guided person cannot move or delete what is hidden. */
   select(ids: Iterable<string>): void {
-    const { concealed } = this;
-    this.selected = new Set([...ids].filter((id) => !concealed.has(id)));
+    const { concealed, covered } = this;
+    this.selected = new Set([...ids].filter((id) => !concealed.has(id) && !covered.has(id)));
     this.emit();
   }
 
@@ -278,9 +284,10 @@ export class Store {
   }
 
   private dropConcealedFromSelection(): void {
-    const { concealed } = this;
-    if (concealed.size === 0 || ![...this.selected].some((id) => concealed.has(id))) return;
-    this.selected = new Set([...this.selected].filter((id) => !concealed.has(id)));
+    const { concealed, covered } = this;
+    const hidden = (id: string): boolean => concealed.has(id) || covered.has(id);
+    if (covered.size === 0 || ![...this.selected].some(hidden)) return;
+    this.selected = new Set([...this.selected].filter((id) => !hidden(id)));
     this.concealedSelections.emit();
   }
 

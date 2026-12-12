@@ -16,8 +16,10 @@ describe("isHolding", () => {
     expect(isHolding(phase, true, 1_000 + MAX_WRITING_MS)).toBe(false);
   });
 
-  it("holds through a phase whose start lies ahead on this clock", () => {
+  it("holds through a phase whose start lies a little ahead on this clock, but not one from a clock far off", () => {
     expect(isHolding({ id: "p", startedAt: 5_000 }, true, 2_000)).toBe(true);
+    expect(isHolding({ id: "p", startedAt: 2_000 + MAX_WRITING_MS }, true, 2_000)).toBe(false);
+    expect(activePhase({ id: "p", startedAt: 2_000 + MAX_WRITING_MS }, 2_000)).toBeUndefined();
   });
 });
 

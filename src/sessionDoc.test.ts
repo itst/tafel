@@ -90,6 +90,18 @@ describe("SessionDoc", () => {
     expect(session.startWriting(undefined, 1).id).not.toBe(session.startWriting(undefined, 1).id);
   });
 
+  it("loses no setting when an older page, which knows none of them, edits and compacts the board", () => {
+    const { board, session } = setup();
+    session.setStart(frame.id);
+    session.setHidden(frame.id, true);
+    session.setLayoutLocked(true);
+    const older = new BoardDoc(board.encode());
+    older.apply([...older.items, createBoxItem("sticky", { x: 0, y: 0, w: 10, h: 10 }, "from an older page")]);
+    const compacted = new BoardDoc(older.encode());
+    expect(compacted.items).toHaveLength(board.items.length + 1);
+    expect(new SessionDoc(compacted).settings).toMatchObject({ start: frame.id, hidden: new Set([frame.id]), layoutLocked: true });
+  });
+
   it("tells listeners about a change, and no longer after destroy", () => {
     const { session } = setup();
     let calls = 0;

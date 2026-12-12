@@ -997,6 +997,7 @@ export class Controller {
   }
 
   private addAndEdit(item: BoxItem): void {
+    if (this.store.wouldConceal(item)) return this.notify("That area is hidden for now");
     if (!this.add([item], item.kind === "frame" ? "back" : "front")) return;
     this.setTool("select");
     this.store.select([item.id]);
@@ -1048,7 +1049,7 @@ export class Controller {
     if (!item || onFrameBody) {
       const point = this.toWorld(at);
       this.finishCreate("sticky", point, point);
-    } else if (isEditable(item)) {
+    } else if (isEditable(item) && !this.store.covered.has(item.id)) {
       this.store.select([item.id]);
       const isNewLabel = item.kind === "connector" && !item.label;
       this.text.start(item.id, isNewLabel ? this.labelAtPoint(item.id, this.toWorld(at), SNAP_DISTANCE / this.store.view.zoom) : undefined);

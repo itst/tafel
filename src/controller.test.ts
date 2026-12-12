@@ -438,3 +438,19 @@ describe("participants' tools", () => {
     expect(controller.tool).toBe("sticky");
   });
 });
+
+describe("hidden frames", () => {
+  it("adds nothing inside a covered frame, and says why", () => {
+    const { store, controller, renderer } = setup();
+    const frame = createBoxItem("frame", { x: 1000, y: 1000, w: 600, h: 400 }, "Step 2");
+    store.commit([...store.items, frame]);
+    store.setSession(new Set([frame.id]), true);
+    vi.advanceTimersByTime(20);
+    const notices: string[] = [];
+    controller.onNotice((message) => notices.push(message));
+    const body = renderer.svg.querySelector(`[data-id="${frame.id}"] .frame-body`)!;
+    body.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, clientX: 1200, clientY: 1200 }));
+    expect(store.items).toHaveLength(3);
+    expect(notices).toEqual(["That area is hidden for now"]);
+  });
+});

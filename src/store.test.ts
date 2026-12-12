@@ -288,6 +288,23 @@ describe("Store concealment", () => {
     expect(store.allowsTool("pen")).toBe(true);
   });
 
+  it("never selects a covered frame, so a guided person cannot move or delete the cover", () => {
+    const store = setup();
+    store.select([frame.id]);
+    store.setSession(new Set([frame.id]), true);
+    expect(store.selection).toEqual(new Set());
+    store.select([frame.id, outside.id]);
+    expect(store.selection).toEqual(new Set([outside.id]));
+  });
+
+  it("says whether a new item would be concealed at once", () => {
+    const store = setup();
+    expect(store.wouldConceal({ x: 20, y: 20, w: 50, h: 50 })).toBe(false);
+    store.setSession(new Set([frame.id]), true);
+    expect(store.wouldConceal({ x: 20, y: 20, w: 50, h: 50 })).toBe(true);
+    expect(store.wouldConceal({ x: 580, y: 20, w: 50, h: 50 })).toBe(false);
+  });
+
   it("forgets the session when another board opens", () => {
     const store = setup();
     store.setSession(new Set([frame.id]), true);

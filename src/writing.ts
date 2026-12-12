@@ -18,15 +18,16 @@ export function parseWriting(value: unknown): WritingPhase | undefined {
 
 /**
  * Whether this browser keeps its changes back now. A start that lies ahead on this clock holds too, so a
- * moderator's fast clock does not let notes through; the same clock bounds it at twice the maximum.
+ * moderator's slightly fast clock lets no notes through; a start further ahead than the maximum holds nobody, so
+ * no browser keeps changes back longer than twice the maximum.
  */
 export function isHolding(phase: WritingPhase | undefined, guided: boolean, now: number): boolean {
-  return phase !== undefined && guided && now < phase.startedAt + MAX_WRITING_MS;
+  return guided && activePhase(phase, now) !== undefined;
 }
 
 /** The phase while it can still hold anyone. */
 export function activePhase(phase: WritingPhase | undefined, now: number): WritingPhase | undefined {
-  return phase && now < phase.startedAt + MAX_WRITING_MS ? phase : undefined;
+  return phase && Math.abs(now - phase.startedAt) < MAX_WRITING_MS ? phase : undefined;
 }
 
 /**

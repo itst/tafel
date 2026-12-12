@@ -46,7 +46,7 @@ import { latestPerFrame } from "./frameBatch";
 import { Listeners } from "./listeners";
 import { pathFromPoints, type Overlay, type Renderer } from "./render";
 import { nearestFraction, pointAtFraction } from "./route";
-import { reencodeImage } from "./images";
+import { importImage } from "./images";
 import { MAX_BOARD_BYTES, MAX_BOARD_ITEMS } from "../shared/protocol";
 import { withinBoardLimits } from "./sanitize";
 import {
@@ -441,7 +441,7 @@ export class Controller {
   async insertImages(files: File[], at: Point = this.viewportCenter()): Promise<void> {
     const { accepted, notices } = classifyImageFiles(files);
     for (const notice of notices) this.notify(notice);
-    const results = await Promise.allSettled(accepted.map((file) => reencodeImage(file)));
+    const results = await Promise.allSettled(accepted.map((file) => importImage(file)));
     for (const notice of reencodeNotices(accepted, results)) this.notify(notice);
     this.addAndSelect(placeImages(results, at, PASTE_OFFSET));
   }

@@ -1,6 +1,6 @@
 # Tafel
 
-A whiteboard in the browser: sticky notes, text, shapes, frames, freehand pen, images and arrow connectors on an infinite canvas.
+A whiteboard in the browser: sticky notes, text, shapes, frames, freehand pen, images, SVG icons and arrow connectors on an infinite canvas.
 
 Tafel comes in two forms, built from the same code:
 
@@ -116,7 +116,7 @@ Votes are hidden only in the interface until the reveal, see "Security model" in
 
 - Shared boards are end-to-end encrypted (AES-256-GCM, key derived from the password with PBKDF2-SHA256, 600,000 iterations). The server stores only ciphertext.
 - The server sends a strict Content Security Policy with Trusted Types and other standard security headers, rejects WebSocket connections from other websites, and rate-limits wrong passwords.
-- Board data from other participants, imported files and the clipboard is validated before it is shown. Boards only hold genuine PNG and JPEG images stored inside the board (checked by their file signature, not just their label); external image links are not loaded.
+- Board data from other participants, imported files and the clipboard is validated before it is shown. Boards only hold genuine PNG and JPEG images stored inside the board (checked by their file signature, not just their label); external image links are not loaded. SVG files are never stored: Tafel keeps only the checked path data and color of simple icons and turns any other SVG into a PNG picture.
 - Uploaded and imported images are re-encoded as PNG or JPEG (at most 2048 px), which removes metadata such as GPS location. Photos (JPEG, and WebP or AVIF without transparency) become JPEG; images with transparency, PNG and GIF become PNG. GIF animations become still images.
 - A board holds at most 5,000 items and 50 MB, so no participant can overload others' browsers.
 - See "Security model" in `AGENTS.md` for details and known limits.
@@ -140,7 +140,7 @@ Votes are hidden only in the interface until the reveal, see "Security model" in
 | Arrow keys (+Shift) | Nudge 1 px (10 px) |
 | ] / [ | Bring to front / send to back |
 
-You can paste or drop images (up to 4 MB each) and paste plain text (it becomes a sticky). Boards export (**Export** menu) to `.tafel.json` (re-importable), SVG, PNG and PDF. PNG and PDF are made in the browser without libraries, so they work offline and from a page opened from disk: the SVG export is drawn into a canvas at twice its size (less for boards beyond 16 megapixels); the PDF is one page at the board's size holding that image losslessly, compressed with the browser's `CompressionStream`. Text in the PDF is therefore not selectable.
+You can paste or drop images (up to 4 MB each) and paste plain text (it becomes a sticky). SVGs in a single color, such as icons from The Noun Project, stay sharp at any size and can be recolored like text; other SVGs, for example with several colors or text in them, become ordinary pictures. Boards export (**Export** menu) to `.tafel.json` (re-importable), SVG, PNG and PDF. PNG and PDF are made in the browser without libraries, so they work offline and from a page opened from disk: the SVG export is drawn into a canvas at twice its size (less for boards beyond 16 megapixels); the PDF is one page at the board's size holding that image losslessly, compressed with the browser's `CompressionStream`. Text in the PDF is therefore not selectable.
 
 ## Templates
 

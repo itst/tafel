@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BoardDoc } from "./boardDoc";
 import { Controller } from "./controller";
+import * as images from "./images";
 import { createBoxItem, createConnector, type BoxItem, type ConnectorItem, type IconItem, type Item } from "./model";
 import { Renderer } from "./render";
 import { Store } from "./store";
@@ -84,6 +85,28 @@ describe("icons", () => {
     const { w, h } = store.find(ICON.id) as IconItem;
     expect(w).toBeGreaterThan(200);
     expect(w / h).toBeCloseTo(2);
+  });
+});
+
+describe("adding image files", () => {
+  it("adds icons and pictures together and names the file that could not be read", async () => {
+    const { id: _id, kind: _kind, x: _x, y: _y, w: _w, h: _h, ...drawing } = ICON;
+    const src = `data:image/png;base64,${btoa("\x89PNG\r\n\x1a\n" + "\0".repeat(24) + "IEND\xaeB`\x82")}`;
+    vi.spyOn(images, "importImage").mockImplementation(async (file) => {
+      const { name } = file as File;
+      if (name === "a.svg") return drawing;
+      if (name === "b.png") return { src, width: 10, height: 10 };
+      throw new Error("broken");
+    });
+    const { store, controller } = setup();
+    const notices: string[] = [];
+    controller.onNotice((message) => notices.push(message));
+    const svg = { type: "image/svg+xml" };
+    await controller.insertImages([new File(["a"], "a.svg", svg), new File(["b"], "b.png", { type: "image/png" }), new File(["c"], "c.svg", svg)]);
+    const added = store.items.filter((item) => store.selection.has(item.id));
+    expect(added.map((item) => item.kind)).toEqual(["icon", "image"]);
+    expect(notices).toEqual(["c.svg could not be read as an image and was not added."]);
+    vi.restoreAllMocks();
   });
 });
 

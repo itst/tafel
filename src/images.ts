@@ -30,13 +30,13 @@ export function dataUrlToBlob(dataUrl: string): Blob {
 }
 
 /**
- * Decodes an image file and draws it into a fresh canvas, which drops metadata such as EXIF/GPS and anything
- * hidden in the original file, and caps the size at 2048 px. The result is JPEG for opaque images from lossy
- * formats (JPEG, WebP, AVIF) and PNG otherwise; a PNG over 4 MB falls back to JPEG on white.
+ * Decodes an image file, or takes a canvas (`drawSvg`), and draws it into a fresh canvas, which drops metadata such
+ * as EXIF/GPS and anything hidden in the original file, and caps the size at 2048 px. The result is JPEG for opaque
+ * images from lossy formats (JPEG, WebP, AVIF) and PNG otherwise; a PNG over 4 MB falls back to JPEG on white.
  * Returns `undefined` if the result would still exceed 4 MB.
  */
-export async function reencodeImage(file: Blob): Promise<EncodedImage | undefined> {
-  const bitmap = await createImageBitmap(file);
+export async function reencodeImage(source: Blob | HTMLCanvasElement): Promise<EncodedImage | undefined> {
+  const bitmap = await createImageBitmap(source);
   const scale = Math.min(1, MAX_DIMENSION / Math.max(bitmap.width, bitmap.height));
   const width = Math.max(1, Math.round(bitmap.width * scale));
   const height = Math.max(1, Math.round(bitmap.height * scale));
@@ -52,7 +52,7 @@ export async function reencodeImage(file: Blob): Promise<EncodedImage | undefine
   };
   try {
     const canvas = render();
-    const photo = LOSSY_TYPES.has(file.type) && isOpaque(canvas);
+    const photo = source instanceof Blob && LOSSY_TYPES.has(source.type) && isOpaque(canvas);
     const png = photo ? undefined : canvas.toDataURL("image/png");
     const src =
       png && dataUrlBytes(png) <= MAX_IMAGE_BYTES ? png : render("#ffffff").toDataURL("image/jpeg", JPEG_QUALITY);
@@ -63,10 +63,10 @@ export async function reencodeImage(file: Blob): Promise<EncodedImage | undefine
 }
 
 /**
- * Draws an SVG onto a canvas, where its scripts do not run and nothing external is loaded, and returns it as PNG.
+ * Draws an SVG onto a canvas, where its scripts do not run and nothing external is loaded, and returns that.
  * It comes from a `data:` URL because Chrome taints canvases drawn from `blob:` SVGs that hold a `foreignObject`.
  */
-export async function drawSvg(source: string): Promise<Blob> {
+export async function drawSvg(source: string): Promise<HTMLCanvasElement> {
   const image = new Image();
   image.src = `data:${SVG_TYPE};charset=utf-8,${encodeURIComponent(source)}`;
   await image.decode();
@@ -77,9 +77,7 @@ export async function drawSvg(source: string): Promise<Blob> {
   const height = Math.max(1, Math.round(naturalHeight * scale));
   const canvas = Object.assign(document.createElement("canvas"), { width, height });
   canvas.getContext("2d")!.drawImage(image, 0, 0, width, height);
-  return new Promise<Blob>((resolve, reject) =>
-    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("the SVG could not be drawn"))), "image/png"),
-  );
+  return canvas;
 }
 
 /** The box around everything an icon draws, measured by the browser on paths built from its checked data. */

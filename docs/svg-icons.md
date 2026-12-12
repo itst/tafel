@@ -1,6 +1,6 @@
 # SVG icons (design)
 
-Status: approved 2026-12-12, not built yet. Size: a small change.
+Status: built 2026-12-12. Size: a small change.
 
 ## Why
 
@@ -29,7 +29,7 @@ Chosen because recoloring is the point of the feature and eye catchers get enlar
 
 ## What people see
 
-- The icon appears where it was dropped or pasted, at most 480 px on its longest side, in its downloaded color or black.
+- The icon appears where it was dropped or pasted, at most 480 px on its longest side, in its downloaded color or black. Small icons are enlarged to 96 px.
 - Selecting it shows the same colors as for text, pen strokes and connectors.
 - Corner handles keep its proportions, as for images. The whole box is clickable, including gaps in the drawing.
 - Connectors attach to its box and route around it. It can be voted on, where it is listed as "Icon".

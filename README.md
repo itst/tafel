@@ -168,7 +168,7 @@ curl -X DELETE -H "Authorization: Bearer $ADMIN_TOKEN" https://example.com/tafel
 curl -X POST -H "Authorization: Bearer $ADMIN_TOKEN" https://example.com/tafel/admin/boards/<id>/restore
 ```
 
-The list holds ids, sizes in bytes, times of the last change, the number of people connected and whether the board is in the trash. That is all the server knows: it has no names, titles or content, and the id is the one in the board's link. A wrong token counts like a wrong board password, so repeated guesses are locked out for ten minutes. Removals and restores are logged.
+The list holds ids, sizes in bytes, times of the last change, the number of people connected and whether the board is in the trash. That is all the server knows: it has no names, titles or content, and the id is the one in the board's link. Wrong tokens are limited like wrong board passwords: after 10 from one address, that address has to wait 10 minutes. The two are counted apart, so a participant mistyping a board password does not lock you out, nor the other way round. Removals and restores are logged.
 
 ## Sharing a board
 

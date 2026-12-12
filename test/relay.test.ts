@@ -837,6 +837,22 @@ describe("the operator's admin endpoint", () => {
     expect((await call(admin, "DELETE", `boards/${boardId()}`)).status).toBe(429);
   });
 
+  it("counts wrong admin tokens and wrong board passwords apart, so neither locks the other out", async () => {
+    const { right } = await logins(admin);
+    for (let i = 0; i < 10; i++) expect((await call(admin, "GET", "boards", `${TOKEN}x`)).status).toBe(401);
+    expect((await call(admin, "GET", "boards")).status).toBe(429);
+    expect(await answerTo(admin.port, right)).toBe("welcome");
+    const other = await startRelay({ env: { ADMIN_TOKEN: TOKEN } });
+    try {
+      const board = await logins(other);
+      for (let i = 0; i < 10; i++) expect(await answerTo(other.port, board.wrong)).toBe("denied");
+      expect(await answerTo(other.port, board.right)).toBe("limited");
+      expect((await call(other, "GET", "boards")).status).toBe(200);
+    } finally {
+      await other.stop();
+    }
+  });
+
   it("lists a board with its size, last change and number of connected clients, never cached, also below a prefix", async () => {
     const board = boardId();
     await writeBoard(admin.dataDir, board, "secret", entry(1));

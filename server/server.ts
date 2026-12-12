@@ -128,7 +128,10 @@ type Login = { room: Room; slot: Slot };
 const rooms = new Map<string, Slot>();
 /** Boards being taken down, with how many are at it: nobody is let in, so the board's slot gets free and stays free until its files are gone. */
 const takingDown = new Map<string, number>();
-const failures = new Map<string, number[]>();
+type Failures = Map<string, number[]>;
+/** Wrong board passwords by address, and apart from them wrong admin tokens: an operator stays in when a participant mistypes, and the other way round. */
+const failures: Failures = new Map();
+const adminFailures: Failures = new Map();
 
 const metaPath = (id: string): string => join(DATA_DIR, `${id}.json`);
 const logPath = (id: string): string => join(DATA_DIR, `${id}.log`);
@@ -474,24 +477,26 @@ function clientAddress(request: IncomingMessage): string {
 }
 
 function forgetOldFailures(): void {
-  for (const address of failures.keys()) {
-    const recent = recentFailures(address);
-    if (recent.length === 0) failures.delete(address);
-    else failures.set(address, recent);
+  for (const kind of [failures, adminFailures]) {
+    for (const address of kind.keys()) {
+      const recent = recentFailures(address, kind);
+      if (recent.length === 0) kind.delete(address);
+      else kind.set(address, recent);
+    }
   }
 }
 
-function recentFailures(address: string): number[] {
+function recentFailures(address: string, kind: Failures = failures): number[] {
   const now = Date.now();
-  return (failures.get(address) ?? []).filter((time) => now - time < FAILURE_WINDOW_MS);
+  return (kind.get(address) ?? []).filter((time) => now - time < FAILURE_WINDOW_MS);
 }
 
-function tooManyFailures(address: string): boolean {
-  return recentFailures(address).length >= MAX_FAILURES;
+function tooManyFailures(address: string, kind: Failures = failures): boolean {
+  return recentFailures(address, kind).length >= MAX_FAILURES;
 }
 
-function recordFailure(address: string): void {
-  failures.set(address, [...recentFailures(address), Date.now()]);
+function recordFailure(address: string, kind: Failures = failures): void {
+  kind.set(address, [...recentFailures(address, kind), Date.now()]);
 }
 
 function send(socket: WebSocket, message: ServerMessage): void {
@@ -773,8 +778,8 @@ async function removeBoard(id: string): Promise<boolean> {
 }
 
 /**
- * The operator's calls: list boards, remove one, restore one. A wrong token counts as a failed login for the
- * address, like a wrong board password.
+ * The operator's calls: list boards, remove one, restore one. Wrong tokens are limited by address like wrong board
+ * passwords, but counted apart from them.
  */
 async function respondToAdmin(request: IncomingMessage, response: ServerResponse, id: string | undefined, restore: boolean): Promise<void> {
   const address = clientAddress(request);
@@ -782,9 +787,9 @@ async function respondToAdmin(request: IncomingMessage, response: ServerResponse
     response.writeHead(status, body === undefined ? ADMIN_HEADERS : { ...ADMIN_HEADERS, "content-type": "application/json" });
     response.end(body === undefined ? undefined : JSON.stringify(body));
   };
-  if (tooManyFailures(address)) return answer(429);
+  if (tooManyFailures(address, adminFailures)) return answer(429);
   if (!isAdmin(request)) {
-    recordFailure(address);
+    recordFailure(address, adminFailures);
     return answer(401);
   }
   const { method } = request;

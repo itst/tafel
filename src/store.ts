@@ -5,11 +5,14 @@ import type { Box, Item, Point, View } from "./model";
 import type { Gather } from "./gather";
 import type { TimerState } from "./moderation";
 import { withBoxes } from "./ops";
+import { concealedIds, hiddenFrameIds } from "./reveal";
 
 /** How often a drag is written to the board; in between, only this browser shows it. */
 const DRAG_WRITE_MS = 100;
 
 export type Peer = { id: number; name: string; color: string; cursor?: Point; moderating: boolean; timer?: TimerState; gather?: Gather };
+
+const NONE: ReadonlySet<string> = new Set();
 
 /** A drag in progress: where the dragged items are now, and whether the board has been changed by it yet. */
 type Drag = { boxes: ReadonlyMap<string, Box>; written: boolean; nextWrite?: ReturnType<typeof setTimeout> };
@@ -27,6 +30,11 @@ export class Store {
   private currentPeers: Peer[] = [];
   private readonly changes = new Listeners();
   private readonly viewChanges = new Listeners<[View]>();
+  private readonly concealedSelections = new Listeners();
+  private hidden: ReadonlySet<string> = NONE;
+  private guided = false;
+  /** What is hidden and concealed, kept until the items or the session change. */
+  private concealment?: { items: Item[]; hidden: ReadonlySet<string>; frames: ReadonlySet<string>; concealed: ReadonlySet<string> };
   private readonly remoteChanges = latestPerFrame<void>(() => this.emit());
   private itemsAtLastEmit?: Item[];
   private drag?: Drag;
@@ -71,6 +79,42 @@ export class Store {
     return this.currentPeers;
   }
 
+  /** Hidden frames on the board, whoever looks. */
+  get hiddenFrames(): ReadonlySet<string> {
+    return this.currentConcealment().frames;
+  }
+
+  /** Hidden frames shown to this person as covers; none unless guided. */
+  get covered(): ReadonlySet<string> {
+    return this.guided ? this.hiddenFrames : NONE;
+  }
+
+  /** Items this person does not get to see or select; none unless guided. */
+  get concealed(): ReadonlySet<string> {
+    return this.guided ? this.currentConcealment().concealed : NONE;
+  }
+
+  /** Which frames moderators have hidden, and whether that applies to this person. */
+  setSession(hidden: ReadonlySet<string>, guided: boolean): void {
+    if (hidden === this.hidden && guided === this.guided) return;
+    this.hidden = hidden;
+    this.guided = guided;
+    this.emit();
+  }
+
+  /** Runs `listener` when a selected item was deselected because it became concealed. */
+  onConcealedSelection(listener: () => void): () => void {
+    return this.concealedSelections.add(listener);
+  }
+
+  private currentConcealment(): NonNullable<Store["concealment"]> {
+    const { items, hidden } = this;
+    if (this.concealment?.items !== items || this.concealment.hidden !== hidden) {
+      this.concealment = { items, hidden, frames: hiddenFrameIds(items, hidden), concealed: concealedIds(items, hidden) };
+    }
+    return this.concealment;
+  }
+
   find(id: string): Item | undefined {
     return this.items.find((item) => item.id === id);
   }
@@ -91,6 +135,9 @@ export class Store {
     this.currentView = view;
     this.selected = new Set();
     this.currentPeers = [];
+    this.hidden = NONE;
+    this.guided = false;
+    this.concealment = undefined;
     board.doc.on("update", this.onDocUpdate);
     this.emit();
   }
@@ -171,8 +218,10 @@ export class Store {
     this.board.undoManager.redo();
   }
 
+  /** Concealed items are left out. */
   select(ids: Iterable<string>): void {
-    this.selected = new Set(ids);
+    const { concealed } = this;
+    this.selected = new Set([...ids].filter((id) => !concealed.has(id)));
     this.emit();
   }
 
@@ -202,7 +251,15 @@ export class Store {
       this.itemsAtLastEmit = this.items;
       this.dropMissingFromSelection();
     }
+    this.dropConcealedFromSelection();
     this.changes.emit();
+  }
+
+  private dropConcealedFromSelection(): void {
+    const { concealed } = this;
+    if (concealed.size === 0 || ![...this.selected].some((id) => concealed.has(id))) return;
+    this.selected = new Set([...this.selected].filter((id) => !concealed.has(id)));
+    this.concealedSelections.emit();
   }
 
   private dropMissingFromSelection(): void {

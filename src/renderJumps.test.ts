@@ -12,7 +12,7 @@ const [across, down] = [connector("across", "left", "right"), connector("down", 
 function setup() {
   const renderer = new Renderer(document.createElement("div"));
   const draw = (items: Item[]): void =>
-    renderer.render({ items, view: { x: 0, y: 0, zoom: 1 }, selection: new Set<string>(), peers: [] } as unknown as Store, {});
+    renderer.render({ items, view: { x: 0, y: 0, zoom: 1 }, selection: new Set<string>(), peers: [], concealed: new Set<string>(), covered: new Set<string>(), hiddenFrames: new Set<string>() } as unknown as Store, {});
   const jumps = (id: string): boolean => renderer.svg.querySelector(`[data-id="${id}"] .connector-line`)!.getAttribute("d")!.includes("A");
   return { renderer, draw, jumps };
 }

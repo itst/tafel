@@ -19,7 +19,7 @@ const connector: ConnectorItem = { id: "line", kind: "connector", from: "from", 
 function setup() {
   const renderer = new Renderer(document.createElement("div"));
   const draw = (items: Item[], zoom = 1): void =>
-    renderer.render({ items, view: { x: 0, y: 0, zoom }, selection: new Set<string>(), peers: [] } as unknown as Store, {});
+    renderer.render({ items, view: { x: 0, y: 0, zoom }, selection: new Set<string>(), peers: [], concealed: new Set<string>(), covered: new Set<string>(), hiddenFrames: new Set<string>() } as unknown as Store, {});
   const labelY = (): number => {
     const box = renderer.svg.querySelector(".connector-label-box")!;
     return Number(box.getAttribute("y")) + Number(box.getAttribute("height")) / 2;

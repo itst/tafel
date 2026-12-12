@@ -221,3 +221,58 @@ describe("Store drags", () => {
     expect(store.items).toHaveLength(3);
   });
 });
+
+describe("Store concealment", () => {
+  const frame = createBoxItem("frame", { x: 0, y: 0, w: 600, h: 400 }, "Step 2");
+  const inside = createBoxItem("sticky", { x: 20, y: 20, w: 100, h: 100 }, "in");
+  const outside = createBoxItem("sticky", { x: 800, y: 20, w: 100, h: 100 }, "out");
+  const setup = (): Store => new Store("id", BoardDoc.fromItems("Board", [frame, inside, outside]), { x: 0, y: 0, zoom: 1 });
+
+  beforeEach(() => {
+    vi.stubGlobal("requestAnimationFrame", () => 1);
+    vi.stubGlobal("cancelAnimationFrame", () => undefined);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("conceals a hidden frame's contents from a guided person and covers the frame", () => {
+    const store = setup();
+    store.setSession(new Set([frame.id]), true);
+    expect(store.concealed).toEqual(new Set([inside.id]));
+    expect(store.covered).toEqual(new Set([frame.id]));
+    expect(store.hiddenFrames).toEqual(new Set([frame.id]));
+  });
+
+  it("conceals nothing from a moderator, who still learns which frames are hidden", () => {
+    const store = setup();
+    store.setSession(new Set([frame.id]), false);
+    expect(store.concealed).toEqual(new Set());
+    expect(store.covered).toEqual(new Set());
+    expect(store.hiddenFrames).toEqual(new Set([frame.id]));
+  });
+
+  it("returns the same sets while nothing changed", () => {
+    const store = setup();
+    store.setSession(new Set([frame.id]), true);
+    expect(store.concealed).toBe(store.concealed);
+    expect(store.covered).toBe(store.covered);
+  });
+
+  it("never selects a concealed item, and says so when a selected one becomes concealed", () => {
+    const store = setup();
+    let told = 0;
+    store.onConcealedSelection(() => told++);
+    store.select([inside.id, outside.id]);
+    store.setSession(new Set([frame.id]), true);
+    expect(store.selection).toEqual(new Set([outside.id]));
+    expect(told).toBe(1);
+    store.select([inside.id]);
+    expect(store.selection).toEqual(new Set());
+  });
+
+  it("forgets the session when another board opens", () => {
+    const store = setup();
+    store.setSession(new Set([frame.id]), true);
+    store.open("other", BoardDoc.fromItems("Other", [frame, inside]), { x: 0, y: 0, zoom: 1 });
+    expect(store.concealed).toEqual(new Set());
+  });
+});

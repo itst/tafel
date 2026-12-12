@@ -39,6 +39,20 @@ export class SessionDoc {
     }, LOCAL_ORIGIN);
   }
 
+  setHidden(frameId: string, hidden: boolean): void {
+    this.board.doc.transact(() => {
+      if (hidden) this.hiddenMap.set(frameId, true);
+      else this.hiddenMap.delete(frameId);
+    }, LOCAL_ORIGIN);
+  }
+
+  /** Reveals every hidden frame. */
+  showAll(): void {
+    this.board.doc.transact(() => {
+      for (const key of [...this.hiddenMap.keys()]) this.hiddenMap.delete(key);
+    }, LOCAL_ORIGIN);
+  }
+
   onChange(listener: () => void): () => void {
     return this.changes.add(listener);
   }
@@ -50,6 +64,8 @@ export class SessionDoc {
 
   private read(): SessionSettings {
     const start = this.state.get("start");
-    return { ...(isItemId(start) ? { start } : {}), hidden: new Set(), layoutLocked: false };
+    const hidden = new Set<string>();
+    for (const [id, value] of this.hiddenMap) if (value === true && isItemId(id)) hidden.add(id);
+    return { ...(isItemId(start) ? { start } : {}), hidden, layoutLocked: false };
   }
 }

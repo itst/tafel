@@ -124,6 +124,15 @@ const layerOf = (item: Item): Exclude<Layer, "labels"> =>
   item.kind === "frame" ? "frames" : item.kind === "connector" ? "connectors" : "items";
 
 /** Renders the board as SVG, diffing items by object identity. */
+const COVER_NOTE = "Hidden for now";
+const HIDDEN_NOTE = "Hidden from participants";
+
+/** `layer` (a copy) without the elements a guided person does not get to see, so their text is not in an export. */
+function withoutConcealed(layer: SVGGElement): SVGGElement {
+  for (const el of [...layer.querySelectorAll(".concealed")]) el.remove();
+  return layer;
+}
+
 export class Renderer {
   readonly svg: SVGSVGElement;
   private readonly world: SVGGElement;
@@ -146,6 +155,7 @@ export class Renderer {
   private zoom = 1;
   private items: Item[] = [];
   private votes: VoteView = {};
+  private concealed: ReadonlySet<string> = new Set();
   /** Total badges of the result shown; part of the export. */
   private readonly resultLayer: SVGGElement;
   /** Vote controls (add and remove per item); never exported. Listen for pointerdown here. */
@@ -158,6 +168,10 @@ export class Renderer {
   private readonly drawOverlay = whenChanged(
     (items: Item[], selection: ReadonlySet<string>, overlay: Overlay, _zoom: number, coarse: boolean) =>
       this.renderOverlay(items, selection, overlay, coarse),
+  );
+  private readonly drawSession = whenChanged(
+    (_items: Item[], concealed: ReadonlySet<string>, covered: ReadonlySet<string>, hidden: ReadonlySet<string>) =>
+      this.markSession(concealed, covered, hidden),
   );
   private readonly drawVotes = whenChanged((items: Item[], _zoom: number) => this.renderVotes(items));
   private readonly drawCursors = whenChanged((peers: Peer[], _zoom: number) => this.renderCursors(peers));
@@ -199,6 +213,7 @@ export class Renderer {
     this.svg.style.backgroundPosition = `${view.x}px ${view.y}px`;
     this.items = items;
     this.drawItems(items);
+    this.drawSession(items, store.concealed, store.covered, store.hiddenFrames);
     this.enlargeEditedLabel();
     this.drawVotes(items, view.zoom);
     this.drawOverlay(items, selection, overlay, view.zoom, matchMedia("(pointer: coarse)").matches);
@@ -213,16 +228,45 @@ export class Renderer {
 
   private renderVotes(items: Item[]): void {
     const { round, result } = this.votes;
-    this.resultLayer.replaceChildren(...(result ? voteBadges(items, result).map((badge) => badgeMarker(badge, this.zoom)) : []));
+    const badges = result ? voteBadges(items, result).filter((badge) => !this.concealed.has(badge.id)) : [];
+    this.resultLayer.replaceChildren(...badges.map((badge) => badgeMarker(badge, this.zoom)));
     const controls: SVGGElement[] = [];
     if (round) {
       for (const item of items) {
-        if (!isBoxItem(item) || !round.votable.has(item.id)) continue;
+        if (!isBoxItem(item) || !round.votable.has(item.id) || this.concealed.has(item.id)) continue;
         const own = Object.hasOwn(round.own, item.id) ? round.own[item.id] : 0;
         controls.push(voteControl(item, own, round.left > 0, this.zoom));
       }
     }
     this.voteControlLayer.replaceChildren(...controls);
+  }
+
+  /**
+   * Hides the items a guided person does not get to see, draws hidden frames as covers for them, and notes on a
+   * hidden frame that it is hidden. Runs after every redraw of items, since a redrawn item gets a new element.
+   */
+  private markSession(concealed: ReadonlySet<string>, covered: ReadonlySet<string>, hidden: ReadonlySet<string>): void {
+    const votesAffected = concealed !== this.concealed;
+    this.concealed = concealed;
+    for (const [id, { el, labelEl, item }] of this.nodes) {
+      const conceal = concealed.has(id);
+      el.classList.toggle("concealed", conceal);
+      labelEl?.classList.toggle("concealed", conceal);
+      if (item.kind !== "frame") continue;
+      const cover = covered.has(id);
+      el.classList.toggle("covered", cover);
+      const text = cover ? COVER_NOTE : hidden.has(id) ? HIDDEN_NOTE : undefined;
+      const existing = el.querySelector(".frame-note");
+      if (text === undefined) {
+        existing?.remove();
+        continue;
+      }
+      const note = existing ?? el.appendChild(svgElement("text", { class: "frame-note" }));
+      const place = cover ? { x: item.w / 2, y: item.h / 2, "text-anchor": "middle" } : { x: item.w - 10, y: 22, "text-anchor": "end" };
+      for (const [name, value] of Object.entries(place)) note.setAttribute(name, String(value));
+      if (note.textContent !== text) note.textContent = text;
+    }
+    if (votesAffected) this.renderVotes(this.items);
   }
 
   /** The editable label of a box item or connector. */
@@ -237,7 +281,7 @@ export class Renderer {
     const content = svgElement(
       "g",
       {},
-      ...(["frames", "connectors", "items", "labels"] as const).map((layer) => this.layers[layer].cloneNode(true)),
+      ...(["frames", "connectors", "items", "labels"] as const).map((layer) => withoutConcealed(this.layers[layer].cloneNode(true) as SVGGElement)),
       svgElement(
         "g",
         { class: "vote-results" },

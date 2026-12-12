@@ -10,6 +10,10 @@ export const ITEM_STYLES = `
 .shape-body { stroke: rgba(0, 0, 0, 0.35); stroke-width: 1.5; }
 .shape-detail { fill: none; stroke: rgba(0, 0, 0, 0.35); stroke-width: 1.5; }
 .frame-body { stroke: #b0bec5; stroke-width: 1.5; }
+.concealed { display: none; }
+.frame.covered .frame-body { fill-opacity: 1; stroke-dasharray: 6 4; }
+.frame-note { font: 600 13px system-ui, sans-serif; fill: #607d8b; pointer-events: none; }
+.frame.covered .frame-note { font-size: 18px; }
 .ink-line { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .ink-hit { fill: none; stroke: transparent; stroke-width: 14; }
 .icon-hit { fill: none; pointer-events: all; }

@@ -12,7 +12,7 @@ const [up, down] = [connector("1", "a", "up"), connector("2", "a", "down")];
 it("draws connectors that share a path apart, together with their hit areas, and back when one goes", () => {
   const renderer = new Renderer(document.createElement("div"));
   const draw = (items: Item[]): void =>
-    renderer.render({ items, view: { x: 0, y: 0, zoom: 1 }, selection: new Set<string>(), peers: [] } as unknown as Store, {});
+    renderer.render({ items, view: { x: 0, y: 0, zoom: 1 }, selection: new Set<string>(), peers: [], concealed: new Set<string>(), covered: new Set<string>(), hiddenFrames: new Set<string>() } as unknown as Store, {});
   const path = (id: string, part: string): string => renderer.svg.querySelector(`[data-id="${id}"] .${part}`)!.getAttribute("d")!;
   draw([...boxes, up]);
   const alone = path("1", "connector-line");

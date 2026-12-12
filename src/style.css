@@ -1361,6 +1361,22 @@ kbd {
   text-align: left;
 }
 
+.frames-panel h2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+#frames-show-all {
+  padding: 2px 6px;
+  font-size: 12px;
+}
+
+#frames-list .frame-hidden .frame-title {
+  color: var(--ui-muted);
+  font-style: italic;
+}
+
 #frames-list li {
   display: flex;
   align-items: center;

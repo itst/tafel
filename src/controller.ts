@@ -220,6 +220,7 @@ export class Controller {
     private readonly renderer: Renderer,
   ) {
     this.text = new TextEditor(store, renderer, (message) => this.notify(message));
+    store.onConcealedSelection(() => this.notify("That area is hidden for now"));
     this.clipboard = new ClipboardCommands(store, {
       editableSelection: () => this.editableSelection(),
       deleteSelection: () => this.deleteSelection(),

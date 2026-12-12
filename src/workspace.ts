@@ -414,7 +414,13 @@ export class Workspace {
     );
   }
 
+  /** Tells the store which frames are hidden and whether that binds this person. */
+  private syncStoreSession(): void {
+    this.store.setSession(this.session.settings.settings.hidden, this.guided);
+  }
+
   private emitModeration(): void {
+    this.syncStoreSession();
     this.moderationChanges.emit();
   }
 
@@ -467,10 +473,13 @@ export class Workspace {
       this.emitModeration();
     });
     session.settings.onChange(() => {
-      if (this.session === session) this.settingsChanges.emit();
+      if (this.session !== session) return;
+      this.syncStoreSession();
+      this.settingsChanges.emit();
     });
     this.store.setPeers(this.peersOf(session));
     this.scheduleOwnTimerExpiry(session);
+    this.syncStoreSession();
     this.settingsChanges.emit();
     this.emit();
   }
@@ -546,6 +555,7 @@ export class Workspace {
   }
 
   private emit(): void {
+    this.syncStoreSession();
     this.changes.emit();
   }
 }

@@ -28,6 +28,7 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller): 
   const list = $<HTMLOListElement>("#frames-list");
   const empty = $<HTMLElement>(".frames-empty");
   const toggle = $<HTMLButtonElement>("#frames-toggle");
+  const showAll = $<HTMLButtonElement>("#frames-show-all");
   let frames: FrameItem[] = [];
   let shownKey: string | undefined;
   let shownSession: string | undefined;
@@ -40,7 +41,20 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller): 
 
   const moderating = (): boolean => workspace.shared && workspace.moderation.moderating;
   const startId = (): string | undefined => startFrame(frames, workspace.settings.settings.start)?.id;
-  const sessionKey = (): string => JSON.stringify([moderating(), startId()]);
+  const hiddenIds = (): string[] => [...store.hiddenFrames].sort();
+  const sessionKey = (): string => JSON.stringify([moderating(), startId(), hiddenIds()]);
+
+  const hideButton = (entry: FrameEntry): HTMLButtonElement => {
+    const button = document.createElement("button");
+    const isHidden = store.hiddenFrames.has(entry.id);
+    button.type = "button";
+    button.className = "frame-action";
+    button.dataset.hide = entry.id;
+    button.textContent = isHidden ? "Show" : "Hide";
+    button.title = isHidden ? "Show this frame and what is in it to participants" : "Hide what is in this frame from participants until you show it";
+    button.setAttribute("aria-pressed", String(isHidden));
+    return button;
+  };
 
   const startButton = (entry: FrameEntry): HTMLButtonElement => {
     const button = document.createElement("button");
@@ -69,7 +83,11 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller): 
     title.textContent = entry.title;
     button.append(swatch, title);
     li.append(button);
-    if (moderating()) li.append(startButton(entry));
+    if (store.hiddenFrames.has(entry.id)) {
+      li.classList.add("frame-hidden");
+      title.textContent = `${entry.title} (hidden)`;
+    }
+    if (moderating()) li.append(hideButton(entry), startButton(entry));
     return li;
   };
 
@@ -91,6 +109,7 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller): 
     list.replaceChildren(...entries.map(entryButton));
     if (focusedId) list.querySelector<HTMLButtonElement>(`button[data-id="${CSS.escape(focusedId)}"]`)?.focus();
     empty.hidden = entries.length > 0;
+    showAll.hidden = !moderating() || store.hiddenFrames.size === 0;
   };
 
   const renderCurrent = (): void => {
@@ -132,10 +151,13 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller): 
   list.addEventListener("click", (e) => {
     const start = (e.target as Element).closest<HTMLButtonElement>("button[data-start]")?.dataset.start;
     if (start) return workspace.settings.setStart(start === startId() ? undefined : start);
+    const hide = (e.target as Element).closest<HTMLButtonElement>("button[data-hide]")?.dataset.hide;
+    if (hide) return workspace.settings.setHidden(hide, !store.hiddenFrames.has(hide));
     const id = (e.target as Element).closest<HTMLButtonElement>("button[data-id]")?.dataset.id;
     const item = id ? store.find(id) : undefined;
     if (item?.kind === "frame") controller.fitBox(frameBox(item), JUMP_MAX_ZOOM, inset());
   });
+  showAll.addEventListener("click", () => workspace.settings.showAll());
   toggle.addEventListener("click", () => setOpen(!isOpen()));
   window.addEventListener("keydown", (e) => {
     if (isTypingTarget(e.target) || document.querySelector("dialog[open]")) return;

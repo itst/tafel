@@ -35,6 +35,29 @@ describe("SessionDoc", () => {
     expect(session.settings.start).toBe(frame.id);
   });
 
+  it("keeps a frame hidden when nobody is connected, until someone reveals it", () => {
+    const { board, session } = setup();
+    session.setHidden(frame.id, true);
+    const reopened = new SessionDoc(new BoardDoc(board.encode()));
+    expect(reopened.settings.hidden).toEqual(new Set([frame.id]));
+    reopened.setHidden(frame.id, false);
+    expect(reopened.settings.hidden).toEqual(new Set());
+  });
+
+  it("reveals every frame at once", () => {
+    const { session } = setup();
+    session.setHidden(frame.id, true);
+    session.setHidden("other", true);
+    session.showAll();
+    expect(session.settings.hidden).toEqual(new Set());
+  });
+
+  it("ignores hidden entries that are not marked true", () => {
+    const { board, session } = setup();
+    board.doc.getMap("hidden").set(frame.id, "yes");
+    expect(session.settings.hidden).toEqual(new Set());
+  });
+
   it("tells listeners about a change, and no longer after destroy", () => {
     const { session } = setup();
     let calls = 0;

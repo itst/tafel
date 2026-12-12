@@ -960,4 +960,17 @@ describe("deleting a board on a participant's request", () => {
     socket.close();
     expect(await answerTo(relay.port, { board, verifier: verifierOf("secret") })).toBe("welcome");
   });
+
+  it("answers every one of several participants asking at once, and lets nobody back in meanwhile", async () => {
+    const board = boardId();
+    await writeBoard(relay.dataDir, board, "secret", entry(1));
+    const hello = { board, verifier: verifierOf("secret") };
+    const asking = await Promise.all([connect(relay.port, hello), connect(relay.port, hello), connect(relay.port, hello)]);
+    for (const client of asking) await client.next();
+    for (const client of asking) client.send({ t: "delete" });
+    const answers = await Promise.all(Array.from({ length: 6 }, () => answerTo(relay.port, hello)));
+    await Promise.all(asking.map((client) => client.closed));
+    expect(answers).toEqual(Array(6).fill("missing"));
+    await expect.poll(async () => (await readdir(relay.dataDir)).filter((file) => file.startsWith(board))).toEqual([]);
+  });
 });

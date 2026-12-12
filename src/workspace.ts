@@ -369,7 +369,8 @@ export class Workspace {
    * Shares the open shared board again under a new link and password, so the old ones stop working: asks the relay
    * to delete the old board for everyone, copies the board under a new id and shares the copy. `oldDeleted` is false
    * when the relay did not delete (an older relay, or no connection): the old link then works until it expires.
-   * If sharing the copy fails, it stays open as a local board, the old record stays too, and the error is thrown.
+   * A moderator stays one on the copy. If sharing the copy fails, it stays open as a local board, the old record
+   * stays too, and the error is thrown.
    */
   async reshare(password: string, createToken: string): Promise<{ oldDeleted: boolean }> {
     const old = this.session;
@@ -381,6 +382,7 @@ export class Workspace {
     settings.destroy();
     const record = this.register({ ...newInfo(board), view: old.record.view }, board);
     await this.switchTo(this.startSession(record, board));
+    if (old.moderation.moderating) this.setModerating(true);
     await this.share(password, createToken);
     this.records.delete(old.record.id);
     await deleteBoard(old.record.id);

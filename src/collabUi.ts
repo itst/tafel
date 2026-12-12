@@ -5,7 +5,7 @@ import { frameBox } from "./model";
 import { startFrame } from "./session";
 import type { Renderer } from "./render";
 import { BOARD_ID } from "../shared/protocol";
-import { expiryWarning } from "./expiry";
+import { expiryMessage, expiryWarning } from "./expiry";
 import { serverConfig, servedByServer, syncAvailable, type ServerConfig, type SyncStatus } from "./sync";
 import { SyncError, type Workspace } from "./workspace";
 
@@ -79,10 +79,7 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
     if (noticeText.title !== (notice ?? "")) noticeText.title = notice ?? "";
     setHidden(noticeText, !notice);
     const deletion = workspace.current.keys ? expiryWarning(workspace.lastServerChange, config.boardRetentionDays, Date.now()) : undefined;
-    const warning =
-      deletion === undefined
-        ? ""
-        : `This board will be deleted from the server on ${EXPIRY_DATE.format(deletion)} unless someone changes it. Export it to keep a copy.`;
+    const warning = deletion === undefined ? "" : expiryMessage(deletion, Date.now(), (time) => EXPIRY_DATE.format(time));
     setText(expiryLine, warning);
     if (expiryLine.title !== warning) expiryLine.title = warning;
     setHidden(expiryLine, !warning);

@@ -226,6 +226,16 @@ describe("sharing again under a new link", () => {
     expect(connections).toEqual([]);
   });
 
+  it("keeps a moderator moderating on the new board, so what they set for participants does not bind them", async () => {
+    const workspace = await sharedBoard();
+    workspace.setModerating(true);
+    workspace.settings.setTools(["sticky"]);
+    await workspace.reshare("another long password", "");
+    expect(workspace.moderation.moderating).toBe(true);
+    expect(workspace.guided).toBe(false);
+    expect(workspace.settings.settings.tools).toEqual(new Set(["sticky"]));
+  });
+
   it("carries no private writing phase into the copy", async () => {
     const workspace = await sharedBoard();
     workspace.setModerating(true);

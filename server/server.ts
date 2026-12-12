@@ -126,8 +126,8 @@ type Slot = { room: Promise<Room | undefined>; users: number; whenFreed?: (() =>
 type Login = { room: Room; slot: Slot };
 
 const rooms = new Map<string, Slot>();
-/** Boards being taken down: nobody is let in, so the board's slot gets free and stays free until its files are gone. */
-const takingDown = new Set<string>();
+/** Boards being taken down, with how many are at it: nobody is let in, so the board's slot gets free and stays free until its files are gone. */
+const takingDown = new Map<string, number>();
 const failures = new Map<string, number[]>();
 
 const metaPath = (id: string): string => join(DATA_DIR, `${id}.json`);
@@ -409,7 +409,7 @@ async function evictBoard(id: string): Promise<void> {
  * done every login to it is answered `missing`, so nobody ends up in a second copy of the room.
  */
 async function takeDown<T>(id: string, work: () => Promise<T>): Promise<T> {
-  takingDown.add(id);
+  takingDown.set(id, (takingDown.get(id) ?? 0) + 1);
   try {
     for (;;) {
       await evictBoard(id);
@@ -417,7 +417,9 @@ async function takeDown<T>(id: string, work: () => Promise<T>): Promise<T> {
       if (result !== IN_USE) return result;
     }
   } finally {
-    takingDown.delete(id);
+    const others = (takingDown.get(id) ?? 1) - 1;
+    if (others > 0) takingDown.set(id, others);
+    else takingDown.delete(id);
   }
 }
 

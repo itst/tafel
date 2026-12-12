@@ -1,3 +1,9 @@
+/** The warning for a board deleted at `deletion`. A board is never deleted while someone has it open, so a date that has passed is not named. */
+export function expiryMessage(deletion: number, now: number, format: (time: number) => string): string {
+  const when = deletion > now ? `on ${format(deletion)}` : "once everyone has left it,";
+  return `This board will be deleted from the server ${when} unless someone changes it. Export it to keep a copy.`;
+}
+
 const DAY_MS = 86_400_000;
 const WARN_BEFORE_MS = 2 * DAY_MS;
 

@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { expiryWarning } from "./expiry";
+import { expiryMessage, expiryWarning } from "./expiry";
 
 const DAY = 86_400_000;
 
@@ -24,4 +24,14 @@ it("keeps warning once the time has passed, until the relay removes the board", 
 
 it("stays silent for a last change that is not a time", () => {
   expect(expiryWarning(Number.NaN, 7, 6 * DAY)).toBeUndefined();
+});
+
+it("names the date while it lies ahead, and says the board goes once everyone has left when it has passed", () => {
+  const format = (time: number): string => `day ${time / DAY}`;
+  expect(expiryMessage(7 * DAY, 6 * DAY, format)).toBe(
+    "This board will be deleted from the server on day 7 unless someone changes it. Export it to keep a copy.",
+  );
+  expect(expiryMessage(7 * DAY, 8 * DAY, format)).toBe(
+    "This board will be deleted from the server once everyone has left it, unless someone changes it. Export it to keep a copy.",
+  );
 });

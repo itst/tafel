@@ -21,7 +21,7 @@ import {
   type TextBearingItem,
 } from "./model";
 import { shapeGeometry } from "./shapes";
-import { ARROW_LENGTH, connectorGeometry, connectorLanes, type Lane, NO_LANE, pathData, ROUTE_PADDING } from "./route";
+import { ARROW_LENGTH, connectorGeometry, connectorLanes, LABEL_GAP, labelObstacles, labelSpot, type Lane, NO_LANE, pathData, ROUTE_PADDING } from "./route";
 import { RESIZE_HANDLES, type Guide, type ResizeHandle, type Spacing } from "./snap";
 import type { Peer, Store } from "./store";
 import { ITEM_STYLES } from "./itemStyles";
@@ -45,9 +45,12 @@ const LOCK_PATH = "M4 7V5a4 4 0 0 1 8 0v2M3 7h10v8H3z";
 type Attrs = Record<string, string | number>;
 type Layer = "frames" | "connectors" | "items";
 /** `area` is set for routed connectors: a change to any box item touching it re-routes the connector. */
-type RenderedNode = { el: SVGGElement; item: Item; deps: BoxItem[]; area?: Box; lane?: Lane };
+type RenderedNode = { el: SVGGElement; item: Item; deps: BoxItem[]; area?: Box; lane?: Lane; points?: Point[]; labelSize?: LabelSize };
+/** The size the label of a connector has with `text`; it depends on nothing else, so it is measured once per text. */
+type LabelSize = { text: string; w: number; h: number };
 
 const LABEL_BOX = { w: 200, h: 60 };
+const labelBoxAt = (middle: Point): Point => ({ x: middle.x - LABEL_BOX.w / 2, y: middle.y - LABEL_BOX.h / 2 });
 /** Notes and shapes smaller than this on a side get a label padding of an eighth of their shorter side instead of 12 px. */
 const SMALL_ITEM_SIDE = 96;
 
@@ -258,6 +261,7 @@ export class Renderer {
           previous?.el.remove();
           node = fresh;
         }
+        node.labelSize = previous?.labelSize;
         this.nodes.set(item.id, node);
         const label = previousSize && sameFitInput(previous.item, item) ? this.labelOf(item.id) : null;
         if (label) label.style.fontSize = `${previousSize}px`;
@@ -282,6 +286,46 @@ export class Renderer {
         });
     }
     this.fitLabels(rebuilt);
+    const redrawn = new Set(rebuilt);
+    this.placeLabels(
+      items.filter((item) => item.kind === "connector").map((item) => item.id),
+      (id, reach) => redrawn.has(id) || changed.some((box) => intersects(box, reach)),
+    );
+  }
+
+  /**
+   * Moves the labels of connectors `ids` along their line to where no item covers them (see `labelSpot`). `affected`
+   * tells whether that may have changed, given the box around every place the label can be.
+   */
+  private placeLabels(ids: string[], affected: (id: string, reach: Box) => boolean = () => true): void {
+    const targets = ids.flatMap((id) => {
+      const node = this.nodes.get(id);
+      const label = this.labelOf(id);
+      return node?.points && label?.textContent ? [{ id, node, points: node.points, size: this.labelSize(node, label) }] : [];
+    });
+    for (const { id, node, points, size } of targets) {
+      const xs = points.map((p) => p.x);
+      const ys = points.map((p) => p.y);
+      const [x, y] = [Math.min(...xs) - size.w / 2, Math.min(...ys) - size.h / 2];
+      const reach = { x, y, w: Math.max(...xs) + size.w / 2 - x, h: Math.max(...ys) + size.h / 2 - y };
+      if (!affected(id, padded(reach, LABEL_GAP))) continue;
+      const [from, to] = node.deps;
+      const obstacles = labelObstacles(this.items, from, to).filter((item) => intersects(item, padded(reach, LABEL_GAP)));
+      const middle = labelSpot(points, node.lane ?? NO_LANE, size, obstacles);
+      const box = node.el.querySelector(".connector-label-box")!;
+      for (const [name, value] of Object.entries(labelBoxAt(middle))) box.setAttribute(name, String(value));
+    }
+  }
+
+  /** Measures a connector's label unless its size with this text is known. */
+  private labelSize(node: RenderedNode, label: HTMLElement): LabelSize {
+    const text = label.textContent ?? "";
+    if (node.labelSize?.text !== text) {
+      const size = { text, w: label.offsetWidth, h: label.offsetHeight };
+      if (size.w === 0) return size;
+      node.labelSize = size;
+    }
+    return node.labelSize!;
   }
 
   /** Old and new boxes of box items added, removed or changed since the last render. */
@@ -308,9 +352,10 @@ export class Renderer {
     this.fitLabel(id);
   }
 
-  /** Shrinks a sticky note's or shape's label until its text fits; other kinds are left alone. */
+  /** After a label's text changed: shrinks a sticky note's or shape's until it fits, moves a connector's clear of items. */
   fitLabel(id: string): void {
     this.fitLabels([id]);
+    this.placeLabels([id]);
   }
 
   private fitLabels(ids: string[]): void {
@@ -409,7 +454,7 @@ export class Renderer {
     cell.append(label);
     const box = svgElement(
       "foreignObject",
-      { x: middle.x - LABEL_BOX.w / 2, y: middle.y - LABEL_BOX.h / 2, width: LABEL_BOX.w, height: LABEL_BOX.h, class: "connector-label-box" },
+      { ...labelBoxAt(middle), width: LABEL_BOX.w, height: LABEL_BOX.h, class: "connector-label-box" },
       cell,
     );
     const el = svgElement(
@@ -420,7 +465,7 @@ export class Renderer {
       svgElement("path", { d: arrowHeads(points, ends), class: "connector-arrows", fill: item.color }),
       box,
     );
-    return { el, item, deps: [from, to], area, lane };
+    return { el, item, deps: [from, to], area, lane, points };
   }
 
   /**

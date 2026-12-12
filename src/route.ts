@@ -28,6 +28,8 @@ export const MAX_GRID_NODES = 100_000;
 export const LANE_GAP = 16;
 /** How far a self-loop reaches beyond its item; more than `ARROW_ROOM`, so the arrowhead sits on a straight run. */
 export const SELF_LOOP_REACH = 32;
+/** Distance a label moved out from under an item keeps from items, where there is room. */
+export const LABEL_GAP = 4;
 
 const OBSTACLE_KINDS = new Set<Item["kind"]>(["sticky", "text", "shape", "image"]);
 
@@ -621,4 +623,81 @@ export function connectorGeometry(
       : undefined;
   const points = routed ? offsetPath(routed.points, lane.offset) : straightLane(from, to, lane.offset);
   return { points, label: pointAtFraction(points, lane.at), area: routed?.area, ...(routed?.blocked ? { blocked: true as const } : {}) };
+}
+
+/**
+ * Items that can cover the label of a connector between `from` and `to`, since items are drawn above connectors:
+ * what its route avoids plus the connected items themselves, but nothing that contains one of them.
+ */
+export function labelObstacles(items: Item[], from: BoxItem, to: BoxItem): BoxItem[] {
+  const ends = from.id === to.id ? [from] : [from, to].filter((end) => !containsBox(end, end === from ? to : from));
+  return [...routeObstacles(items, from, to), ...ends];
+}
+
+type Run = [start: number, end: number];
+
+/** The stretches of the polyline `points`, as lengths from its start, that run inside one of `boxes`; sorted and merged. */
+function runsInside(points: Point[], boxes: Box[]): Run[] {
+  const runs: Run[] = [];
+  let before = 0;
+  for (let i = 1; i < points.length; i++) {
+    const p = points[i - 1];
+    const dx = points[i].x - p.x;
+    const dy = points[i].y - p.y;
+    const length = Math.hypot(dx, dy);
+    for (const box of boxes) {
+      let [t0, t1] = [0, 1];
+      for (const [d, near, far] of [
+        [dx, box.x - p.x, box.x + box.w - p.x],
+        [dy, box.y - p.y, box.y + box.h - p.y],
+      ]) {
+        if (d === 0) {
+          if (near >= 0 || far <= 0) t1 = -1;
+          continue;
+        }
+        t0 = Math.max(t0, Math.min(near / d, far / d));
+        t1 = Math.min(t1, Math.max(near / d, far / d));
+      }
+      if (t1 > t0) runs.push([before + t0 * length, before + t1 * length]);
+    }
+    before += length;
+  }
+  const merged: Run[] = [];
+  for (const run of runs.sort((a, b) => a[0] - b[0])) {
+    const last = merged[merged.length - 1];
+    if (last && run[0] <= last[1]) last[1] = Math.max(last[1], run[1]);
+    else merged.push(run);
+  }
+  return merged;
+}
+
+/**
+ * Where the middle of a label of `size` goes on a connector along `points`: at its `lane`'s position or, if one of
+ * `obstacles` would cover it there, at the nearest position where none does. Labels of parallel connectors stay in
+ * their own stretch of the length, clear of its ends. Without a free position the label stays where it was.
+ */
+export function labelSpot(points: Point[], lane: Lane, size: { w: number; h: number }, obstacles: Box[]): Point {
+  const length = points.slice(1).reduce((sum, q, i) => sum + Math.hypot(q.x - points[i].x, q.y - points[i].y), 0);
+  const usual = pointAtFraction(points, lane.at);
+  if (length === 0) return usual;
+  const target = lane.at * length;
+  const lanes = (2 * lane.spread) / LANE_GAP + 1;
+  const start = target - length / lanes / 2;
+  const end = target + length / lanes / 2;
+  const borders = lanes === 1 ? [] : [start, end].map((at): Box => ({ ...pointAtFraction(points, at / length), w: 0, h: 0 }));
+  /** Position nearest to `target` where the label's middle is outside every box grown by half the label's size. */
+  const nearest = (gap: number, limits: Box[]): number | undefined => {
+    const boxes = [...obstacles.map((box) => padded(box, gap)), ...limits];
+    const runs = runsInside(
+      points,
+      boxes.map((box) => ({ x: box.x - size.w / 2, y: box.y - size.h / 2, w: box.w + size.w, h: box.h + size.h })),
+    );
+    const covering = runs.find(([a, b]) => a < target && target < b);
+    if (!covering) return target;
+    const free = covering.filter((at) => at > start && at < end);
+    return free.sort((a, b) => Math.abs(a - target) - Math.abs(b - target))[0];
+  };
+  if (nearest(0, []) === target) return usual;
+  const at = nearest(LABEL_GAP, borders) ?? nearest(0, borders);
+  return at === undefined ? usual : pointAtFraction(points, at / length);
 }

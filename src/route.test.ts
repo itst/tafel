@@ -1,16 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { connectorEndpoints, createBoxItem, type Box, type BoxItem, type Item, type Point } from "./model";
+import { connectorEndpoints, createBoxItem, intersects, type Box, type BoxItem, type Item, type Point } from "./model";
 import {
   ARROW_LENGTH,
   connectorGeometry,
   connectorLanes,
+  LABEL_GAP,
+  labelObstacles,
+  labelSpot,
   LANE_GAP,
+  NO_LANE,
   offsetPath,
   outlineEndpoints,
   selfLoop,
   straightLane,
 } from "./route";
-import { ARROW_ROOM, pathData, pointAtHalfLength, routeConnector, routeObstacles, routeOrthogonal, searchArea } from "./route";
+import { ARROW_ROOM, pathData, pointAtFraction, pointAtHalfLength, routeConnector, routeObstacles, routeOrthogonal, searchArea } from "./route";
 
 const b = (x: number, y: number, w: number, h: number): Box => ({ x, y, w, h });
 const pad = (box: Box, p: number): Box => ({ x: box.x - p, y: box.y - p, w: box.w + 2 * p, h: box.h + 2 * p });
@@ -276,5 +280,93 @@ describe("connector ends on outlines", () => {
     const z = item("z", "rect", 400, 300);
     const { points } = connectorGeometry("angled", a, z, [a, z], undefined, "both");
     expect(Math.hypot(points[1].x - points[0].x, points[1].y - points[0].y)).toBeGreaterThanOrEqual(ARROW_ROOM);
+  });
+});
+
+describe("labelSpot", () => {
+  const down = [
+    { x: 0, y: 0 },
+    { x: 0, y: 400 },
+  ];
+  const size = { w: 100, h: 20 };
+
+  it("stays in the middle when nothing covers the label, even with an item right beside it", () => {
+    expect(labelSpot(down, NO_LANE, size, [b(50, 150, 100, 100)])).toEqual({ x: 0, y: 200 });
+  });
+
+  it("moves to the nearest spot clear of the items, a little away from them", () => {
+    expect(labelSpot(down, NO_LANE, size, [b(20, 150, 100, 70)])).toEqual({ x: 0, y: 234 });
+  });
+
+  it("skips gaps too small for the label", () => {
+    expect(labelSpot(down, NO_LANE, size, [b(20, 120, 100, 100), b(20, 235, 100, 100)])).toEqual({ x: 0, y: 106 });
+  });
+
+  it("goes flush against an item where there is no room for the distance", () => {
+    expect(labelSpot(down, NO_LANE, size, [b(20, 0, 100, 210), b(20, 232, 100, 168)]).y).toBeCloseTo(220);
+  });
+
+  it("follows the connector around a corner that an item covers", () => {
+    const bent = [
+      { x: 0, y: 0 },
+      { x: 0, y: 200 },
+      { x: 300, y: 200 },
+    ];
+    const spot = labelSpot(bent, NO_LANE, size, [b(-20, 120, 80, 100)]);
+    expect(spot).toEqual({ x: 114, y: 200 });
+  });
+
+  it("stays in the middle when there is no free spot", () => {
+    expect(labelSpot(down, NO_LANE, size, [b(20, -50, 100, 500)])).toEqual({ x: 0, y: 200 });
+  });
+
+  it("keeps the labels of parallel connectors in their own stretch", () => {
+    const lane = { ...NO_LANE, spread: LANE_GAP / 2 };
+    const cover = [b(20, 80, 100, 115)];
+    expect(labelSpot(down, { ...lane, at: 0.25 }, size, cover)).toEqual({ x: 0, y: 66 });
+    expect(labelSpot(down, { ...lane, at: 0.75 }, size, [b(20, 205, 100, 115)])).toEqual({ x: 0, y: 334 });
+    expect(labelSpot(down, { ...lane, at: 0.25 }, size, [b(20, 0, 100, 185)])).toEqual({ x: 0, y: 100 });
+  });
+});
+
+describe("labelSpot on generated routes", () => {
+  it("is as near to the middle as any clear spot found by trying them all", () => {
+    const random = seeded(7);
+    const between = (min: number, max: number): number => Math.round(min + random() * (max - min));
+    const size = { w: 90, h: 24 };
+    let moved = 0;
+    for (let n = 0; n < 1000; n++) {
+      const boxes = Array.from({ length: 8 }, () => b(between(0, 900), between(0, 900), between(40, 160), between(40, 160)));
+      const points = routeOrthogonal(boxes[0], boxes[1], boxes.slice(2));
+      const total = segments(points).reduce((sum, [p, q]) => sum + Math.hypot(q.x - p.x, q.y - p.y), 0);
+      const covers = (at: Point, gap: number): boolean =>
+        boxes.some((box) => intersects(pad(box, gap), b(at.x - size.w / 2, at.y - size.h / 2, size.w, size.h)));
+      const clear = Array.from({ length: Math.floor(total) }, (_, at) => at).filter((at) => !covers(pointAtFraction(points, at / total), LABEL_GAP));
+      const spot = labelSpot(points, NO_LANE, size, boxes);
+      const middle = pointAtHalfLength(points);
+      if (!covers(middle, 0)) expect(spot).toEqual(middle);
+      else if (clear.length > 0) {
+        moved++;
+        expect(covers(spot, LABEL_GAP - 0.01)).toBe(false);
+        const best = Math.min(...clear.map((at) => Math.abs(at - total / 2)));
+        expect(Math.hypot(spot.x - middle.x, spot.y - middle.y)).toBeLessThanOrEqual(best + 0.01);
+      }
+    }
+    expect(moved).toBeGreaterThan(20);
+  });
+});
+
+describe("labelObstacles", () => {
+  it("holds the connected items too, but nothing that contains one of them", () => {
+    const items = [
+      item("rect", "backdrop", -50, -50, 300, 600),
+      item("frame", "frame", -50, -50, 300, 600),
+      item("rect", "a", 0, 0),
+      item("rect", "b", 0, 400),
+      item("sticky", "c", 0, 200),
+    ];
+    const ids = labelObstacles(items, find(items, "a"), find(items, "b")).map((it) => it.id);
+    expect(ids.sort()).toEqual(["a", "b", "c"]);
+    expect(labelObstacles(items, find(items, "a"), find(items, "backdrop")).map((it) => it.id)).not.toContain("backdrop");
   });
 });

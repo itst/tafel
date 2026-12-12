@@ -1,6 +1,7 @@
 import * as Y from "yjs";
-import { newId, type ImageItem, type Item } from "./model";
-import { boardName, isValidItem, withinBoardLimits } from "./sanitize";
+import { isBoxItem, newId, type Box, type BoxItem, type ImageItem, type Item } from "./model";
+import { boxOf, sameBox } from "./ops";
+import { boardName, hasValidBox, isPlainObject, isValidItem, withinBoardLimits } from "./sanitize";
 
 export const LOCAL_ORIGIN = Symbol("local");
 const MERGE_ORIGIN = Symbol("merge");
@@ -9,30 +10,54 @@ type StoredImage = Omit<ImageItem, "src"> & { asset: string };
 type StoredItem = Exclude<Item, ImageItem> | StoredImage;
 
 /**
+ * Whether moving an item for the first time gives it an entry in `geometry`. Turn this on only once no open page is
+ * older than the release that introduced `geometry`: such pages would go on showing the item where it was.
+ */
+const CREATE_GEOMETRY = false;
+
+const BOX_FIELDS: ReadonlySet<string> = new Set(["x", "y", "w", "h"]);
+
+/** Whether two versions of an item differ in more than their box. Item fields are plain values, never objects. */
+function contentDiffers(a: BoxItem, b: BoxItem): boolean {
+  const [before, after] = [a, b] as unknown as Record<string, unknown>[];
+  return [...new Set([...Object.keys(before), ...Object.keys(after)])].some((key) => !BOX_FIELDS.has(key) && before[key] !== after[key]);
+}
+
+/**
  * Board content as a Yjs document, exposed as an immutable, z-ordered `Item[]`.
  * Image data lives once in the `assets` map so moving an image does not resend its pixels. Removing the last image
  * that uses an asset removes the asset in the same transaction, so undo brings both back.
+ *
+ * A moved item's box lives in the `geometry` map, so a move sends neither the item's text nor its drawing and does
+ * not overwrite what others change in it. An entry there wins over the box in `items`, which then stays as it was
+ * before the first move: undoing that move removes the entry, and the item must be back where it started.
  */
 export class BoardDoc {
   readonly doc: Y.Doc;
   readonly undoManager: Y.UndoManager;
   private readonly itemMap: Y.Map<StoredItem>;
+  private readonly geometry: Y.Map<Box>;
   private readonly order: Y.Array<string>;
   private readonly assets: Y.Map<string>;
   private readonly meta: Y.Map<string>;
   private readonly assetIds = new Map<string, string>();
-  private readonly resolved = new WeakMap<StoredImage, ImageItem>();
+  /** Items that are not stored as they are, by what they were put together from. */
+  private readonly resolved = new WeakMap<StoredItem, { box: Box | undefined; item: Item }>();
   private cache: Item[] = [];
   private dirty = true;
 
-  constructor(update?: Uint8Array) {
+  constructor(
+    update?: Uint8Array,
+    private readonly createGeometry = CREATE_GEOMETRY,
+  ) {
     this.doc = new Y.Doc();
     if (update) Y.applyUpdate(this.doc, update);
     this.itemMap = this.doc.getMap("items");
+    this.geometry = this.doc.getMap("geometry");
     this.order = this.doc.getArray("order");
     this.assets = this.doc.getMap("assets");
     this.meta = this.doc.getMap("meta");
-    this.undoManager = new Y.UndoManager([this.itemMap, this.order, this.assets], {
+    this.undoManager = new Y.UndoManager([this.itemMap, this.geometry, this.order, this.assets], {
       trackedOrigins: new Set([LOCAL_ORIGIN]),
       captureTimeout: Infinity,
     });
@@ -87,10 +112,13 @@ export class BoardDoc {
     const nextIds = new Set(next.map((item) => item.id));
     this.doc.transact(() => {
       for (const item of next) {
-        if (previousById.get(item.id) !== item) this.itemMap.set(item.id, this.toStored(item));
+        const before = previousById.get(item.id);
+        if (before !== item) this.write(item, before);
       }
       for (const item of previous) {
-        if (!nextIds.has(item.id)) this.itemMap.delete(item.id);
+        if (nextIds.has(item.id)) continue;
+        this.itemMap.delete(item.id);
+        if (this.geometry.has(item.id)) this.geometry.delete(item.id);
       }
       this.syncOrder(previous, next, nextIds);
       if (previous.some((item) => item.kind === "image" && !nextIds.has(item.id))) this.removeUnusedAssets();
@@ -105,6 +133,32 @@ export class BoardDoc {
   destroy(): void {
     this.undoManager.destroy();
     this.doc.destroy();
+  }
+
+  /** Stores a new or changed item, of which `before` is the current version. */
+  private write(item: Item, before: Item | undefined): void {
+    const { id } = item;
+    if (!before || !isBoxItem(before) || !isBoxItem(item)) {
+      if (this.geometry.has(id)) this.geometry.delete(id);
+      this.itemMap.set(id, this.toStored(item));
+      return;
+    }
+    const moved = !sameBox(before, item);
+    if (!this.boxEntry(id) && !(this.createGeometry && moved)) {
+      this.itemMap.set(id, this.toStored(item));
+      return;
+    }
+    if (moved) this.geometry.set(id, boxOf(item));
+    if (contentDiffers(before, item)) {
+      this.itemMap.set(id, this.toStored({ ...item, ...boxOf(this.itemMap.get(id) as BoxItem) }));
+    }
+    this.resolved.set(this.itemMap.get(id)!, { box: this.boxEntry(id), item });
+  }
+
+  /** The item's entry in `geometry`, unless it has none or a peer wrote something that is no box. */
+  private boxEntry(id: string): Box | undefined {
+    const entry: unknown = this.geometry.get(id);
+    return isPlainObject(entry) && hasValidBox(entry) ? (entry as Box) : undefined;
   }
 
   private syncOrder(previous: Item[], next: Item[], nextIds: ReadonlySet<string>): void {
@@ -144,7 +198,7 @@ export class BoardDoc {
       const stored = this.itemMap.get(id);
       if (!stored || seen.has(id)) return;
       seen.add(id);
-      const item = this.fromStored(stored);
+      const item = this.fromStored(id, stored);
       if (isValidItem(item) && item.id === id) result.push(item);
     };
     for (const id of this.order.toArray()) include(id);
@@ -165,14 +219,20 @@ export class BoardDoc {
     return { ...rest, asset };
   }
 
-  private fromStored(stored: StoredItem): Item {
-    if (stored.kind !== "image") return stored;
+  private fromStored(id: string, stored: StoredItem): Item {
+    const box = stored.kind === "connector" ? undefined : this.boxEntry(id);
+    if (stored.kind !== "image" && (!box || !isPlainObject(stored))) return stored;
     const cached = this.resolved.get(stored);
-    if (cached) return cached;
-    const src = this.assets.get(stored.asset);
-    const { asset: _asset, ...rest } = stored;
+    if (cached && cached.box === box) return cached.item;
+    const placed = box ? { ...stored, ...boxOf(box) } : stored;
+    if (placed.kind !== "image") {
+      this.resolved.set(stored, { box, item: placed });
+      return placed;
+    }
+    const { asset, ...rest } = placed;
+    const src = this.assets.get(asset);
     const item: ImageItem = { ...rest, src: src ?? "" };
-    if (src) this.resolved.set(stored, item);
+    if (src) this.resolved.set(stored, { box, item });
     return item;
   }
 }

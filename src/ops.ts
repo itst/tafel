@@ -15,11 +15,15 @@ export function moveItems(items: Item[], ids: ReadonlySet<string>, dx: number, d
   return updateItems(items, ids, (item) => (isBoxItem(item) ? { ...item, x: item.x + dx, y: item.y + dy } : item));
 }
 
+export const boxOf = ({ x, y, w, h }: Box): Box => ({ x, y, w, h });
+
+export const sameBox = (a: Box, b: Box): boolean => a.x === b.x && a.y === b.y && a.w === b.w && a.h === b.h;
+
 /** The boxes of the items in `next` that differ from `base`, the same items in the same order. */
 export function changedBoxes(base: Item[], next: Item[]): Map<string, Box> {
   const boxes = new Map<string, Box>();
   next.forEach((item, index) => {
-    if (item !== base[index] && isBoxItem(item)) boxes.set(item.id, { x: item.x, y: item.y, w: item.w, h: item.h });
+    if (item !== base[index] && isBoxItem(item)) boxes.set(item.id, boxOf(item));
   });
   return boxes;
 }
@@ -30,7 +34,7 @@ export function withBoxes(items: Item[], boxes: ReadonlyMap<string, Box>): Item[
   const next = items.map((item) => {
     const box = boxes.get(item.id);
     if (!box || !isBoxItem(item) || isLocked(item)) return item;
-    if (item.x === box.x && item.y === box.y && item.w === box.w && item.h === box.h) return item;
+    if (sameBox(item, box)) return item;
     changed = true;
     return { ...item, ...box };
   });

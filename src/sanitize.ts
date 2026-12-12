@@ -55,7 +55,8 @@ export function isImageDataUrl(value: unknown): value is string {
   );
 }
 
-function hasValidBox(item: Record<string, unknown>): boolean {
+/** Whether `item` has a position and size within the limits; other fields are not looked at. */
+export function hasValidBox(item: Record<string, unknown>): boolean {
   return (
     isNumber(item.x, -MAX_COORDINATE, MAX_COORDINATE) &&
     isNumber(item.y, -MAX_COORDINATE, MAX_COORDINATE) &&

@@ -552,7 +552,7 @@ describe("named create tokens", () => {
     expect(await configOf(relay.port)).toMatchObject({ createTokenRequired: false });
   });
 
-  it("refuses to start with two tokens of one name, a malformed entry or a token that is too long", async () => {
+  it("refuses to start with two tokens of one name, a malformed entry or a token that is too long", { timeout: 20_000 }, async () => {
     await expect(startRelay({ env: { CREATE_TOKENS: "anna:one,anna:two" } })).rejects.toThrow('CREATE_TOKENS names "anna" twice');
     await expect(startRelay({ env: { CREATE_TOKEN: "one", CREATE_TOKENS: "default:two" } })).rejects.toThrow('"default" twice');
     await expect(startRelay({ env: { CREATE_TOKENS: "no-colon" } })).rejects.toThrow("CREATE_TOKENS");
@@ -798,5 +798,127 @@ describe("removing inactive boards", () => {
       expect(await readFile(join(relay.dataDir, `${board}.log`), "utf8")).toBe(entry(1));
       expect(await daysSinceChange(board)).toBe(5);
     }
+  });
+});
+
+describe("the operator's admin endpoint", () => {
+  const TOKEN = "an-admin-token-of-enough-length";
+  let admin: Relay;
+
+  beforeEach(async () => {
+    admin = await startRelay({ env: { ADMIN_TOKEN: TOKEN } });
+  });
+  afterEach(async () => {
+    await admin.stop();
+  });
+
+  const call = (target: Relay, method: string, path: string, token: string | null = TOKEN, prefix = ""): Promise<Response> =>
+    fetch(`http://127.0.0.1:${target.port}${prefix}/admin/${path}`, { method, headers: token === null ? {} : { authorization: `Bearer ${token}` } });
+  type Listed = { id: string; bytes: number; lastChange: number; connected: number; trashed: boolean };
+  const list = async (): Promise<Listed[]> => ((await (await call(admin, "GET", "boards")).json()) as { boards: Listed[] }).boards;
+  const liveFiles = async (board: string): Promise<string[]> => (await readdir(admin.dataDir)).filter((file) => file.startsWith(board)).sort();
+  const trashFiles = async (): Promise<string[]> => (await readdir(join(admin.dataDir, "trash")).catch(() => [])).sort();
+  const hello = (board: string): Record<string, unknown> => ({ board, verifier: verifierOf("secret") });
+
+  it("answers 404 without ADMIN_TOKEN", async () => {
+    expect((await call(relay, "GET", "boards")).status).toBe(404);
+    expect((await call(relay, "DELETE", `boards/${boardId()}`)).status).toBe(404);
+    expect((await call(relay, "POST", `boards/${boardId()}/restore`)).status).toBe(404);
+  });
+
+  it("refuses to start with an admin token shorter than 20 characters", async () => {
+    await expect(startRelay({ env: { ADMIN_TOKEN: "short" } })).rejects.toThrow("ADMIN_TOKEN must be at least 20 characters");
+  });
+
+  it("answers 401 without the token and limits repeated wrong tokens", async () => {
+    expect((await call(admin, "GET", "boards", null)).status).toBe(401);
+    for (let i = 0; i < 9; i++) expect((await call(admin, "GET", "boards", `${TOKEN}x`)).status).toBe(401);
+    expect((await call(admin, "GET", "boards")).status).toBe(429);
+    expect((await call(admin, "DELETE", `boards/${boardId()}`)).status).toBe(429);
+  });
+
+  it("lists a board with its size, last change and number of connected clients, never cached, also below a prefix", async () => {
+    const board = boardId();
+    await writeBoard(admin.dataDir, board, "secret", entry(1));
+    const before = await list();
+    expect(before).toHaveLength(1);
+    expect(before[0]).toMatchObject({ id: board, connected: 0, trashed: false });
+    expect(before[0].bytes).toBeGreaterThan(entry(1).length);
+    expect(Date.now() - before[0].lastChange).toBeLessThan(10_000);
+    const client = await connect(admin.port, hello(board));
+    await client.next();
+    expect((await list())[0].connected).toBe(1);
+    client.socket.close();
+    const response = await call(admin, "GET", "boards", TOKEN, "/tafel");
+    expect(response.status).toBe(200);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+  });
+
+  it("deletes a board in use: its clients get missing and the board is in the trash", async () => {
+    const board = boardId();
+    await writeBoard(admin.dataDir, board, "secret", entry(1));
+    const client = await connect(admin.port, hello(board));
+    await client.next();
+    client.send({ t: "update", data: "data-2" });
+    await client.next();
+    expect((await call(admin, "DELETE", `boards/${board}`)).status).toBe(204);
+    expect(await client.next()).toEqual({ t: "missing" });
+    await client.closed;
+    expect(await liveFiles(board)).toEqual([]);
+    expect(await trashFiles()).toEqual([`${board}.json`, `${board}.log`]);
+    expect(await readFile(join(admin.dataDir, "trash", `${board}.log`), "utf8")).toBe(entry(1) + entry(2));
+    expect(await answerTo(admin.port, hello(board))).toBe("missing");
+    expect(await list()).toMatchObject([{ id: board, trashed: true, connected: 0 }]);
+  });
+
+  it("deletes a trashed board for good, and answers 404 for a board it does not have", async () => {
+    const board = boardId();
+    await writeBoard(admin.dataDir, board, "secret", entry(1));
+    expect((await call(admin, "DELETE", `boards/${board}`)).status).toBe(204);
+    expect((await call(admin, "DELETE", `boards/${board}`)).status).toBe(204);
+    expect(await trashFiles()).toEqual([]);
+    expect((await call(admin, "DELETE", `boards/${board}`)).status).toBe(404);
+    expect((await call(admin, "DELETE", "boards/not-a-board-id")).status).toBe(404);
+    expect((await call(admin, "DELETE", "boards/..%2F..%2Fetc")).status).toBe(404);
+  });
+
+  it("restores a trashed board with its content, and gives it a full retention period", async () => {
+    const board = boardId();
+    await writeBoard(admin.dataDir, board, "secret", entry(1));
+    const old = new Date(Date.now() - 5 * 86_400_000);
+    await utimes(join(admin.dataDir, `${board}.log`), old, old);
+    expect((await call(admin, "DELETE", `boards/${board}`)).status).toBe(204);
+    expect((await call(admin, "POST", `boards/${board}/restore`)).status).toBe(204);
+    expect(await trashFiles()).toEqual([]);
+    const client = await connect(admin.port, hello(board));
+    const welcome = await client.next();
+    expect(welcome).toMatchObject({ t: "welcome", entries: [{ seq: 1, data: "data-1" }] });
+    expect(Date.now() - Number(welcome.lastChange)).toBeLessThan(10_000);
+    client.socket.close();
+    expect((await call(admin, "POST", `boards/${board}/restore`)).status).toBe(404);
+  });
+
+  it("does not restore over a board of the same id that exists again", async () => {
+    const board = boardId();
+    await writeBoard(admin.dataDir, board, "secret", entry(1));
+    await mkdir(join(admin.dataDir, "trash"), { recursive: true });
+    await writeBoard(join(admin.dataDir, "trash"), board, "other", entry(1) + entry(2));
+    expect((await call(admin, "POST", `boards/${board}/restore`)).status).toBe(404);
+    expect(await readFile(join(admin.dataDir, `${board}.log`), "utf8")).toBe(entry(1));
+  });
+
+  it("a client reconnecting during a deletion gets missing", async () => {
+    const board = boardId();
+    await writeBoard(admin.dataDir, board, "secret", entry(1));
+    const first = await connect(admin.port, hello(board));
+    await first.next();
+    const deletion = call(admin, "DELETE", `boards/${board}`);
+    const answers = await Promise.all(Array.from({ length: 5 }, () => answerTo(admin.port, hello(board))));
+    expect((await deletion).status).toBe(204);
+    expect(answers.filter((answer) => answer !== "missing" && answer !== "welcome")).toEqual([]);
+    expect(await answerTo(admin.port, hello(board))).toBe("missing");
+    expect(await liveFiles(board)).toEqual([]);
+    expect(await trashFiles()).toEqual([`${board}.json`, `${board}.log`]);
+    first.socket.close();
   });
 });

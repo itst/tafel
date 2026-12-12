@@ -87,6 +87,13 @@ if (!Number.isInteger(TRASH_DAYS) || TRASH_DAYS < 0) {
 }
 const TRASH_DIR = join(DATA_DIR, "trash");
 const DAY_MS = 24 * 60 * 60 * 1000;
+/** Lets its holder list, delete and restore boards over `admin/`; unset, those paths do not exist. */
+const ADMIN_TOKEN = process.env.ADMIN_TOKEN;
+const MIN_ADMIN_TOKEN = 20;
+if (ADMIN_TOKEN !== undefined && ADMIN_TOKEN.length < MIN_ADMIN_TOKEN) {
+  throw new Error(`ADMIN_TOKEN must be at least ${MIN_ADMIN_TOKEN} characters, got ${ADMIN_TOKEN.length}`);
+}
+const EVICT_GRACE_MS = 1000;
 /** A line from whoever runs this relay, shown to everyone on a shared board. */
 const NOTICE = (process.env.NOTICE ?? "").trim();
 if (NOTICE.length > MAX_NOTICE) {
@@ -115,10 +122,12 @@ type Client = { socket: WebSocket; clientId: number; awareness?: string; welcome
  * A board in memory, or being loaded or created. `users` counts its connected clients and the logins still being
  * checked; the last one to leave frees it, so nobody can be let into a room that has just been dropped.
  */
-type Slot = { room: Promise<Room | undefined>; users: number };
+type Slot = { room: Promise<Room | undefined>; users: number; whenFreed?: (() => void)[] };
 type Login = { room: Room; slot: Slot };
 
 const rooms = new Map<string, Slot>();
+/** Boards being taken down: nobody is let in, so the board's slot gets free and stays free until its files are gone. */
+const takingDown = new Set<string>();
 const failures = new Map<string, number[]>();
 
 const metaPath = (id: string): string => join(DATA_DIR, `${id}.json`);
@@ -212,6 +221,7 @@ async function leaveSlot(id: string, slot: Slot): Promise<void> {
   if (slot.users > 0 || rooms.get(id) !== slot) return;
   rooms.delete(id);
   if (room) await closeLog(room);
+  for (const freed of slot.whenFreed ?? []) freed();
 }
 
 /** Returns the slot's room, creating the board when allowed; of several creating it at once, the first one wins. */
@@ -359,6 +369,58 @@ async function purgeTrash(): Promise<void> {
   }
 }
 
+/**
+ * Puts a trashed board back, its metadata last, with a full retention period ahead. False when it is not in the
+ * trash or a board of that id exists or is in use.
+ */
+async function restoreBoard(id: string): Promise<boolean> {
+  const restored = await holdBoard(id, async () => {
+    if ((await modifiedAt(trashedMeta(id))) === undefined || (await modifiedAt(metaPath(id))) !== undefined) return false;
+    const now = new Date();
+    if (await moveFile(trashedLog(id), logPath(id))) await utimes(logPath(id), now, now);
+    else await writeFile(logPath(id), "");
+    await rename(trashedMeta(id), metaPath(id));
+    return true;
+  });
+  return restored === true;
+}
+
+/** Resolves once nobody uses the board and its last write is done. */
+async function boardFree(id: string): Promise<void> {
+  for (let slot = rooms.get(id); slot; slot = rooms.get(id)) {
+    const waiting = slot;
+    await new Promise<void>((freed) => (waiting.whenFreed ??= []).push(freed));
+  }
+}
+
+/** Tells every client of the board that it is missing and closes them; resolves once the board's slot is free. */
+async function evictBoard(id: string): Promise<void> {
+  const room = await rooms.get(id)?.room.catch(() => undefined);
+  for (const { socket } of room?.clients ?? []) {
+    send(socket, { t: "missing" });
+    socket.close();
+    setTimeout(() => socket.terminate(), EVICT_GRACE_MS).unref();
+  }
+  await boardFree(id);
+}
+
+/**
+ * Runs `work` on the files of a board that may be in use: its clients are sent away first, and until `work` is
+ * done every login to it is answered `missing`, so nobody ends up in a second copy of the room.
+ */
+async function takeDown<T>(id: string, work: () => Promise<T>): Promise<T> {
+  takingDown.add(id);
+  try {
+    for (;;) {
+      await evictBoard(id);
+      const result = await holdBoard(id, work);
+      if (result !== IN_USE) return result;
+    }
+  } finally {
+    takingDown.delete(id);
+  }
+}
+
 /** Removes a board unchanged since `cutoff`, unless it is in use. */
 async function removeIfInactive(id: string, cutoff: number): Promise<void> {
   const changed = await lastChangeOf(id);
@@ -486,6 +548,7 @@ function handleConnection(socket: WebSocket, request: IncomingMessage): void {
       client = { socket, clientId: Number(message.client), welcomeBytes: 0 };
       const accepted = await authenticate(socket, address, message);
       if (!accepted) return;
+      if (takingDown.has(message.board)) refuse(socket, "missing");
       if (socket.readyState !== socket.OPEN) return leaveSlot(message.board, accepted.slot);
       login = accepted;
       clearTimeout(helloTimer);
@@ -543,6 +606,7 @@ async function authenticate(
 ): Promise<Login | undefined> {
   if (!BOARD_ID.test(String(hello.board)) || typeof hello.verifier !== "string") return refuse(socket, "denied");
   if (tooManyFailures(address)) return refuse(socket, "limited");
+  if (takingDown.has(hello.board)) return refuse(socket, "missing");
   const slot = enterSlot(hello.board);
   let room: Room | undefined;
   try {
@@ -653,6 +717,74 @@ function isSameOrigin(request: IncomingMessage): boolean {
   }
 }
 
+const ADMIN_PATH = /\/admin\/boards(?:\/([^/]+)(\/restore)?)?$/;
+const ADMIN_HEADERS = { ...BASE_HEADERS, "cache-control": "no-store" };
+
+function isAdmin(request: IncomingMessage): boolean {
+  const given = /^Bearer (.+)$/.exec(request.headers.authorization ?? "")?.[1] ?? "";
+  const digest = (text: string): Buffer => createHash("sha256").update(text).digest();
+  return timingSafeEqual(digest(ADMIN_TOKEN ?? ""), digest(given));
+}
+
+type ListedBoard = { id: string; bytes: number; lastChange: number; connected: number; trashed: boolean };
+
+/** Size and time of a board from its two files, or undefined without metadata: then it is no board. */
+async function listed(id: string, meta: string, log: string, trashed: boolean): Promise<ListedBoard | undefined> {
+  const sizes = await Promise.all([meta, log].map((file) => stat(file).catch(() => undefined)));
+  if (!sizes[0]) return undefined;
+  return {
+    id,
+    bytes: sizes.reduce((sum, file) => sum + (file?.size ?? 0), 0),
+    lastChange: Math.round((sizes[1] ?? sizes[0]).mtimeMs),
+    connected: trashed ? 0 : (rooms.get(id)?.users ?? 0),
+    trashed,
+  };
+}
+
+/** Every board the relay holds, live and trashed: ids, sizes and times only, since it can read nothing else. */
+async function listBoards(): Promise<ListedBoard[]> {
+  const live = [...(await boardIdsIn(DATA_DIR))].map((id) => listed(id, metaPath(id), logPath(id), false));
+  const trash = [...(await boardIdsIn(TRASH_DIR))].map((id) => listed(id, trashedMeta(id), trashedLog(id), true));
+  return (await Promise.all([...live, ...trash])).filter((board) => board !== undefined);
+}
+
+/** Trashes a live board, sending its clients away first, or deletes a trashed one for good. False when there is neither. */
+async function removeBoard(id: string): Promise<boolean> {
+  return takeDown(id, async () => {
+    if ((await modifiedAt(metaPath(id))) !== undefined) {
+      await trashBoard(id);
+      console.log(`Removed board ${id} on the operator's request`);
+      return true;
+    }
+    if ((await trashedAt(id)) === undefined) return false;
+    await deleteFromTrash(id);
+    console.log(`Purged board ${id} from the trash on the operator's request`);
+    return true;
+  });
+}
+
+/**
+ * The operator's calls: list boards, remove one, restore one. A wrong token counts as a failed login for the
+ * address, like a wrong board password.
+ */
+async function respondToAdmin(request: IncomingMessage, response: ServerResponse, id: string | undefined, restore: boolean): Promise<void> {
+  const address = clientAddress(request);
+  const answer = (status: number, body?: unknown): void => {
+    response.writeHead(status, body === undefined ? ADMIN_HEADERS : { ...ADMIN_HEADERS, "content-type": "application/json" });
+    response.end(body === undefined ? undefined : JSON.stringify(body));
+  };
+  if (tooManyFailures(address)) return answer(429);
+  if (!isAdmin(request)) {
+    recordFailure(address);
+    return answer(401);
+  }
+  const { method } = request;
+  if (id === undefined) return method === "GET" ? answer(200, { boards: await listBoards() }) : answer(404);
+  if (!BOARD_ID.test(id)) return answer(404);
+  if (restore) return answer(method === "POST" && (await restoreBoard(id)) ? 204 : 404);
+  return answer(method === "DELETE" && (await removeBoard(id)) ? 204 : 404);
+}
+
 async function respond(request: IncomingMessage, response: ServerResponse): Promise<void> {
   const path = new URL(request.url ?? "/", "http://localhost").pathname;
   const asset = Object.entries(STATIC_FILES).find(([suffix]) => path.endsWith(suffix))?.[1];
@@ -673,6 +805,8 @@ async function respond(request: IncomingMessage, response: ServerResponse): Prom
     );
     return;
   }
+  const admin = ADMIN_TOKEN === undefined ? null : ADMIN_PATH.exec(path);
+  if (admin) return respondToAdmin(request, response, admin[1], admin[2] !== undefined);
   if (request.method !== "GET" || !(path.endsWith("/") || path.endsWith("/index.html"))) {
     response.writeHead(404, BASE_HEADERS).end();
     return;

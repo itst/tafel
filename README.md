@@ -47,6 +47,7 @@ Set `DATA_DIR` to an absolute path, so the relay finds its data wherever it is s
 | `CREATE_TOKENS` | unset | Several tokens, each with a name: `anna:long-random-text,team-b:other-random-text`. Any of them allows sharing a new board, and the log says which one did (`Created board <id> (token "anna")`), so you can hand out one per person or team and withdraw one by removing it and restarting. Names: letters, digits, `_`, `-`, at most 32. Tokens: no comma, at most 256 characters. `CREATE_TOKEN`, if also set, counts as the name `default` |
 | `MAX_AGE_DAYS` | `7` | Days without changes after which shared boards are deleted. Shown to users in the help text |
 | `TRASH_DAYS` | `7` | Days a removed board stays in `DATA_DIR/trash/` before it is deleted for good. `0` deletes at once |
+| `ADMIN_TOKEN` | unset | If set (at least 20 characters), lets its holder list, remove and restore boards, see "Looking after the server" |
 | `NOTICE` | unset | A line from you to everyone using the server, for example "For internal use, no client data". Shown on every shared board and in the Share and Join dialogs; it cannot be dismissed. Plain text, at most 300 characters |
 | `TRUST_PROXY` | `0` | Number of reverse proxies in front of the relay, usually `1`, so wrong passwords are limited per real client IP. Each must append the address it saw to `X-Forwarded-For`, as below. If it is too low, everyone shares one limit; if too high, clients can fake their address |
 
@@ -92,9 +93,27 @@ The relay deletes shared boards that nobody has changed for 7 days (`MAX_AGE_DAY
 
 Versions up to 0.2.0 needed a cron job with `prune-boards.sh` for this. Remove that cron job when you update. If you never had one, set `MAX_AGE_DAYS` before the first start, or boards unchanged for 7 days are deleted an hour later.
 
-A removed board is not gone at once: its two files move to `DATA_DIR/trash/` and are deleted for good 7 days later (`TRASH_DAYS`). Its link answers as if the board did not exist. To bring one back by hand, stop the relay, move `<id>.json` and `<id>.log` from `trash/` back into `DATA_DIR`, run `touch` on the `.log` so it counts as changed now, and start the relay. Sharing a new board under an id that is in the trash deletes the trashed copy. If you must be able to say that data is deleted after `MAX_AGE_DAYS`, set `TRASH_DAYS=0`.
+A removed board is not gone at once: its two files move to `DATA_DIR/trash/` and are deleted for good 7 days later (`TRASH_DAYS`). Its link answers as if the board did not exist. To bring one back, see "Looking after the server" below. Sharing a new board under an id that is in the trash deletes the trashed copy. If you must be able to say that data is deleted after `MAX_AGE_DAYS`, set `TRASH_DAYS=0`.
 
 Removing takes the board off the server only. Participants keep their local copy, but can no longer sync it; to share it again, export it, import it as a new board and share that.
+
+### Looking after the server
+
+Set `ADMIN_TOKEN` (at least 20 characters, for example from `openssl rand -hex 24`) to list, remove and restore boards without touching files. Without it these addresses do not exist. The examples assume Tafel at `https://example.com/tafel/`:
+
+```bash
+# Every board, live and in the trash
+curl -H "Authorization: Bearer $ADMIN_TOKEN" https://example.com/tafel/admin/boards
+
+# Remove a board: it goes to the trash, and everyone on it is told it no longer exists.
+# The same call on a board in the trash deletes it for good.
+curl -X DELETE -H "Authorization: Bearer $ADMIN_TOKEN" https://example.com/tafel/admin/boards/<id>
+
+# Put a board back from the trash; it then counts as changed now
+curl -X POST -H "Authorization: Bearer $ADMIN_TOKEN" https://example.com/tafel/admin/boards/<id>/restore
+```
+
+The list holds ids, sizes in bytes, times of the last change, the number of people connected and whether the board is in the trash. That is all the server knows: it has no names, titles or content, and the id is the one in the board's link. A wrong token counts like a wrong board password, so repeated guesses are locked out for ten minutes. Removals and restores are logged.
 
 ## Sharing a board
 

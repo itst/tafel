@@ -44,6 +44,7 @@ Set `DATA_DIR` to an absolute path, so the relay finds its data wherever it is s
 | `HOST` | `127.0.0.1` | Listen address; keep it local behind a reverse proxy |
 | `DATA_DIR` | `./data` | Where encrypted board logs are stored |
 | `CREATE_TOKEN` | unset | If set, sharing a new board requires this token, so strangers cannot store data on your server. At most 256 characters. Recommended. |
+| `CREATE_TOKENS` | unset | Several tokens, each with a name: `anna:long-random-text,team-b:other-random-text`. Any of them allows sharing a new board, and the log says which one did (`Created board <id> (token "anna")`), so you can hand out one per person or team and withdraw one by removing it and restarting. Names: letters, digits, `_`, `-`, at most 32. Tokens: no comma, at most 256 characters. `CREATE_TOKEN`, if also set, counts as the name `default` |
 | `MAX_AGE_DAYS` | `7` | Days without changes after which shared boards are deleted. Shown to users in the help text |
 | `TRASH_DAYS` | `7` | Days a removed board stays in `DATA_DIR/trash/` before it is deleted for good. `0` deletes at once |
 | `NOTICE` | unset | A line from you to everyone using the server, for example "For internal use, no client data". Shown on every shared board and in the Share and Join dialogs; it cannot be dismissed. Plain text, at most 300 characters |

@@ -502,6 +502,70 @@ describe("who may connect and create", () => {
   });
 });
 
+describe("named create tokens", () => {
+  const withEnv = async (env: Record<string, string>, test: (relay: Relay) => Promise<void>): Promise<void> => {
+    const other = await startRelay({ env });
+    try {
+      await test(other);
+    } finally {
+      await other.stop();
+    }
+  };
+  const creating = (token: string): Record<string, unknown> => ({ board: boardId(), verifier: verifierOf("secret"), create: true, token });
+  const configOf = async (port: number): Promise<Record<string, unknown>> =>
+    (await fetch(`http://127.0.0.1:${port}/config`)).json() as Promise<Record<string, unknown>>;
+
+  it("creates a board with either of two named tokens and not with a third", async () => {
+    await withEnv({ CREATE_TOKENS: "anna:first-token, team_2:second-token" }, async ({ port }) => {
+      expect(await answerTo(port, creating("first-token"))).toBe("welcome");
+      expect(await answerTo(port, creating("second-token"))).toBe("welcome");
+      expect(await answerTo(port, creating("third-token"))).toBe("denied");
+      expect(await answerTo(port, creating("anna"))).toBe("denied");
+      expect(await answerTo(port, creating(""))).toBe("denied");
+      expect(await configOf(port)).toMatchObject({ createTokenRequired: true });
+    });
+  });
+
+  it("still accepts CREATE_TOKEN alone, and next to named tokens", async () => {
+    await withEnv({ CREATE_TOKEN: "old-token" }, async ({ port }) => {
+      expect(await answerTo(port, creating("old-token"))).toBe("welcome");
+    });
+    await withEnv({ CREATE_TOKEN: "old-token", CREATE_TOKENS: "anna:first-token" }, async ({ port }) => {
+      expect(await answerTo(port, creating("old-token"))).toBe("welcome");
+      expect(await answerTo(port, creating("first-token"))).toBe("welcome");
+    });
+  });
+
+  it("logs which token created a board", async () => {
+    await withEnv({ CREATE_TOKENS: "anna:first-token,ben:second-token" }, async (named) => {
+      const hello = creating("first-token");
+      expect(await answerTo(named.port, hello)).toBe("welcome");
+      await expect.poll(() => named.output()).toContain(`Created board ${String(hello.board)} (token "anna")`);
+      expect(named.output()).not.toContain("first-token");
+    });
+    const hello = creating("");
+    expect(await answerTo(relay.port, hello)).toBe("welcome");
+    await expect.poll(() => relay.output()).toContain(`Created board ${String(hello.board)}\n`);
+  });
+
+  it("requires no token without any, and says so", async () => {
+    expect(await configOf(relay.port)).toMatchObject({ createTokenRequired: false });
+  });
+
+  it("refuses to start with two tokens of one name, a malformed entry or a token that is too long", async () => {
+    await expect(startRelay({ env: { CREATE_TOKENS: "anna:one,anna:two" } })).rejects.toThrow('CREATE_TOKENS names "anna" twice');
+    await expect(startRelay({ env: { CREATE_TOKEN: "one", CREATE_TOKENS: "default:two" } })).rejects.toThrow('"default" twice');
+    await expect(startRelay({ env: { CREATE_TOKENS: "no-colon" } })).rejects.toThrow("CREATE_TOKENS");
+    await expect(startRelay({ env: { CREATE_TOKENS: "bad name:token" } })).rejects.toThrow("CREATE_TOKENS");
+    await expect(startRelay({ env: { CREATE_TOKENS: "anna:" } })).rejects.toThrow("CREATE_TOKENS");
+    await expect(startRelay({ env: { CREATE_TOKENS: `anna:${"x".repeat(257)}` } })).rejects.toThrow("CREATE_TOKENS");
+  });
+
+  it("never prints a token when it refuses to start", async () => {
+    await expect(startRelay({ env: { CREATE_TOKENS: "anna:secret-one,anna:secret-two" } })).rejects.not.toThrow("secret-one");
+  });
+});
+
 describe("keeping one room per board", () => {
   const open = async (): Promise<WebSocket> => {
     const socket = new WebSocket(`ws://127.0.0.1:${relay.port}/sync`);

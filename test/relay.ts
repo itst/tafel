@@ -9,7 +9,14 @@ import WebSocket from "ws";
 const SERVER = resolve(import.meta.dirname, "../server/server.ts");
 
 /** A relay server running in a child process on a free port, storing boards in a fresh temporary directory. */
-export type Relay = { port: number; dataDir: string; restart: () => Promise<void>; stop: () => Promise<void> };
+export type Relay = {
+  port: number;
+  dataDir: string;
+  /** Everything the relay has printed since it (re)started. */
+  output: () => string;
+  restart: () => Promise<void>;
+  stop: () => Promise<void>;
+};
 
 /** `distDir` replaces the relay's `dist/` folder, e.g. to give it a `version.json`; `env` adds settings such as `HEARTBEAT_MS`; `server` runs another server file than `server/server.ts`, e.g. the bundle. */
 export async function startRelay(options: { distDir?: string; env?: Record<string, string>; server?: string } = {}): Promise<Relay> {
@@ -22,6 +29,7 @@ export async function startRelay(options: { distDir?: string; env?: Record<strin
   const relay: Relay = {
     port: running.port,
     dataDir,
+    output: () => running.output(),
     restart: async () => {
       await running.kill();
       running = await spawnRelay(dataDir);
@@ -40,13 +48,13 @@ async function spawnRelayProcess(
   distDir?: string,
   env: Record<string, string> = {},
   server: string = SERVER,
-): Promise<{ port: number; kill: () => Promise<void> }> {
+): Promise<{ port: number; output: () => string; kill: () => Promise<void> }> {
   const child: ChildProcess = spawn(process.execPath, [server], {
     env: { ...process.env, PORT: "0", HOST: "127.0.0.1", DATA_DIR: dir, ...(distDir ? { DIST_DIR: distDir } : {}), ...env },
     stdio: ["ignore", "pipe", "pipe"],
   });
+  let output = "";
   const port = await new Promise<number>((resolvePort, reject) => {
-    let output = "";
     child.stdout!.on("data", (chunk: Buffer) => {
       output += chunk.toString();
       const match = /listening on http:\/\/[^:]+:(\d+)/.exec(output);
@@ -57,6 +65,7 @@ async function spawnRelayProcess(
   });
   return {
     port,
+    output: () => output,
     kill: async () => {
       const exited = new Promise((done) => child.once("exit", done));
       child.kill();

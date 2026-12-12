@@ -48,6 +48,34 @@ const CREATE_TOKEN = process.env.CREATE_TOKEN;
 if (CREATE_TOKEN !== undefined && CREATE_TOKEN.length > MAX_CREATE_TOKEN) {
   throw new Error(`CREATE_TOKEN must be at most ${MAX_CREATE_TOKEN} characters, got ${CREATE_TOKEN.length}`);
 }
+const TOKEN_NAME = /^[A-Za-z0-9_-]{1,32}$/;
+
+/**
+ * The tokens that allow creating a board, by name: `CREATE_TOKEN` as "default", and the `name:token` entries of
+ * `CREATE_TOKENS`. Messages name entries by position and name, never by token.
+ */
+function readCreateTokens(single: string | undefined, list: string | undefined): Map<string, Buffer> {
+  const tokens = new Map<string, Buffer>();
+  const add = (name: string, token: string): void => {
+    if (tokens.has(name)) throw new Error(`CREATE_TOKENS names "${name}" twice${name === "default" ? ' ("default" is CREATE_TOKEN)' : ""}`);
+    tokens.set(name, createHash("sha256").update(token).digest());
+  };
+  if (single) add("default", single);
+  const entries = list?.trim() ? list.split(",") : [];
+  entries.forEach((entry, index) => {
+    const colon = entry.indexOf(":");
+    const name = entry.slice(0, Math.max(0, colon)).trim();
+    const token = entry.slice(colon + 1).trim();
+    if (colon < 0 || !TOKEN_NAME.test(name) || token.length < 1 || token.length > MAX_CREATE_TOKEN) {
+      throw new Error(
+        `CREATE_TOKENS entry ${index + 1} must be name:token, the name of letters, digits, "_" or "-" (at most 32) and the token of 1 to ${MAX_CREATE_TOKEN} characters`,
+      );
+    }
+    add(name, token);
+  });
+  return tokens;
+}
+const CREATE_TOKENS = readCreateTokens(CREATE_TOKEN, process.env.CREATE_TOKENS);
 const BOARD_RETENTION_DAYS = Number(process.env.MAX_AGE_DAYS ?? 7);
 if (!Number.isInteger(BOARD_RETENTION_DAYS) || BOARD_RETENTION_DAYS < 1) {
   throw new Error(`MAX_AGE_DAYS must be a whole number of days, got "${process.env.MAX_AGE_DAYS}"`);
@@ -187,22 +215,23 @@ async function leaveSlot(id: string, slot: Slot): Promise<void> {
 }
 
 /** Returns the slot's room, creating the board when allowed; of several creating it at once, the first one wins. */
-async function openRoom(id: string, slot: Slot, verifierHash: Buffer, create: boolean): Promise<Room | undefined> {
+async function openRoom(id: string, slot: Slot, verifierHash: Buffer, create: boolean, tokenName?: string): Promise<Room | undefined> {
   for (;;) {
     const pending = slot.room;
     const room = await pending;
     if (room) return room;
     if (slot.room !== pending) continue;
     if (!create) return undefined;
-    slot.room = createRoom(id, verifierHash);
+    slot.room = createRoom(id, verifierHash, tokenName);
   }
 }
 
 /** Stores a new board before anyone is let in, its metadata last: a board exists once `<id>.json` does. */
-async function createRoom(id: string, verifierHash: Buffer): Promise<Room> {
+async function createRoom(id: string, verifierHash: Buffer, tokenName?: string): Promise<Room> {
   await deleteFromTrash(id);
   await writeFile(logPath(id), "");
   await replaceFile(metaPath(id), JSON.stringify({ verifierHash: verifierHash.toString("hex"), createdAt: Date.now() }));
+  console.log(`Created board ${id}${tokenName === undefined ? "" : ` (token "${tokenName}")`}`);
   return newRoom(id, verifierHash, [], new Date());
 }
 
@@ -532,8 +561,9 @@ async function checkLogin(
   slot: Slot,
 ): Promise<Room | undefined> {
   const verifierHash = hashVerifier(hello.verifier);
-  const mayCreate = hello.create === true && (!CREATE_TOKEN || tokenMatches(String(hello.token ?? "")));
-  const room = await openRoom(hello.board, slot, verifierHash, mayCreate);
+  const tokenName = hello.create === true ? createTokenName(String(hello.token ?? "")) : undefined;
+  const mayCreate = hello.create === true && (CREATE_TOKENS.size === 0 || tokenName !== undefined);
+  const room = await openRoom(hello.board, slot, verifierHash, mayCreate, tokenName);
   if (tooManyFailures(address)) return refuse(socket, "limited");
   if (!room && hello.create !== true) return refuse(socket, "missing");
   if (!room || !timingSafeEqual(room.verifierHash, verifierHash)) {
@@ -550,9 +580,14 @@ function refuse(socket: WebSocket, reason: "denied" | "missing" | "limited"): un
   return undefined;
 }
 
-function tokenMatches(token: string): boolean {
-  const expected = createHash("sha256").update(CREATE_TOKEN ?? "").digest();
-  return timingSafeEqual(expected, createHash("sha256").update(token).digest());
+/** The name of the create token `token` is, if any. Compares with every token, each in constant time. */
+function createTokenName(token: string): string | undefined {
+  const given = createHash("sha256").update(token).digest();
+  let found: string | undefined;
+  for (const [name, expected] of CREATE_TOKENS) {
+    if (timingSafeEqual(expected, given)) found = name;
+  }
+  return found;
 }
 
 function admit(room: Room, client: Client): void {
@@ -630,7 +665,7 @@ async function respond(request: IncomingMessage, response: ServerResponse): Prom
     response.writeHead(200, { ...BASE_HEADERS, "content-type": "application/json", "cache-control": "no-cache" });
     response.end(
       JSON.stringify({
-        createTokenRequired: Boolean(CREATE_TOKEN),
+        createTokenRequired: CREATE_TOKENS.size > 0,
         boardRetentionDays: BOARD_RETENTION_DAYS,
         ...(NOTICE ? { notice: NOTICE } : {}),
         ...(await liveVersion()),

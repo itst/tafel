@@ -109,8 +109,14 @@ These tools work on shared boards only.
 - **Timer.** One timer per board. Pick 1, 3, 5 or 10 minutes, or type minutes (up to 99). Moderators can pause, resume, add one minute or stop it, and any moderator can take it over. The last minute is highlighted and zero gives a visual signal. A beep is optional and off by default; each person turns it on for themselves. The timer is not saved in the board. It disappears when it ends, is stopped, or its moderator leaves the board, and it survives a reload.
 - **Voting.** A moderator starts a round and sets votes per person (1 to 20, default 3), whether several votes may go on one item (only when more than one vote is allowed), and the scope: the whole board or one frame. Sticky notes, shapes and images can be voted on. Click **+** below an item to vote; click **-** or Shift-click to take a vote back. You see only your own votes. Moderators see how many people have used all their votes. Only a moderator ends the round; then totals appear on the items and as a ranked list.
 - **Results.** The last 50 results are kept on the board. SVG, PNG and PDF exports show the badges of the newest result you have not hidden, at board scale whatever your zoom; `.tafel.json` files carry no results. Hiding a result only affects your own view; only moderators can delete one.
+- **Guiding participants.** While you moderate, the **Guide** menu and the **Frames** panel offer five things. They apply to *participants*: everyone on the shared board who is not moderating.
+  - **Start frame.** **Start** next to a frame makes it the place where the board opens for people who join. Click it again to clear it.
+  - **Bring everyone here.** Moves everyone else's view to what you see now, once. Someone who is typing is not interrupted.
+  - **Hide a frame.** **Hide** next to a frame covers it for participants and hides everything fully inside it, with connectors to those items, on screen and in their exports. **Show** reveals it, **Show all** reveals every frame. A hidden frame stays hidden when everybody leaves, until a moderator shows it. Voting rounds are not changed by hiding, but participants get no vote controls on hidden items.
+  - **Lock layout.** Participants cannot unlock locked items. They can still lock items.
+  - **Participants' tools.** **Everything**, **Notes only**, or **Notes, text and arrows**. Other tools disappear from participants' toolbars. Pasting and double-click still work.
 
-Votes are hidden only in the interface until the reveal, see "Security model" in `AGENTS.md`.
+Votes are hidden only in the interface until the reveal, and the same goes for everything under "Guiding participants": the interface keeps to it, but anyone who switches on **Moderate** is no longer bound, and anyone with the board password can read a hidden frame with developer tools. See "Security model" in `AGENTS.md`.
 
 ## Security
 

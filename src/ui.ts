@@ -138,6 +138,15 @@ function setupActions(workspace: Workspace, controller: Controller, renderer: Re
     for (const button of toolButtons) button.classList.toggle("active", button.dataset.tool === tool);
   });
   setupShapeTool(controller);
+  const shapeTool = $<HTMLElement>(".shape-tool");
+  const imageButton = $<HTMLButtonElement>('.toolbar [data-action="image"]');
+  const showAllowedTools = whenChanged((_limited: boolean, _allowed: string) => {
+    for (const button of toolButtons) button.hidden = !store.allowsTool(button.dataset.tool as Tool);
+    shapeTool.hidden = !store.allowsTool("rect");
+    imageButton.hidden = store.toolsLimited;
+  });
+  const allowedKey = (): string => [...toolButtons].map((button) => Number(store.allowsTool(button.dataset.tool as Tool))).join("");
+  store.subscribe(() => showAllowedTools(store.toolsLimited, allowedKey()));
 }
 
 /** The Export menu: opens on its button, moves with the arrow keys, closes on Escape, Tab, a choice or a press outside. */

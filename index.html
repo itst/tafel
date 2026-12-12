@@ -38,6 +38,11 @@
         <div id="guide-menu" class="menu-list" role="menu" hidden>
           <button id="gather-item" role="menuitem" title="Everyone else's view moves to what you see now">Bring everyone here</button>
           <button id="layout-lock-item" role="menuitemcheckbox" aria-checked="false" title="Participants cannot unlock locked items">Lock layout</button>
+          <hr />
+          <span class="menu-heading" id="tools-heading">Participants' tools</span>
+          <button data-toolset="all" role="menuitemradio" aria-checked="true">Everything</button>
+          <button data-toolset="notes" role="menuitemradio" aria-checked="false">Notes only</button>
+          <button data-toolset="notesAndArrows" role="menuitemradio" aria-checked="false">Notes, text and arrows</button>
         </div>
       </div>
       <button id="moderation-button" class="not-phone" hidden aria-pressed="false" title="Moderation: run a timer and dot voting for everyone">Moderate</button>

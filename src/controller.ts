@@ -221,6 +221,9 @@ export class Controller {
   ) {
     this.text = new TextEditor(store, renderer, (message) => this.notify(message));
     store.onConcealedSelection(() => this.notify("That area is hidden for now"));
+    store.subscribe(() => {
+      if (!store.allowsTool(this.tool)) this.setTool("select");
+    });
     this.clipboard = new ClipboardCommands(store, {
       editableSelection: () => this.editableSelection(),
       deleteSelection: () => this.deleteSelection(),
@@ -279,7 +282,9 @@ export class Controller {
     this.notices.add(listener);
   }
 
+  /** A tool moderators switched off for this person is refused with a notice. */
   setTool(tool: Tool): void {
+    if (!this.store.allowsTool(tool)) return this.notify("The moderator has switched that tool off for now");
     this.finishEditing();
     this.setSelectSeveral(false);
     this.tool = tool;

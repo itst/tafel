@@ -420,3 +420,21 @@ describe("placing a connector's label", () => {
     expect(stored().labelAt).toBeUndefined();
   });
 });
+
+describe("participants' tools", () => {
+  it("refuses a tool moderators switched off, with a notice, and puts down one that gets switched off", () => {
+    const { store, controller } = setup();
+    const notices: string[] = [];
+    controller.onNotice((message) => notices.push(message));
+    controller.setTool("pen");
+    store.setSession(new Set(), true, false, new Set(["sticky"]));
+    vi.advanceTimersByTime(20);
+    expect(controller.tool).toBe("select");
+    expect(notices).toEqual([]);
+    controller.setTool("pen");
+    expect(controller.tool).toBe("select");
+    expect(notices).toEqual(["The moderator has switched that tool off for now"]);
+    controller.setTool("sticky");
+    expect(controller.tool).toBe("sticky");
+  });
+});

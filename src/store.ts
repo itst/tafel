@@ -1,10 +1,11 @@
 import { LOCAL_ORIGIN, type BoardDoc } from "./boardDoc";
 import { latestPerFrame } from "./frameBatch";
 import { Listeners } from "./listeners";
-import type { Box, Item, Point, View } from "./model";
+import type { Box, Item, Point, Tool, View } from "./model";
 import type { Gather } from "./gather";
 import type { TimerState } from "./moderation";
 import { withBoxes } from "./ops";
+import { toolAllowed } from "./toolset";
 import { concealedIds, hiddenFrameIds } from "./reveal";
 
 /** How often a drag is written to the board; in between, only this browser shows it. */
@@ -34,6 +35,7 @@ export class Store {
   private hidden: ReadonlySet<string> = NONE;
   private guided = false;
   private layoutLocked = false;
+  private tools?: ReadonlySet<Tool>;
   /** What is hidden and concealed, kept until the items or the session change. */
   private concealment?: { items: Item[]; hidden: ReadonlySet<string>; frames: ReadonlySet<string>; concealed: ReadonlySet<string> };
   private readonly remoteChanges = latestPerFrame<void>(() => this.emit());
@@ -100,9 +102,20 @@ export class Store {
     return !(this.guided && this.layoutLocked);
   }
 
-  /** What moderators have set (hidden frames, locked layout), and whether that applies to this person. */
-  setSession(hidden: ReadonlySet<string>, guided: boolean, layoutLocked = false): void {
-    if (hidden === this.hidden && guided === this.guided && layoutLocked === this.layoutLocked) return;
+  /** Whether this person is offered `tool`; a guided person only what moderators chose. */
+  allowsTool(tool: Tool): boolean {
+    return toolAllowed(tool, this.tools, this.guided);
+  }
+
+  /** True while moderators have limited what this person adds. */
+  get toolsLimited(): boolean {
+    return this.guided && this.tools !== undefined;
+  }
+
+  /** What moderators have set (hidden frames, locked layout, tools), and whether that applies to this person. */
+  setSession(hidden: ReadonlySet<string>, guided: boolean, layoutLocked = false, tools?: ReadonlySet<Tool>): void {
+    if (hidden === this.hidden && guided === this.guided && layoutLocked === this.layoutLocked && tools === this.tools) return;
+    this.tools = tools;
     this.hidden = hidden;
     this.guided = guided;
     this.layoutLocked = layoutLocked;
@@ -145,6 +158,7 @@ export class Store {
     this.hidden = NONE;
     this.guided = false;
     this.layoutLocked = false;
+    this.tools = undefined;
     this.concealment = undefined;
     board.doc.on("update", this.onDocUpdate);
     this.emit();

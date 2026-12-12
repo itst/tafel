@@ -2,7 +2,9 @@ import type * as Y from "yjs";
 import { LOCAL_ORIGIN, type BoardDoc } from "./boardDoc";
 import { Listeners } from "./listeners";
 import { isItemId } from "./sanitize";
+import type { Tool } from "./model";
 import type { SessionSettings } from "./session";
+import { parseToolset } from "./toolset";
 
 /**
  * Session settings stored in the board document. Everything read back is untrusted and parsed; what fails to parse
@@ -61,6 +63,14 @@ export class SessionDoc {
     }, LOCAL_ORIGIN);
   }
 
+  /** What guided people may add; `undefined` is everything. */
+  setTools(tools: readonly Tool[] | undefined): void {
+    this.board.doc.transact(() => {
+      if (tools) this.state.set("tools", [...tools]);
+      else this.state.delete("tools");
+    }, LOCAL_ORIGIN);
+  }
+
   onChange(listener: () => void): () => void {
     return this.changes.add(listener);
   }
@@ -72,8 +82,9 @@ export class SessionDoc {
 
   private read(): SessionSettings {
     const start = this.state.get("start");
+    const tools = parseToolset(this.state.get("tools"));
     const hidden = new Set<string>();
     for (const [id, value] of this.hiddenMap) if (value === true && isItemId(id)) hidden.add(id);
-    return { ...(isItemId(start) ? { start } : {}), hidden, layoutLocked: this.state.get("layoutLocked") === true };
+    return { ...(isItemId(start) ? { start } : {}), hidden, layoutLocked: this.state.get("layoutLocked") === true, ...(tools ? { tools } : {}) };
   }
 }

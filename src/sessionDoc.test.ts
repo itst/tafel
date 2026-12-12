@@ -68,6 +68,14 @@ describe("SessionDoc", () => {
     expect(session.settings.layoutLocked).toBe(false);
   });
 
+  it("stores the participants' tools, and all tools again when cleared", () => {
+    const { board, session } = setup();
+    session.setTools(["sticky"]);
+    expect(new SessionDoc(new BoardDoc(board.encode())).settings.tools).toEqual(new Set(["sticky"]));
+    session.setTools(undefined);
+    expect(session.settings.tools).toBeUndefined();
+  });
+
   it("tells listeners about a change, and no longer after destroy", () => {
     const { session } = setup();
     let calls = 0;

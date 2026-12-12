@@ -278,6 +278,16 @@ describe("Store concealment", () => {
     expect(store.canUnlock).toBe(true);
   });
 
+  it("allows a guided person only the tools moderators chose", () => {
+    const store = setup();
+    expect(store.allowsTool("pen")).toBe(true);
+    store.setSession(new Set(), true, false, new Set(["sticky"]));
+    expect(store.allowsTool("pen")).toBe(false);
+    expect(store.allowsTool("sticky")).toBe(true);
+    store.setSession(new Set(), false, false, new Set(["sticky"]));
+    expect(store.allowsTool("pen")).toBe(true);
+  });
+
   it("forgets the session when another board opens", () => {
     const store = setup();
     store.setSession(new Set([frame.id]), true);

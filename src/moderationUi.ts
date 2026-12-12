@@ -16,6 +16,7 @@ import {
 import type { Renderer } from "./render";
 import { servedByServer } from "./sync";
 import { $, setHidden, setText } from "./dom";
+import { TOOLSETS, toolsetName, type ToolsetName } from "./toolset";
 import { read, write } from "./storage";
 import { setupVotingPanel } from "./votingUi";
 import { MAX_CLOCK_SKEW_MS, type Workspace } from "./workspace";
@@ -254,6 +255,11 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
   const layoutLockItem = $<HTMLButtonElement>("#layout-lock-item");
   layoutLockItem.addEventListener("click", () => workspace.settings.setLayoutLocked(!workspace.settings.settings.layoutLocked));
 
+  const toolsetItems = [...guide.querySelectorAll<HTMLButtonElement>("[data-toolset]")];
+  for (const item of toolsetItems) {
+    item.addEventListener("click", () => workspace.settings.setTools(TOOLSETS[item.dataset.toolset as ToolsetName]));
+  }
+
   const seenGathersKey = (): string => SEEN_GATHERS_PREFIX + workspace.current.id;
   const seenGathers = (): string[] => {
     try {
@@ -278,8 +284,12 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
   update = (): void => {
     setHidden(guide, !moderating());
     const { layoutLocked } = workspace.settings.settings;
-    setText(layoutLockItem, layoutLocked ? "✓ Lock layout" : "Lock layout");
     if (layoutLockItem.getAttribute("aria-checked") !== String(layoutLocked)) layoutLockItem.setAttribute("aria-checked", String(layoutLocked));
+    const chosen = toolsetName(workspace.settings.settings.tools);
+    for (const item of toolsetItems) {
+      const checked = String(item.dataset.toolset === chosen);
+      if (item.getAttribute("aria-checked") !== checked) item.setAttribute("aria-checked", checked);
+    }
     followGather();
     renderModeration();
     renderTimer();

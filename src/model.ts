@@ -37,7 +37,7 @@ export type InkItem = Boxed & {
 export type ImageItem = Boxed & { kind: "image"; src: string };
 /**
  * A drawing in one color, read from an SVG (`readIcon`). `path` and `evenOddPath` hold its path data by fill rule,
- * one path per line (`isIconPath`), at least one of them not empty; `vx`, `vy`, `vw`, `vh` is the area of it shown.
+ * one path per line (`hasIconPaths`), at least one of them not empty; `vx`, `vy`, `vw`, `vh` is the area of it shown.
  */
 export type IconItem = Boxed & {
   kind: "icon";

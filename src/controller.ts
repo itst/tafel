@@ -435,7 +435,7 @@ export class Controller {
   }
 
   /**
-   * Adds PNG, JPEG, GIF, WebP or AVIF files up to 4 MB, re-encoded as clean PNG/JPEG without metadata.
+   * Adds image files up to 4 MB: simple SVGs as icons, everything else re-encoded as clean PNG/JPEG without metadata.
    * Skipped files are reported via `onNotice`.
    */
   async insertImages(files: File[], at: Point = this.viewportCenter()): Promise<void> {

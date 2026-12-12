@@ -1,6 +1,6 @@
 import type { Box, IconItem } from "./model";
 import { hasValidBox, MAX_IMAGE_BYTES } from "./sanitize";
-import { type IconSource, readIcon, sizedSvg, SVG_TYPE } from "./svgIcon";
+import { iconPaths, type IconSource, readIcon, sizedSvg, SVG_TYPE } from "./svgIcon";
 
 const MAX_DIMENSION = 2048;
 const SVG_PICTURE_SIZE = 1024;
@@ -84,7 +84,7 @@ export async function drawSvg(source: string): Promise<HTMLCanvasElement> {
 function drawnBox(icon: IconSource): Box {
   const svg = document.createElementNS(SVG_NAMESPACE, "svg");
   const group = document.createElementNS(SVG_NAMESPACE, "g");
-  for (const d of `${icon.path}\n${icon.evenOddPath}`.split("\n").filter(Boolean)) {
+  for (const d of [...iconPaths(icon.path), ...iconPaths(icon.evenOddPath)]) {
     const path = document.createElementNS(SVG_NAMESPACE, "path");
     path.setAttribute("d", d);
     group.append(path);

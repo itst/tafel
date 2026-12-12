@@ -25,10 +25,23 @@ const NUMBER = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
 const PX_PER_PT = 4 / 3;
 
 /** Path data in the form icons store it: lines of plain path commands and numbers, each starting with a move. Empty is valid. */
-export const isIconPath = (value: unknown): value is string =>
-  typeof value === "string" &&
-  value.length <= MAX_ICON_PATH &&
-  (value === "" || (ICON_PATHS.test(value) && value.split("\n").length <= MAX_ICON_PATHS));
+const isIconPath = (value: unknown): value is string =>
+  typeof value === "string" && value.length <= MAX_ICON_PATH && (value === "" || ICON_PATHS.test(value));
+
+/** The single paths in an icon's path data. */
+export const iconPaths = (data: string): string[] => (data === "" ? [] : data.split("\n"));
+
+/** How many paths an icon draws, under both fill rules. */
+export const iconPathCount = (icon: Pick<IconSource, "path" | "evenOddPath">): number =>
+  iconPaths(icon.path).length + iconPaths(icon.evenOddPath).length;
+
+/** Whether both fields hold checked path data, together of at least one and at most `MAX_ICON_PATHS` paths. */
+export function hasIconPaths(icon: { path?: unknown; evenOddPath?: unknown }): boolean {
+  const { path, evenOddPath } = icon;
+  if (!isIconPath(path) || !isIconPath(evenOddPath)) return false;
+  const count = iconPathCount({ path, evenOddPath });
+  return count > 0 && count <= MAX_ICON_PATHS;
+}
 
 function matchAt(pattern: RegExp, source: string, at: number): RegExpExecArray | null {
   pattern.lastIndex = at;
@@ -142,7 +155,7 @@ export function readIcon(source: string): IconSource | undefined {
   const [color] = colors;
   const path = paths.nonzero.join("\n");
   const evenOddPath = paths.evenodd.join("\n");
-  if (!root || open.length > 0 || colors.size !== 1 || !isIconPath(path) || !isIconPath(evenOddPath)) return undefined;
+  if (!root || open.length > 0 || colors.size !== 1 || !hasIconPaths({ path, evenOddPath })) return undefined;
   const viewBox = viewBoxOf(root);
   return { path, evenOddPath, color, ...(viewBox ? { viewBox } : {}) };
 }

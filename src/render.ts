@@ -25,6 +25,7 @@ import {
 import { lineJumps } from "./jumps";
 import { nudgeLines } from "./nudge";
 import { shapeGeometry } from "./shapes";
+import { iconPaths } from "./svgIcon";
 import { ARROW_LENGTH, connectorGeometry, connectorLanes, LABEL_GAP, labelObstacles, labelSpot, type Lane, NO_LANE, pathData, pointAtFraction, ROUTE_PADDING } from "./route";
 import { RESIZE_HANDLES, type Guide, type ResizeHandle, type Spacing } from "./snap";
 import type { Peer, Store } from "./store";
@@ -908,7 +909,7 @@ function arrowHead(start: Point, end: Point): string {
 /** An icon's paths, built one by one from its checked fields and clipped to the area it shows. */
 function iconDrawing(item: IconItem): SVGElement {
   const paths = (data: string, rule: string): SVGElement[] =>
-    data ? data.split("\n").map((d) => svgElement("path", { d, fill: item.color, "fill-rule": rule })) : [];
+    iconPaths(data).map((d) => svgElement("path", { d, fill: item.color, "fill-rule": rule }));
   return svgElement(
     "svg",
     { width: item.w, height: item.h, viewBox: `${item.vx} ${item.vy} ${item.vw} ${item.vh}`, preserveAspectRatio: "none" },

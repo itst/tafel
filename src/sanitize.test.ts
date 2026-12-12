@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { MAX_BOARD_BYTES } from "../shared/protocol";
 import type { ConnectorItem, IconItem, ImageItem } from "./model";
 import { isValidItem, itemSize, withinBoardLimits } from "./sanitize";
+import { MAX_ICON_PATHS } from "./svgIcon";
 
 const connector = (id: string): ConnectorItem => ({ id, kind: "connector", from: "a", to: "b", color: "#000000" });
 
@@ -97,6 +98,19 @@ describe("icons", () => {
 
   it("counts both paths towards the board limit", () => {
     const sizeOf = (path: string, evenOddPath: string): number => itemSize({ ...icon, path, evenOddPath } as IconItem);
-    expect(sizeOf("M0 0h1", "M0 0")).toBe(sizeOf("", "") + 10);
+    expect(sizeOf("M0 0h1", "M0 0")).toBe(sizeOf("M0 0", "M0 0") + 2);
+  });
+
+  it("charges every path, so a full board stays quick to draw", () => {
+    const lines = Array(MAX_ICON_PATHS).fill("M0 0h1v1").join("\n");
+    const icons = Array.from({ length: 5000 }, (_, i) => ({ ...icon, id: `i${i}`, path: lines }) as IconItem);
+    expect(icons.every(isValidItem)).toBe(true);
+    expect(withinBoardLimits(icons).length * MAX_ICON_PATHS).toBeLessThan(250_000);
+  });
+
+  it("limits the paths of both fill rules together", () => {
+    const lines = Array(MAX_ICON_PATHS).fill("M0 0").join("\n");
+    expect(isValidItem({ ...icon, path: lines, evenOddPath: "" })).toBe(true);
+    expect(isValidItem({ ...icon, path: lines, evenOddPath: "M0 0" })).toBe(false);
   });
 });

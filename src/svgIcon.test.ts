@@ -58,6 +58,7 @@ it("declines what is not a lone svg element", () => {
 it("declines oversized drawings", () => {
   expect(readIcon(svg(`<path d="M0 0${" h1".repeat(MAX_ICON_PATH / 3)}"/>`))).toBeUndefined();
   expect(readIcon(svg(`<path d="${SQUARE}"/>`.repeat(MAX_ICON_PATHS + 1)))).toBeUndefined();
+  expect(readIcon(svg(`<path d="${SQUARE}"/>`.repeat(MAX_ICON_PATHS) + `<path fill-rule="evenodd" d="${SQUARE}"/>`))).toBeUndefined();
 });
 
 it("sizes the root element by its view box or its own size", () => {

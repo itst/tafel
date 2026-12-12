@@ -140,7 +140,7 @@ Votes are hidden only in the interface until the reveal, see "Security model" in
 | Arrow keys (+Shift) | Nudge 1 px (10 px) |
 | ] / [ | Bring to front / send to back |
 
-You can paste or drop images (up to 4 MB each) and paste plain text (it becomes a sticky). SVGs in a single color, such as icons from The Noun Project, stay sharp at any size and can be recolored like text; other SVGs, for example with several colors or text in them, become ordinary pictures. Boards export (**Export** menu) to `.tafel.json` (re-importable), SVG, PNG and PDF. PNG and PDF are made in the browser without libraries, so they work offline and from a page opened from disk: the SVG export is drawn into a canvas at twice its size (less for boards beyond 16 megapixels); the PDF is one page at the board's size holding that image losslessly, compressed with the browser's `CompressionStream`. Text in the PDF is therefore not selectable.
+You can paste or drop images (up to 4 MB each) and paste plain text (it becomes a sticky). SVGs made only of filled paths in a single color, such as most icons from The Noun Project, stay sharp at any size and can be recolored like text. Other SVGs become ordinary pictures, for example icons drawn with outlines (strokes), in several colors or with text in them. Boards export (**Export** menu) to `.tafel.json` (re-importable), SVG, PNG and PDF. PNG and PDF are made in the browser without libraries, so they work offline and from a page opened from disk: the SVG export is drawn into a canvas at twice its size (less for boards beyond 16 megapixels); the PDF is one page at the board's size holding that image losslessly, compressed with the browser's `CompressionStream`. Text in the PDF is therefore not selectable.
 
 ## Templates
 

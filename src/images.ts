@@ -3,6 +3,7 @@ import { hasValidBox, MAX_IMAGE_BYTES } from "./sanitize";
 import { iconPaths, type IconSource, readIcon, sizedSvg, SVG_TYPE } from "./svgIcon";
 
 const MAX_DIMENSION = 2048;
+/** Longest side, in px, SVG pictures are drawn at: above `MAX_IMAGE_SIZE`, so all of them are placed at that size. */
 const SVG_PICTURE_SIZE = 1024;
 const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 const JPEG_QUALITY = 0.9;
@@ -64,15 +65,17 @@ export async function reencodeImage(source: Blob | HTMLCanvasElement): Promise<E
 
 /**
  * Draws an SVG onto a canvas, where its scripts do not run and nothing external is loaded, and returns that.
+ * Its longer side becomes `side`, or by default its own size up to 2048 px.
  * It comes from a `data:` URL because Chrome taints canvases drawn from `blob:` SVGs that hold a `foreignObject`.
  */
-export async function drawSvg(source: string): Promise<HTMLCanvasElement> {
+export async function drawSvg(source: string, side?: number): Promise<HTMLCanvasElement> {
   const image = new Image();
   image.src = `data:${SVG_TYPE};charset=utf-8,${encodeURIComponent(source)}`;
   await image.decode();
   const { naturalWidth, naturalHeight } = image;
   if (naturalWidth === 0 || naturalHeight === 0) throw new Error("the SVG has no size");
-  const scale = Math.min(1, MAX_DIMENSION / Math.max(naturalWidth, naturalHeight));
+  const longest = Math.max(naturalWidth, naturalHeight);
+  const scale = (side ?? Math.min(longest, MAX_DIMENSION)) / longest;
   const width = Math.max(1, Math.round(naturalWidth * scale));
   const height = Math.max(1, Math.round(naturalHeight * scale));
   const canvas = Object.assign(document.createElement("canvas"), { width, height });
@@ -118,5 +121,5 @@ export async function importImage(file: Blob): Promise<EncodedImage | IconDrawin
   if (file.type !== SVG_TYPE) return reencodeImage(file);
   const source = await file.text();
   const icon = readIcon(source);
-  return (icon && trimIcon(icon, drawnBox(icon))) ?? reencodeImage(await drawSvg(sizedSvg(source, SVG_PICTURE_SIZE) ?? source));
+  return (icon && trimIcon(icon, drawnBox(icon))) ?? reencodeImage(await drawSvg(sizedSvg(source, SVG_PICTURE_SIZE) ?? source, SVG_PICTURE_SIZE));
 }

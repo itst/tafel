@@ -3,10 +3,8 @@ import { newId, type IconItem, type ImageItem, type Point } from "./model";
 import { IMAGE_TYPES, MAX_IMAGE_BYTES } from "./sanitize";
 import { SVG_TYPE } from "./svgIcon";
 
-/** Longest side, in board px, of a newly added image. */
+/** Longest side, in board px, of a newly added image. Smaller images keep their size, SVGs always get this one. */
 export const MAX_IMAGE_SIZE = 480;
-/** Shortest an icon's longer side gets, in board px: many are drawn on a grid of only 16 or 24. */
-export const MIN_ICON_SIZE = 96;
 
 /** What deciding about a file needs: its name, MIME type and size. */
 export type ImageFile = Pick<File, "name" | "type" | "size">;
@@ -68,8 +66,8 @@ export function reencodeNotices(accepted: ImageFile[], results: ReencodeResult[]
 }
 
 /**
- * Items for the prepared files, centred on `at` and scaled down to `MAX_IMAGE_SIZE`, icons also up to
- * `MIN_ICON_SIZE`; the item of the n-th file is shifted by n × `step`, so several don't cover each other.
+ * Items for the prepared files, centred on `at`: icons exactly `MAX_IMAGE_SIZE` on their longer side, images at
+ * most. The item of the n-th file is shifted by n × `step`, so several don't cover each other.
  */
 export function placeImages(results: ReencodeResult[], at: Point, step: number): (ImageItem | IconItem)[] {
   return results.flatMap((result, index): (ImageItem | IconItem)[] => {
@@ -78,7 +76,7 @@ export function placeImages(results: ReencodeResult[], at: Point, step: number):
     const isIcon = "path" in value;
     const [width, height] = isIcon ? [value.vw, value.vh] : [value.width, value.height];
     const longest = Math.max(width, height);
-    const scale = Math.min(isIcon ? Math.max(1, MIN_ICON_SIZE / longest) : 1, MAX_IMAGE_SIZE / longest);
+    const scale = isIcon ? MAX_IMAGE_SIZE / longest : Math.min(1, MAX_IMAGE_SIZE / longest);
     const w = width * scale;
     const h = height * scale;
     const offset = index * step;

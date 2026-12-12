@@ -77,9 +77,9 @@ describe("placeImages", () => {
 
   it.each([
     [1200, 600, 480, 240],
-    [24, 24, 96, 96],
-    [200, 100, 200, 100],
-  ])("draws a %i × %i icon at a usable size", (vw, vh, w, h) => {
+    [24, 24, 480, 480],
+    [200, 100, 480, 240],
+  ])("draws a %i × %i icon at the size every SVG gets", (vw, vh, w, h) => {
     const value = { path: "M0 0h9v9z", evenOddPath: "", color: "#1e88e5", vx: 3, vy: 4, vw, vh };
     const [icon] = placeImages([{ status: "fulfilled", value }], { x: 1000, y: 1000 }, 24);
     expect(icon).toMatchObject({ ...value, kind: "icon", x: 1000 - w / 2, y: 1000 - h / 2, w, h });

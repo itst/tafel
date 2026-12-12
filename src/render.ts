@@ -3,6 +3,7 @@ import { groupBounds } from "./groups";
 import {
   boundsOf,
   connectorEndpoints,
+  containsBox,
   fillOpacityOf,
   FRAME_TITLE_HEIGHT,
   intersects,
@@ -21,6 +22,7 @@ import {
   type TextBearingItem,
 } from "./model";
 import { lineJumps } from "./jumps";
+import { nudgeLines } from "./nudge";
 import { shapeGeometry } from "./shapes";
 import { ARROW_LENGTH, connectorGeometry, connectorLanes, LABEL_GAP, labelObstacles, labelSpot, type Lane, NO_LANE, pathData, pointAtFraction, ROUTE_PADDING } from "./route";
 import { RESIZE_HANDLES, type Guide, type ResizeHandle, type Spacing } from "./snap";
@@ -47,9 +49,10 @@ type Attrs = Record<string, string | number>;
 type Layer = "frames" | "connectors" | "items" | "labels";
 /**
  * `area` is set for routed connectors: a change to any box item touching it re-routes the connector. `labelEl` holds
- * a connector's label, which is drawn above the items, apart from its line in `el`.
+ * a connector's label, which is drawn above the items, apart from its line in `el`. `points` is the line drawn: `base`,
+ * its route on its own, moved apart from others by `nudgeLines` if it `nudges`.
  */
-type RenderedNode = { el: SVGGElement; labelEl?: SVGGElement; item: Item; deps: BoxItem[]; area?: Box; lane?: Lane; points?: Point[]; jumping?: boolean; labelSize?: LabelSize };
+type RenderedNode = { el: SVGGElement; labelEl?: SVGGElement; item: Item; deps: BoxItem[]; area?: Box; lane?: Lane; base?: Point[]; nudges?: boolean; points?: Point[]; jumping?: boolean; labelSize?: LabelSize };
 /** The size the label of a connector has with `text`; it depends on nothing else, so it is measured once per text. */
 type LabelSize = { text: string; w: number; h: number };
 
@@ -128,6 +131,8 @@ export class Renderer {
   editingId?: string;
   /** Where a label being dragged or added is shown before that is stored; `labelAt` undefined means placed automatically. */
   private labelPreview?: { id: string; labelAt: number | undefined };
+  /** The routes that `nudgeConnectors` last worked on. */
+  private nudgedRoutes: ReadonlySet<Point[]> = new Set();
   /** The lines of all connectors in z-order when jumps were last drawn. */
   private jumpedLines: Point[][] = [];
   /** The label group that `enlargeEditedLabel` scaled up, if any. */
@@ -307,13 +312,45 @@ export class Renderer {
           if (parent.children[index] !== el) parent.insertBefore(el, parent.children[index] ?? null);
         });
     }
+    const redrawn = new Set([...rebuilt, ...this.nudgeConnectors(items, changed.length > 0)]);
     this.drawJumps(items);
     this.fitLabels(rebuilt);
-    const redrawn = new Set(rebuilt);
     this.placeLabels(
       items.filter((item) => item.kind === "connector").map((item) => item.id),
       (id, reach) => redrawn.has(id) || changed.some((box) => intersects(box, reach)),
     );
+  }
+
+  /**
+   * Separates connectors that run on top of each other and returns the ids of those whose line changed. Skipped while
+   * every route and, as far as `boxesChanged` tells, every box is as before.
+   */
+  private nudgeConnectors(items: Item[], boxesChanged: boolean): string[] {
+    const connectors = items.flatMap((item) => {
+      const node = item.kind === "connector" ? this.nodes.get(item.id) : undefined;
+      return item.kind === "connector" && node?.base && node.nudges ? [{ item, node, base: node.base }] : [];
+    });
+    const routes = new Set(connectors.map(({ base }) => base));
+    if (!boxesChanged && routes.size === this.nudgedRoutes.size && [...routes].every((base) => this.nudgedRoutes.has(base))) return [];
+    this.nudgedRoutes = routes;
+    const nudged = nudgeLines(
+      connectors.map(({ item, node, base }) => {
+        const [from, to] = node.deps;
+        return { id: item.id, points: base, from, to, ends: item.ends ?? "end", routed: node.area !== undefined };
+      }),
+      items,
+    );
+    return connectors.flatMap(({ item, node }, index) => {
+      const points = nudged[index];
+      if (samePoints(points, node.points!)) return [];
+      node.points = points;
+      node.jumping = false;
+      const d = pathData(points, item.route ?? "straight");
+      node.el.querySelector(".connector-hit")!.setAttribute("d", d);
+      node.el.querySelector(".connector-line")!.setAttribute("d", d);
+      node.el.querySelector(".connector-arrows")!.setAttribute("d", arrowHeads(points, item.ends ?? "end"));
+      return [item.id];
+    });
   }
 
   /** Redraws the lines of connectors whose jumps over others may have changed: any line was redrawn, removed or restacked. */
@@ -529,7 +566,7 @@ export class Renderer {
   private buildConnector(item: ConnectorItem, from: BoxItem, to: BoxItem, items: Item[], lane: Lane): RenderedNode {
     const route = item.route ?? "straight";
     const ends = item.ends ?? "end";
-    const { points, label: middle, area } = connectorGeometry(route, from, to, items, lane, ends);
+    const { points, label: middle, area, blocked } = connectorGeometry(route, from, to, items, lane, ends);
     const d = pathData(points, route);
     const label = document.createElement("div");
     label.className = "label connector-label";
@@ -551,7 +588,8 @@ export class Renderer {
       svgElement("path", { d: arrowHeads(points, ends), class: "connector-arrows", fill: item.color }),
     );
     const labelEl = svgElement("g", { "data-id": item.id, class: "item connector" }, box);
-    return { el, labelEl, item, deps: [from, to], area, lane, points };
+    const nudges = !blocked && !containsBox(from, to) && !containsBox(to, from);
+    return { el, labelEl, item, deps: [from, to], area, lane, base: points, points, nudges };
   }
 
   /**
@@ -783,6 +821,9 @@ function orderAround(elements: Element[], fixed: number): void {
     if (previous.nextElementSibling !== elements[i]) previous.after(elements[i]);
   }
 }
+
+const samePoints = (a: Point[], b: Point[]): boolean =>
+  a === b || (a.length === b.length && a.every((p, i) => p.x === b[i].x && p.y === b[i].y));
 
 const sameLane = (a: Lane, b: Lane): boolean =>
   a.offset === b.offset && a.at === b.at && a.loop === b.loop && a.spread === b.spread;

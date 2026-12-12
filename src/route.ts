@@ -68,16 +68,15 @@ const unionOf = (boxes: Box[]): Box => {
 
 /** Items a route between `from` and `to` must avoid: notes, text, shapes and images other than the endpoints and anything containing them. */
 export function routeObstacles(items: Item[], from: BoxItem, to: BoxItem): BoxItem[] {
-  return items.filter(
-    (item): item is BoxItem =>
-      isBoxItem(item) &&
-      OBSTACLE_KINDS.has(item.kind) &&
-      item.id !== from.id &&
-      item.id !== to.id &&
-      !containsBox(item, from) &&
-      !containsBox(item, to),
-  );
+  return items.filter((item): item is BoxItem => isObstacle(item) && blocksRoute(item, from, to));
 }
+
+/** Whether routes avoid `item` at all: notes, text, shapes and images. */
+export const isObstacle = (item: Item): item is BoxItem => isBoxItem(item) && OBSTACLE_KINDS.has(item.kind);
+
+/** Whether a route between `from` and `to` must avoid the obstacle `item`: not one of them and not containing one. */
+export const blocksRoute = (item: BoxItem, from: BoxItem, to: BoxItem): boolean =>
+  item.id !== from.id && item.id !== to.id && !containsBox(item, from) && !containsBox(item, to);
 
 /** Both endpoints' bounding box, expanded by `ROUTE_MARGIN`. */
 export function searchArea(from: Box, to: Box): Box {
@@ -593,6 +592,14 @@ function exitPoint(item: BoxItem, origin: Point, target: Point): Point {
   const ry = item.h / 2;
   const t = exitParameter(shape, (origin.x - item.x - rx) / rx, (origin.y - item.y - ry) / ry, (target.x - origin.x) / rx, (target.y - origin.y) / ry);
   return t === undefined ? origin : { x: origin.x + (target.x - origin.x) * t, y: origin.y + (target.y - origin.y) * t };
+}
+
+/** Where a line from inside `item` at `p` toward `next` leaves its outline, for an end moved along a side; `p` itself on boxes. */
+export function outlineEnd(item: BoxItem, p: Point, next: Point): Point {
+  if (outlineOf(item) === "box") return p;
+  const middle = center(item);
+  const inside = p.x === next.x ? { x: p.x, y: middle.y } : { x: middle.x, y: p.y };
+  return insideOutline(item, inside) ? exitPoint(item, inside, next) : p;
 }
 
 /** The ends of a straight connector between the centres: on the box for boxes (as `connectorEndpoints`), on the outline for other shapes. */

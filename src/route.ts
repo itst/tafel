@@ -28,7 +28,7 @@ export const MAX_GRID_NODES = 100_000;
 export const LANE_GAP = 16;
 /** How far a self-loop reaches beyond its item; more than `ARROW_ROOM`, so the arrowhead sits on a straight run. */
 export const SELF_LOOP_REACH = 32;
-/** Distance a label moved out from under an item keeps from items, where there is room. */
+/** Distance a label moved clear of an item keeps from items, where there is room. */
 export const LABEL_GAP = 4;
 
 const OBSTACLE_KINDS = new Set<Item["kind"]>(["sticky", "text", "shape", "image"]);
@@ -626,7 +626,7 @@ export function connectorGeometry(
 }
 
 /**
- * Items that can cover the label of a connector between `from` and `to`, since items are drawn above connectors:
+ * Items that the label of a connector between `from` and `to` should not overlap:
  * what its route avoids plus the connected items themselves, but nothing that contains one of them.
  */
 export function labelObstacles(items: Item[], from: BoxItem, to: BoxItem): BoxItem[] {
@@ -672,8 +672,8 @@ function runsInside(points: Point[], boxes: Box[]): Run[] {
 }
 
 /**
- * Where the middle of a label of `size` goes on a connector along `points`: at its `lane`'s position or, if one of
- * `obstacles` would cover it there, at the nearest position where none does. Labels of parallel connectors stay in
+ * Where the middle of a label of `size` goes on a connector along `points`: at its `lane`'s position or, if it
+ * would overlap one of `obstacles` there, at the nearest position where it does not. Labels of parallel connectors stay in
  * their own stretch of the length, clear of its ends. Without a free position the label stays where it was.
  */
 export function labelSpot(points: Point[], lane: Lane, size: { w: number; h: number }, obstacles: Box[]): Point {

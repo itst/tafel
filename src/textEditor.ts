@@ -6,6 +6,8 @@ import { shiftIntoBand } from "./touch";
 
 /** Screen px kept between the edited text and the top of the canvas or the bottom of the visual viewport. */
 const EDIT_MARGIN = 16;
+/** Screen px from the canvas edges that a connector's label keeps when editing starts, so no toolbar covers it. */
+const LABEL_MARGIN = 80;
 
 /** The text in a label as typed, without the line break browsers add at the end. */
 const typedText = (label: HTMLElement | null): string => label?.innerText.replace(/\n$/, "") ?? "";
@@ -91,9 +93,17 @@ export class TextEditor {
     this.editing = { id, boardId: this.store.boardId, item, initial: typedText(label), listeners };
     this.renderer.editingId = id;
     label.setAttribute("contenteditable", "plaintext-only");
-    label.focus();
+    const fit = (): void => {
+      label.toggleAttribute("data-empty", typedText(label) === "");
+      this.renderer.fitLabel(id);
+    };
+    if (item.kind === "connector") {
+      fit();
+      this.panTo(label);
+    }
+    label.focus({ preventScroll: true });
     selectContents(label);
-    label.addEventListener("input", () => this.renderer.fitLabel(id), { signal });
+    label.addEventListener("input", fit, { signal });
     label.addEventListener("blur", () => this.finish(), { signal });
     label.addEventListener(
       "keydown",
@@ -145,6 +155,7 @@ export class TextEditor {
     const text = typedText(label);
     const at = label ? this.boardPoint(label) : { x: 0, y: 0 };
     label?.removeAttribute("contenteditable");
+    label?.removeAttribute("data-empty");
     if (label && label === document.activeElement) label.blur();
     window.getSelection()?.removeAllRanges();
     if (editing.boardId !== this.store.boardId) return;
@@ -169,6 +180,16 @@ export class TextEditor {
     const canvas = this.renderer.svg.getBoundingClientRect();
     const { x, y, zoom } = this.store.view;
     return { x: (rect.left + rect.width / 2 - canvas.left - x) / zoom, y: (rect.top + rect.height / 2 - canvas.top - y) / zoom };
+  }
+
+  /** Pans the board so a connector's label, which can be far from where the connector was double-clicked, is in view. */
+  private panTo(label: HTMLElement): void {
+    const rect = label.getBoundingClientRect();
+    const canvas = this.renderer.svg.getBoundingClientRect();
+    const dx = shiftIntoBand(rect.left, rect.right, canvas.left + LABEL_MARGIN, canvas.right - LABEL_MARGIN);
+    const dy = shiftIntoBand(rect.top, rect.bottom, canvas.top + LABEL_MARGIN, canvas.bottom - LABEL_MARGIN);
+    const { view } = this.store;
+    if (dx !== 0 || dy !== 0) this.store.setView({ ...view, x: view.x + dx, y: view.y + dy });
   }
 
   /**

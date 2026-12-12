@@ -43,9 +43,12 @@ const LOCK_BADGE_SIZE = 16;
 const LOCK_PATH = "M4 7V5a4 4 0 0 1 8 0v2M3 7h10v8H3z";
 
 type Attrs = Record<string, string | number>;
-type Layer = "frames" | "connectors" | "items";
-/** `area` is set for routed connectors: a change to any box item touching it re-routes the connector. */
-type RenderedNode = { el: SVGGElement; item: Item; deps: BoxItem[]; area?: Box; lane?: Lane; points?: Point[]; labelSize?: LabelSize };
+type Layer = "frames" | "connectors" | "items" | "labels";
+/**
+ * `area` is set for routed connectors: a change to any box item touching it re-routes the connector. `labelEl` holds
+ * a connector's label, which is drawn above the items, apart from its line in `el`.
+ */
+type RenderedNode = { el: SVGGElement; labelEl?: SVGGElement; item: Item; deps: BoxItem[]; area?: Box; lane?: Lane; points?: Point[]; labelSize?: LabelSize };
 /** The size the label of a connector has with `text`; it depends on nothing else, so it is measured once per text. */
 type LabelSize = { text: string; w: number; h: number };
 
@@ -109,7 +112,7 @@ export function pathFromPoints(points: Point[]): string {
   return `M${tenth(first.x)} ${tenth(first.y)}${segments.join("")}L${tenth(last.x)} ${tenth(last.y)}`;
 }
 
-const layerOf = (item: Item): Layer =>
+const layerOf = (item: Item): Exclude<Layer, "labels"> =>
   item.kind === "frame" ? "frames" : item.kind === "connector" ? "connectors" : "items";
 
 /** Renders the board as SVG, diffing items by object identity. */
@@ -122,6 +125,8 @@ export class Renderer {
   private readonly nodes = new Map<string, RenderedNode>();
   /** The item whose label is being edited. It keeps its label element when redrawn, since replacing it ends the edit. */
   editingId?: string;
+  /** The label group that `enlargeEditedLabel` scaled up, if any. */
+  private enlarged?: SVGGElement;
   private zoom = 1;
   private items: Item[] = [];
   private votes: VoteView = {};
@@ -146,6 +151,7 @@ export class Renderer {
       frames: svgElement("g"),
       connectors: svgElement("g"),
       items: svgElement("g"),
+      labels: svgElement("g"),
     };
     this.overlayLayer = svgElement("g", { class: "overlay" });
     this.cursorLayer = svgElement("g", { class: "cursors" });
@@ -157,6 +163,7 @@ export class Renderer {
       this.layers.frames,
       this.layers.connectors,
       this.layers.items,
+      this.layers.labels,
       this.resultLayer,
       this.overlayLayer,
       this.cursorLayer,
@@ -176,6 +183,7 @@ export class Renderer {
     this.svg.style.backgroundPosition = `${view.x}px ${view.y}px`;
     this.items = items;
     this.drawItems(items);
+    this.enlargeEditedLabel();
     this.drawVotes(items, view.zoom);
     this.drawOverlay(items, selection, overlay, view.zoom, matchMedia("(pointer: coarse)").matches);
     this.drawCursors(store.peers, view.zoom);
@@ -203,7 +211,8 @@ export class Renderer {
 
   /** The editable label of a box item or connector. */
   labelOf(id: string): HTMLElement | null {
-    return this.nodes.get(id)?.el.querySelector<HTMLElement>(".label") ?? null;
+    const node = this.nodes.get(id);
+    return (node?.labelEl ?? node?.el)?.querySelector<HTMLElement>(".label") ?? null;
   }
 
   exportSvg(bounds: Box): string {
@@ -212,7 +221,7 @@ export class Renderer {
     const content = svgElement(
       "g",
       {},
-      ...(["frames", "connectors", "items"] as const).map((layer) => this.layers[layer].cloneNode(true)),
+      ...(["frames", "connectors", "items", "labels"] as const).map((layer) => this.layers[layer].cloneNode(true)),
       svgElement(
         "g",
         { class: "vote-results" },
@@ -236,7 +245,7 @@ export class Renderer {
 
   private syncItems(items: Item[]): void {
     const byId = new Map(items.map((item) => [item.id, item]));
-    const ordered: Record<Layer, SVGGElement[]> = { frames: [], connectors: [], items: [] };
+    const ordered: Record<Layer, SVGGElement[]> = { frames: [], connectors: [], items: [], labels: [] };
     const seen = new Set<string>();
     const rebuilt: string[] = [];
     const changed = this.changedBoxes(items, byId);
@@ -252,13 +261,18 @@ export class Renderer {
       if (!node || node.item !== item || node.deps.some((dep, i) => dep !== deps[i]) || rerouted(node) || moved(node, lane)) {
         const previous = node;
         const previousSize = previous && this.fittedSize(item.id);
-        const fresh = item.kind === "connector" ? this.buildConnector(item, deps[0], deps[1], items, lane) : { el: this.build(item), item, deps };
+        const fresh: RenderedNode = item.kind === "connector" ? this.buildConnector(item, deps[0], deps[1], items, lane) : { el: this.build(item), item, deps };
         if (previous?.item.kind === item.kind && item.id === this.editingId) {
-          if (item.kind === "connector") patchConnector(previous.el, fresh.el);
-          else patchBoxItem(previous.el, fresh.el);
-          node = { ...fresh, el: previous.el };
+          if (previous.labelEl) {
+            previous.el.remove();
+            node = { ...fresh, labelEl: previous.labelEl };
+          } else {
+            patchBoxItem(previous.el, fresh.el);
+            node = { ...fresh, el: previous.el };
+          }
         } else {
           previous?.el.remove();
+          previous?.labelEl?.remove();
           node = fresh;
         }
         node.labelSize = previous?.labelSize;
@@ -269,15 +283,18 @@ export class Renderer {
       }
       seen.add(item.id);
       ordered[layerOf(item)].push(node.el);
+      if (node.labelEl) ordered.labels.push(node.labelEl);
     }
     for (const [id, node] of this.nodes) {
       if (seen.has(id)) continue;
       node.el.remove();
+      node.labelEl?.remove();
       this.nodes.delete(id);
     }
     for (const layer of Object.keys(ordered) as Layer[]) {
       const parent = this.layers[layer];
-      const edited = this.editingId === undefined ? undefined : this.nodes.get(this.editingId)?.el;
+      const editedNode = this.editingId === undefined ? undefined : this.nodes.get(this.editingId);
+      const edited = editedNode?.labelEl ?? editedNode?.el;
       const fixed = edited ? ordered[layer].indexOf(edited) : -1;
       if (fixed >= 0) orderAround(ordered[layer], fixed);
       else
@@ -301,7 +318,7 @@ export class Renderer {
     const targets = ids.flatMap((id) => {
       const node = this.nodes.get(id);
       const label = this.labelOf(id);
-      return node?.points && label?.textContent ? [{ id, node, points: node.points, size: this.labelSize(node, label) }] : [];
+      return node?.points && label && (label.textContent || id === this.editingId) ? [{ id, node, points: node.points, size: this.labelSize(node, label) }] : [];
     });
     for (const { id, node, points, size } of targets) {
       const xs = points.map((p) => p.x);
@@ -312,9 +329,21 @@ export class Renderer {
       const [from, to] = node.deps;
       const obstacles = labelObstacles(this.items, from, to).filter((item) => intersects(item, padded(reach, LABEL_GAP)));
       const middle = labelSpot(points, node.lane ?? NO_LANE, size, obstacles);
-      const box = node.el.querySelector(".connector-label-box")!;
+      const box = node.labelEl!.querySelector(".connector-label-box")!;
       for (const [name, value] of Object.entries(labelBoxAt(middle))) box.setAttribute(name, String(value));
     }
+  }
+
+  /** Shows the connector label being edited at no less than its size at zoom 1, so it can be read on a zoomed-out board. */
+  private enlargeEditedLabel(): void {
+    this.enlarged?.removeAttribute("transform");
+    const labelEl = this.editingId === undefined ? undefined : this.nodes.get(this.editingId)?.labelEl;
+    this.enlarged = this.zoom < 1 ? labelEl : undefined;
+    const box = this.enlarged?.querySelector(".connector-label-box");
+    if (!box) return;
+    const x = Number(box.getAttribute("x")) + LABEL_BOX.w / 2;
+    const y = Number(box.getAttribute("y")) + LABEL_BOX.h / 2;
+    this.enlarged!.setAttribute("transform", `translate(${x} ${y}) scale(${1 / this.zoom}) translate(${-x} ${-y})`);
   }
 
   /** Measures a connector's label unless its size with this text is known. */
@@ -343,6 +372,7 @@ export class Renderer {
 
   /** Shows the item's own text after an edit that changed nothing: someone else may have changed it during the edit. */
   refreshLabel(id: string): void {
+    this.enlargeEditedLabel();
     const item = this.nodes.get(id)?.item;
     const label = this.labelOf(id);
     if (!item || !label) return;
@@ -356,6 +386,7 @@ export class Renderer {
   fitLabel(id: string): void {
     this.fitLabels([id]);
     this.placeLabels([id]);
+    this.enlargeEditedLabel();
   }
 
   private fitLabels(ids: string[]): void {
@@ -463,9 +494,9 @@ export class Renderer {
       svgElement("path", { d, class: "connector-hit" }),
       svgElement("path", { d, class: "connector-line", stroke: item.color }),
       svgElement("path", { d: arrowHeads(points, ends), class: "connector-arrows", fill: item.color }),
-      box,
     );
-    return { el, item, deps: [from, to], area, lane, points };
+    const labelEl = svgElement("g", { "data-id": item.id, class: "item connector" }, box);
+    return { el, labelEl, item, deps: [from, to], area, lane, points };
   }
 
   /**
@@ -666,18 +697,6 @@ function spacingMarker(spacing: Spacing, zoom: number): SVGGElement {
     line(along(spacing.to, -tick), along(spacing.to, tick)),
     svgElement("g", { transform: `translate(${middle.x} ${middle.y}) scale(${1 / zoom})` }, label),
   );
-}
-
-const CONNECTOR_PARTS = [".connector-hit", ".connector-line", ".connector-arrows", ".connector-label-box"];
-
-/** Gives `target`'s path, arrowhead and label box the geometry of `source`, keeping `target`'s label element (and its focus). */
-function patchConnector(target: SVGGElement, source: SVGGElement): void {
-  for (const selector of CONNECTOR_PARTS) {
-    const to = target.querySelector(selector);
-    const from = source.querySelector(selector);
-    if (!to || !from) continue;
-    copyAttributes(to, from);
-  }
 }
 
 function copyAttributes(target: Element, source: Element): void {

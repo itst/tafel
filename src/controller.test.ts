@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BoardDoc } from "./boardDoc";
 import { Controller } from "./controller";
-import { createBoxItem, type BoxItem, type Item } from "./model";
+import { createBoxItem, createConnector, type BoxItem, type Item } from "./model";
 import { Renderer } from "./render";
 import { Store } from "./store";
 
@@ -199,5 +199,43 @@ describe("typing while others edit", () => {
       expect(texts(other)).toEqual(["other"]);
       expect(notices).toEqual([]);
     });
+  });
+});
+
+describe("labelling a connector", () => {
+  const start = (rect: { x: number; y: number; width: number; height: number }) => {
+    const { mine, theirs, store, renderer, controller } = setup();
+    const connector = createConnector(mine.id, theirs.id);
+    store.commit([...store.items, connector]);
+    controller.draw();
+    const label = renderer.labelOf(connector.id)!;
+    // happy-dom has no layout: the canvas is 1000 × 700 and the label is at `rect`
+    vi.spyOn(renderer.svg, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 1000, 700));
+    vi.spyOn(label, "getBoundingClientRect").mockReturnValue(new DOMRect(rect.x, rect.y, rect.width, rect.height));
+    store.select([connector.id]);
+    controller.editSelection();
+    return { store, label };
+  };
+  const inView = { x: 450, y: 300, width: 100, height: 20 };
+
+  it("shows a hint until something is typed", () => {
+    const { label } = start(inView);
+    expect(label.hasAttribute("data-empty")).toBe(true);
+    label.textContent = "because";
+    label.dispatchEvent(new Event("input"));
+    expect(label.hasAttribute("data-empty")).toBe(false);
+    label.textContent = "";
+    label.dispatchEvent(new Event("input"));
+    expect(label.hasAttribute("data-empty")).toBe(true);
+    label.blur();
+    expect(label.hasAttribute("data-empty")).toBe(false);
+  });
+
+  it("leaves the view alone when the label is in it", () => {
+    expect(start(inView).store.view).toEqual({ x: 0, y: 0, zoom: 1 });
+  });
+
+  it("pans to a label outside the view, clear of the toolbars", () => {
+    expect(start({ ...inView, x: 1400, y: -500 }).store.view).toEqual({ x: -580, y: 580, zoom: 1 });
   });
 });

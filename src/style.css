@@ -494,6 +494,25 @@ button.danger {
   user-select: text;
 }
 
+.canvas .connector-label[contenteditable] {
+  outline: 2px solid var(--accent);
+}
+
+/* Safari puts the cursor of an empty label where its text alignment says: at the start, not across the hint. */
+.canvas .connector-label[data-empty] {
+  text-align: start;
+}
+
+.canvas .connector-label[data-empty]::before {
+  content: "Add a label";
+  color: #5f6b73;
+}
+
+/* The outline around the label shows what is being edited; the selection line would run through the text. */
+.canvas:has(.connector-label[contenteditable]) .selection-line {
+  display: none;
+}
+
 .overlay {
   pointer-events: none;
 }

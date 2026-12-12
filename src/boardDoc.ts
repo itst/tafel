@@ -133,6 +133,10 @@ export class BoardDoc {
     for (const id of [...this.assets.keys()]) if (!used.has(id)) this.assets.delete(id);
   }
 
+  /**
+   * The valid items in z-order. Simultaneous edits can leave an item out of `order`; those come last, sorted by id,
+   * because the map's own order differs from one browser to the next.
+   */
   private read(): Item[] {
     const result: Item[] = [];
     const seen = new Set<string>();
@@ -144,7 +148,8 @@ export class BoardDoc {
       if (isValidItem(item) && item.id === id) result.push(item);
     };
     for (const id of this.order.toArray()) include(id);
-    for (const id of this.itemMap.keys()) include(id);
+    const unordered = [...this.itemMap.keys()].filter((id) => !seen.has(id));
+    for (const id of unordered.sort()) include(id);
     return withinBoardLimits(result);
   }
 

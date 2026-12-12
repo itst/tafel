@@ -41,6 +41,21 @@ const PNG = `data:image/png;base64,${btoa(String.fromCharCode(...PNG_BYTES))}`;
 const image = (): Item => ({ id: crypto.randomUUID(), kind: "image", x: 0, y: 0, w: 10, h: 10, src: PNG });
 const assetCount = (board: BoardDoc): number => board.doc.getMap("assets").size;
 
+describe("BoardDoc stacking", () => {
+  it("stacks items missing from the order the same way for everyone", () => {
+    const [a, b] = [{ ...note("a"), id: "a" }, { ...note("b"), id: "b" }];
+    const boards = [
+      [a, b],
+      [b, a],
+    ].map((items) => {
+      const board = new BoardDoc();
+      for (const item of items) board.doc.getMap("items").set(item.id, item);
+      return board;
+    });
+    expect(boards[0].items).toEqual(boards[1].items);
+  });
+});
+
 describe("BoardDoc image assets", () => {
   it("stores one asset for images with the same data", () => {
     const board = BoardDoc.fromItems("Board", [image(), image()]);

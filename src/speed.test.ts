@@ -1,0 +1,45 @@
+import { expect, it } from "vitest";
+import { expandGroups } from "./groups";
+import { createBoxItem, type Box, type BoxItem, type Point } from "./model";
+import { routeOrthogonal } from "./route";
+
+const b = (x: number, y: number, w: number, h: number): Box => ({ x, y, w, h });
+const segments = (points: Point[]): [Point, Point][] => points.slice(1).map((q, i) => [points[i], q]);
+const sticky = (id: string, x = 0, y = 0): BoxItem => ({ ...createBoxItem("sticky", { x, y, w: 100, h: 100 }), id });
+
+function seeded(seed: number): () => number {
+  let state = seed;
+  return () => {
+    state = (state * 1664525 + 1013904223) % 4294967296;
+    return state / 4294967296;
+  };
+}
+
+it("routes 50 connectors among 200 boxes in under 1000 ms", () => {
+  const random = seeded(7);
+  const boxes = Array.from({ length: 200 }, () => b(Math.round(random() * 4000), Math.round(random() * 3000), 100, 100));
+  const started = performance.now();
+  for (let i = 0; i < 50; i++) {
+    const from = boxes[i];
+    const to = boxes[(i * 7 + 13) % 200];
+    if (from === to) continue;
+    routeOrthogonal(from, to, boxes.filter((box) => box !== from && box !== to));
+  }
+  expect(performance.now() - started).toBeLessThan(1000);
+});
+
+it("routes across a 1000-item board quickly", () => {
+  const random = seeded(11);
+  const boxes = Array.from({ length: 1000 }, () => b(Math.round(random() * 8000), Math.round(random() * 6000), 100, 100));
+  const started = performance.now();
+  const points = routeOrthogonal(b(-500, -500, 100, 100), b(8600, 6600, 100, 100), boxes);
+  expect(performance.now() - started).toBeLessThan(100);
+  expect(segments(points).every(([p, q]) => p.x === q.x || p.y === q.y)).toBe(true);
+});
+
+it("expands a 5000-member group in under 50 ms", () => {
+  const items = Array.from({ length: 5000 }, (_, i) => ({ ...sticky(`n${i}`, i * 10, 0), group: "g" }));
+  const started = performance.now();
+  expect(expandGroups(items, ["n0"]).size).toBe(5000);
+  expect(performance.now() - started).toBeLessThan(50);
+});

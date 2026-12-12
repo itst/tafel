@@ -80,18 +80,6 @@ describe("routeOrthogonal", () => {
     const points = routeOrthogonal(b(0, 0, 100, 100), b(300, 0, 100, 100), [wall]);
     expect(segments(points).every(([p, q]) => p.x === q.x || p.y === q.y)).toBe(true);
   });
-  it("routes 50 connectors among 200 boxes in under 1000 ms", () => {
-    const random = seeded(7);
-    const boxes = Array.from({ length: 200 }, () => b(Math.round(random() * 4000), Math.round(random() * 3000), 100, 100));
-    const started = performance.now();
-    for (let i = 0; i < 50; i++) {
-      const from = boxes[i];
-      const to = boxes[(i * 7 + 13) % 200];
-      if (from === to) continue;
-      routeOrthogonal(from, to, boxes.filter((box) => box !== from && box !== to));
-    }
-    expect(performance.now() - started).toBeLessThan(1000);
-  });
 });
 
 describe("routeObstacles", () => {
@@ -165,14 +153,6 @@ describe("review fixes", () => {
     const points = routeOrthogonal(b(0, 0, 100, 100), b(600, 600, 100, 100), neighbours);
     expect(segments(points).every(([p, q]) => p.x === q.x || p.y === q.y)).toBe(true);
     expect(segments(points).some((s) => neighbours.some((n) => crosses(s, n)))).toBe(false);
-  });
-  it("routes across a 1000-item board quickly", () => {
-    const random = seeded(11);
-    const boxes = Array.from({ length: 1000 }, () => b(Math.round(random() * 8000), Math.round(random() * 6000), 100, 100));
-    const started = performance.now();
-    const points = routeOrthogonal(b(-500, -500, 100, 100), b(8600, 6600, 100, 100), boxes);
-    expect(performance.now() - started).toBeLessThan(100);
-    expect(segments(points).every(([p, q]) => p.x === q.x || p.y === q.y)).toBe(true);
   });
   it("makes a failed route depend on every obstacle", () => {
     const cage = [b(-60, -60, 220, 30), b(-60, 130, 220, 30), b(-60, -60, 30, 220), b(130, -60, 30, 220)];

@@ -72,15 +72,6 @@ describe("cloneItems", () => {
   });
 });
 
-describe("expandGroups performance", () => {
-  it("expands a 5000-member group in under 50 ms", () => {
-    const items = Array.from({ length: 5000 }, (_, i) => ({ ...sticky(`n${i}`, i * 10, 0), group: "g" }));
-    const started = performance.now();
-    expect(expandGroups(items, ["n0"]).size).toBe(5000);
-    expect(performance.now() - started).toBeLessThan(50);
-  });
-});
-
 describe("lockGroupState", () => {
   const state = (items: Item[], selected: string[]) => lockGroupState(items, new Set(selected));
 

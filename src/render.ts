@@ -20,6 +20,7 @@ import {
   type ShapeItem,
   type TextBearingItem,
 } from "./model";
+import { lineJumps } from "./jumps";
 import { shapeGeometry } from "./shapes";
 import { ARROW_LENGTH, connectorGeometry, connectorLanes, LABEL_GAP, labelObstacles, labelSpot, type Lane, NO_LANE, pathData, pointAtFraction, ROUTE_PADDING } from "./route";
 import { RESIZE_HANDLES, type Guide, type ResizeHandle, type Spacing } from "./snap";
@@ -48,7 +49,7 @@ type Layer = "frames" | "connectors" | "items" | "labels";
  * `area` is set for routed connectors: a change to any box item touching it re-routes the connector. `labelEl` holds
  * a connector's label, which is drawn above the items, apart from its line in `el`.
  */
-type RenderedNode = { el: SVGGElement; labelEl?: SVGGElement; item: Item; deps: BoxItem[]; area?: Box; lane?: Lane; points?: Point[]; labelSize?: LabelSize };
+type RenderedNode = { el: SVGGElement; labelEl?: SVGGElement; item: Item; deps: BoxItem[]; area?: Box; lane?: Lane; points?: Point[]; jumping?: boolean; labelSize?: LabelSize };
 /** The size the label of a connector has with `text`; it depends on nothing else, so it is measured once per text. */
 type LabelSize = { text: string; w: number; h: number };
 
@@ -127,6 +128,8 @@ export class Renderer {
   editingId?: string;
   /** Where a label being dragged or added is shown before that is stored; `labelAt` undefined means placed automatically. */
   private labelPreview?: { id: string; labelAt: number | undefined };
+  /** The lines of all connectors in z-order when jumps were last drawn. */
+  private jumpedLines: Point[][] = [];
   /** The label group that `enlargeEditedLabel` scaled up, if any. */
   private enlarged?: SVGGElement;
   private zoom = 1;
@@ -304,12 +307,32 @@ export class Renderer {
           if (parent.children[index] !== el) parent.insertBefore(el, parent.children[index] ?? null);
         });
     }
+    this.drawJumps(items);
     this.fitLabels(rebuilt);
     const redrawn = new Set(rebuilt);
     this.placeLabels(
       items.filter((item) => item.kind === "connector").map((item) => item.id),
       (id, reach) => redrawn.has(id) || changed.some((box) => intersects(box, reach)),
     );
+  }
+
+  /** Redraws the lines of connectors whose jumps over others may have changed: any line was redrawn, removed or restacked. */
+  private drawJumps(items: Item[]): void {
+    const connectors = items.flatMap((item) => {
+      const node = item.kind === "connector" ? this.nodes.get(item.id) : undefined;
+      return item.kind === "connector" && node?.points ? [{ item, node, points: node.points }] : [];
+    });
+    const lines = connectors.map(({ points }) => points);
+    if (lines.length === this.jumpedLines.length && lines.every((points, index) => points === this.jumpedLines[index])) return;
+    this.jumpedLines = lines;
+    const jumps = lineJumps(connectors.map(({ item, points }) => ({ points, rounded: item.route === "rounded", ends: item.ends ?? "end" })));
+    connectors.forEach(({ item, node, points }, index) => {
+      if (jumps[index].length === 0 && !node.jumping) return;
+      node.jumping = jumps[index].length > 0;
+      const line = node.el.querySelector(".connector-line")!;
+      const d = pathData(points, item.route ?? "straight", jumps[index]);
+      if (line.getAttribute("d") !== d) line.setAttribute("d", d);
+    });
   }
 
   /**

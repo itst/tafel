@@ -12,6 +12,7 @@ import {
   type Item,
   type Point,
 } from "./model";
+import { JUMP_RADIUS, type Jump } from "./jumps";
 import { type ConnectorOutline, insidePolygon, polygonExit, shapeGeometry } from "./shapes";
 
 export const ROUTE_PADDING = 16;
@@ -381,25 +382,44 @@ export function connectorPoints(route: ConnectorRoute, from: Box, to: Box, obsta
 const num = (v: number): string => String(Math.round(v * 100) / 100);
 const pt = (p: Point): string => `${num(p.x)} ${num(p.y)}`;
 
-/** SVG path data; rounded routes replace each corner with a quadratic curve of radius up to `CORNER_RADIUS`, at most half of either adjacent segment. */
-export function pathData(points: Point[], route: ConnectorRoute): string {
+/** Radius of the curve that replaces corner `index` of a rounded route: up to `CORNER_RADIUS`, at most half of either adjacent segment. */
+export function cornerRadius(points: Point[], index: number): number {
+  const [before, corner, after] = [points[index - 1], points[index], points[index + 1]];
+  return Math.min(CORNER_RADIUS, Math.hypot(corner.x - before.x, corner.y - before.y) / 2, Math.hypot(after.x - corner.x, after.y - corner.y) / 2);
+}
+
+/**
+ * The path of `jump` on the segment from `p` to `q`: a quarter circle out, a flat top if it spans several crossings,
+ * and a quarter circle back. It bulges upwards, or to the right on a vertical line, whichever way the line runs.
+ */
+function jumpData(p: Point, q: Point, { from, to }: Jump): string {
+  const length = Math.hypot(q.x - p.x, q.y - p.y);
+  const [ux, uy] = [(q.x - p.x) / length, (q.y - p.y) / length];
+  const left = ux > 1e-6 || (Math.abs(ux) <= 1e-6 && uy > 0);
+  const [nx, ny] = left ? [uy, -ux] : [-uy, ux];
+  const r = JUMP_RADIUS;
+  const at = (along: number, out: number): string => pt({ x: p.x + ux * along + nx * out, y: p.y + uy * along + ny * out });
+  const arc = `A${r} ${r} 0 0 ${left ? 1 : 0} `;
+  const top = to - from > 2 * r + 1e-6 ? `L${at(to - r, r)}` : "";
+  return `L${at(from, 0)}${arc}${at(from + r, r)}${top}${arc}${at(to, 0)}`;
+}
+
+/** SVG path data with `jumps` over other connectors, sorted along the line; rounded routes get curves for corners (see `cornerRadius`). */
+export function pathData(points: Point[], route: ConnectorRoute, jumps: Jump[] = []): string {
   if (points.length === 0) return "";
   let d = `M${pt(points[0])}`;
   for (let i = 1; i < points.length; i++) {
     const p = points[i];
     const prev = points[i - 1];
     const next = points[i + 1];
-    if (route !== "rounded" || !next) {
+    for (const jump of jumps) if (jump.segment === i - 1) d += jumpData(prev, p, jump);
+    const r = route === "rounded" && next ? cornerRadius(points, i) : 0;
+    if (r <= 0) {
       d += `L${pt(p)}`;
       continue;
     }
     const lenIn = Math.hypot(p.x - prev.x, p.y - prev.y);
     const lenOut = Math.hypot(next.x - p.x, next.y - p.y);
-    const r = Math.min(CORNER_RADIUS, lenIn / 2, lenOut / 2);
-    if (r <= 0) {
-      d += `L${pt(p)}`;
-      continue;
-    }
     const start = { x: p.x - ((p.x - prev.x) / lenIn) * r, y: p.y - ((p.y - prev.y) / lenIn) * r };
     const end = { x: p.x + ((next.x - p.x) / lenOut) * r, y: p.y + ((next.y - p.y) / lenOut) * r };
     d += `L${pt(start)}Q${pt(p)} ${pt(end)}`;

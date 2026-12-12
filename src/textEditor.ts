@@ -157,7 +157,7 @@ export class TextEditor {
     const label = this.renderer.labelOf(editing.id);
     const text = typedText(label);
     const at = label ? this.boardPoint(label) : { x: 0, y: 0 };
-    this.renderer.endLabelPreview();
+    this.renderer.endLabelPreview(editing.id);
     label?.removeAttribute("contenteditable");
     label?.removeAttribute("data-empty");
     if (label && label === document.activeElement) label.blur();

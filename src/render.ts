@@ -53,6 +53,8 @@ type Layer = "frames" | "connectors" | "items" | "labels";
  * its route on its own, moved apart from others by `nudgeLines` if it `nudges`.
  */
 type RenderedNode = { el: SVGGElement; labelEl?: SVGGElement; item: Item; deps: BoxItem[]; area?: Box; lane?: Lane; base?: Point[]; nudges?: boolean; points?: Point[]; jumping?: boolean; labelSize?: LabelSize };
+/** A connector label to place; `byHand` if someone put it somewhere. */
+type LabelTarget = { id: string; node: RenderedNode; points: Point[]; size: LabelSize; byHand: boolean };
 /** The size the label of a connector has with `text`; it depends on nothing else, so it is measured once per text. */
 type LabelSize = { text: string; w: number; h: number };
 
@@ -129,6 +131,8 @@ export class Renderer {
   private readonly nodes = new Map<string, RenderedNode>();
   /** The item whose label is being edited. It keeps its label element when redrawn, since replacing it ends the edit. */
   editingId?: string;
+  /** The box each connector label covers, as other labels avoid it, and whether someone put it there. */
+  private readonly placedLabels = new Map<string, { box: Box; byHand: boolean }>();
   /** Where a label being dragged or added is shown before that is stored; `labelAt` undefined means placed automatically. */
   private labelPreview?: { id: string; labelAt: number | undefined };
   /** The routes that `nudgeConnectors` last worked on. */
@@ -315,10 +319,7 @@ export class Renderer {
     const redrawn = new Set([...rebuilt, ...this.nudgeConnectors(items, changed.length > 0)]);
     this.drawJumps(items);
     this.fitLabels(rebuilt);
-    this.placeLabels(
-      items.filter((item) => item.kind === "connector").map((item) => item.id),
-      (id, reach) => redrawn.has(id) || changed.some((box) => intersects(box, reach)),
-    );
+    this.settleLabels(redrawn, changed);
   }
 
   /**
@@ -372,35 +373,70 @@ export class Renderer {
     });
   }
 
+  /** The connector whose label someone here is typing or dragging. Other labels keep avoiding its last place until that ends. */
+  private get heldLabel(): string | undefined {
+    return this.editingId ?? this.labelPreview?.id;
+  }
+
   /**
-   * Moves the labels of connectors `ids` along their line to where no item covers them (see `labelSpot`). `affected`
-   * tells whether that may have changed, given the box around every place the label can be.
+   * Places the labels of connectors `redrawn` and every label they, or the boxes `changed`, may push away or make room
+   * for. Labels put somewhere by hand stay; the others follow in order of their ids, each avoiding those before it, so
+   * every client gets the same result.
    */
-  private placeLabels(ids: string[], affected: (id: string, reach: Box) => boolean = () => true): void {
-    const targets = ids.flatMap((id) => {
-      const node = this.nodes.get(id);
-      const label = this.labelOf(id);
-      return node?.points && label && (label.textContent || id === this.editingId) ? [{ id, node, points: node.points, size: this.labelSize(node, label) }] : [];
-    });
-    for (const { id, node, points, size } of targets) {
-      const xs = points.map((p) => p.x);
-      const ys = points.map((p) => p.y);
-      const [x, y] = [Math.min(...xs) - size.w / 2, Math.min(...ys) - size.h / 2];
-      const reach = { x, y, w: Math.max(...xs) + size.w / 2 - x, h: Math.max(...ys) + size.h / 2 - y };
-      if (!affected(id, padded(reach, LABEL_GAP))) continue;
-      const { labelAt } = this.labelPreview?.id === id ? this.labelPreview : (node.item as ConnectorItem);
-      const middle = labelAt === undefined ? this.automaticSpot(node, points, size) : pointAtFraction(points, labelAt);
-      const box = node.labelEl!.querySelector(".connector-label-box")!;
-      for (const [name, value] of Object.entries(labelBoxAt(middle))) box.setAttribute(name, String(value));
+  private settleLabels(redrawn: ReadonlySet<string>, changed: Box[] = []): void {
+    const targets = new Map(this.items.flatMap(({ id, kind }) => {
+      const target = kind === "connector" ? this.labelTarget(id) : undefined;
+      return target ? [[id, target] as const] : [];
+    }));
+    const dirty = [...changed];
+    for (const [id, { box }] of this.placedLabels) {
+      if (targets.has(id) && !redrawn.has(id)) continue;
+      dirty.push(box);
+      if (!targets.has(id) || id !== this.heldLabel) this.placedLabels.delete(id);
+    }
+    const ordered = [...targets.values()].sort((a, b) => Number(b.byHand) - Number(a.byHand) || (a.id < b.id ? -1 : 1));
+    for (const target of ordered) {
+      const { id, points, size, byHand } = target;
+      const line = boundsOf(points.map((p) => ({ ...p, w: 0, h: 0 })))!;
+      const reach = { x: line.x - size.w / 2 - LABEL_GAP, y: line.y - size.h / 2 - LABEL_GAP, w: line.w + size.w + 2 * LABEL_GAP, h: line.h + size.h + 2 * LABEL_GAP };
+      if (!redrawn.has(id) && !dirty.some((box) => intersects(box, reach))) continue;
+      const box = this.placeLabel(target);
+      if (id === this.heldLabel) continue;
+      const before = this.placedLabels.get(id)?.box;
+      this.placedLabels.set(id, { box, byHand });
+      if (before && before.x === box.x && before.y === box.y && before.w === box.w && before.h === box.h) continue;
+      dirty.push(box, ...(before ? [before] : []));
     }
   }
 
-  /** Where the label of a connector along `points` goes unless someone put it elsewhere. */
-  private automaticSpot(node: RenderedNode, points: Point[], size: LabelSize): Point {
+  /** What is needed to place the label of connector `id`, if it shows one. */
+  private labelTarget(id: string): LabelTarget | undefined {
+    const node = this.nodes.get(id);
+    const label = this.labelOf(id);
+    if (!node?.points || !label || (!label.textContent && id !== this.editingId)) return undefined;
+    const byHand = (node.item as ConnectorItem).labelAt !== undefined;
+    return { id, node, points: node.points, size: this.labelSize(node, label), byHand };
+  }
+
+  /** Moves a label to where it belongs along its line and returns the box it covers there. */
+  private placeLabel({ id, node, points, size }: LabelTarget): Box {
+    const { labelAt } = this.labelPreview?.id === id ? this.labelPreview : (node.item as ConnectorItem);
+    const middle = labelAt === undefined ? this.automaticSpot(id, node, points, size) : pointAtFraction(points, labelAt);
+    const box = node.labelEl!.querySelector(".connector-label-box")!;
+    for (const [name, value] of Object.entries(labelBoxAt(middle))) box.setAttribute(name, String(value));
+    return { x: middle.x - size.w / 2, y: middle.y - size.h / 2, w: size.w, h: size.h };
+  }
+
+  /** Where the label of connector `id` along `points` goes unless someone put it elsewhere. */
+  private automaticSpot(id: string, node: RenderedNode, points: Point[], size: LabelSize): Point {
     const reach = padded(boundsOf(points.map((p) => ({ ...p, w: 0, h: 0 })))!, Math.max(size.w, size.h) + LABEL_GAP);
     const [from, to] = node.deps;
     const obstacles = labelObstacles(this.items, from, to).filter((item) => intersects(item, reach));
-    return labelSpot(points, node.lane ?? NO_LANE, size, obstacles);
+    const labels: Box[] = [];
+    for (const [other, { box, byHand }] of this.placedLabels) {
+      if (other !== id && (byHand || other < id) && intersects(box, reach)) labels.push(box);
+    }
+    return labelSpot(points, node.lane ?? NO_LANE, size, obstacles, labels);
   }
 
   /** The line of connector `id`, the middle of its label and where that would be if placed automatically. */
@@ -410,20 +446,21 @@ export class Renderer {
     if (!node?.labelEl || !node.points || !label) return undefined;
     const box = node.labelEl.querySelector(".connector-label-box")!;
     const middle = { x: Number(box.getAttribute("x")) + LABEL_BOX.w / 2, y: Number(box.getAttribute("y")) + LABEL_BOX.h / 2 };
-    return { points: node.points, middle, automatic: this.automaticSpot(node, node.points, this.labelSize(node, label)) };
+    return { points: node.points, middle, automatic: this.automaticSpot(id, node, node.points, this.labelSize(node, label)) };
   }
 
   /** Shows the label of connector `id` at `labelAt` (undefined: placed automatically) without storing it, until `endLabelPreview`. */
   previewLabel(id: string, labelAt: number | undefined): void {
     this.labelPreview = { id, labelAt };
-    this.placeLabels([id]);
+    const target = this.labelTarget(id);
+    if (target) this.placeLabel(target);
   }
 
-  /** Puts a label moved by `previewLabel` back to where its item says. */
-  endLabelPreview(): void {
-    const id = this.labelPreview?.id;
+  /** Ends an edit of label `edited` or a `previewLabel`: puts the label where its item says and lets others make room. */
+  endLabelPreview(edited?: string): void {
+    const id = edited ?? this.labelPreview?.id;
     this.labelPreview = undefined;
-    if (id !== undefined) this.placeLabels([id]);
+    if (id !== undefined) this.settleLabels(new Set([id]));
   }
 
   /** Shows the connector label being edited at no less than its size at zoom 1, so it can be read on a zoomed-out board. */
@@ -474,10 +511,13 @@ export class Renderer {
     this.fitLabel(id);
   }
 
-  /** After a label's text changed: shrinks a sticky note's or shape's until it fits, moves a connector's clear of items. */
+  /** After a label's text changed: shrinks a sticky note's or shape's until it fits, moves a connector's clear of items and labels. */
   fitLabel(id: string): void {
     this.fitLabels([id]);
-    this.placeLabels([id]);
+    if (id === this.heldLabel) {
+      const target = this.labelTarget(id);
+      if (target) this.placeLabel(target);
+    } else this.settleLabels(new Set([id]));
     this.enlargeEditedLabel();
   }
 

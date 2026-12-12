@@ -91,3 +91,99 @@ it("shows a label at full size while it is edited on a zoomed-out board", () => 
   renderer.refreshLabel("line");
   expect(transform()).toBeNull();
 });
+
+const card = (id: string, x: number, y: number): Item => ({ ...createBoxItem("rect", { x, y, w: 100, h: 60 }), id });
+// "a" runs down and "b" across, both labelled where they cross, at 450, 330
+const crossed = [card("top", 400, 0), card("bottom", 400, 600), card("left", 0, 300), card("right", 800, 300)];
+const link = (id: string, from: string, to: string, more: Partial<ConnectorItem> = {}): ConnectorItem => ({ id, kind: "connector", from, to, color: "#000000", label: id, ...more });
+const down = link("a", "top", "bottom");
+const across = link("b", "left", "right");
+
+function placed() {
+  const { renderer, draw } = setup();
+  const at = (id: string): [number, number] => {
+    const { x, y } = renderer.labelPlace(id)!.middle;
+    return [x, y];
+  };
+  return { renderer, draw, at };
+}
+
+it("moves an automatic label out from under another, whatever the stacking order, and back when that one goes", () => {
+  const { draw, at } = placed();
+  draw([...crossed, down, across]);
+  expect(at("a")).toEqual([450, 330]);
+  expect(at("b")).toEqual([346, 330]);
+  draw([...crossed, across, down]);
+  expect([at("a"), at("b")]).toEqual([[450, 330], [346, 330]]);
+  draw([...crossed, across, { ...down, label: undefined }]);
+  expect(at("b")).toEqual([450, 330]);
+  draw([...crossed, across, down]);
+  expect(at("b")).toEqual([346, 330]);
+  draw([...crossed, across]);
+  expect(at("b")).toEqual([450, 330]);
+});
+
+it("leaves labels placed by hand where they are and moves automatic ones around them", () => {
+  const { draw, at } = placed();
+  draw([...crossed, down, { ...across, labelAt: 0.5 }]);
+  expect(at("b")).toEqual([450, 330]);
+  expect(at("a")).toEqual([450, 306]);
+  draw([...crossed, down, across]);
+  expect([at("a"), at("b")]).toEqual([[450, 330], [346, 330]]);
+});
+
+it("ignores other labels when there is no spot clear of both items and labels", () => {
+  const { draw, at } = placed();
+  // "b" can only be clear of items around its middle, where "a" is
+  draw([...crossed, down, { ...across }, { ...createBoxItem("rect", { x: 100, y: 320, w: 290, h: 20 }), id: "w1" }, { ...createBoxItem("rect", { x: 510, y: 320, w: 290, h: 20 }), id: "w2" }]);
+  expect(at("a")).toEqual([450, 330]);
+  expect(at("b")).toEqual([450, 330]);
+});
+
+it("lets other labels stay while one is dragged and settles them afterwards", () => {
+  const { renderer, draw, at } = placed();
+  draw([...crossed, down, across]);
+  renderer.previewLabel("a", 0.25);
+  draw([...crossed, down, across, card("elsewhere", 2000, 2000)]);
+  expect(at("b")).toEqual([346, 330]);
+  draw([...crossed, { ...down, labelAt: 0.25 }, across]);
+  renderer.endLabelPreview();
+  expect(at("b")).toEqual([450, 330]);
+});
+
+it("lets other labels stay while one is typed and settles them afterwards", () => {
+  const { renderer, draw, at } = placed();
+  const empty = { ...down, label: undefined };
+  draw([...crossed, empty, across]);
+  renderer.editingId = "a";
+  renderer.labelOf("a")!.textContent = "New";
+  renderer.fitLabel("a");
+  draw([...crossed, empty, across, card("left2", 340, 900)]);
+  expect(at("b")).toEqual([450, 330]);
+  draw([...crossed, { ...down, label: "New" }, across]);
+  renderer.editingId = undefined;
+  renderer.endLabelPreview("a");
+  expect(at("b")).toEqual([346, 330]);
+});
+
+it("places labels the same whether a board changed step by step or is drawn at once", () => {
+  let state = 11;
+  const pick = (n: number): number => Math.floor(((state = (state * 1664525 + 1013904223) % 4294967296) / 4294967296) * n);
+  const step = placed();
+  let boxes = Array.from({ length: 12 }, (_, i) => card(`c${i}`, pick(6) * 150, pick(6) * 110));
+  let links = Array.from({ length: 14 }, (_, i) => link(`l${i}`, `c${pick(12)}`, `c${pick(12)}`)).filter(({ from, to }) => from !== to);
+  for (let round = 0; round < 150; round++) {
+    const i = pick(boxes.length);
+    const j = pick(links.length);
+    const change = pick(4);
+    if (change === 0) boxes = boxes.map((b, k) => (k === i ? card(b.id, pick(6) * 150, pick(6) * 110) : b));
+    if (change === 1) links = links.map((l, k) => (k === j ? { ...l, label: l.label ? undefined : l.id } : l));
+    if (change === 2) links = links.map((l, k) => (k === j ? { ...l, labelAt: l.labelAt === undefined ? pick(10) / 10 : undefined } : l));
+    if (change === 3) links = [...links.slice(j), ...links.slice(0, j)];
+    const items = [...boxes, ...links];
+    step.draw(items);
+    const once = placed();
+    once.draw(items);
+    for (const { id, label } of links) if (label) expect([round, id, step.at(id)]).toEqual([round, id, once.at(id)]);
+  }
+});

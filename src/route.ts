@@ -719,8 +719,15 @@ function runsInside(points: Point[], boxes: Box[]): Run[] {
  * Where the middle of a label of `size` goes on a connector along `points`: at its `lane`'s position or, if it
  * would overlap one of `obstacles` there, at the nearest position where it does not. Labels of parallel connectors stay in
  * their own stretch of the length, clear of its ends. Without a free position the label stays where it was.
+ * Other `labels` are avoided too, unless only a spot on one of them is clear of the obstacles.
  */
-export function labelSpot(points: Point[], lane: Lane, size: { w: number; h: number }, obstacles: Box[]): Point {
+export function labelSpot(points: Point[], lane: Lane, size: { w: number; h: number }, obstacles: Box[], labels: Box[] = []): Point {
+  const clear = labels.length > 0 ? clearSpot(points, lane, size, [...obstacles, ...labels]) : undefined;
+  return clear ?? clearSpot(points, lane, size, obstacles) ?? pointAtFraction(points, lane.at);
+}
+
+/** The spot for `labelSpot` that is clear of all `obstacles`, if there is one. */
+function clearSpot(points: Point[], lane: Lane, size: { w: number; h: number }, obstacles: Box[]): Point | undefined {
   const length = points.slice(1).reduce((sum, q, i) => sum + Math.hypot(q.x - points[i].x, q.y - points[i].y), 0);
   const usual = pointAtFraction(points, lane.at);
   if (length === 0) return usual;
@@ -743,5 +750,5 @@ export function labelSpot(points: Point[], lane: Lane, size: { w: number; h: num
   };
   if (nearest(0, []) === target) return usual;
   const at = nearest(LABEL_GAP, borders) ?? nearest(0, borders);
-  return at === undefined ? usual : pointAtFraction(points, at / length);
+  return at === undefined ? undefined : pointAtFraction(points, at / length);
 }

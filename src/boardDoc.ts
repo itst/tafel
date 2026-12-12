@@ -9,12 +9,6 @@ const MERGE_ORIGIN = Symbol("merge");
 type StoredImage = Omit<ImageItem, "src"> & { asset: string };
 type StoredItem = Exclude<Item, ImageItem> | StoredImage;
 
-/**
- * Whether moving an item for the first time gives it an entry in `geometry`. Turn this on only once no open page is
- * older than the release that introduced `geometry`: such pages would go on showing the item where it was.
- */
-const CREATE_GEOMETRY = false;
-
 const BOX_FIELDS: ReadonlySet<string> = new Set(["x", "y", "w", "h"]);
 
 /** Whether two versions of an item differ in more than their box. Item fields are plain values, never objects. */
@@ -46,9 +40,10 @@ export class BoardDoc {
   private cache: Item[] = [];
   private dirty = true;
 
+  /** Without `createGeometry` a board writes like the release before this one, which only updated existing entries. */
   constructor(
     update?: Uint8Array,
-    private readonly createGeometry = CREATE_GEOMETRY,
+    private readonly createGeometry = true,
   ) {
     this.doc = new Y.Doc();
     if (update) Y.applyUpdate(this.doc, update);

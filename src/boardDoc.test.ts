@@ -109,13 +109,13 @@ describe("BoardDoc geometry", () => {
     board.undoManager.stopCapturing();
     board.apply(board.items.map((item) => (item.id === id ? ({ ...item, ...patch } as Item) : item)));
   };
-  /** A board that gives moved items an entry in `geometry`, as the next release will, and a copy that does not. */
-  const pair = (item: Item): { next: BoardDoc; current: BoardDoc } => {
+  /** A board, and a copy of it in a page of the previous release, which creates no entries in `geometry`. */
+  const pair = (item: Item): { board: BoardDoc; previous: BoardDoc } => {
     const state = BoardDoc.fromItems("Board", [item]).encode();
-    const [next, current] = [new BoardDoc(state, true), new BoardDoc(state)];
-    next.doc.on("update", (update: Uint8Array) => current.merge(update));
-    current.doc.on("update", (update: Uint8Array) => next.merge(update));
-    return { next, current };
+    const [board, previous] = [new BoardDoc(state), new BoardDoc(state, false)];
+    board.doc.on("update", (update: Uint8Array) => previous.merge(update));
+    previous.doc.on("update", (update: Uint8Array) => board.merge(update));
+    return { board, previous };
   };
   const sizeOf = (board: BoardDoc, edit: () => void): number => {
     let size = 0;
@@ -126,42 +126,43 @@ describe("BoardDoc geometry", () => {
     return size;
   };
 
-  it("does not create entries yet, since pages from before they existed would not see the move", () => {
+  it("stores a move apart from the item", () => {
     const item = note("a");
     const board = BoardDoc.fromItems("Board", [item]);
-    change(board, item.id, { x: 50 });
     expect(geometry(board).size).toBe(0);
-    expect(stored(board, item.id)).toMatchObject({ x: 50 });
+    change(board, item.id, { x: 50 });
+    expect(geometry(board).get(item.id)).toEqual({ x: 50, y: 0, w: 100, h: 100 });
+    expect(stored(board, item.id)).toEqual(item);
   });
 
-  it("shows items moved by the next release where they were moved to", () => {
+  it("shows items moved by this release where they were moved to", () => {
     const item = note("a");
-    const { next, current } = pair(item);
-    change(next, item.id, { x: 50, w: 70 });
-    expect(geometry(next).size).toBe(1);
-    expect(current.items).toEqual([{ ...item, x: 50, w: 70 }]);
+    const { board, previous } = pair(item);
+    change(board, item.id, { x: 50, w: 70 });
+    expect(geometry(board).size).toBe(1);
+    expect(previous.items).toEqual([{ ...item, x: 50, w: 70 }]);
   });
 
   it("moves an item that has an entry for everyone", () => {
     const item = note("a");
-    const { next, current } = pair(item);
-    change(next, item.id, { x: 50 });
-    change(current, item.id, { x: 80 });
-    expect(next.items).toEqual([{ ...item, x: 80 }]);
-    expect(current.items).toEqual(next.items);
+    const { board, previous } = pair(item);
+    change(board, item.id, { x: 50 });
+    change(previous, item.id, { x: 80 });
+    expect(board.items).toEqual([{ ...item, x: 80 }]);
+    expect(previous.items).toEqual(board.items);
   });
 
   it("sends only the box when a large drawing is moved", () => {
     const item = stroke();
-    const { next, current } = pair(item);
-    expect(sizeOf(next, () => change(next, item.id, { x: 50 }))).toBeLessThan(300);
-    expect(sizeOf(current, () => change(current, item.id, { x: 80 }))).toBeLessThan(300);
+    const { board, previous } = pair(item);
+    expect(sizeOf(board, () => change(board, item.id, { x: 50 }))).toBeLessThan(300);
+    expect(sizeOf(previous, () => change(previous, item.id, { x: 80 }))).toBeLessThan(300);
   });
 
   it("keeps both when one person moves an item while another edits its text", () => {
     const item = note("a");
-    const start = new BoardDoc(BoardDoc.fromItems("Board", [item]).encode(), true);
-    const other = new BoardDoc(start.encode(), true);
+    const start = new BoardDoc(BoardDoc.fromItems("Board", [item]).encode());
+    const other = new BoardDoc(start.encode());
     change(start, item.id, { x: 50 });
     change(other, item.id, { text: "edited" });
     start.merge(other.encode());
@@ -172,34 +173,34 @@ describe("BoardDoc geometry", () => {
 
   it("undoes and redoes a move also after someone else edited the text", () => {
     const item = note("a");
-    const { next, current } = pair(item);
-    change(next, item.id, { x: 50 });
-    change(current, item.id, { text: "edited" });
-    next.undoManager.undo();
-    expect(next.items).toEqual([{ ...item, text: "edited" }]);
-    expect(current.items).toEqual(next.items);
-    next.undoManager.redo();
-    expect(current.items).toEqual([{ ...item, x: 50, text: "edited" }]);
+    const { board, previous } = pair(item);
+    change(board, item.id, { x: 50 });
+    change(previous, item.id, { text: "edited" });
+    board.undoManager.undo();
+    expect(board.items).toEqual([{ ...item, text: "edited" }]);
+    expect(previous.items).toEqual(board.items);
+    board.undoManager.redo();
+    expect(previous.items).toEqual([{ ...item, x: 50, text: "edited" }]);
   });
 
   it("undoes a change of text and size in one step", () => {
     const item = note("a");
-    const { next } = pair(item);
-    change(next, item.id, { text: "longer", h: 200 });
-    expect(next.items).toEqual([{ ...item, text: "longer", h: 200 }]);
-    next.undoManager.undo();
-    expect(next.items).toEqual([item]);
+    const { board } = pair(item);
+    change(board, item.id, { text: "longer", h: 200 });
+    expect(board.items).toEqual([{ ...item, text: "longer", h: 200 }]);
+    board.undoManager.undo();
+    expect(board.items).toEqual([item]);
   });
 
   it("removes the entry with its item and brings back both on undo", () => {
     const item = note("a");
-    const { next, current } = pair(item);
-    change(next, item.id, { x: 50 });
-    current.undoManager.stopCapturing();
-    current.apply([]);
-    expect(geometry(next).size).toBe(0);
-    current.undoManager.undo();
-    expect(next.items).toEqual([{ ...item, x: 50 }]);
+    const { board, previous } = pair(item);
+    change(board, item.id, { x: 50 });
+    previous.undoManager.stopCapturing();
+    previous.apply([]);
+    expect(geometry(board).size).toBe(0);
+    previous.undoManager.undo();
+    expect(board.items).toEqual([{ ...item, x: 50 }]);
   });
 
   it("adds an item where it says, even if an entry for its id was left behind", () => {
@@ -223,7 +224,7 @@ describe("BoardDoc geometry", () => {
 
   it("keeps every item the same object until it changes", () => {
     const [moved, other] = [note("a"), note("b")];
-    const board = new BoardDoc(BoardDoc.fromItems("Board", [moved, other]).encode(), true);
+    const board = new BoardDoc(BoardDoc.fromItems("Board", [moved, other]).encode());
     const target = { ...board.items[0], x: 50 } as Item;
     board.apply([target, board.items[1]]);
     const [a, b] = board.items;
@@ -235,10 +236,10 @@ describe("BoardDoc geometry", () => {
 
   it("moves an image without losing its data", () => {
     const item = image();
-    const { next, current } = pair(item);
-    change(next, item.id, { x: 50 });
-    expect(current.items).toEqual([{ ...item, x: 50 }]);
-    expect(new BoardDoc(next.encode()).items).toEqual(current.items);
+    const { board, previous } = pair(item);
+    change(board, item.id, { x: 50 });
+    expect(previous.items).toEqual([{ ...item, x: 50 }]);
+    expect(new BoardDoc(board.encode()).items).toEqual(previous.items);
   });
 
   /** Small seeded random numbers, so a failing run can be repeated. */
@@ -265,22 +266,22 @@ describe("BoardDoc geometry", () => {
     for (let seed = 1; seed <= 100; seed++) {
       const random = randomOf(seed);
       const state = BoardDoc.fromItems("Board", [note("a"), note("b"), note("c")]).encode();
-      const [next, current] = [new BoardDoc(state, true), new BoardDoc(state)];
+      const [board, previous] = [new BoardDoc(state), new BoardDoc(state, false)];
       for (let step = 0; step < 40; step++) {
         const edit = randomEdit(random, `new-${step}`);
-        perform(next, edit);
-        perform(current, edit);
-        expect(next.items, `seed ${seed}, step ${step}`).toEqual(current.items);
+        perform(board, edit);
+        perform(previous, edit);
+        expect(board.items, `seed ${seed}, step ${step}`).toEqual(previous.items);
       }
-      expect(new BoardDoc(next.encode()).items).toEqual(next.items);
+      expect(new BoardDoc(board.encode()).items).toEqual(board.items);
     }
   });
 
-  it("ends up the same for everyone when this and the next release edit one board at once", () => {
+  it("ends up the same for everyone when this and the previous release edit one board at once", () => {
     for (let seed = 1; seed <= 100; seed++) {
       const random = randomOf(seed);
       const state = BoardDoc.fromItems("Board", [note("a"), note("b"), note("c")]).encode();
-      const boards = [new BoardDoc(state, true), new BoardDoc(state), new BoardDoc(state, true)];
+      const boards = [new BoardDoc(state), new BoardDoc(state, false), new BoardDoc(state)];
       for (let step = 0; step < 60; step++) {
         perform(boards[random(3)], randomEdit(random, `new-${step}`));
         if (random(4) === 0) boards[random(3)].merge(boards[random(3)].encode());

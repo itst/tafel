@@ -14,6 +14,7 @@ import {
   isBoxItem,
   isCreatableKind,
   isLocked,
+  keepsAspect,
   MIN_SIZE,
   newId,
   STROKE_KINDS,
@@ -779,13 +780,13 @@ export class Controller {
     return near ? undefined : Math.round(at * 10_000) / 10_000;
   }
 
-  /** Corners keep the aspect ratio of images and of several items resized together. */
+  /** Corners keep the aspect ratio of images, icons and of several items resized together. */
   private applyResize(gesture: GestureOf<"resize">, e: PointerEvent): void {
     const delta = this.dragDelta(gesture, e);
     if (!delta) return;
     const { single, bounds, edges, targets } = gesture;
     const threshold = this.snapThreshold(e);
-    const keepAspect = isCorner(edges) && (!single || single.kind === "image");
+    const keepAspect = isCorner(edges) && (!single || keepsAspect(single));
     const snapped = keepAspect
       ? resizeKeepingAspect(bounds, edges, delta.x, delta.y, targets, threshold)
       : snapBox(resizeBox(bounds, edges, delta.x, delta.y), targets, threshold, edges);

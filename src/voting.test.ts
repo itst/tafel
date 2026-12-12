@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createBoxItem, newId, type Item } from "./model";
 import {
   addVote,
+  isVotable,
   normalizeSettings,
   parseBallot,
   parseResult,
@@ -263,4 +264,8 @@ describe("parsing untrusted data", () => {
     expect(parseResult({ ...valid, totals: [] })).toBeUndefined();
     expect(parseResult({ ...valid, scope: 1 })).toBeUndefined();
   });
+});
+
+it("lets people vote on icons", () => {
+  expect(isVotable({ id: "i", kind: "icon", x: 0, y: 0, w: 200, h: 100, path: "M0 0h20v10z", evenOddPath: "", vx: 5, vy: 6, vw: 20, vh: 10, color: "#000000" })).toBe(true);
 });

@@ -126,6 +126,15 @@ describe("BoardDoc geometry", () => {
     return size;
   };
 
+  it("keeps an icon's drawing through saving, and out of its moves", () => {
+    const icon: Item = { id: "i", kind: "icon", x: 0, y: 0, w: 200, h: 100, path: "M0 0h20v10z", evenOddPath: "", vx: 5, vy: 6, vw: 20, vh: 10, color: "#000000" };
+    const board = new BoardDoc(BoardDoc.fromItems("Board", [icon]).encode());
+    expect(board.items).toEqual([icon]);
+    change(board, icon.id, { x: 50 });
+    expect(stored(board, icon.id)).toEqual(icon);
+    expect(board.items).toEqual([{ ...icon, x: 50 }]);
+  });
+
   it("stores a move apart from the item", () => {
     const item = note("a");
     const board = BoardDoc.fromItems("Board", [item]);

@@ -1,5 +1,6 @@
 import { MAX_BOARD_BYTES, MAX_BOARD_ITEMS } from "../shared/protocol";
 import { CONNECTOR_ROUTES, MIN_FILL_OPACITY, SHAPE_KINDS, type Item, type Point } from "./model";
+import { isIconPath } from "./svgIcon";
 
 const MAX_ID = 64;
 const MAX_TEXT = 20_000;
@@ -110,6 +111,17 @@ function check(item: Record<string, unknown>): boolean {
       );
     case "image":
       return isImageDataUrl(item.src);
+    case "icon":
+      return (
+        isIconPath(item.path) &&
+        isIconPath(item.evenOddPath) &&
+        (item.path !== "" || item.evenOddPath !== "") &&
+        isNumber(item.vx, -MAX_COORDINATE, MAX_COORDINATE) &&
+        isNumber(item.vy, -MAX_COORDINATE, MAX_COORDINATE) &&
+        isNumber(item.vw, Number.MIN_VALUE, MAX_EXTENT) &&
+        isNumber(item.vh, Number.MIN_VALUE, MAX_EXTENT) &&
+        isColor(item.color)
+      );
     default:
       return false;
   }
@@ -125,8 +137,9 @@ export function isValidItem(value: unknown): value is Item {
   return valid;
 }
 
-/** Approximate stored size of an item, dominated by image data, text and ink paths. */
+/** Approximate stored size of an item, dominated by image data, text and paths. */
 export function itemSize(item: Item): number {
+  if (item.kind === "icon") return item.path.length + item.evenOddPath.length + ITEM_OVERHEAD_BYTES;
   const content =
     item.kind === "image" ? item.src : item.kind === "ink" ? item.path : item.kind === "connector" ? (item.label ?? "") : item.text;
   return content.length + ITEM_OVERHEAD_BYTES;

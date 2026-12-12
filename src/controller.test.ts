@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BoardDoc } from "./boardDoc";
 import { Controller } from "./controller";
-import { createBoxItem, createConnector, type BoxItem, type ConnectorItem, type Item } from "./model";
+import { createBoxItem, createConnector, type BoxItem, type ConnectorItem, type IconItem, type Item } from "./model";
 import { Renderer } from "./render";
 import { Store } from "./store";
 
@@ -37,6 +37,54 @@ afterEach(() => {
   vi.useRealTimers();
   vi.unstubAllGlobals();
   document.body.replaceChildren();
+});
+
+const ICON: IconItem = { id: "i", kind: "icon", x: 0, y: 0, w: 200, h: 100, path: "M0 0h20v10z", evenOddPath: "", vx: 5, vy: 6, vw: 20, vh: 10, color: "#000000" };
+
+describe("icons", () => {
+  const withIcon = (patch: Partial<IconItem> = {}) => {
+    const board = setup();
+    board.store.commit([...board.store.items, { ...ICON, ...patch }]);
+    board.store.select([ICON.id]);
+    vi.advanceTimersByTime(20);
+    return board;
+  };
+
+  it("take their color from the stroke swatches, as one undo step", () => {
+    const { store, controller } = withIcon();
+    controller.applyColor("#e53935", "fill");
+    expect(store.find(ICON.id)).toMatchObject({ color: "#000000" });
+    controller.applyColor("#e53935", "stroke");
+    expect(store.find(ICON.id)).toMatchObject({ color: "#e53935" });
+    store.undo();
+    expect(store.find(ICON.id)).toMatchObject({ color: "#000000" });
+  });
+
+  it("are drawn path by path in the area they show", () => {
+    const { renderer } = withIcon({ path: "M0 0h20v10z\nM1 1h2v2z", evenOddPath: "M3 3h4v4z", color: "#1e88e5" });
+    const drawing = renderer.svg.querySelector(`[data-id="${ICON.id}"] svg`)!;
+    expect(drawing.getAttribute("viewBox")).toBe("5 6 20 10");
+    const drawn = [...drawing.querySelectorAll("path")].map((path) => ["d", "fill", "fill-rule"].map((name) => path.getAttribute(name)));
+    expect(drawn).toEqual([
+      ["M0 0h20v10z", "#1e88e5", "nonzero"],
+      ["M1 1h2v2z", "#1e88e5", "nonzero"],
+      ["M3 3h4v4z", "#1e88e5", "evenodd"],
+    ]);
+  });
+
+  it("keep their proportions when resized by a corner", () => {
+    const { store, renderer } = withIcon();
+    const drag = (type: string, target: EventTarget, clientX: number, clientY: number): void => {
+      target.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, pointerType: "mouse", button: 0, clientX, clientY }));
+      vi.advanceTimersByTime(20);
+    };
+    drag("pointerdown", renderer.svg.querySelector('[data-handle="se"]')!, 200, 100);
+    drag("pointermove", window, 330, 110);
+    drag("pointerup", window, 330, 110);
+    const { w, h } = store.find(ICON.id) as IconItem;
+    expect(w).toBeGreaterThan(200);
+    expect(w / h).toBeCloseTo(2);
+  });
 });
 
 describe("dragging while others edit", () => {

@@ -23,9 +23,10 @@ function writeHidden(boardId: string, hidden: ReadonlySet<string>): void {
   write(HIDDEN_KEY_PREFIX + boardId, hidden.size ? JSON.stringify([...hidden]) : undefined);
 }
 
-/** How an item is named in a ranked list: its text (first 60 characters, whitespace collapsed), or "Image". */
+/** How an item is named in a ranked list: its text (first 60 characters, whitespace collapsed), or what it is. */
 export function itemLabel(item: Item): string {
   if (item.kind === "image") return "Image";
+  if (item.kind === "icon") return "Icon";
   const text = hasText(item) ? item.text.replace(/\s+/g, " ").trim().slice(0, LABEL_CHARS) : "";
   return text || (item.kind === "sticky" ? "Sticky note" : item.kind === "shape" ? "Shape" : "Element");
 }

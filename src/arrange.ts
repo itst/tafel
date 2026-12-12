@@ -1,4 +1,4 @@
-import { boundsOf, containsBox, isBoxItem, isLocked, MIN_SIZE, type Box, type BoxItem, type Item } from "./model";
+import { boundsOf, containsBox, isBoxItem, isLocked, keepsAspect, MIN_SIZE, type Box, type BoxItem, type Item } from "./model";
 import { withFrameContents } from "./ops";
 
 export type AlignEdge = "left" | "center" | "right" | "top" | "middle" | "bottom";
@@ -132,12 +132,12 @@ export function arrangeGrid(items: Item[], ids: ReadonlySet<string>, gap = GRID_
 }
 
 function sizedLike(item: BoxItem, target: Box): BoxItem {
-  if (item.kind !== "image" || item.h === 0) return item.w === target.w && item.h === target.h ? item : { ...item, w: target.w, h: target.h };
+  if (!keepsAspect(item) || item.h === 0) return item.w === target.w && item.h === target.h ? item : { ...item, w: target.w, h: target.h };
   const ratio = item.w / item.h;
   return item.w >= item.h ? { ...item, w: target.w, h: target.w / ratio } : { ...item, w: target.h * ratio, h: target.h };
 }
 
-/** Gives every unit except frames the size of the largest by area; images match only their larger dimension and keep their aspect ratio. */
+/** Gives every unit except frames the size of the largest by area; images and icons match only their larger dimension and keep their aspect ratio. */
 export function makeSameSize(items: Item[], ids: ReadonlySet<string>): Item[] {
   const units = arrangeUnits(items, ids).filter((unit) => unit.kind !== "frame");
   if (units.length < 2) return items;
@@ -146,7 +146,7 @@ export function makeSameSize(items: Item[], ids: ReadonlySet<string>): Item[] {
   return items.map((item) => (isBoxItem(item) && unitIds.has(item.id) ? sizedLike(item, largest) : item));
 }
 
-/** Maps every unit (and a frame's contents) linearly from `from` to `to`; sides stay at least `MIN_SIZE` and items stay inside `to` where they fit, images keep their aspect ratio around their mapped centre, font sizes are unchanged. */
+/** Maps every unit (and a frame's contents) linearly from `from` to `to`; sides stay at least `MIN_SIZE` and items stay inside `to` where they fit, images and icons keep their aspect ratio around their mapped centre, font sizes are unchanged. */
 export function scaleItems(items: Item[], ids: ReadonlySet<string>, from: Box, to: Box): Item[] {
   const units = arrangeUnits(items, ids);
   const members = withFrameContents(items, new Set(units.map((unit) => unit.id)));
@@ -157,7 +157,7 @@ export function scaleItems(items: Item[], ids: ReadonlySet<string>, from: Box, t
     if (!isBoxItem(item) || !members.has(item.id)) return item;
     const x = to.x + (item.x - from.x) * sx;
     const y = to.y + (item.y - from.y) * sy;
-    if (item.kind !== "image") {
+    if (!keepsAspect(item)) {
       const w = Math.max(MIN_SIZE, item.w * sx);
       const h = Math.max(MIN_SIZE, item.h * sy);
       return { ...item, x: inside(x, w, to.x, to.w), y: inside(y, h, to.y, to.h), w, h };

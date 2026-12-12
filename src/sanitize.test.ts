@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MAX_BOARD_BYTES } from "../shared/protocol";
-import type { ConnectorItem, ImageItem } from "./model";
+import type { ConnectorItem, IconItem, ImageItem } from "./model";
 import { isValidItem, itemSize, withinBoardLimits } from "./sanitize";
 
 const connector = (id: string): ConnectorItem => ({ id, kind: "connector", from: "a", to: "b", color: "#000000" });
@@ -72,4 +72,31 @@ it("accepts a connector's label position only within the connector", () => {
   const connector = { id: "c", kind: "connector", from: "a", to: "b", color: "#000000", label: "x" };
   for (const labelAt of [0, 0.5, 1]) expect(isValidItem({ ...connector, labelAt })).toBe(true);
   for (const labelAt of [-0.1, 1.1, NaN, "0.5", null]) expect(isValidItem({ ...connector, labelAt })).toBe(false);
+});
+
+describe("icons", () => {
+  const icon = { id: "i", kind: "icon", x: 0, y: 0, w: 200, h: 100, path: "M0 0h20v10z", evenOddPath: "", vx: 5, vy: 6, vw: 20, vh: 10, color: "#000000" };
+
+  it("accepts path data under either fill rule", () => {
+    expect(isValidItem(icon)).toBe(true);
+    expect(isValidItem({ ...icon, path: "", evenOddPath: icon.path })).toBe(true);
+  });
+
+  it.each([
+    { path: "" },
+    { path: "M0 0<script>" },
+    { path: undefined },
+    { evenOddPath: "url(x)" },
+    { vw: 0 },
+    { vh: -1 },
+    { vx: NaN },
+    { color: "red" },
+  ])("rejects %o", (patch) => {
+    expect(isValidItem({ ...icon, ...patch })).toBe(false);
+  });
+
+  it("counts both paths towards the board limit", () => {
+    const sizeOf = (path: string, evenOddPath: string): number => itemSize({ ...icon, path, evenOddPath } as IconItem);
+    expect(sizeOf("M0 0h1", "M0 0")).toBe(sizeOf("", "") + 10);
+  });
 });

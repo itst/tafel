@@ -15,6 +15,7 @@ import {
   type BoxItem,
   type ConnectorItem,
   type CreatableKind,
+  type IconItem,
   type InkItem,
   type Item,
   type Point,
@@ -581,6 +582,9 @@ export class Renderer {
       case "image":
         g.append(svgElement("image", { ...size, href: item.src, preserveAspectRatio: "none" }));
         break;
+      case "icon":
+        g.append(svgElement("rect", { ...size, class: "icon-hit" }), iconDrawing(item));
+        break;
     }
     return g;
   }
@@ -899,6 +903,18 @@ function arrowHead(start: Point, end: Point): string {
     `${baseX - uy * width} ${baseY + ux * width}`,
     `${baseX + uy * width} ${baseY - ux * width}`,
   ].join("L");
+}
+
+/** An icon's paths, built one by one from its checked fields and clipped to the area it shows. */
+function iconDrawing(item: IconItem): SVGElement {
+  const paths = (data: string, rule: string): SVGElement[] =>
+    data ? data.split("\n").map((d) => svgElement("path", { d, fill: item.color, "fill-rule": rule })) : [];
+  return svgElement(
+    "svg",
+    { width: item.w, height: item.h, viewBox: `${item.vx} ${item.vy} ${item.vw} ${item.vh}`, preserveAspectRatio: "none" },
+    ...paths(item.path, "nonzero"),
+    ...paths(item.evenOddPath, "evenodd"),
+  );
 }
 
 /**

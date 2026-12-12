@@ -12,6 +12,7 @@ export const ITEM_STYLES = `
 .frame-body { stroke: #b0bec5; stroke-width: 1.5; }
 .ink-line { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .ink-hit { fill: none; stroke: transparent; stroke-width: 14; }
+.icon-hit { fill: none; pointer-events: all; }
 .connector-line { fill: none; stroke-width: 2; }
 .connector-hit { fill: none; stroke: transparent; stroke-width: 14; }
 @media (pointer: coarse) { .ink-hit, .connector-hit { stroke-width: 32px; vector-effect: non-scaling-stroke; } }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { alignItems, arrangeGrid, distributeItems, makeSameSize, scaleItems } from "./arrange";
-import { createBoxItem, type BoxItem, type ImageItem, type Item, type StickyItem } from "./model";
+import { createBoxItem, type BoxItem, type IconItem, type ImageItem, type Item, type StickyItem } from "./model";
 
 const sticky = (id: string, x: number, y: number, w = 100, h = 100): BoxItem => ({
   ...createBoxItem("sticky", { x, y, w, h }),
@@ -19,6 +19,14 @@ const image = (id: string, x: number, y: number, w: number, h: number): ImageIte
   h,
   src: "data:image/png;base64,",
 });
+const icon = (id: string, x: number, y: number, w: number, h: number): IconItem => ({
+  ...{ id, kind: "icon", x, y, w, h, path: "M0 0h20v10z", evenOddPath: "" },
+  ...{ vx: 0, vy: 0, vw: 20, vh: 10, color: "#000000" },
+});
+const PICTURES = [
+  ["image", image],
+  ["icon", icon],
+] as const;
 const get = (items: Item[], id: string): BoxItem => items.find((item) => item.id === id) as BoxItem;
 const pos = (items: Item[], id: string): [number, number] => [get(items, id).x, get(items, id).y];
 const box = (items: Item[], id: string) => {
@@ -149,8 +157,8 @@ describe("makeSameSize", () => {
     const out = makeSameSize([sticky("a", 0, 0, 100, 100), sticky("b", 0, 0, 200, 150)], new Set(["a", "b"]));
     expect(size(out, "a")).toEqual([200, 150]);
   });
-  it("keeps an image's aspect ratio when making same size", () => {
-    const out = makeSameSize([sticky("a", 0, 0, 200, 150), image("i", 0, 0, 100, 50)], new Set(["a", "i"]));
+  it.each(PICTURES)("keeps the aspect ratio of an %s when making same size", (_, picture) => {
+    const out = makeSameSize([sticky("a", 0, 0, 200, 150), picture("i", 0, 0, 100, 50)], new Set(["a", "i"]));
     expect(size(out, "i")).toEqual([200, 100]);
   });
 });
@@ -165,8 +173,8 @@ describe("scaleItems", () => {
     const out = scaleItems([sticky("a", 0, 0, 100, 100)], new Set(["a"]), { x: 0, y: 0, w: 100, h: 100 }, { x: 0, y: 0, w: 5, h: 5 });
     expect(size(out, "a")).toEqual([20, 20]);
   });
-  it("keeps an image's aspect ratio on a one-axis stretch, scaling around its centre by the smaller factor", () => {
-    const out = scaleItems([image("i", 0, 0, 100, 50)], new Set(["i"]), { x: 0, y: 0, w: 100, h: 50 }, { x: 0, y: 0, w: 200, h: 50 });
+  it.each(PICTURES)("keeps the aspect ratio of an %s on a one-axis stretch, scaling around its centre by the smaller factor", (_, picture) => {
+    const out = scaleItems([picture("i", 0, 0, 100, 50)], new Set(["i"]), { x: 0, y: 0, w: 100, h: 50 }, { x: 0, y: 0, w: 200, h: 50 });
     expect(box(out, "i")).toEqual({ x: 50, y: 0, w: 100, h: 50 });
   });
   it("keeps a clamped item's top-left at its mapped position, inside the new bounds", () => {
@@ -178,8 +186,8 @@ describe("scaleItems", () => {
     const out = scaleItems(items, new Set(["a", "b", "c"]), { x: 0, y: 0, w: 300, h: 100 }, { x: 0, y: 0, w: 20, h: 100 });
     expect(Math.max(...["a", "b", "c"].map((id) => get(out, id).x + get(out, id).w))).toBe(20);
   });
-  it("keeps an image's aspect ratio when its scale is clamped", () => {
-    const out = scaleItems([image("i", 0, 0, 200, 100)], new Set(["i"]), { x: 0, y: 0, w: 200, h: 100 }, { x: 0, y: 0, w: 5, h: 5 });
+  it.each(PICTURES)("keeps the aspect ratio of an %s when its scale is clamped", (_, picture) => {
+    const out = scaleItems([picture("i", 0, 0, 200, 100)], new Set(["i"]), { x: 0, y: 0, w: 200, h: 100 }, { x: 0, y: 0, w: 5, h: 5 });
     expect(size(out, "i")).toEqual([40, 20]);
   });
   it("does not change font sizes", () => {

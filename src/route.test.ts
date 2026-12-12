@@ -15,7 +15,7 @@ import {
   selfLoop,
   straightLane,
 } from "./route";
-import { ARROW_ROOM, pathData, pointAtFraction, pointAtHalfLength, routeConnector, routeObstacles, routeOrthogonal, searchArea } from "./route";
+import { ARROW_ROOM, isObstacle, pathData, pointAtFraction, pointAtHalfLength, routeConnector, routeObstacles, routeOrthogonal, searchArea } from "./route";
 
 const b = (x: number, y: number, w: number, h: number): Box => ({ x, y, w, h });
 const pad = (box: Box, p: number): Box => ({ x: box.x - p, y: box.y - p, w: box.w + 2 * p, h: box.h + 2 * p });
@@ -388,4 +388,8 @@ describe("nearestFraction", () => {
     expect(nearestFraction(bent, { x: -50, y: 10 })).toBe(0);
     expect(nearestFraction(bent, { x: 100, y: 900 })).toBe(1);
   });
+});
+
+it("routes around icons", () => {
+  expect(isObstacle({ id: "i", kind: "icon", x: 0, y: 0, w: 200, h: 100, path: "M0 0h20v10z", evenOddPath: "", vx: 5, vy: 6, vw: 20, vh: 10, color: "#000000" })).toBe(true);
 });

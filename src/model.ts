@@ -35,6 +35,20 @@ export type InkItem = Boxed & {
   width: number;
 };
 export type ImageItem = Boxed & { kind: "image"; src: string };
+/**
+ * A drawing in one color, read from an SVG (`readIcon`). `path` and `evenOddPath` hold its path data by fill rule,
+ * one path per line (`isIconPath`), at least one of them not empty; `vx`, `vy`, `vw`, `vh` is the area of it shown.
+ */
+export type IconItem = Boxed & {
+  kind: "icon";
+  path: string;
+  evenOddPath: string;
+  vx: number;
+  vy: number;
+  vw: number;
+  vh: number;
+  color: string;
+};
 export type ConnectorRoute = "straight" | "angled" | "rounded";
 export const CONNECTOR_ROUTES: readonly ConnectorRoute[] = ["straight", "angled", "rounded"];
 /** Where a connector has arrowheads: at `to` (the default, not stored), at both ends, or none (an undirected line). */
@@ -54,7 +68,7 @@ export type ConnectorItem = {
   labelAt?: number;
 };
 
-export type BoxItem = StickyItem | TextItem | ShapeItem | FrameItem | InkItem | ImageItem;
+export type BoxItem = StickyItem | TextItem | ShapeItem | FrameItem | InkItem | ImageItem | IconItem;
 export type TextBearingItem = StickyItem | TextItem | ShapeItem | FrameItem;
 export type Item = BoxItem | ConnectorItem;
 
@@ -161,7 +175,7 @@ export const FONT_SIZES = [10, 12, 14, 16, 18, 20, 24, 28, 32, 40, 48, 64, 80, 9
 export const FRAME_TITLE_HEIGHT = 30;
 
 export const FILL_KINDS: ReadonlySet<Item["kind"]> = new Set(["sticky", "shape", "frame"]);
-export const STROKE_KINDS: ReadonlySet<Item["kind"]> = new Set(["text", "ink", "connector"]);
+export const STROKE_KINDS: ReadonlySet<Item["kind"]> = new Set(["text", "ink", "icon", "connector"]);
 
 /** Random UUID v4; unlike `crypto.randomUUID` this also works on plain-HTTP pages. */
 export function newId(): string {
@@ -173,6 +187,9 @@ export function newId(): string {
 }
 
 export const isLocked = (item: Item): boolean => item.locked === true;
+
+/** Whether `item` keeps its proportions when resized: a stretched picture looks wrong. */
+export const keepsAspect = (item: Item): boolean => item.kind === "image" || item.kind === "icon";
 
 export const isBoxItem = (item: Item): item is BoxItem => item.kind !== "connector";
 

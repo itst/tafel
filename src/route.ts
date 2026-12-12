@@ -32,7 +32,7 @@ export const SELF_LOOP_REACH = 32;
 /** Distance a label moved clear of an item keeps from items, where there is room. */
 export const LABEL_GAP = 4;
 
-const OBSTACLE_KINDS = new Set<Item["kind"]>(["sticky", "text", "shape", "image"]);
+const OBSTACLE_KINDS = new Set<Item["kind"]>(["sticky", "text", "shape", "image", "icon"]);
 
 type Direction = 0 | 1 | 2 | 3;
 const DX = [0, 1, 0, -1];
@@ -71,7 +71,7 @@ export function routeObstacles(items: Item[], from: BoxItem, to: BoxItem): BoxIt
   return items.filter((item): item is BoxItem => isObstacle(item) && blocksRoute(item, from, to));
 }
 
-/** Whether routes avoid `item` at all: notes, text, shapes and images. */
+/** Whether routes avoid `item` at all: notes, text, shapes, images and icons. */
 export const isObstacle = (item: Item): item is BoxItem => isBoxItem(item) && OBSTACLE_KINDS.has(item.kind);
 
 /** Whether a route between `from` and `to` must avoid the obstacle `item`: not one of them and not containing one. */

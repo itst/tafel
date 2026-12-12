@@ -24,7 +24,7 @@ export function normalizeSettings(settings: VoteSettings): VoteSettings {
   return { ...settings, votesPerPerson, allowStacking: votesPerPerson > 1 && settings.allowStacking };
 }
 
-export const isVotable = (item: Item): boolean => item.kind === "sticky" || item.kind === "shape" || item.kind === "image";
+export const isVotable = (item: Item): boolean => item.kind === "sticky" || item.kind === "shape" || item.kind === "image" || item.kind === "icon";
 
 /** Votable items; with a scope only those inside that frame (none if the frame is gone). */
 export function votableIds(items: Item[], scope?: string): Set<string> {

@@ -1197,6 +1197,18 @@ dialog input {
   text-overflow: ellipsis;
 }
 
+@media (max-width: 640px) {
+  #server-notice {
+    right: 12px;
+    bottom: calc(64px + var(--safe-bottom));
+    max-width: none;
+  }
+
+  #server-notice p {
+    white-space: normal;
+  }
+}
+
 .operator-notice {
   overflow-wrap: anywhere;
 }
@@ -1629,6 +1641,13 @@ kbd {
 
   .phone-only {
     display: revert;
+  }
+
+  #guide-menu {
+    position: fixed;
+    top: calc(var(--topbar-height) + 6px);
+    left: calc(8px + var(--safe-left));
+    right: calc(8px + var(--safe-right));
   }
 
   .topbar {

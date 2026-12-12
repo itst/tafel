@@ -285,7 +285,10 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
 
   // Guiding participants
 
-  setupMenu($<HTMLButtonElement>("#guide-button"), $<HTMLElement>("#guide-menu"));
+  const guideButton = $<HTMLButtonElement>("#guide-button");
+  const guideMenuItem = $<HTMLButtonElement>("#guide-menu-item");
+  setupMenu(guideButton, $<HTMLElement>("#guide-menu"));
+  guideMenuItem.addEventListener("click", () => guideButton.click());
   $<HTMLButtonElement>("#gather-item").addEventListener("click", () => workspace.gather(controller.visibleWorldBox()));
 
   const layoutLockItem = $<HTMLButtonElement>("#layout-lock-item");
@@ -328,6 +331,7 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
 
   update = (): void => {
     setHidden(guide, !moderating());
+    setHidden(guideMenuItem, !moderating());
     const { layoutLocked } = workspace.settings.settings;
     if (layoutLockItem.getAttribute("aria-checked") !== String(layoutLocked)) layoutLockItem.setAttribute("aria-checked", String(layoutLocked));
     const chosen = toolsetName(workspace.settings.settings.tools);

@@ -38,7 +38,7 @@
       </div>
       <button id="timer-start" class="not-phone" hidden title="Start a timer everyone sees">Timer</button>
       <div class="menu" id="guide" hidden>
-        <button id="guide-button" title="Guide participants" aria-haspopup="menu" aria-expanded="false" aria-controls="guide-menu">Guide ▾</button>
+        <button id="guide-button" class="not-phone" title="Guide participants" aria-haspopup="menu" aria-expanded="false" aria-controls="guide-menu">Guide ▾</button>
         <div id="guide-menu" class="menu-list" role="menu" hidden>
           <button id="gather-item" role="menuitem" title="Everyone else's view moves to what you see now">Bring everyone here</button>
           <button id="layout-lock-item" role="menuitemcheckbox" aria-checked="false" title="Participants cannot unlock locked items">Lock layout</button>
@@ -65,6 +65,7 @@
           <button data-action="delete-board" role="menuitem" class="phone-only" title="Delete this board">Delete board…</button>
           <button id="moderation-menu-item" role="menuitem" class="phone-only" hidden title="Moderation: run a timer and dot voting for everyone">Moderate</button>
           <button id="timer-menu-item" role="menuitem" class="phone-only" hidden title="Start a timer everyone sees">Start timer…</button>
+          <button id="guide-menu-item" role="menuitem" class="phone-only" hidden title="Guide participants">Guide participants…</button>
           <hr class="phone-only" />
           <button data-action="export-json" role="menuitem" title="A copy you can import again">JSON (Tafel board)</button>
           <button data-action="export-svg" role="menuitem" title="Vector image of the whole board">SVG image</button>

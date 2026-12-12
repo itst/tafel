@@ -127,7 +127,8 @@ Votes are hidden only in the interface until the reveal, see "Security model" in
 | --- | --- |
 | ? | What is Tafel? (short explanation) |
 | V N T R O F P C | Select, sticky, text, rectangle, ellipse, frame, pen, connector |
-| Double-click | Edit text, or add a sticky on empty canvas or inside a frame |
+| Double-click | Edit text, label an arrow, or add a sticky on empty canvas or inside a frame |
+| Drag an arrow's label | Move it along the arrow |
 | Enter / Esc / Ctrl+Enter | Edit selected item / finish editing |
 | Space + drag, middle mouse, wheel | Pan |
 | Ctrl/⌘ + wheel, pinch | Zoom |

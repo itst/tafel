@@ -31,6 +31,15 @@ describe("applyEdit", () => {
     expect(applyEdit([connector], connector.id, "")).toEqual([connector]);
   });
 
+  it("stores where a new label was put and drops the position with the label", () => {
+    const connector = createConnector("a", "b");
+    const placed = applyEdit([connector], connector.id, "yes", "", 0.25);
+    expect(placed).toEqual([{ ...connector, label: "yes", labelAt: 0.25 }]);
+    expect(applyEdit(placed, connector.id, "no")).toEqual([{ ...connector, label: "no", labelAt: 0.25 }]);
+    expect(applyEdit(placed, connector.id, "")).toEqual([connector]);
+    expect(applyEdit([connector], connector.id, "", "", 0.25)).toEqual([connector]);
+  });
+
   it("keeps a text someone else wrote meanwhile when nothing was typed", () => {
     const note = createBoxItem("sticky", box, "theirs");
     const items: Item[] = [note];

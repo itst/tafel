@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BoardDoc } from "./boardDoc";
 import { Controller } from "./controller";
-import { createBoxItem, createConnector, type BoxItem, type Item } from "./model";
+import { createBoxItem, createConnector, type BoxItem, type ConnectorItem, type Item } from "./model";
 import { Renderer } from "./render";
 import { Store } from "./store";
 
@@ -237,5 +237,96 @@ describe("labelling a connector", () => {
 
   it("pans to a label outside the view, clear of the toolbars", () => {
     expect(start({ ...inView, x: 1400, y: -500 }).store.view).toEqual({ x: -580, y: 580, zoom: 1 });
+  });
+});
+
+describe("placing a connector's label", () => {
+  // The connector runs straight from (260, 180) to (500, 180).
+  const board = (label?: string) => {
+    const { mine, theirs, store, renderer, controller } = setup();
+    const connector: ConnectorItem = { ...createConnector(mine.id, theirs.id), ...(label === undefined ? {} : { label }) };
+    store.commit([...store.items, connector]);
+    controller.draw();
+    const { id } = connector;
+    const fire = (type: string, target: EventTarget, clientX: number, clientY = 180, extra = {}): void => {
+      target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, pointerType: "mouse", button: 0, clientX, clientY, ...extra }));
+      vi.advanceTimersByTime(20);
+    };
+    const drag = (toX: number, toY: number, extra = {}): void => {
+      fire("pointerdown", renderer.labelOf(id)!, 385);
+      fire("pointermove", renderer.svg, toX, toY, extra);
+    };
+    const drop = (): void => fire("pointerup", renderer.svg, 0);
+    const doubleClick = (x: number): void => {
+      renderer.svg.querySelector(".connector-hit")!.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, clientX: x, clientY: 183 }));
+    };
+    const labelX = (): number => Number(renderer.labelOf(id)!.closest("foreignObject")!.getAttribute("x")) + 100;
+    const stored = () => store.find(id) as ConnectorItem;
+    return { store, renderer, controller, id, connector, fire, drag, drop, doubleClick, labelX, stored };
+  };
+
+  it("drags a label along the connector as one undo step", () => {
+    const { store, drag, drop, labelX, stored } = board("why");
+    drag(445, 230);
+    expect(labelX()).toBeCloseTo(440);
+    expect(stored().labelAt).toBeUndefined();
+    drop();
+    expect(stored().labelAt).toBeCloseTo(0.75);
+    expect(labelX()).toBeCloseTo(440);
+    store.undo();
+    expect(stored().labelAt).toBeUndefined();
+    expect(labelX()).toBeCloseTo(380);
+  });
+
+  it("snaps to the automatic position, which forgets the stored one, unless Alt is held", () => {
+    const { drag, drop, stored, fire, renderer, id } = board("why");
+    drag(445, 180);
+    drop();
+    fire("pointerdown", renderer.labelOf(id)!, 440);
+    fire("pointermove", renderer.svg, 383);
+    drop();
+    expect("labelAt" in stored()).toBe(false);
+    drag(445, 180, { altKey: true });
+    fire("pointermove", renderer.svg, 388, 180, { altKey: true });
+    drop();
+    expect(stored().labelAt).toBeCloseTo(0.5125);
+  });
+
+  it("puts the label back when the drag is cancelled", () => {
+    const { fire, renderer, drag, labelX, stored } = board("why");
+    drag(445, 180);
+    fire("pointercancel", renderer.svg, 445);
+    expect(labelX()).toBeCloseTo(380);
+    expect(stored().labelAt).toBeUndefined();
+  });
+
+  it("does not drag a locked connector's label", () => {
+    const { store, connector, controller, drag, drop, stored } = board("why");
+    store.commit(store.items.map((item) => (item.id === connector.id ? { ...item, locked: true } : item)) as Item[]);
+    controller.draw();
+    drag(445, 180);
+    drop();
+    expect(stored().labelAt).toBeUndefined();
+  });
+
+  it("puts a new label where the connector was double-clicked, in one undo step with its text", () => {
+    const { store, renderer, controller, id, doubleClick, labelX, stored } = board();
+    doubleClick(320);
+    expect(labelX()).toBeCloseTo(320);
+    renderer.labelOf(id)!.textContent = "here";
+    controller.finishEditing();
+    expect(stored()).toMatchObject({ label: "here", labelAt: 0.25 });
+    expect(labelX()).toBeCloseTo(320);
+    store.undo();
+    expect(stored().label).toBeUndefined();
+    expect(stored().labelAt).toBeUndefined();
+  });
+
+  it("leaves an existing label where it is when the connector is double-clicked elsewhere", () => {
+    const { controller, doubleClick, labelX, stored } = board("why");
+    doubleClick(320);
+    expect(labelX()).toBeCloseTo(380);
+    controller.finishEditing();
+    expect(stored().labelAt).toBeUndefined();
   });
 });

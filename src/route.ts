@@ -427,6 +427,23 @@ export function pointAtFraction(points: Point[], fraction: number): Point {
   return points[points.length - 1] ?? { x: 0, y: 0 };
 }
 
+/** How far along the polyline `points`, as a fraction of its length, its point nearest to `target` is. */
+export function nearestFraction(points: Point[], target: Point): number {
+  let best = { distance: Infinity, at: 0 };
+  let before = 0;
+  for (let i = 1; i < points.length; i++) {
+    const p = points[i - 1];
+    const [dx, dy] = [points[i].x - p.x, points[i].y - p.y];
+    const length = Math.hypot(dx, dy);
+    if (length === 0) continue;
+    const t = Math.min(1, Math.max(0, ((target.x - p.x) * dx + (target.y - p.y) * dy) / length ** 2));
+    const distance = Math.hypot(p.x + dx * t - target.x, p.y + dy * t - target.y);
+    if (distance < best.distance) best = { distance, at: before + t * length };
+    before += length;
+  }
+  return before === 0 ? 0 : Math.min(1, best.at / before);
+}
+
 /**
  * Where a connector runs among those joining the same items: `offset` px to the left of its direction, label at `at`
  * of its length (spread evenly, so tall labels of short parallel connectors stay apart), `loop` the nesting of a

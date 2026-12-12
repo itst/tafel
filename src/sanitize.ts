@@ -75,7 +75,8 @@ function check(item: Record<string, unknown>): boolean {
       item.group === undefined &&
       (item.route === undefined || CONNECTOR_ROUTES.some((route) => route === item.route)) &&
       (item.ends === undefined || item.ends === "both" || item.ends === "none") &&
-      (item.label === undefined || isText(item.label, MAX_TEXT))
+      (item.label === undefined || isText(item.label, MAX_TEXT)) &&
+      (item.labelAt === undefined || isNumber(item.labelAt, 0, 1))
     );
   }
   if (!hasValidBox(item) || (item.group !== undefined && !isText(item.group, MAX_ID))) return false;

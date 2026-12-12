@@ -21,7 +21,7 @@ import {
   type TextBearingItem,
 } from "./model";
 import { shapeGeometry } from "./shapes";
-import { ARROW_LENGTH, connectorGeometry, connectorLanes, LABEL_GAP, labelObstacles, labelSpot, type Lane, NO_LANE, pathData, ROUTE_PADDING } from "./route";
+import { ARROW_LENGTH, connectorGeometry, connectorLanes, LABEL_GAP, labelObstacles, labelSpot, type Lane, NO_LANE, pathData, pointAtFraction, ROUTE_PADDING } from "./route";
 import { RESIZE_HANDLES, type Guide, type ResizeHandle, type Spacing } from "./snap";
 import type { Peer, Store } from "./store";
 import { ITEM_STYLES } from "./itemStyles";
@@ -125,6 +125,8 @@ export class Renderer {
   private readonly nodes = new Map<string, RenderedNode>();
   /** The item whose label is being edited. It keeps its label element when redrawn, since replacing it ends the edit. */
   editingId?: string;
+  /** Where a label being dragged or added is shown before that is stored; `labelAt` undefined means placed automatically. */
+  private labelPreview?: { id: string; labelAt: number | undefined };
   /** The label group that `enlargeEditedLabel` scaled up, if any. */
   private enlarged?: SVGGElement;
   private zoom = 1;
@@ -326,12 +328,42 @@ export class Renderer {
       const [x, y] = [Math.min(...xs) - size.w / 2, Math.min(...ys) - size.h / 2];
       const reach = { x, y, w: Math.max(...xs) + size.w / 2 - x, h: Math.max(...ys) + size.h / 2 - y };
       if (!affected(id, padded(reach, LABEL_GAP))) continue;
-      const [from, to] = node.deps;
-      const obstacles = labelObstacles(this.items, from, to).filter((item) => intersects(item, padded(reach, LABEL_GAP)));
-      const middle = labelSpot(points, node.lane ?? NO_LANE, size, obstacles);
+      const { labelAt } = this.labelPreview?.id === id ? this.labelPreview : (node.item as ConnectorItem);
+      const middle = labelAt === undefined ? this.automaticSpot(node, points, size) : pointAtFraction(points, labelAt);
       const box = node.labelEl!.querySelector(".connector-label-box")!;
       for (const [name, value] of Object.entries(labelBoxAt(middle))) box.setAttribute(name, String(value));
     }
+  }
+
+  /** Where the label of a connector along `points` goes unless someone put it elsewhere. */
+  private automaticSpot(node: RenderedNode, points: Point[], size: LabelSize): Point {
+    const reach = padded(boundsOf(points.map((p) => ({ ...p, w: 0, h: 0 })))!, Math.max(size.w, size.h) + LABEL_GAP);
+    const [from, to] = node.deps;
+    const obstacles = labelObstacles(this.items, from, to).filter((item) => intersects(item, reach));
+    return labelSpot(points, node.lane ?? NO_LANE, size, obstacles);
+  }
+
+  /** The line of connector `id`, the middle of its label and where that would be if placed automatically. */
+  labelPlace(id: string): { points: Point[]; middle: Point; automatic: Point } | undefined {
+    const node = this.nodes.get(id);
+    const label = this.labelOf(id);
+    if (!node?.labelEl || !node.points || !label) return undefined;
+    const box = node.labelEl.querySelector(".connector-label-box")!;
+    const middle = { x: Number(box.getAttribute("x")) + LABEL_BOX.w / 2, y: Number(box.getAttribute("y")) + LABEL_BOX.h / 2 };
+    return { points: node.points, middle, automatic: this.automaticSpot(node, node.points, this.labelSize(node, label)) };
+  }
+
+  /** Shows the label of connector `id` at `labelAt` (undefined: placed automatically) without storing it, until `endLabelPreview`. */
+  previewLabel(id: string, labelAt: number | undefined): void {
+    this.labelPreview = { id, labelAt };
+    this.placeLabels([id]);
+  }
+
+  /** Puts a label moved by `previewLabel` back to where its item says. */
+  endLabelPreview(): void {
+    const id = this.labelPreview?.id;
+    this.labelPreview = undefined;
+    if (id !== undefined) this.placeLabels([id]);
   }
 
   /** Shows the connector label being edited at no less than its size at zoom 1, so it can be read on a zoomed-out board. */

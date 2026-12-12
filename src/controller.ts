@@ -44,6 +44,7 @@ import { expandGroups, groupItems, setLocked, ungroupItems, unlockedIds } from "
 import { latestPerFrame } from "./frameBatch";
 import { Listeners } from "./listeners";
 import { pathFromPoints, type Overlay, type Renderer } from "./render";
+import { nearestFraction, pointAtFraction } from "./route";
 import { reencodeImage } from "./images";
 import { MAX_BOARD_BYTES, MAX_BOARD_ITEMS } from "../shared/protocol";
 import { withinBoardLimits } from "./sanitize";
@@ -122,6 +123,15 @@ type Gesture =
       collapseTo?: string[];
       /** In "Select several", a tap on a selected item removes it; dragging it moves the selection. */
       deselectOnTap?: string[];
+    }
+  | {
+      /** Dragging a connector's label along the connector; `grab` leads from the pointer to the label's middle. */
+      type: "label";
+      id: string;
+      origin: Point;
+      grab: Point;
+      moved: boolean;
+      labelAt?: number;
     }
   | {
       type: "resize";
@@ -623,6 +633,13 @@ export class Controller {
     });
     if (result.selection !== store.selection) store.select(result.selection);
     if (!result.move) return;
+    const onLabel = item.kind === "connector" && e.target instanceof Element && e.target.closest(".connector-label");
+    const place = onLabel && store.selection.size === 1 ? this.renderer.labelPlace(item.id) : undefined;
+    if (place && !result.deselectOnTap) {
+      const grab = { x: place.middle.x - point.x, y: place.middle.y - point.y };
+      this.gesture = { type: "label", id: item.id, origin: point, grab, moved: false };
+      return;
+    }
     const ids = withFrameContents(store.items, unlockedIds(store.items, store.selection));
     this.gesture = {
       type: "move",
@@ -678,6 +695,8 @@ export class Controller {
         return this.applyPinch(gesture);
       case "move":
         return this.applyMove(gesture, e);
+      case "label":
+        return this.applyLabelMove(gesture, e);
       case "resize":
         return this.applyResize(gesture, e);
       case "marquee":
@@ -710,9 +729,9 @@ export class Controller {
   }
 
   /**
-   * How far a move or resize has dragged, in world px; undefined while it stays within the drag threshold.
+   * How far a move, resize or label drag has dragged, in world px; undefined while it stays within the drag threshold.
    */
-  private dragDelta(gesture: GestureOf<"move" | "resize">, e: PointerEvent): Point | undefined {
+  private dragDelta(gesture: GestureOf<"move" | "resize" | "label">, e: PointerEvent): Point | undefined {
     const point = this.toWorld(e);
     const delta = { x: point.x - gesture.origin.x, y: point.y - gesture.origin.y };
     if (!gesture.moved) {
@@ -741,6 +760,23 @@ export class Controller {
       this.overlay = { guides: snapped.guides, spacings: snapped.spacings };
     }
     this.store.dragTo(changedBoxes(gesture.base, moveItems(gesture.base, gesture.ids, dx, dy)));
+  }
+
+  private applyLabelMove(gesture: GestureOf<"label">, e: PointerEvent): void {
+    if (!this.dragDelta(gesture, e)) return;
+    const point = this.toWorld(e);
+    gesture.labelAt = this.labelAtPoint(gesture.id, { x: point.x + gesture.grab.x, y: point.y + gesture.grab.y }, this.snapThreshold(e));
+    this.renderer.previewLabel(gesture.id, gesture.labelAt);
+  }
+
+  /** The `labelAt` for a label of connector `id` put at `point`; undefined within `threshold` of its automatic position. */
+  private labelAtPoint(id: string, point: Point, threshold: number): number | undefined {
+    const place = this.renderer.labelPlace(id);
+    if (!place) return undefined;
+    const at = nearestFraction(place.points, point);
+    const spot = pointAtFraction(place.points, at);
+    const near = Math.hypot(spot.x - place.automatic.x, spot.y - place.automatic.y) < threshold;
+    return near ? undefined : Math.round(at * 10_000) / 10_000;
   }
 
   /** Corners keep the aspect ratio of images and of several items resized together. */
@@ -811,6 +847,7 @@ export class Controller {
 
   /** Ends the current gesture; a drag keeps its last position. */
   private endGesture(): void {
+    if (this.gesture?.type === "label") this.renderer.endLabelPreview();
     this.store.endDrag();
     this.pointerMoves.cancel();
     clearTimeout(this.longPress);
@@ -892,6 +929,9 @@ export class Controller {
           this.store.select([...this.store.selection].filter((id) => !removed.has(id)));
         }
         break;
+      case "label":
+        if (gesture.moved) this.storeLabelAt(gesture.id, gesture.labelAt);
+        break;
       case "marquee":
         if (gesture.clickTarget) {
           this.store.select(gesture.keep);
@@ -909,6 +949,13 @@ export class Controller {
         break;
     }
     this.draw();
+  }
+
+  private storeLabelAt(id: string, labelAt: number | undefined): void {
+    const item = this.store.find(id);
+    if (item?.kind !== "connector" || isLocked(item) || item.labelAt === labelAt) return;
+    const { labelAt: _previous, ...rest } = item;
+    this.store.commit(updateItems(this.store.items, new Set([id]), () => (labelAt === undefined ? rest : { ...rest, labelAt })));
   }
 
   /** Unlocked box items fully inside `box`, their whole groups, and connectors between selected items. */
@@ -992,7 +1039,8 @@ export class Controller {
       this.finishCreate("sticky", point, point);
     } else if (isEditable(item)) {
       this.store.select([item.id]);
-      this.text.start(item.id);
+      const isNewLabel = item.kind === "connector" && !item.label;
+      this.text.start(item.id, isNewLabel ? this.labelAtPoint(item.id, this.toWorld(at), SNAP_DISTANCE / this.store.view.zoom) : undefined);
     }
   }
 

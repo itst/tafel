@@ -50,6 +50,8 @@ export type ConnectorItem = {
   route?: ConnectorRoute;
   ends?: Exclude<ConnectorEnds, "end">;
   label?: string;
+  /** Where someone put the label, as a fraction of the connector's length from `from`; absent means placed automatically. */
+  labelAt?: number;
 };
 
 export type BoxItem = StickyItem | TextItem | ShapeItem | FrameItem | InkItem | ImageItem;

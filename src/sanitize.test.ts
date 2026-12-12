@@ -67,3 +67,9 @@ describe("isValidItem: item options", () => {
     expect(isValidItem({ ...frame, fillOpacity: "1" })).toBe(false);
   });
 });
+
+it("accepts a connector's label position only within the connector", () => {
+  const connector = { id: "c", kind: "connector", from: "a", to: "b", color: "#000000", label: "x" };
+  for (const labelAt of [0, 0.5, 1]) expect(isValidItem({ ...connector, labelAt })).toBe(true);
+  for (const labelAt of [-0.1, 1.1, NaN, "0.5", null]) expect(isValidItem({ ...connector, labelAt })).toBe(false);
+});

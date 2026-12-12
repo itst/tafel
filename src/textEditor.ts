@@ -15,9 +15,10 @@ const typedText = (label: HTMLElement | null): string => label?.innerText.replac
 /**
  * `items` with the text of item `id` set to `text`: a connector loses its label when `text` is blank, a text item is
  * removed when blank. `typed` equal to `initial`, the text when editing started, means nothing was typed: the item
- * then keeps its current text, which someone else may have changed meanwhile. Returns `items` itself when nothing changes.
+ * then keeps its current text, which someone else may have changed meanwhile. `labelAt` is where a new label of a
+ * connector was put; a label's position goes with it. Returns `items` itself when nothing changes.
  */
-export function applyEdit(items: Item[], id: string, typed: string, initial?: string): Item[] {
+export function applyEdit(items: Item[], id: string, typed: string, initial?: string, labelAt?: number): Item[] {
   const item = items.find((candidate) => candidate.id === id);
   if (!item) return items;
   const text = typed === initial ? textOf(item) : typed;
@@ -25,8 +26,9 @@ export function applyEdit(items: Item[], id: string, typed: string, initial?: st
   if (item.kind === "connector") {
     const label = text.trim() === "" ? undefined : text;
     if ((label ?? "") === (item.label ?? "")) return items;
-    const { label: _previous, ...rest } = item;
-    return updateItems(items, ids, () => (label === undefined ? rest : { ...rest, label }));
+    const { label: _previous, labelAt: previousAt, ...rest } = item;
+    const at = labelAt ?? previousAt;
+    return updateItems(items, ids, () => (label === undefined ? rest : { ...rest, label, ...(at === undefined ? {} : { labelAt: at }) }));
   }
   if (!hasText(item)) return items;
   if (item.kind === "text" && text.trim() === "") return removeItems(items, ids);
@@ -70,8 +72,8 @@ function selectContents(element: HTMLElement): void {
 
 /** Edits the label of a box item or connector in place and commits the new text as one undo step when editing ends. */
 export class TextEditor {
-  /** The item being edited as it was last seen, its text when editing started, and the listeners that end with the edit. */
-  private editing?: { id: string; boardId: string; item: Item; initial: string; listeners: AbortController };
+  /** The item being edited as it was last seen, its text when editing started, where its new label was put, and the listeners that end with the edit. */
+  private editing?: { id: string; boardId: string; item: Item; initial: string; labelAt?: number; listeners: AbortController };
 
   constructor(
     private readonly store: Store,
@@ -83,14 +85,14 @@ export class TextEditor {
     return this.editing?.id;
   }
 
-  /** Starts editing the text or label of item `id`, unless it has no label or is locked. */
-  start(id: string): void {
+  /** Starts editing the text or label of item `id`, unless it has no label or is locked; a connector's new label goes to `labelAt`. */
+  start(id: string, labelAt?: number): void {
     const item = this.store.find(id);
     const label = this.renderer.labelOf(id);
     if (!label || !item || isLocked(item)) return;
     const listeners = new AbortController();
     const { signal } = listeners;
-    this.editing = { id, boardId: this.store.boardId, item, initial: typedText(label), listeners };
+    this.editing = { id, boardId: this.store.boardId, item, initial: typedText(label), labelAt, listeners };
     this.renderer.editingId = id;
     label.setAttribute("contenteditable", "plaintext-only");
     const fit = (): void => {
@@ -98,6 +100,7 @@ export class TextEditor {
       this.renderer.fitLabel(id);
     };
     if (item.kind === "connector") {
+      if (labelAt !== undefined) this.renderer.previewLabel(id, labelAt);
       fit();
       this.panTo(label);
     }
@@ -154,6 +157,7 @@ export class TextEditor {
     const label = this.renderer.labelOf(editing.id);
     const text = typedText(label);
     const at = label ? this.boardPoint(label) : { x: 0, y: 0 };
+    this.renderer.endLabelPreview();
     label?.removeAttribute("contenteditable");
     label?.removeAttribute("data-empty");
     if (label && label === document.activeElement) label.blur();
@@ -169,7 +173,7 @@ export class TextEditor {
       this.notify("Someone deleted the item you were typing in. Your text was kept in a copy.");
       return copy;
     }
-    const next = applyEdit(this.store.items, editing.id, text, editing.initial);
+    const next = applyEdit(this.store.items, editing.id, text, editing.initial, editing.labelAt);
     if (next !== this.store.items) this.store.commit(next);
     else this.renderer.refreshLabel(editing.id);
   }

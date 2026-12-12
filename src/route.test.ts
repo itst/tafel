@@ -8,6 +8,7 @@ import {
   labelObstacles,
   labelSpot,
   LANE_GAP,
+  nearestFraction,
   NO_LANE,
   offsetPath,
   outlineEndpoints,
@@ -368,5 +369,23 @@ describe("labelObstacles", () => {
     const ids = labelObstacles(items, find(items, "a"), find(items, "b")).map((it) => it.id);
     expect(ids.sort()).toEqual(["a", "b", "c"]);
     expect(labelObstacles(items, find(items, "a"), find(items, "backdrop")).map((it) => it.id)).not.toContain("backdrop");
+  });
+});
+
+describe("nearestFraction", () => {
+  const bent = [
+    { x: 0, y: 0 },
+    { x: 100, y: 0 },
+    { x: 100, y: 300 },
+  ];
+
+  it("is how far along the line its nearest point to a position is", () => {
+    expect(nearestFraction(bent, { x: 40, y: -30 })).toBeCloseTo(0.1);
+    expect(nearestFraction(bent, { x: 120, y: 100 })).toBeCloseTo(0.5);
+  });
+
+  it("stays on the line beyond its ends", () => {
+    expect(nearestFraction(bent, { x: -50, y: 10 })).toBe(0);
+    expect(nearestFraction(bent, { x: 100, y: 900 })).toBe(1);
   });
 });

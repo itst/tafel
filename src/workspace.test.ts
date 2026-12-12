@@ -6,7 +6,8 @@ import { addMinute, startTimer, stopTimer } from "./moderation";
 import { Workspace } from "./workspace";
 import { MAX_WRITING_MS } from "./writing";
 
-const { stored, connections } = vi.hoisted(() => ({
+const { stored, connections, relay } = vi.hoisted(() => ({
+  relay: { deletes: true, refuses: undefined as string | undefined, deleted: [] as string[] },
   stored: new Map<string, unknown>(),
   connections: [] as { board: string; createToken: string | undefined; shouldHold: () => boolean; holdChanges: number }[],
 }));
@@ -22,7 +23,7 @@ vi.mock("./db", () => ({
 vi.mock("./sync", () => ({
   syncAvailable: () => true,
   SyncClient: class {
-    readonly ready = Promise.resolve();
+    readonly ready: Promise<void> = relay.refuses === undefined ? Promise.resolve() : Promise.reject(relay.refuses);
     readonly status = "online";
     private readonly connection: (typeof connections)[number];
     constructor(
@@ -36,6 +37,10 @@ vi.mock("./sync", () => ({
     ) {
       this.connection = { board, createToken, shouldHold, holdChanges: 0 };
       connections.push(this.connection);
+    }
+    async deleteBoard(): Promise<boolean> {
+      if (relay.deletes) relay.deleted.push(this.connection.board);
+      return relay.deletes;
     }
     holdChanged(): void {
       this.connection.holdChanges += 1;
@@ -164,5 +169,69 @@ describe("private writing", () => {
     expect(connection.shouldHold()).toBe(false);
     expect(connection.holdChanges).toBeGreaterThan(before);
     expect(workspace.writing).toBeUndefined();
+  });
+});
+
+describe("sharing again under a new link", () => {
+  beforeEach(() => {
+    stored.clear();
+    connections.length = 0;
+    localStorage.clear();
+    sessionStorage.clear();
+    Object.assign(relay, { deletes: true, refuses: undefined, deleted: [] });
+  });
+
+  const sharedBoard = async (): Promise<Workspace> => {
+    const workspace = await load();
+    await workspace.share("correct horse battery", "");
+    return workspace;
+  };
+
+  it("deletes the old board from the server and shares a copy under a new id, with the old record gone", async () => {
+    const workspace = await sharedBoard();
+    const old = workspace.current.id;
+    const items = workspace.store.items;
+    expect(await workspace.reshare("another long password", "token")).toEqual({ oldDeleted: true });
+    expect(relay.deleted).toEqual([old]);
+    expect(workspace.current.id).not.toBe(old);
+    expect(workspace.current.keys).toBeDefined();
+    expect(workspace.store.items).toEqual(items);
+    expect(workspace.list.map((board) => board.id)).toEqual([workspace.current.id]);
+    expect(stored.has(old)).toBe(false);
+    expect(connections.at(-1)).toMatchObject({ board: workspace.current.id, createToken: "token" });
+  });
+
+  it("keeps the copy as a local board when sharing it fails", async () => {
+    const workspace = await sharedBoard();
+    const old = workspace.current.id;
+    relay.refuses = "denied";
+    await expect(workspace.reshare("another long password", "wrong token")).rejects.toMatchObject({ status: "denied" });
+    expect(workspace.current.id).not.toBe(old);
+    expect(workspace.current.keys).toBeUndefined();
+    expect(workspace.store.items).toHaveLength(1);
+    expect(workspace.list.map((board) => board.id).sort()).toEqual([old, workspace.current.id].sort());
+  });
+
+  it("says when the server kept the old board", async () => {
+    const workspace = await sharedBoard();
+    relay.deletes = false;
+    expect(await workspace.reshare("another long password", "")).toEqual({ oldDeleted: false });
+  });
+
+  it("does nothing on a board that is not shared", async () => {
+    const workspace = await load();
+    const id = workspace.current.id;
+    await expect(workspace.reshare("another long password", "")).rejects.toThrow();
+    expect(workspace.current.id).toBe(id);
+    expect(connections).toEqual([]);
+  });
+
+  it("carries no private writing phase into the copy", async () => {
+    const workspace = await sharedBoard();
+    workspace.setModerating(true);
+    workspace.startWriting(undefined);
+    await workspace.reshare("another long password", "");
+    expect(workspace.writing).toBeUndefined();
+    expect(connections.at(-1)!.shouldHold()).toBe(false);
   });
 });

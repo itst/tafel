@@ -372,4 +372,39 @@ describe("SyncClient with the relay", () => {
     expect(Date.now() - b.client.lastChange!).toBeLessThan(5000);
     expect(Date.now() - c.client.lastChange!).toBeLessThan(5000);
   });
+
+  it("deletes the board from the relay for everyone, so it can be shared again under a new id and password", async () => {
+    const board = boardId();
+    const a = peer(board, true);
+    a.doc.getText("t").insert(0, "kept");
+    await a.client.ready;
+    const b = peer(board, false);
+    await b.client.ready;
+    await vi.waitFor(() => expect(text(b.doc)).toBe("kept"));
+    expect(await a.client.deleteBoard()).toBe(true);
+    await vi.waitFor(() => expect(b.statuses.at(-1)).toBe("missing"));
+    expect(a.statuses.at(-1)).toBe("missing");
+    await expect(peer(board, false).client.ready).rejects.toBe("missing");
+
+    const next = boardId();
+    const copy = new Y.Doc();
+    Y.applyUpdate(copy, Y.encodeStateAsUpdate(a.doc));
+    const newKeys = await deriveKeys("another long password", next);
+    const shared = new SyncClient(next, copy, new Awareness(copy), newKeys, "", () => undefined);
+    clients.push(shared);
+    await shared.ready;
+    const joinedDoc = new Y.Doc();
+    const joined = new SyncClient(next, joinedDoc, new Awareness(joinedDoc), newKeys, undefined, () => undefined);
+    clients.push(joined);
+    await joined.ready;
+    await vi.waitFor(() => expect(text(joinedDoc)).toBe("kept"));
+  });
+
+  it("answers false to deleting when it is not connected", async () => {
+    const board = boardId();
+    const a = peer(board, true);
+    await a.client.ready;
+    await restartRelay(a);
+    expect(await a.client.deleteBoard()).toBe(false);
+  });
 });

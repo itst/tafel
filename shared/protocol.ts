@@ -21,7 +21,9 @@ export type ClientMessage =
   | { t: "hello"; board: string; verifier: string; client: number; create: boolean; token?: string }
   | { t: "update"; data: string }
   | { t: "awareness"; data: string }
-  | { t: "compact"; upTo: number; data: string };
+  | { t: "compact"; upTo: number; data: string }
+  /** Deletes the board from the relay for good; everyone on it, the sender included, is answered `missing`. */
+  | { t: "delete" };
 
 export type ServerMessage =
   | { t: "welcome"; entries: Entry[]; awareness: string[]; lastChange?: number }

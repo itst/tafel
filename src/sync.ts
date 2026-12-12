@@ -15,6 +15,7 @@ const COMPACT_AFTER_ENTRIES = 200;
 const MAX_LOG_ENTRIES = 10_000;
 const SEND_DELAY_MS = 100;
 const CHANGE_NEWS_MS = 60_000;
+const DELETE_TIMEOUT_MS = 5000;
 const MIN_RETRY_MS = 1000;
 const MAX_RETRY_MS = 30_000;
 
@@ -95,6 +96,8 @@ export class SyncClient {
   private retryTimer?: ReturnType<typeof setTimeout>;
   private closed = false;
   private settle?: Handshake;
+  /** Answers a pending `deleteBoard`. */
+  private deletion?: (deleted: boolean) => void;
 
   constructor(
     private readonly boardId: string,
@@ -133,6 +136,23 @@ export class SyncClient {
     this.enqueue(() => this.compactIfDue());
   }
 
+  /**
+   * Asks the relay to delete the board for everyone, for good. True once the relay says the board is missing; false
+   * when it does not within 5 s (an older relay ignores the request) or when there is no connection.
+   */
+  deleteBoard(): Promise<boolean> {
+    if (this.currentStatus !== "online") return Promise.resolve(false);
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => this.deletion?.(false), DELETE_TIMEOUT_MS);
+      this.deletion = (deleted) => {
+        clearTimeout(timer);
+        this.deletion = undefined;
+        resolve(deleted);
+      };
+      this.send({ t: "delete" });
+    });
+  }
+
   get status(): SyncStatus {
     return this.currentStatus;
   }
@@ -168,6 +188,7 @@ export class SyncClient {
 
   private onClose(socket: WebSocket): void {
     if (socket !== this.socket) return;
+    this.deletion?.(false);
     const remote = [...this.awareness.getStates().keys()].filter((id) => id !== this.doc.clientID);
     removeAwarenessStates(this.awareness, remote, REMOTE_ORIGIN);
     if (this.closed) return;
@@ -209,6 +230,7 @@ export class SyncClient {
       case "denied":
       case "missing":
         this.closed = true;
+        this.deletion?.(message.t === "missing");
         this.setStatus(message.t);
         this.settle?.reject(message.t);
         this.settle = undefined;

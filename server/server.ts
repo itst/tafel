@@ -578,6 +578,13 @@ function handleConnection(socket: WebSocket, request: IncomingMessage): void {
         rewriteLog(room);
         break;
       }
+      case "delete":
+        await takeDown(room.id, async () => {
+          await deleteBoard(room.id);
+          await deleteFromTrash(room.id);
+          console.log(`Deleted board ${room.id} on a participant's request`);
+        });
+        break;
     }
   };
 

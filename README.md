@@ -123,7 +123,9 @@ The list holds ids, sizes in bytes, times of the last change, the number of peop
 
 Everyone with the link and password can view and edit. You see who is online, their cursors and edits live. Undo only reverts your own changes. Edits made while offline sync when the connection returns.
 
-What the server can see: board ids, the size and timing of changes, and IP addresses. It cannot read content, board names or display names. Deleting a shared board in the app only removes your local copy. Passwords cannot be recovered or changed; to revoke access, export the board, import it as a new board and share that one.
+What the server can see: board ids, the size and timing of changes, and IP addresses. It cannot read content, board names or display names. Deleting a shared board in the app only removes your local copy. Passwords cannot be recovered.
+
+To change the password or shut someone out, click **Shared**, then **Share again with a new password…**. The board gets a new link and the new password, and is deleted from the server under its old link, for everyone and at once; people on it see that it no longer exists there and keep their local copy. Send the new link and password to everyone who should stay. Anyone with the board password can do this, as they can already change everything on the board. On a server older than this feature the old link keeps working until the board expires, and Tafel says so.
 
 ## Moderation, timer and voting
 

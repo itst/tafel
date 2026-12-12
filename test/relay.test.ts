@@ -922,3 +922,42 @@ describe("the operator's admin endpoint", () => {
     first.socket.close();
   });
 });
+
+describe("deleting a board on a participant's request", () => {
+  it("deletes a board for good when a participant asks, and tells the others it is missing", async () => {
+    const board = boardId();
+    await writeBoard(relay.dataDir, board, "secret", entry(1));
+    const hello = { board, verifier: verifierOf("secret") };
+    const [asking, other] = [await connect(relay.port, hello), await connect(relay.port, hello)];
+    await asking.next();
+    await other.next();
+    asking.send({ t: "delete" });
+    const nextOf = async (client: RawClient, type: string): Promise<Record<string, unknown>> => {
+      for (;;) {
+        const message = await client.next();
+        if (message.t === type) return message;
+      }
+    };
+    expect(await nextOf(asking, "missing")).toEqual({ t: "missing" });
+    expect(await nextOf(other, "missing")).toEqual({ t: "missing" });
+    await Promise.all([asking.closed, other.closed]);
+    expect(await answerTo(relay.port, hello)).toBe("missing");
+    await expect.poll(async () => (await readdir(relay.dataDir)).filter((file) => file.startsWith(board))).toEqual([]);
+    expect(await readdir(join(relay.dataDir, "trash")).catch(() => [])).toEqual([]);
+    expect(await answerTo(relay.port, hello)).toBe("missing");
+    await expect.poll(() => relay.output()).toContain(`Deleted board ${board} on a participant's request`);
+  });
+
+  it("ignores a delete from a connection that has not logged in", async () => {
+    const board = boardId();
+    await writeBoard(relay.dataDir, board, "secret", entry(1));
+    const intruder = await connect(relay.port, { board, verifier: verifierOf("wrong") });
+    expect((await intruder.next()).t).toBe("denied");
+    const socket = new WebSocket(`ws://127.0.0.1:${relay.port}/sync`);
+    await new Promise((open) => socket.once("open", open));
+    socket.send(JSON.stringify({ t: "delete", board }));
+    await new Promise((done) => setTimeout(done, 200));
+    socket.close();
+    expect(await answerTo(relay.port, { board, verifier: verifierOf("secret") })).toBe("welcome");
+  });
+});

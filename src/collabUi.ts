@@ -39,6 +39,9 @@ const INSECURE_ERROR = "Sharing needs an HTTPS address. Open Tafel via https:// 
 const EXPIRY_DATE = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
 const EXPIRY_CHECK_MS = 60 * 60 * 1000;
 
+const SHARE_AGAIN_HINT =
+  "The board gets a new link and this new password. Everyone needs both. The old link stops working, and the board is deleted from the server under its old link.";
+
 const boardFromHash = (): string | null => {
   const id = new URLSearchParams(location.hash.slice(1)).get("board");
   return id && BOARD_ID.test(id) ? id : null;
@@ -123,20 +126,30 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
     field(linkForm, "link").value = workspace.shareLink;
   };
 
+  const shareHeading = $<HTMLElement>("#share-heading");
+  const shareHint = $<HTMLElement>("#share-hint");
+  const SHARE_TEXTS = { heading: shareHeading.textContent ?? "", hint: shareHint.textContent ?? "" };
+  /** Whether the setup form shares the open board again under a new link, instead of for the first time. */
+  let sharingAgain = false;
+  const showSetup = (again: boolean): void => {
+    sharingAgain = again;
+    setText(shareHeading, again ? "Share again with a new password" : SHARE_TEXTS.heading);
+    setText(shareHint, again ? SHARE_AGAIN_HINT : SHARE_TEXTS.hint);
+    setupForm.hidden = false;
+    linkForm.hidden = true;
+    setupForm.reset();
+    shareError.hidden = true;
+    field(setupForm, "name").value = workspace.displayName;
+    field(setupForm, "token").value = workspace.createToken;
+    blockIfInsecure(setupForm, shareError);
+  };
+
   shareButton.addEventListener("click", () => {
-    if (workspace.current.keys) {
-      showLink();
-    } else {
-      setupForm.hidden = false;
-      linkForm.hidden = true;
-      setupForm.reset();
-      shareError.hidden = true;
-      field(setupForm, "name").value = workspace.displayName;
-      field(setupForm, "token").value = workspace.createToken;
-      blockIfInsecure(setupForm, shareError);
-    }
+    if (workspace.current.keys) showLink();
+    else showSetup(false);
     shareDialog.showModal();
   });
+  $<HTMLButtonElement>("#share-dialog [data-share-again]").addEventListener("click", () => showSetup(true));
 
   setupForm.addEventListener("submit", async (e) => {
     if (e.submitter?.getAttribute("value") !== "share") return;
@@ -147,7 +160,13 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
     workspace.displayName = field(setupForm, "name").value.trim();
     try {
       const token = tokenLabel.hidden ? "" : field(setupForm, "token").value.trim();
-      await workspace.share(field(setupForm, "password").value, token);
+      const password = field(setupForm, "password").value;
+      if (sharingAgain && workspace.current.keys) {
+        const { oldDeleted } = await workspace.reshare(password, token);
+        if (!oldDeleted) controller.notify("This server keeps the old link until it expires.");
+      } else {
+        await workspace.share(password, token);
+      }
       showLink();
     } catch (error) {
       if (!(error instanceof SyncError)) throw error;

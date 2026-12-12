@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { classifyImageFiles, isHeic, MAX_IMAGE_SIZE, placeImages, reencodeNotices, type ReencodeResult } from "./imageImport";
-import { MAX_IMAGE_BYTES } from "./sanitize";
+import { isValidItem, MAX_IMAGE_BYTES } from "./sanitize";
 
 const file = (name: string, type: string, size = 1000) => ({ name, type, size });
 const encoded = (width: number, height: number): ReencodeResult => ({
@@ -14,6 +14,15 @@ describe("classifyImageFiles", () => {
     expect(classifyImageFiles([png])).toEqual({ accepted: [png], notices: [] });
   });
 
+  it("accepts SVGs up to the same size", () => {
+    const svg = file("a.svg", "image/svg+xml");
+    expect(classifyImageFiles([svg])).toEqual({ accepted: [svg], notices: [] });
+    expect(classifyImageFiles([{ ...svg, size: MAX_IMAGE_BYTES + 1 }])).toEqual({
+      accepted: [],
+      notices: ["a.svg is larger than 4 MB and was not added."],
+    });
+  });
+
   it("explains HEIC photos, other formats and files that are too large, in that order", () => {
     const { accepted, notices } = classifyImageFiles([
       file("big.jpg", "image/jpeg", MAX_IMAGE_BYTES + 1),
@@ -23,7 +32,7 @@ describe("classifyImageFiles", () => {
     expect(accepted).toEqual([]);
     expect(notices).toHaveLength(3);
     expect(notices[0]).toMatch(/^photo\.HEIC: HEIC photos/);
-    expect(notices[1]).toMatch(/^doc\.pdf: only PNG/);
+    expect(notices[1]).toBe("doc.pdf: only PNG, JPEG, GIF, WebP, AVIF and SVG images can be added.");
     expect(notices[2]).toBe("big.jpg is larger than 4 MB and was not added.");
   });
 
@@ -64,5 +73,16 @@ describe("placeImages", () => {
     );
     expect(first).toMatchObject({ kind: "image", x: -MAX_IMAGE_SIZE / 2, y: -MAX_IMAGE_SIZE / 4, w: MAX_IMAGE_SIZE });
     expect(second).toMatchObject({ x: -50 + 48, y: -25 + 48, w: 100, h: 50 });
+  });
+
+  it.each([
+    [1200, 600, 480, 240],
+    [24, 24, 96, 96],
+    [200, 100, 200, 100],
+  ])("draws a %i × %i icon at a usable size", (vw, vh, w, h) => {
+    const value = { path: "M0 0h9v9z", evenOddPath: "", color: "#1e88e5", vx: 3, vy: 4, vw, vh };
+    const [icon] = placeImages([{ status: "fulfilled", value }], { x: 1000, y: 1000 }, 24);
+    expect(icon).toMatchObject({ ...value, kind: "icon", x: 1000 - w / 2, y: 1000 - h / 2, w, h });
+    expect(isValidItem(icon)).toBe(true);
   });
 });

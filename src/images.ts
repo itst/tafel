@@ -1,10 +1,16 @@
-import { MAX_IMAGE_BYTES } from "./sanitize";
+import type { Box, IconItem } from "./model";
+import { hasValidBox, MAX_IMAGE_BYTES } from "./sanitize";
+import { type IconSource, readIcon, sizedSvg, SVG_TYPE } from "./svgIcon";
 
 const MAX_DIMENSION = 2048;
+const SVG_PICTURE_SIZE = 1024;
+const SVG_NAMESPACE = "http://www.w3.org/2000/svg";
 const JPEG_QUALITY = 0.9;
 const LOSSY_TYPES: ReadonlySet<string> = new Set(["image/jpeg", "image/webp", "image/avif"]);
 
 export type EncodedImage = { src: string; width: number; height: number };
+/** An icon item without its place on the board. */
+export type IconDrawing = Pick<IconItem, "path" | "evenOddPath" | "vx" | "vy" | "vw" | "vh" | "color">;
 
 const dataUrlBytes = (dataUrl: string): number => Math.floor(((dataUrl.length - dataUrl.indexOf(",") - 1) * 3) / 4);
 
@@ -54,4 +60,65 @@ export async function reencodeImage(file: Blob): Promise<EncodedImage | undefine
   } finally {
     bitmap.close();
   }
+}
+
+/**
+ * Draws an SVG onto a canvas, where its scripts do not run and nothing external is loaded, and returns it as PNG.
+ * It comes from a `data:` URL because Chrome taints canvases drawn from `blob:` SVGs that hold a `foreignObject`.
+ */
+export async function drawSvg(source: string): Promise<Blob> {
+  const image = new Image();
+  image.src = `data:${SVG_TYPE};charset=utf-8,${encodeURIComponent(source)}`;
+  await image.decode();
+  const { naturalWidth, naturalHeight } = image;
+  if (naturalWidth === 0 || naturalHeight === 0) throw new Error("the SVG has no size");
+  const scale = Math.min(1, MAX_DIMENSION / Math.max(naturalWidth, naturalHeight));
+  const width = Math.max(1, Math.round(naturalWidth * scale));
+  const height = Math.max(1, Math.round(naturalHeight * scale));
+  const canvas = Object.assign(document.createElement("canvas"), { width, height });
+  canvas.getContext("2d")!.drawImage(image, 0, 0, width, height);
+  return new Promise<Blob>((resolve, reject) =>
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("the SVG could not be drawn"))), "image/png"),
+  );
+}
+
+/** The box around everything an icon draws, measured by the browser on paths built from its checked data. */
+function drawnBox(icon: IconSource): Box {
+  const svg = document.createElementNS(SVG_NAMESPACE, "svg");
+  const group = document.createElementNS(SVG_NAMESPACE, "g");
+  for (const d of `${icon.path}\n${icon.evenOddPath}`.split("\n").filter(Boolean)) {
+    const path = document.createElementNS(SVG_NAMESPACE, "path");
+    path.setAttribute("d", d);
+    group.append(path);
+  }
+  Object.assign(svg.style, { position: "fixed", visibility: "hidden", width: "0", height: "0" });
+  svg.append(group);
+  document.body.append(svg);
+  try {
+    const { x, y, width, height } = group.getBBox();
+    return { x, y, w: width, h: height };
+  } finally {
+    svg.remove();
+  }
+}
+
+/** `icon` without the margin around its `drawn` box; undefined if nothing would be seen or it is too large for a board. */
+export function trimIcon({ viewBox, ...icon }: IconSource, drawn: Box): IconDrawing | undefined {
+  const area = viewBox ?? drawn;
+  const vx = Math.max(drawn.x, area.x);
+  const vy = Math.max(drawn.y, area.y);
+  const vw = Math.min(drawn.x + drawn.w, area.x + area.w) - vx;
+  const vh = Math.min(drawn.y + drawn.h, area.y + area.h) - vy;
+  return vw > 0 && vh > 0 && hasValidBox({ x: vx, y: vy, w: vw, h: vh }) ? { ...icon, vx, vy, vw, vh } : undefined;
+}
+
+/**
+ * Prepares an image file for the board: an SVG in one color becomes an icon, any other SVG a picture of it, and
+ * everything else is re-encoded (`reencodeImage`). The markup of an SVG never gets past this function.
+ */
+export async function importImage(file: Blob): Promise<EncodedImage | IconDrawing | undefined> {
+  if (file.type !== SVG_TYPE) return reencodeImage(file);
+  const source = await file.text();
+  const icon = readIcon(source);
+  return (icon && trimIcon(icon, drawnBox(icon))) ?? reencodeImage(await drawSvg(sizedSvg(source, SVG_PICTURE_SIZE) ?? source));
 }

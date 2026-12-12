@@ -26,7 +26,7 @@ setupDialogs();
 setupUi(workspace, controller, renderer);
 setupFramesPanel(workspace, controller);
 setupCollaboration(workspace, controller, renderer);
-setupModeration(workspace, renderer);
+setupModeration(workspace, renderer, controller);
 setupUpdateBar(workspace);
 controller.draw();
 if (workspace.firstVisit) controller.fitToContent();

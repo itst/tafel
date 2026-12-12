@@ -1,4 +1,7 @@
+import type { Controller } from "./controller";
 import { latestPerFrame } from "./frameBatch";
+import { gatherToFollow } from "./gather";
+import { setupMenu } from "./menu";
 import {
   MAX_TIMER_MS,
   TIMER_QUICK_PICKS_MIN,
@@ -15,7 +18,7 @@ import { servedByServer } from "./sync";
 import { $, setHidden, setText } from "./dom";
 import { read, write } from "./storage";
 import { setupVotingPanel } from "./votingUi";
-import type { Workspace } from "./workspace";
+import { MAX_CLOCK_SKEW_MS, type Workspace } from "./workspace";
 
 const SOUND_KEY = "tafel:timer-sound";
 const TICK_MS = 250;
@@ -23,6 +26,9 @@ const WARNING_MS = 60_000;
 const MINUTE_MS = 60_000;
 const BEEP_HZ = 880;
 const BEEP_S = 0.35;
+const SEEN_GATHERS_PREFIX = "tafel:gathers:";
+const MAX_SEEN_GATHERS = 20;
+const GATHER_MAX_ZOOM = 4;
 
 const setFlag = (el: HTMLElement, name: string, on: boolean): void => {
   if (el.hasAttribute(name) !== on) el.toggleAttribute(name, on);
@@ -69,7 +75,7 @@ function createBeeper(): { unlock: () => Promise<boolean>; beep: () => void } {
 }
 
 /** Moderation toggle, list of moderators, the shared timer and the voting panel; only on shared, relay-served boards. */
-export function setupModeration(workspace: Workspace, renderer: Renderer): void {
+export function setupModeration(workspace: Workspace, renderer: Renderer, controller: Controller): void {
   const moderationButton = $<HTMLButtonElement>("#moderation-button");
   const moderators = $<HTMLElement>("#moderators");
   const moderatorsFull = $<HTMLElement>("#moderators .moderators-full");
@@ -87,6 +93,7 @@ export function setupModeration(workspace: Workspace, renderer: Renderer): void 
   const timerDialog = $<HTMLDialogElement>("#timer-dialog");
   const timerForm = $<HTMLFormElement>("#timer-dialog form");
   const minutesField = timerForm.elements.namedItem("minutes") as HTMLInputElement;
+  const guide = $<HTMLElement>("#guide");
   const store = workspace.store;
   const beeper = createBeeper();
 
@@ -238,7 +245,35 @@ export function setupModeration(workspace: Workspace, renderer: Renderer): void 
     timerDialog.close("cancel");
   };
 
+  // Guiding participants
+
+  setupMenu($<HTMLButtonElement>("#guide-button"), $<HTMLElement>("#guide-menu"));
+  $<HTMLButtonElement>("#gather-item").addEventListener("click", () => workspace.gather(controller.visibleWorldBox()));
+
+  const seenGathersKey = (): string => SEEN_GATHERS_PREFIX + workspace.current.id;
+  const seenGathers = (): string[] => {
+    try {
+      const parsed: unknown = JSON.parse(read(seenGathersKey(), "session") ?? "[]");
+      return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === "string") : [];
+    } catch {
+      return [];
+    }
+  };
+  /** Moves the view to a moderator's gather once; waits while a label is being edited, so typing is not interrupted. */
+  const followGather = (): void => {
+    if (!shared() || controller.isEditingText()) return;
+    const seen = seenGathers();
+    const gather = gatherToFollow(store.peers, new Set(seen), Date.now(), MAX_CLOCK_SKEW_MS);
+    if (!gather) return;
+    write(seenGathersKey(), JSON.stringify([...seen, gather.id].slice(-MAX_SEEN_GATHERS)), "session");
+    controller.fitBox(gather.box, GATHER_MAX_ZOOM);
+    const from = store.peers.find((peer) => peer.gather?.id === gather.id);
+    controller.notify(`${from?.name ?? "A moderator"} brought everyone here`);
+  };
+
   update = (): void => {
+    setHidden(guide, !moderating());
+    followGather();
     renderModeration();
     renderTimer();
     updateVoting(shared(), moderating());

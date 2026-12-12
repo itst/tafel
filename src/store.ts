@@ -2,13 +2,14 @@ import { LOCAL_ORIGIN, type BoardDoc } from "./boardDoc";
 import { latestPerFrame } from "./frameBatch";
 import { Listeners } from "./listeners";
 import type { Box, Item, Point, View } from "./model";
+import type { Gather } from "./gather";
 import type { TimerState } from "./moderation";
 import { withBoxes } from "./ops";
 
 /** How often a drag is written to the board; in between, only this browser shows it. */
 const DRAG_WRITE_MS = 100;
 
-export type Peer = { id: number; name: string; color: string; cursor?: Point; moderating: boolean; timer?: TimerState };
+export type Peer = { id: number; name: string; color: string; cursor?: Point; moderating: boolean; timer?: TimerState; gather?: Gather };
 
 /** A drag in progress: where the dragged items are now, and whether the board has been changed by it yet. */
 type Drag = { boxes: ReadonlyMap<string, Box>; written: boolean; nextWrite?: ReturnType<typeof setTimeout> };

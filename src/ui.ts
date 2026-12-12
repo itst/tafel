@@ -27,6 +27,7 @@ import {
 import type { Renderer } from "./render";
 import type { Store } from "./store";
 import { templates } from "./templates";
+import { setupMenu } from "./menu";
 import { createToast, type ShowToast } from "./toast";
 import type { Workspace } from "./workspace";
 
@@ -141,36 +142,7 @@ function setupActions(workspace: Workspace, controller: Controller, renderer: Re
 
 /** The Export menu: opens on its button, moves with the arrow keys, closes on Escape, Tab, a choice or a press outside. */
 function setupExportMenu(): void {
-  const exportButton = $<HTMLButtonElement>("#export-button");
-  const exportMenu = $<HTMLElement>("#export-menu");
-  let open = false;
-  const setOpen = (next: boolean): void => {
-    open = next;
-    exportMenu.hidden = !next;
-    exportButton.setAttribute("aria-expanded", String(next));
-    if (next) exportMenu.querySelector("button")?.focus();
-  };
-  exportButton.addEventListener("click", () => setOpen(!open));
-  exportMenu.addEventListener("click", () => setOpen(false));
-  exportMenu.addEventListener("keydown", (e) => {
-    const items = [...exportMenu.querySelectorAll("button")].filter((item) => item.offsetParent !== null);
-    const at = items.indexOf(document.activeElement as HTMLButtonElement);
-    if (e.key === "Tab") {
-      setOpen(false);
-      return;
-    }
-    if (e.key === "Escape") {
-      setOpen(false);
-      exportButton.focus();
-    } else if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      items[(at + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length].focus();
-    } else return;
-    e.preventDefault();
-    e.stopPropagation();
-  });
-  document.addEventListener("pointerdown", (e) => {
-    if (open && !(e.target as Element).closest(".menu")) setOpen(false);
-  });
+  setupMenu($<HTMLButtonElement>("#export-button"), $<HTMLElement>("#export-menu"));
 }
 
 /** `?` opens the help, Ctrl/⌘ + `/` the keyboard shortcuts. */

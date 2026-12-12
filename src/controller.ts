@@ -445,7 +445,12 @@ export class Controller {
     this.addAndSelect(placeImages(results, at, PASTE_OFFSET));
   }
 
-  private notify(message: string): void {
+  /** True while a label is being edited. */
+  isEditingText(): boolean {
+    return this.text.editingId !== undefined;
+  }
+
+  notify(message: string): void {
     this.notices.emit(message);
   }
 

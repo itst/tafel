@@ -2,7 +2,7 @@ import { Awareness } from "y-protocols/awareness";
 import { BoardDoc } from "./boardDoc";
 import { deriveKeys } from "./crypto";
 import { deleteBoard, loadBoard, loadBoards, saveBoard, saveMerged, type BoardInfo, type BoardRecord } from "./db";
-import { newId, type Item, type Point } from "./model";
+import { newId, type Box, type Item, type Point } from "./model";
 import {
   END_SIGNAL_MS,
   TOMBSTONE_MS,
@@ -22,6 +22,7 @@ import { read, removeAll, write } from "./storage";
 import { Store, type Peer } from "./store";
 import { SyncClient, syncAvailable, type SyncStatus } from "./sync";
 import { TabSync } from "./tabSync";
+import { GATHER_TTL_MS, newGather, parseGather } from "./gather";
 import { isGuided } from "./session";
 import { SessionDoc } from "./sessionDoc";
 import { Voting } from "./votingDoc";
@@ -31,7 +32,7 @@ const DISPLAY_NAME_KEY = "tafel:display-name";
 const CREATE_TOKEN_KEY = "tafel:create-token";
 const MODERATION_KEY_PREFIX = "tafel:moderation:";
 const VOTER_KEY_PREFIX = "tafel:voter:";
-const MAX_CLOCK_SKEW_MS = 60_000;
+export const MAX_CLOCK_SKEW_MS = 60_000;
 const SAVE_DELAY_MS = 400;
 const PEER_COLORS = ["#e53935", "#8e24aa", "#3949ab", "#039be5", "#00897b", "#7cb342", "#fb8c00", "#6d4c41"];
 
@@ -44,9 +45,10 @@ type Session = {
   settings: SessionDoc;
   moderation: ModerationPresence;
   ownTimerExpiry?: ReturnType<typeof setTimeout>;
+  gatherExpiry?: ReturnType<typeof setTimeout>;
   sync?: SyncClient;
 };
-type AwarenessState = { name?: unknown; color?: unknown; cursor?: unknown; moderating?: unknown; timer?: unknown };
+type AwarenessState = { name?: unknown; color?: unknown; cursor?: unknown; moderating?: unknown; timer?: unknown; gather?: unknown };
 
 export class SyncError extends Error {
   constructor(readonly status: SyncStatus) {
@@ -238,6 +240,15 @@ export class Workspace {
     this.updateModeration(this.session, timer ? { moderating: true, timer } : { moderating: true });
   }
 
+  /** Asks everyone else on the open board to look at `box` (board coordinates); only while moderating. */
+  gather(box: Box): void {
+    const session = this.session;
+    if (!session.moderation.moderating) return;
+    clearTimeout(session.gatherExpiry);
+    session.awareness.setLocalStateField("gather", newGather(box, Date.now()));
+    session.gatherExpiry = setTimeout(() => session.awareness.setLocalStateField("gather", null), GATHER_TTL_MS);
+  }
+
   onModerationChange(listener: () => void): void {
     this.moderationChanges.add(listener);
   }
@@ -362,6 +373,7 @@ export class Workspace {
     write(MODERATION_KEY_PREFIX + session.record.id, JSON.stringify(moderation), "session");
     session.awareness.setLocalStateField("moderating", moderation.moderating);
     session.awareness.setLocalStateField("timer", moderation.timer ?? null);
+    if (!moderation.moderating) session.awareness.setLocalStateField("gather", null);
     this.scheduleOwnTimerExpiry(session);
     if (this.session === session) this.emitModeration();
   }
@@ -416,6 +428,7 @@ export class Workspace {
 
   private endSession(session: Session): void {
     clearTimeout(session.ownTimerExpiry);
+    clearTimeout(session.gatherExpiry);
     session.voting.destroy();
     session.settings.destroy();
     session.sync?.destroy();
@@ -468,7 +481,7 @@ export class Workspace {
       const name = peerName(state.name);
       if (id === board.doc.clientID || !name) continue;
       const { moderating, timer } = parseModeration(state);
-      peers.push({ id, name, color: isColor(state.color) ? state.color : PEER_COLORS[0], cursor: point(state.cursor), moderating, timer });
+      peers.push({ id, name, color: isColor(state.color) ? state.color : PEER_COLORS[0], cursor: point(state.cursor), moderating, timer, gather: parseGather(state.gather) });
     }
     return peers;
   }

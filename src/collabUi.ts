@@ -20,6 +20,7 @@ const STATUS_LABELS: Record<SyncStatus, string> = {
   denied: "Access denied",
   missing: "Not found on server",
   limited: "Too many wrong passwords, retrying…",
+  full: "Server is full, retrying…",
 };
 
 const LIMITED_ERROR = "Too many wrong passwords from your network. Try again in 10 minutes.";
@@ -32,6 +33,7 @@ const JOIN_ERRORS: Partial<Record<SyncStatus, string>> = {
 
 const SHARE_ERRORS: Partial<Record<SyncStatus, string>> = {
   denied: "The server rejected the access token.",
+  full: "The server cannot take a new board right now. Try again later, or export the board to share it as a file.",
   limited: LIMITED_ERROR,
 };
 

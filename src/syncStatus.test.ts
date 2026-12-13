@@ -21,8 +21,10 @@ describe("statusNotice", () => {
     expect(statusNotice("denied", 0)?.text).not.toEqual(statusNotice("missing", 0)?.text);
   });
 
-  it("says at once that the server makes this network wait", () => {
+  it("says at once that the server makes this network wait, or has no room", () => {
     expect(statusNotice("limited", 0)).toMatchObject({ shareAgain: false });
+    expect(statusNotice("full", 0)).toMatchObject({ shareAgain: false });
+    expect(statusNotice("full", 0)?.text).toContain("no room");
   });
 });
 

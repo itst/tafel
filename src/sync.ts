@@ -4,7 +4,7 @@ import { MAX_MESSAGE_BYTES, MAX_NOTICE, parseVersion, type ClientMessage, type E
 import { fromBase64, toBase64 } from "./base64";
 import { decrypt, encrypt, type BoardKeys } from "./crypto";
 
-export type SyncStatus = "connecting" | "online" | "offline" | "denied" | "missing" | "limited";
+export type SyncStatus = "connecting" | "online" | "offline" | "denied" | "missing" | "limited" | "full";
 
 /** Settles once: resolves on the first successful handshake, rejects with the status of the first failure. */
 type Handshake = { resolve: () => void; reject: (status: SyncStatus) => void };
@@ -77,6 +77,8 @@ function syncUrl(): string {
  * Everything sent is AES-GCM encrypted; the server only stores and forwards opaque blobs.
  * With a `createToken` (empty if the server needs none) the board is created on the server if it is missing, but only
  * until the first successful login: a board the server deleted later must not come back by reconnecting.
+ * When the relay answers `full`, a change was not stored: the client keeps it, compacts the log if that is its job
+ * (the snapshot carries the change and makes room), disconnects and logs in again later, which sends what is missing.
  */
 export class SyncClient {
   readonly ready: Promise<void>;
@@ -194,7 +196,7 @@ export class SyncClient {
     const remote = [...this.awareness.getStates().keys()].filter((id) => id !== this.doc.clientID);
     removeAwarenessStates(this.awareness, remote, REMOTE_ORIGIN);
     if (this.closed) return;
-    if (this.currentStatus !== "limited") this.setStatus("offline");
+    if (this.currentStatus !== "limited" && this.currentStatus !== "full") this.setStatus("offline");
     this.settle?.reject("offline");
     this.settle = undefined;
     this.retryTimer = setTimeout(() => this.connect(), this.retryMs);
@@ -229,6 +231,14 @@ export class SyncClient {
         this.setStatus("limited");
         this.settle?.reject("limited");
         this.settle = undefined;
+        break;
+      case "full":
+        if (this.log.entries > 1) await this.compactIfDue(true);
+        this.retryMs = MAX_RETRY_MS;
+        this.setStatus("full");
+        this.settle?.reject("full");
+        this.settle = undefined;
+        this.socket?.close();
         break;
       case "denied":
       case "missing":
@@ -280,18 +290,18 @@ export class SyncClient {
 
   /**
    * Compacts when this client is the board's compactor and `shouldCompact` agrees; otherwise checks again 200 entries
-   * later. A damaged log is compacted at once, whatever its size. Never while holding: the snapshot would carry what
-   * is kept back.
+   * later. With `now`, as for a damaged log or one the relay has no more room for, it compacts at once, whatever the
+   * log's size. Never while holding: the snapshot would carry what is kept back.
    */
-  private async compactIfDue(): Promise<void> {
+  private async compactIfDue(now = this.damaged): Promise<void> {
     if (this.held !== undefined || this.currentStatus !== "online") return;
-    if (!this.damaged && this.log.entries <= this.nextCompactCheck) return;
+    if (!now && this.log.entries <= this.nextCompactCheck) return;
     this.nextCompactCheck = this.log.entries + COMPACT_AFTER_ENTRIES;
     if (!isCompactor(this.doc.clientID, this.awareness.getStates().keys())) return;
     const state = Y.encodeStateAsUpdate(this.doc) as Uint8Array<ArrayBuffer>;
     const snapshotBytes = base64Length(state.length);
     if (snapshotBytes + MESSAGE_ENVELOPE_BYTES > MAX_MESSAGE_BYTES) return;
-    if (!this.damaged && !shouldCompact(this.log, snapshotBytes)) return;
+    if (!now && !shouldCompact(this.log, snapshotBytes)) return;
     const data = toBase64(await encrypt(this.keys.key, state));
     this.send({ t: "compact", upTo: this.lastSeq, data });
     this.damaged = false;

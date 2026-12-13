@@ -21,6 +21,10 @@ const NOTICES: Partial<Record<SyncStatus, StatusNotice>> = {
     text: "The server makes your network wait after too many wrong passwords. Your changes are kept in this browser and sent once it lets you back in.",
     shareAgain: false,
   },
+  full: {
+    text: "The server has no room for more changes right now. Your changes are kept in this browser and sent once it has. Export the board to be safe.",
+    shareAgain: false,
+  },
 };
 
 const AWAY: StatusNotice = {

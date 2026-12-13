@@ -193,6 +193,36 @@ describe("SyncClient with the relay", () => {
     expect(text(c.doc)).toBe("after");
   });
 
+  it("keeps a change the relay had no room for, says so, and delivers it by compacting the log", async () => {
+    await relay.stop();
+    relay = await startRelay({ env: { MAX_ROOM_BYTES: "150" } });
+    vi.stubGlobal("location", new URL(`http://127.0.0.1:${relay.port}/`));
+    const board = boardId();
+    const a = peer(board, true);
+    a.doc.getText("t").insert(0, "1");
+    await a.client.ready;
+    await vi.waitFor(async () => expect(await logLines(board)).toHaveLength(1));
+    a.doc.getText("t").insert(1, "2");
+    await vi.waitFor(async () => expect(await logLines(board)).toHaveLength(2));
+    a.doc.getText("t").insert(2, "3");
+    await vi.waitFor(() => expect(a.statuses).toContain("full"));
+    expect(a.client.status).toBe("full");
+    expect(a.statuses).not.toContain("offline");
+    await vi.waitFor(async () => expect(await logLines(board)).toHaveLength(1));
+    a.doc.getText("t").insert(3, "4");
+    const b = peer(board, false);
+    await b.client.ready;
+    expect(text(b.doc)).toBe("123");
+  });
+
+  it("reports a relay that has no room for a new board", async () => {
+    await relay.stop();
+    relay = await startRelay({ env: { MAX_NEW_BOARDS_PER_HOUR: "1" } });
+    vi.stubGlobal("location", new URL(`http://127.0.0.1:${relay.port}/`));
+    await peer(boardId(), true).client.ready;
+    await expect(peer(boardId(), true).client.ready).rejects.toBe("full");
+  });
+
   /** Restarts the relay after `meanwhile`, and waits until `client` noticed. */
   const restartRelay = async ({ statuses }: Peer, meanwhile: () => Promise<void> = async () => {}): Promise<void> => {
     statuses.length = 0;

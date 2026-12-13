@@ -12,9 +12,11 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit && tsc --noEmit -p server && tsc --noEmit -p test && tsc -p tsconfig.node.json",
     "test": "vitest run --exclude src/speed.test.ts && vitest run src/speed.test.ts",
+    "test:e2e": "npm run bundle && playwright test",
     "check": "bash scripts/check.sh"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@types/node": "^26.6.11",
     "@types/ws": "^8.18.2",
     "happy-dom": "^21.0.4",

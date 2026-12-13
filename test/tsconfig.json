@@ -11,5 +11,5 @@
     "skipLibCheck": true,
     "types": ["node", "vite/client"]
   },
-  "include": ["."]
+  "include": [".", "../e2e", "../playwright.config.ts"]
 }

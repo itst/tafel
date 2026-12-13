@@ -1,4 +1,4 @@
-# Runs the typecheck and all tests on every pushed commit and on pull requests.
+# Runs the typecheck and all tests on every pushed commit and on pull requests, and the browser test in a job of its own.
 name: Test
 
 on:
@@ -27,3 +27,24 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
+
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-test-traces
+          path: e2e/results
+          retention-days: 7

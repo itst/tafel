@@ -183,7 +183,7 @@
    "y": 466,
    "w": 520,
    "h": 200,
-   "text": "Click New at the top for a blank board or a workshop template: check-in, brainstorm, retrospective, Lean Coffee, decision board and more. This welcome board is there too.",
+   "text": "Open Boards at the top and choose New board for a blank board or a workshop template: check-in, brainstorm, retrospective, Lean Coffee, decision board and more. This welcome board is there too.",
    "color": "#757575",
    "fontSize": 16
   },
@@ -215,7 +215,7 @@
    "y": 730,
    "w": 1760,
    "h": 30,
-   "text": "More help: click ? at the top right; on a small screen, open More and choose What is Tafel? Hover over any button to see its keyboard shortcut.",
+   "text": "More help: click ? at the top right. Hover over any button to see its keyboard shortcut.",
    "color": "#212121",
    "fontSize": 18
   }

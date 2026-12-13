@@ -25,18 +25,18 @@ Both are attached to every [release](../../releases/latest).
 1. Download `tafel.html` from the [latest release](../../releases/latest).
 2. Open it in a current browser: double-click it, or drag it into a browser window.
 
-Boards are saved in your browser's storage (IndexedDB) and work offline. Use **Export** to keep a board as a file or to move it to another browser. Sharing needs the server.
+Boards are saved in your browser's storage (IndexedDB) and work offline. Use the exports in the **Boards** menu to keep a board as a file or to move it to another browser. Sharing needs the server.
 
 ## Run a session
 
 You need a Tafel server: your own (see "Host it for your team") or one someone runs for you.
 
-1. Open Tafel on that server, choose **New** and pick a template, or build your own board.
+1. Open Tafel on that server, open **Boards**, choose **New board…** and pick a template, or build your own board.
 2. Click **Share**, enter your name and a password of at least 12 characters, and create the link. The dialog says at which frame people will arrive.
 3. Send the link. Send the password through a different channel.
 4. Participants open the link, type a name and the password, and are on the board. They need no account and install nothing; a phone works.
 5. Switch on **Moderate** to run a timer, private writing and voting, and to guide people from frame to frame.
-6. When you are done, use **Export** to keep the board as a file. A shared board is deleted from the server after a period without changes; Tafel shows how long under **What is Tafel?** (the **?** at the top right, in the **More** menu on smaller screens) and warns on the board before it happens.
+6. When you are done, export the board from the **Boards** menu to keep it as a file. A shared board is deleted from the server after a period without changes; Tafel shows how long under **What is Tafel?** (under the **?** at the top right) and warns on the board before it happens.
 
 If the connection or the server fails during a session, a red bar at the bottom says what happened and what to do. Changes are kept in each browser meanwhile. The details are under "Sharing a board" and "Moderation, timer and voting" below.
 
@@ -255,7 +255,7 @@ To change the password or shut someone out, click **Shared**, then **Share again
 
 These tools work on shared boards only.
 
-- **Moderation.** Anyone can switch on **Moderate**; everyone sees who is moderating. Moderators can run the timer and voting rounds. On phones (640 px wide or less), **Moderate** and **Start timer...** are in the **More** menu and moderators show as an "M" badge. Leaving the board ends your moderation.
+- **Moderation.** Anyone can switch on **Moderate**; everyone sees who is moderating. Moderators can run the timer and voting rounds. On phones (640 px wide or less), **Moderate** and **Start timer...** are in the moderation menu (the flag in the top bar) and moderators show as an "M" badge. Leaving the board ends your moderation.
 - **Timer.** One timer per board. Pick 1, 3, 5 or 10 minutes, or type minutes (up to 99). Moderators can pause, resume, add one minute or stop it, and any moderator can take it over. The last minute is highlighted and zero gives a visual signal. A beep is optional and off by default; each person turns it on for themselves. The timer is not saved in the board. It disappears when it ends, is stopped, or its moderator leaves the board, and it survives a reload.
 - **Voting.** A moderator starts a round and sets votes per person (1 to 20, default 3), whether several votes may go on one item (only when more than one vote is allowed), and the scope: the whole board or one frame, preset to the frame you are looking at. Sticky notes, shapes, images and icons can be voted on, unless they are locked: lock what belongs to the board itself, such as headings drawn as shapes, to keep it out of the vote. Click **+** below an item to vote; click **-** or Shift-click to take a vote back. You see only your own votes. Moderators see how many people have used all their votes. Only a moderator ends the round; then totals appear on the items and as a ranked list.
 - **Results.** The last 50 results are kept on the board. SVG, PNG and PDF exports show the badges of the newest result you have not hidden, at board scale whatever your zoom; `.tafel.json` files carry no results. Hiding a result only affects your own view; only moderators can delete one.
@@ -278,11 +278,11 @@ Votes are hidden only in the interface until the reveal, and the same goes for e
 
 New browsers start on **Welcome to Tafel**, a board that explains Tafel by letting people try it. Empty boards show a short hint.
 
-**New** offers a blank board, the welcome board again, or one of the workshop templates: check-in, brainstorm, retrospective, Lean Coffee, impact/effort, Now/Next/Later, journey map, root cause, pre-mortem, decision board and stakeholder map.
+**New board…** in the **Boards** menu offers a blank board, the welcome board again, or one of the workshop templates: check-in, brainstorm, retrospective, Lean Coffee, impact/effort, Now/Next/Later, journey map, root cause, pre-mortem, decision board and stakeholder map.
 
 ## Shortcuts
 
-The same list is in the app: the keyboard button at the top right, **Keyboard shortcuts** in the **More** menu on smaller screens, or Ctrl/⌘ + /.
+The same list is in the app: **Keyboard shortcuts** under the **?** at the top right, or Ctrl/⌘ + /.
 
 | Key | Action |
 | --- | --- |
@@ -330,7 +330,7 @@ npm run test:e2e               # browser test of a shared session; once before: 
 
 ### Templates
 
-The templates live in `templates/`. A template is an ordinary exported board. To add or change one, build it in Tafel, use **Export → JSON**, save it as `templates/NN-name.tafel.json` (the number sets the order; `00-welcome` is the first board in new browsers) and rebuild. Build the English template first. A translation is the same board with translated text, saved under the same file name in `templates/<language>/` (for example `templates/de/`); a template that has none is offered in English.
+The templates live in `templates/`. A template is an ordinary exported board. To add or change one, build it in Tafel, use **Boards → JSON (Tafel board)**, save it as `templates/NN-name.tafel.json` (the number sets the order; `00-welcome` is the first board in new browsers) and rebuild. Build the English template first. A translation is the same board with translated text, saved under the same file name in `templates/<language>/` (for example `templates/de/`); a template that has none is offered in English.
 
 ### Releasing
 

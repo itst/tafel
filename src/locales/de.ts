@@ -256,8 +256,8 @@ export const de: Dictionary = {
   "Zoom in (Ctrl/⌘ +)": "Vergrößern (Strg/⌘ +)",
   "Fit content (Shift 1)": "Inhalt einpassen (Umschalt 1)",
   "Frames (Shift F)": "Rahmen (Umschalt F)",
-  "Double-click or double-tap anywhere to add a sticky note, or choose <0>New</0> to start from a template.":
-    "Doppelklicke oder doppeltippe irgendwo, um eine Haftnotiz anzulegen, oder wähle <0>Neu</0>, um mit einer Vorlage zu beginnen.",
+  "Double-click or double-tap anywhere to add a sticky note, or open <0>Boards</0> and choose <1>New board…</1> to start from a template.":
+    "Doppelklicke oder doppeltippe irgendwo, um eine Haftnotiz anzulegen, oder öffne <0>Boards</0> und wähle <1>Neues Board…</1>, um mit einer Vorlage zu beginnen.",
   "Share again…": "Neu teilen…",
   "Tafel was updated. Reload to get the latest version.": "Tafel wurde aktualisiert. Lade neu, um die neueste Version zu erhalten.",
   "Reload": "Neu laden",
@@ -357,8 +357,8 @@ export const de: Dictionary = {
   "What you can do": "Was du tun kannst",
   "Put sticky notes, text, shapes, frames, drawings and images on an endless board and arrange them freely. The shape button offers boxes, diamonds and cylinders for diagrams, and speech bubbles, clouds and stars for workshops.":
     "Lege Haftnotizen, Text, Formen, Rahmen, Zeichnungen und Bilder auf ein endloses Board und ordne sie frei an. Der Formen-Knopf bietet Kästen, Rauten und Zylinder für Diagramme sowie Sprechblasen, Wolken und Sterne für Workshops.",
-  "<0>New</0> starts a blank board or one from a workshop template. <1>Welcome to Tafel</1> is a hands-on tour.":
-    "<0>Neu</0> beginnt ein leeres Board oder eines aus einer Workshop-Vorlage. <1>Willkommen bei Tafel</1> ist eine Tour zum Ausprobieren.",
+  "<0>New board…</0> in the <1>Boards</1> menu starts a blank board or one from a workshop template. <2>Welcome to Tafel</2> is a hands-on tour.":
+    "<0>Neues Board…</0> im Menü <1>Boards</1> beginnt ein leeres Board oder eines aus einer Workshop-Vorlage. <2>Willkommen bei Tafel</2> ist eine Tour zum Ausprobieren.",
   "Connect things with arrows: straight, angled or rounded. Angled and rounded arrows find their way around other items, arrows hop over those they cross, and any arrow can have a label.":
     "Verbinde Dinge mit Pfeilen: gerade, gewinkelt oder abgerundet. Gewinkelte und abgerundete Pfeile finden ihren Weg um andere Elemente herum, Pfeile springen über die, die sie kreuzen, und jeder Pfeil kann eine Beschriftung tragen.",
   "Things snap to each other's edges, centers and spacing. Select several to align, distribute, arrange them as a grid, make them the same size or resize them together.":
@@ -369,8 +369,8 @@ export const de: Dictionary = {
     "Text, der nicht in seine Notiz oder Form passt, wird kleiner, bis er passt. A− und A+ legen die Größe fest, von der er ausgeht.",
   "<0>Frames</0> (bottom right, or Shift F) lists the board's frames as a table of contents. Click or tap one to go there.":
     "<0>Rahmen</0> (unten rechts, oder Umschalt F) listet die Rahmen des Boards als Inhaltsverzeichnis auf. Klicke oder tippe auf einen, um dorthin zu springen.",
-  "<0>Export</0> saves the board as JSON, to keep a copy or open it on another device with Import, or as an SVG, PNG or PDF picture to share or print.":
-    "<0>Export</0> speichert das Board als JSON, um eine Kopie zu behalten oder es mit Import auf einem anderen Gerät zu öffnen, oder als SVG-, PNG- oder PDF-Bild zum Weitergeben oder Drucken.",
+  "The <0>Boards</0> menu exports the board as JSON, to keep a copy or open it on another device with <1>Import board…</1>, or as an SVG, PNG or PDF picture to share or print.":
+    "Das Menü <0>Boards</0> exportiert das Board als JSON, um eine Kopie zu behalten oder es mit <1>Board importieren…</1> auf einem anderen Gerät zu öffnen, oder als SVG-, PNG- oder PDF-Bild zum Weitergeben oder Drucken.",
   "Getting around": "So bewegst du dich",
   "Pick a tool on the left, then click or tap on the board. Double-click or double-tap an empty spot for a quick sticky note.":
     "Wähle links ein Werkzeug, dann klicke oder tippe auf das Board. Ein Doppelklick oder Doppeltipp auf eine leere Stelle legt schnell eine Haftnotiz an.",

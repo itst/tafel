@@ -52,6 +52,38 @@ vi.mock("./sync", () => ({
 const load = (): Promise<Workspace> =>
   Workspace.load(async () => ({ name: "First", items: [createBoxItem("sticky", { x: 0, y: 0, w: 100, h: 100 })] }));
 
+describe("joining on a first visit", () => {
+  beforeEach(() => {
+    stored.clear();
+    connections.length = 0;
+    localStorage.clear();
+  });
+  const SHARED = "22222222-2222-4222-8222-222222222222";
+
+  it("leaves only the joined board when the starter board was never changed", async () => {
+    const workspace = await load();
+    await workspace.join(SHARED, "correct horse battery");
+    expect(workspace.list.map((board) => board.id)).toEqual([SHARED]);
+    expect([...stored.keys()]).toEqual([SHARED]);
+  });
+
+  it("keeps a starter board the person changed", async () => {
+    const workspace = await load();
+    const starter = workspace.current.id;
+    workspace.store.commit([...workspace.store.items, createBoxItem("sticky", { x: 200, y: 0, w: 100, h: 100 })]);
+    await workspace.join(SHARED, "correct horse battery");
+    expect(workspace.list.map((board) => board.id).sort()).toEqual([SHARED, starter].sort());
+  });
+
+  it("keeps the boards of a browser that had some before", async () => {
+    const first = await load();
+    const starter = first.current.id;
+    const workspace = await load();
+    await workspace.join(SHARED, "correct horse battery");
+    expect(workspace.list.map((board) => board.id).sort()).toEqual([SHARED, starter].sort());
+  });
+});
+
 describe("creating boards on the server", () => {
   beforeEach(() => {
     stored.clear();

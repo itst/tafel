@@ -87,6 +87,8 @@ export class Workspace {
   private readonly records: Map<string, BoardInfo>;
   /** Voter ids handed out on this page, so a browser that cannot store them still votes under one id per round. */
   private readonly voterIds = new Map<string, string>();
+  /** The board `load`'s `starter` made on this page load, and when it was saved: unchanged since, nobody worked on it. */
+  private starter?: { id: string; updatedAt: number };
   private session: Session;
   /** What changed since the last save: only the view, or the board itself (which saves the view too). */
   private unsaved?: "view" | "state";
@@ -99,6 +101,7 @@ export class Workspace {
 
   private constructor(records: BoardRecord[], firstVisit: boolean) {
     this.firstVisit = firstVisit;
+    if (firstVisit) this.starter = { id: records[0].id, updatedAt: records[0].updatedAt };
     const lastId = read(LAST_BOARD_KEY);
     const opened = records.find((record) => record.id === lastId) ?? records[0];
     this.records = new Map(records.map(({ state: _state, ...info }) => [info.id, info]));
@@ -361,7 +364,10 @@ export class Workspace {
     }
   }
 
-  /** Opens a board shared by someone else. Throws `SyncError` if the password is wrong or the board is unknown. */
+  /**
+   * Opens a board shared by someone else. Throws `SyncError` if the password is wrong or the board is unknown.
+   * Someone who came for this board on their first visit keeps only it: the starter board they never touched goes.
+   */
   async join(id: string, password: string): Promise<void> {
     if (this.records.has(id)) return this.open(id);
     const board = new BoardDoc();
@@ -376,6 +382,17 @@ export class Workspace {
     record.name = board.name;
     this.register(record, board);
     await this.switchTo(session);
+    await this.dropUntouchedStarter();
+  }
+
+  private async dropUntouchedStarter(): Promise<void> {
+    const starter = this.starter;
+    this.starter = undefined;
+    const record = starter && this.records.get(starter.id);
+    if (!starter || !record || record.keys || record.updatedAt !== starter.updatedAt) return;
+    this.records.delete(starter.id);
+    await deleteBoard(starter.id);
+    this.emit();
   }
 
   /**

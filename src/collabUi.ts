@@ -307,16 +307,22 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
     const signature = store.peers.map((peer) => `${peer.id}:${peer.name}:${peer.color}`).join("|");
     if (signature === peerSignature) return;
     peerSignature = signature;
-    peerList.replaceChildren(
-      ...store.peers.map((peer) => {
-        const chip = document.createElement("span");
-        chip.className = "peer";
-        chip.textContent = peer.name.slice(0, 1).toUpperCase();
-        chip.title = peer.name;
-        chip.style.background = peer.color;
-        return chip;
-      }),
-    );
+    const chips = store.peers.map((peer) => {
+      const chip = document.createElement("span");
+      chip.className = "peer";
+      chip.textContent = peer.name.slice(0, 1).toUpperCase();
+      chip.title = peer.name;
+      chip.style.background = peer.color;
+      return chip;
+    });
+    if (chips.length > 0) {
+      const count = document.createElement("span");
+      count.className = "peer peer-count";
+      count.textContent = String(chips.length);
+      count.title = store.peers.map((peer) => peer.name).join(", ");
+      chips.push(count);
+    }
+    peerList.replaceChildren(...chips);
   });
 
   let lastCursorAt = 0;

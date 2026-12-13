@@ -129,6 +129,37 @@ test("a facilitator shares a board and a participant on a phone joins, writes pr
     await expect(guest.locator(".vote-badge").first()).toBeAttached();
   });
 
+  await test.step("a moderator's bar fits on a narrow tablet", async () => {
+    const moderatorControls = ["#timer-start", "#guide-button", "#moderation-button", "#help-button"];
+    const fits = async (page: Page): Promise<void> => {
+      for (const control of moderatorControls) await expect(page.locator(control)).toBeInViewport({ ratio: 1 });
+    };
+    const useLanguage = async (page: Page, code: string): Promise<void> => {
+      await page.evaluate((chosen) => localStorage.setItem("tafel:language", chosen), code);
+      await page.reload();
+      await expect(live(page)).toBeAttached();
+    };
+
+    if (await host.locator("#timer-start").isHidden()) await host.locator('#timer [data-timer="stop"]').click();
+    await host.setViewportSize({ width: 641, height: 800 });
+    await fits(host);
+
+    await guest.setViewportSize({ width: 641, height: 800 });
+    await guest.locator("#moderation-button").tap();
+    await fits(guest);
+    await guest.locator("#moderation-button").tap();
+    await guest.setViewportSize({ width: 360, height: 640 });
+    for (const control of ["#boards-button", "#share-button", "#help-button"]) await expect(guest.locator(control)).toBeInViewport({ ratio: 1 });
+    await guest.setViewportSize(PHONE);
+
+    await useLanguage(host, "de");
+    if ((await host.locator("#moderation-button").getAttribute("aria-pressed")) !== "true") await host.locator("#moderation-button").click();
+    await expect(host.locator("#guide-button")).toHaveText("Anleiten ▾");
+    await fits(host);
+    await useLanguage(host, "en");
+    await host.setViewportSize({ width: 1280, height: 800 });
+  });
+
   await test.step("the board is removed from the server", async () => {
     const id = new URL(link).hash.replace("#board=", "");
     const removed = await fetch(`${base}admin/boards/${id}`, { method: "DELETE", headers: { authorization: `Bearer ${ADMIN_TOKEN}` } });

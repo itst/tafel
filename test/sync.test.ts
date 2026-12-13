@@ -141,6 +141,58 @@ describe("SyncClient with the relay", () => {
     expect(text(c.doc)).toBe(`${"y".repeat(250)}start`);
   });
 
+  const UNREADABLE = "A".repeat(44);
+
+  /** Stores an update nobody can decrypt, as a broken or foreign client with the password could. */
+  const storeUnreadable = async (board: string): Promise<void> => {
+    const raw = await connect(relay.port, { board, verifier: toBase64(keys.verifier), client: 2 ** 31 });
+    expect((await raw.next()).t).toBe("welcome");
+    raw.send({ t: "update", data: UNREADABLE });
+    expect((await raw.next()).t).toBe("ack");
+    raw.socket.close();
+    await raw.closed;
+  };
+
+  it("joins a board whose log holds an entry it cannot read, and removes that entry from the log", async () => {
+    const board = boardId();
+    const a = peer(board, true);
+    a.doc.getText("t").insert(0, "start");
+    await a.client.ready;
+    await vi.waitFor(async () => expect(await logLines(board)).toHaveLength(1));
+    a.client.destroy();
+    await storeUnreadable(board);
+    expect((await logLines(board)).join()).toContain(UNREADABLE);
+
+    const b = peer(board, false);
+    await b.client.ready;
+    expect(text(b.doc)).toBe("start");
+    await vi.waitFor(async () => {
+      const lines = await logLines(board);
+      expect(lines).toHaveLength(1);
+      expect(lines[0]).not.toContain(UNREADABLE);
+    });
+    expect(b.statuses).not.toContain("offline");
+    const c = peer(board, false);
+    await c.client.ready;
+    expect(text(c.doc)).toBe("start");
+  });
+
+  it("stays online when an update arrives that it cannot read, and keeps receiving the ones after it", async () => {
+    const board = boardId();
+    const a = peer(board, true);
+    await a.client.ready;
+    const b = peer(board, false);
+    await b.client.ready;
+    await storeUnreadable(board);
+    a.doc.getText("t").insert(0, "after");
+    await vi.waitFor(() => expect(text(b.doc)).toBe("after"));
+    expect([...a.statuses, ...b.statuses]).not.toContain("offline");
+    await vi.waitFor(async () => expect((await logLines(board)).join()).not.toContain(UNREADABLE));
+    const c = peer(board, false);
+    await c.client.ready;
+    expect(text(c.doc)).toBe("after");
+  });
+
   /** Restarts the relay after `meanwhile`, and waits until `client` noticed. */
   const restartRelay = async ({ statuses }: Peer, meanwhile: () => Promise<void> = async () => {}): Promise<void> => {
     statuses.length = 0;

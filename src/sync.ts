@@ -92,6 +92,8 @@ export class SyncClient {
   private outboxTimer?: ReturnType<typeof setTimeout>;
   /** While holding: the local changes kept back, to be sent as one update on release. */
   private held?: Uint8Array[];
+  /** The relay's log holds an entry this client could not read; the next compaction removes it. */
+  private damaged = false;
   private retryMs = MIN_RETRY_MS;
   private retryTimer?: ReturnType<typeof setTimeout>;
   private closed = false;
@@ -208,15 +210,16 @@ export class SyncClient {
         break;
       case "update":
         this.noteChange();
-        Y.applyUpdate(this.doc, await this.open(message.data), REMOTE_ORIGIN);
+        if (!this.applyTo(this.doc, await this.read(message.data))) this.damaged = true;
         this.log.bytes += message.data.length;
         this.track(message.seq);
+        if (this.damaged) await this.compactIfDue();
         break;
       case "ack":
         this.track(message.seq);
         break;
       case "awareness":
-        applyAwarenessUpdate(this.awareness, await this.open(message.data), REMOTE_ORIGIN);
+        this.applyPresence(await this.read(message.data));
         break;
       case "leave":
         removeAwarenessStates(this.awareness, [message.client], REMOTE_ORIGIN);
@@ -242,19 +245,20 @@ export class SyncClient {
   /**
    * Takes over the server's state and sends back what it lacks. Deletions are compared too: Yjs adds all of them to
    * every update, so without that each visit would store one and the board would never count as inactive.
+   * An entry that cannot be read is skipped, so one broken entry never locks everyone out of the board.
    */
   private async onWelcome(entries: Entry[], awareness: string[]): Promise<void> {
     this.createToken = undefined;
-    const updates = await Promise.all(entries.map((entry) => this.open(entry.data)));
-    const peers = await Promise.all(awareness.map((data) => this.open(data)));
+    const updates = await Promise.all(entries.map((entry) => this.read(entry.data)));
+    const peers = await Promise.all(awareness.map((data) => this.read(data)));
     const server = new Y.Doc();
-    for (const update of updates) Y.applyUpdate(server, update);
+    this.damaged = updates.map((update) => this.applyTo(server, update)).includes(false);
     Y.applyUpdate(this.doc, Y.encodeStateAsUpdate(server), REMOTE_ORIGIN);
     const missing = Y.equalSnapshots(Y.snapshot(this.doc), Y.snapshot(server))
       ? undefined
       : (Y.encodeStateAsUpdate(this.doc, Y.encodeStateVector(server)) as Uint8Array<ArrayBuffer>);
     server.destroy();
-    for (const peer of peers) applyAwarenessUpdate(this.awareness, peer, REMOTE_ORIGIN);
+    for (const peer of peers) this.applyPresence(peer);
     this.lastSeq = entries.reduce((max, entry) => Math.max(max, entry.seq), 0);
     this.log = { entries: entries.length, bytes: entries.slice(1).reduce((sum, entry) => sum + entry.data.length, 0) };
     this.nextCompactCheck = COMPACT_AFTER_ENTRIES;
@@ -276,17 +280,21 @@ export class SyncClient {
 
   /**
    * Compacts when this client is the board's compactor and `shouldCompact` agrees; otherwise checks again 200 entries
-   * later. Never while holding: the snapshot would carry what is kept back.
+   * later. A damaged log is compacted at once, whatever its size. Never while holding: the snapshot would carry what
+   * is kept back.
    */
   private async compactIfDue(): Promise<void> {
-    if (this.held !== undefined || this.currentStatus !== "online" || this.log.entries <= this.nextCompactCheck) return;
+    if (this.held !== undefined || this.currentStatus !== "online") return;
+    if (!this.damaged && this.log.entries <= this.nextCompactCheck) return;
     this.nextCompactCheck = this.log.entries + COMPACT_AFTER_ENTRIES;
     if (!isCompactor(this.doc.clientID, this.awareness.getStates().keys())) return;
     const state = Y.encodeStateAsUpdate(this.doc) as Uint8Array<ArrayBuffer>;
     const snapshotBytes = base64Length(state.length);
-    if (snapshotBytes + MESSAGE_ENVELOPE_BYTES > MAX_MESSAGE_BYTES || !shouldCompact(this.log, snapshotBytes)) return;
+    if (snapshotBytes + MESSAGE_ENVELOPE_BYTES > MAX_MESSAGE_BYTES) return;
+    if (!this.damaged && !shouldCompact(this.log, snapshotBytes)) return;
     const data = toBase64(await encrypt(this.keys.key, state));
     this.send({ t: "compact", upTo: this.lastSeq, data });
+    this.damaged = false;
     this.log = { entries: 1, bytes: 0 };
     this.nextCompactCheck = COMPACT_AFTER_ENTRIES;
   }
@@ -339,8 +347,35 @@ export class SyncClient {
     return data.length;
   }
 
-  private open(data: string): Promise<Uint8Array<ArrayBuffer>> {
-    return decrypt(this.keys.key, fromBase64(data));
+  /** The decrypted content of `data`, or nothing when it is not something this board's key encrypted. */
+  private async read(data: string): Promise<Uint8Array<ArrayBuffer> | undefined> {
+    try {
+      return await decrypt(this.keys.key, fromBase64(data));
+    } catch (error) {
+      console.warn("Tafel skipped data from the server that it could not decrypt", error);
+      return undefined;
+    }
+  }
+
+  /** Applies a remote update; false when there is none or Yjs cannot read it. */
+  private applyTo(doc: Y.Doc, update: Uint8Array | undefined): boolean {
+    if (!update) return false;
+    try {
+      Y.applyUpdate(doc, update, REMOTE_ORIGIN);
+      return true;
+    } catch (error) {
+      console.warn("Tafel skipped an update from the server that it could not apply", error);
+      return false;
+    }
+  }
+
+  private applyPresence(update: Uint8Array | undefined): void {
+    if (!update) return;
+    try {
+      applyAwarenessUpdate(this.awareness, update, REMOTE_ORIGIN);
+    } catch (error) {
+      console.warn("Tafel skipped presence from the server that it could not apply", error);
+    }
   }
 
   private send(message: ClientMessage): void {

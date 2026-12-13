@@ -168,10 +168,17 @@ function setupActions(workspace: Workspace, controller: Controller, renderer: Re
   setupShapeTool(controller);
   const shapeTool = $<HTMLElement>(".shape-tool");
   const imageButton = $<HTMLButtonElement>('.toolbar [data-action="image"]');
-  const showAllowedTools = whenChanged((_limited: boolean, _allowed: string) => {
+  const toolsLimited = $<HTMLButtonElement>("#tools-limited");
+  const announceLimit = (): void => controller.notify(t("The moderator has limited the tools for now"));
+  toolsLimited.addEventListener("click", announceLimit);
+  let wasLimited = false;
+  const showAllowedTools = whenChanged((limited: boolean, _allowed: string) => {
     for (const button of toolButtons) button.hidden = !store.allowsTool(button.dataset.tool as Tool);
     shapeTool.hidden = !store.allowsTool("rect");
     imageButton.hidden = store.toolsLimited;
+    toolsLimited.hidden = !store.toolsLimited;
+    if (limited && !wasLimited) announceLimit();
+    wasLimited = limited;
   });
   const allowedKey = (): string => [...toolButtons].map((button) => Number(store.allowsTool(button.dataset.tool as Tool))).join("");
   store.subscribe(() => showAllowedTools(store.toolsLimited, allowedKey()));

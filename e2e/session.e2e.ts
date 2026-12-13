@@ -189,6 +189,23 @@ test("a facilitator shares a board and a participant on a phone joins, writes pr
     await host.setViewportSize({ width: 1280, height: 800 });
   });
 
+  await test.step("a participant learns that the moderator limited the tools", async () => {
+    const hint = guest.locator("#tools-limited");
+    await expect(hint).toBeHidden();
+    await moderate(host);
+    await host.locator("#guide-button").click();
+    await host.locator('#guide-menu [data-toolset="notes"]').click();
+    await expect(hint).toBeVisible();
+    await expect(hint).toBeInViewport({ ratio: 1 });
+    await expect(guest.locator("#toast")).toHaveText("The moderator has limited the tools for now");
+    await expect(guest.locator('[data-tool="pen"]')).toBeHidden();
+    await expect(host.locator("#tools-limited")).toBeHidden();
+    await host.locator("#guide-button").click();
+    await host.locator('#guide-menu [data-toolset="all"]').click();
+    await expect(hint).toBeHidden();
+    await expect(guest.locator('[data-tool="pen"]')).toBeVisible();
+  });
+
   await test.step("the board is removed from the server", async () => {
     const id = new URL(link).hash.replace("#board=", "");
     const removed = await fetch(`${base}admin/boards/${id}`, { method: "DELETE", headers: { authorization: `Bearer ${ADMIN_TOKEN}` } });

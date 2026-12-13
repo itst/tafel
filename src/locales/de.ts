@@ -197,6 +197,7 @@ export const de: Dictionary = {
   "The clipboard holds nothing Tafel can paste.": "Die Zwischenablage enthält nichts, was Tafel einfügen kann.",
   "That area is hidden for now": "Dieser Bereich ist vorerst verborgen",
   "The moderator has switched that tool off for now": "Die Moderation hat dieses Werkzeug vorerst abgeschaltet",
+  "The moderator has limited the tools for now": "Die Moderation hat die Werkzeuge vorerst eingeschränkt",
   "This board is full (at most {items} items and {megabytes} MB). Remove something or start a new board.":
     "Dieses Board ist voll (höchstens {items} Elemente und {megabytes} MB). Entferne etwas oder beginne ein neues Board.",
   "Someone deleted the item you were editing.": "Jemand hat das Element gelöscht, das du gerade bearbeitet hast.",

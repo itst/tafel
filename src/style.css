@@ -296,6 +296,10 @@ button.danger {
   place-items: center;
 }
 
+.toolbar #tools-limited {
+  color: var(--ui-muted);
+}
+
 .toolbar svg {
   width: 20px;
   height: 20px;

@@ -12,7 +12,13 @@ export type ImageFile = Pick<File, "name" | "type" | "size">;
 /** The settled result of preparing (`importImage`) one accepted file: `undefined` when it is still too large afterwards. */
 export type ReencodeResult = PromiseSettledResult<EncodedImage | IconDrawing | undefined>;
 
-const MAX_MEGABYTES = MAX_IMAGE_BYTES / 1024 / 1024;
+/**
+ * The largest file worth trying: every image is shrunk and re-encoded before it is stored, so a phone photo of many
+ * megabytes ends up far below `MAX_IMAGE_BYTES`. Above this, decoding costs more memory than a phone has to spare.
+ */
+export const MAX_IMPORT_BYTES = 25 * 1024 * 1024;
+
+const megabytes = (bytes: number): number => bytes / 1024 / 1024;
 
 /** Whether `file` is a HEIC/HEIF photo (the default of many phone cameras), which most browsers can't decode. */
 export const isHeic = (file: ImageFile): boolean =>
@@ -22,7 +28,7 @@ const isSupported = (file: ImageFile): boolean => IMAGE_TYPES.has(file.type) || 
 
 const fileNames = (files: ImageFile[]): string => files.map((file) => file.name || "The pasted image").join(", ");
 
-/** The files worth re-encoding, and a notice for each kind of file left out: HEIC photos, other formats, too large. */
+/** The files worth re-encoding, and a notice for each kind of file left out: HEIC photos, other formats, too large to try. */
 export function classifyImageFiles<F extends ImageFile>(files: F[]): { accepted: F[]; notices: string[] } {
   const notices: string[] = [];
   const heic = files.filter(isHeic);
@@ -36,14 +42,14 @@ export function classifyImageFiles<F extends ImageFile>(files: F[]): { accepted:
     notices.push(`${fileNames(unsupported)}: only PNG, JPEG, GIF, WebP, AVIF and SVG images can be added.`);
   }
   const supported = files.filter(isSupported);
-  const tooLarge = supported.filter((file) => file.size > MAX_IMAGE_BYTES);
+  const tooLarge = supported.filter((file) => file.size > MAX_IMPORT_BYTES);
   if (tooLarge.length > 0) {
     const one = tooLarge.length === 1;
     notices.push(
-      `${fileNames(tooLarge)} ${one ? "is" : "are"} larger than ${MAX_MEGABYTES} MB and ${one ? "was" : "were"} not added.`,
+      `${fileNames(tooLarge)} ${one ? "is" : "are"} larger than ${megabytes(MAX_IMPORT_BYTES)} MB and ${one ? "was" : "were"} not added.`,
     );
   }
-  return { accepted: supported.filter((file) => file.size <= MAX_IMAGE_BYTES), notices };
+  return { accepted: supported.filter((file) => file.size <= MAX_IMPORT_BYTES), notices };
 }
 
 /** A notice for accepted files that could not be decoded, and one for those still too large after re-encoding. */
@@ -59,7 +65,7 @@ export function reencodeNotices(accepted: ImageFile[], results: ReencodeResult[]
   }
   if (stillTooLarge.length > 0) {
     notices.push(
-      `${fileNames(stillTooLarge)} is still larger than ${MAX_MEGABYTES} MB after compression and was not added.`,
+      `${fileNames(stillTooLarge)} is still larger than ${megabytes(MAX_IMAGE_BYTES)} MB after compression and was not added.`,
     );
   }
   return notices;

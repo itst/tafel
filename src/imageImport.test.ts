@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { classifyImageFiles, isHeic, MAX_IMAGE_SIZE, placeImages, reencodeNotices, type ReencodeResult } from "./imageImport";
 import { isValidItem, MAX_IMAGE_BYTES } from "./sanitize";
+import { MAX_IMPORT_BYTES } from "./imageImport";
 
 const file = (name: string, type: string, size = 1000) => ({ name, type, size });
 const encoded = (width: number, height: number): ReencodeResult => ({
@@ -17,15 +18,21 @@ describe("classifyImageFiles", () => {
   it("accepts SVGs up to the same size", () => {
     const svg = file("a.svg", "image/svg+xml");
     expect(classifyImageFiles([svg])).toEqual({ accepted: [svg], notices: [] });
-    expect(classifyImageFiles([{ ...svg, size: MAX_IMAGE_BYTES + 1 }])).toEqual({
+    expect(classifyImageFiles([{ ...svg, size: MAX_IMPORT_BYTES + 1 }])).toEqual({
       accepted: [],
-      notices: ["a.svg is larger than 4 MB and was not added."],
+      notices: ["a.svg is larger than 25 MB and was not added."],
     });
+  });
+
+  it("accepts a photo larger than a stored image may be, since it is shrunk before it is stored", () => {
+    const photo = file("photo.jpg", "image/jpeg", MAX_IMAGE_BYTES + 1);
+    expect(classifyImageFiles([photo])).toEqual({ accepted: [photo], notices: [] });
+    expect(classifyImageFiles([{ ...photo, size: MAX_IMPORT_BYTES }]).accepted).toHaveLength(1);
   });
 
   it("explains HEIC photos, other formats and files that are too large, in that order", () => {
     const { accepted, notices } = classifyImageFiles([
-      file("big.jpg", "image/jpeg", MAX_IMAGE_BYTES + 1),
+      file("big.jpg", "image/jpeg", MAX_IMPORT_BYTES + 1),
       file("doc.pdf", "application/pdf"),
       file("photo.HEIC", ""),
     ]);
@@ -33,13 +40,13 @@ describe("classifyImageFiles", () => {
     expect(notices).toHaveLength(3);
     expect(notices[0]).toMatch(/^photo\.HEIC: HEIC photos/);
     expect(notices[1]).toBe("doc.pdf: only PNG, JPEG, GIF, WebP, AVIF and SVG images can be added.");
-    expect(notices[2]).toBe("big.jpg is larger than 4 MB and was not added.");
+    expect(notices[2]).toBe("big.jpg is larger than 25 MB and was not added.");
   });
 
   it("names pasted images without a file name and uses the plural for several", () => {
-    const big = MAX_IMAGE_BYTES + 1;
+    const big = MAX_IMPORT_BYTES + 1;
     const { notices } = classifyImageFiles([file("", "image/png", big), file("b.png", "image/png", big)]);
-    expect(notices).toEqual(["The pasted image, b.png are larger than 4 MB and were not added."]);
+    expect(notices).toEqual(["The pasted image, b.png are larger than 25 MB and were not added."]);
   });
 
   it("recognises HEIC by type or extension", () => {

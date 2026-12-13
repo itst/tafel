@@ -298,12 +298,12 @@ const IN_USE = Symbol("in use");
 
 /**
  * Runs `work` on the files of a board nobody has open, or returns `IN_USE`. It takes the board's slot, so a login
- * meanwhile waits for `work` and then finds the board as `work` left it: missing, unless `work` restored it.
+ * meanwhile waits for `work` and then loads the board as `work` left it: missing, unless `work` restored it.
  */
 async function holdBoard<T>(id: string, work: () => Promise<T>): Promise<T | typeof IN_USE> {
   if (rooms.has(id)) return IN_USE;
   const working = work();
-  const slot: Slot = { room: working.then(() => undefined), users: 1 };
+  const slot: Slot = { room: working.catch(() => undefined).then(() => loadRoom(id)), users: 1 };
   rooms.set(id, slot);
   try {
     return await working;

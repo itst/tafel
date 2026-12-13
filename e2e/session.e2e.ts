@@ -201,6 +201,7 @@ test("a facilitator shares a board and a participant on a phone joins, writes pr
     await expect(guest.locator('[data-tool="pen"]')).toBeHidden();
     await expect(host.locator("#tools-limited")).toBeHidden();
     await host.locator("#moderation-button").click();
+    await expect(host.locator("#moderation-button")).toHaveAttribute("aria-pressed", "false");
     await expect(hint).toBeHidden();
     await expect(guest.locator('[data-tool="pen"]')).toBeVisible();
     await moderate(host);

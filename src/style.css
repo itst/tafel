@@ -152,6 +152,30 @@ button.danger {
   display: none;
 }
 
+/* Below 1200 px the top bar has no room for it: it floats under the timer, which every writing phase has. */
+@media (max-width: 1200px) {
+  #writing {
+    position: fixed;
+    top: calc(var(--topbar-height) + 52px);
+    left: calc(8px + var(--safe-left));
+    z-index: 3;
+    max-width: calc(100vw - 16px);
+    box-sizing: border-box;
+    padding: 6px 10px;
+    border: 1px solid #ffe082;
+    box-shadow: var(--shadow);
+  }
+}
+
+@media (max-width: 640px) {
+  #writing {
+    right: calc(8px + var(--safe-right));
+    justify-content: center;
+    text-align: center;
+    white-space: normal;
+  }
+}
+
 .menu-heading {
   padding: 4px 10px 2px;
   font-size: 12px;

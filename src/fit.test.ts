@@ -1,5 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { FIT_GAP, FIT_PADDING, fitArea, fitView, NO_INSETS } from "./fit";
+import { FIT_GAP, FIT_PADDING, fitArea, fitView, NO_INSETS, READABLE_ZOOM } from "./fit";
+
+describe("arriving at a frame", () => {
+  const wideFrame = { x: 100, y: 200, w: 1800, h: 300 };
+
+  it("shows a frame too wide for a phone from its top left at a readable zoom", () => {
+    const area = fitArea(375, 700, { top: 0, right: 0, bottom: 64, left: 70 });
+    const view = fitView(wideFrame, area, READABLE_ZOOM, 1);
+    expect(view.zoom).toBe(READABLE_ZOOM);
+    expect(view.x).toBe(area.x - wideFrame.x * READABLE_ZOOM);
+  });
+
+  it("shows the whole frame where it fits at a readable zoom", () => {
+    const area = fitArea(1600, 900, NO_INSETS);
+    const view = fitView(wideFrame, area, READABLE_ZOOM, 1);
+    expect(view.zoom).toBeGreaterThan(READABLE_ZOOM);
+    expect(view.x + (wideFrame.x + wideFrame.w / 2) * view.zoom).toBeCloseTo(area.x + area.w / 2);
+  });
+});
 
 describe("fitArea", () => {
   it("keeps the padding on every side when nothing covers the canvas", () => {

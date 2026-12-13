@@ -1,7 +1,9 @@
 import { $, setHidden, setText } from "./dom";
 import type { Controller } from "./controller";
+import { READABLE_ZOOM } from "./fit";
+import { firstFrame, frameTitle } from "./frameIndex";
 import { JUMP_MAX_ZOOM } from "./framesPanel";
-import { frameBox } from "./model";
+import { frameBox, type FrameItem } from "./model";
 import { startFrame } from "./session";
 import type { Renderer } from "./render";
 import { BOARD_ID } from "../shared/protocol";
@@ -153,10 +155,17 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
     error.hidden = false;
   };
 
+  const arrivalHint = $<HTMLElement>("#share-arrival");
+  /** The frame people see first when they join: the one a moderator chose with Start, else the board's first. */
+  const arrivalFrame = (): FrameItem | undefined =>
+    startFrame(workspace.store.items, workspace.settings.settings.start) ?? firstFrame(workspace.store.items);
   const showLink = (): void => {
     setupForm.hidden = true;
     linkForm.hidden = false;
     field(linkForm, "link").value = workspace.shareLink;
+    const frame = arrivalFrame();
+    setText(arrivalHint, frame ? `People who join arrive at the frame “${frameTitle(frame)}”. To choose another, moderate and press Start next to it in the Frames panel.` : "");
+    setHidden(arrivalHint, !frame);
   };
 
   const shareHeading = $<HTMLElement>("#share-heading");
@@ -251,8 +260,8 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
     workspace.displayName = field(joinForm, "name").value.trim();
     try {
       await workspace.join(pendingJoin, field(joinForm, "password").value);
-      const start = startFrame(workspace.store.items, workspace.settings.settings.start);
-      if (start) controller.fitBox(frameBox(start), JUMP_MAX_ZOOM);
+      const start = arrivalFrame();
+      if (start) controller.fitBox(frameBox(start), JUMP_MAX_ZOOM, 0, READABLE_ZOOM);
       else controller.fitToContent();
       joinDialog.close("joined");
     } catch (error) {

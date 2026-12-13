@@ -499,6 +499,7 @@
         <h2>Share link</h2>
         <p class="hint">Send the password separately from the link. It cannot be recovered.</p>
         <input name="link" readonly />
+        <p class="hint" id="share-arrival" hidden></p>
         <p class="hint"><button type="button" class="link-button" data-share-again title="Give the board a new link and password; the old ones stop working">Share again with a new password…</button></p>
         <div class="dialog-actions">
           <button type="button" data-copy>Copy link</button>
@@ -530,6 +531,7 @@
         <div id="timer-picks" class="timer-picks"></div>
         <label>Minutes <input name="minutes" type="number" min="1" max="99" step="1" value="5" required /></label>
         <label class="check" title="Until then, participants' browsers keep their changes to themselves"><input name="private" type="checkbox" /> Private writing: notes appear for everyone when the time is up</label>
+        <label id="timer-frame" hidden title="Participants are brought to this frame when the writing starts">Write in <select name="frame"></select></label>
         <div class="dialog-actions">
           <button value="cancel" formnovalidate>Cancel</button>
           <button value="start" class="primary">Start</button>

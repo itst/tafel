@@ -324,13 +324,14 @@ export class Controller {
 
   /**
    * Fits `box` into the canvas, clear of the controls floating over it and of a side panel `insetRight` screen px
-   * wide, zoomed to at most `maxZoom` (see `fitArea` for narrow screens).
+   * wide, zoomed to at most `maxZoom` (see `fitArea` for narrow screens) and at least `minZoom`: a box too large for
+   * that is shown from its top left.
    */
-  fitBox(box: Box, maxZoom: number, insetRight = 0): void {
+  fitBox(box: Box, maxZoom: number, insetRight = 0, minZoom = MIN_ZOOM): void {
     const { clientWidth, clientHeight } = this.renderer.svg;
     const area = fitArea(clientWidth, clientHeight, this.coveredEdges(), insetRight);
     if (area.w <= 0 || area.h <= 0) return;
-    this.store.setView(fitView(box, area, MIN_ZOOM, maxZoom));
+    this.store.setView(fitView(box, area, minZoom, maxZoom));
   }
 
   /** The board area, in world coordinates, shown in the canvas left of `insetRight` screen px (see `fitBox`). */

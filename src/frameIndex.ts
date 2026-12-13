@@ -75,6 +75,16 @@ export function frameOutline(items: Item[]): FrameEntry[] {
   return entries;
 }
 
+/**
+ * The frame a board starts with: the first in reading order that holds no other frame, so a frame drawn around all
+ * the others does not count. Undefined on a board without frames.
+ */
+export function firstFrame(items: Item[]): FrameItem | undefined {
+  const outline = frameOutline(items);
+  const first = outline.find((entry, index) => (outline[index + 1]?.depth ?? 0) <= entry.depth);
+  return first && frameItems(items).find((frame) => frame.id === first.id);
+}
+
 /** An inner frame is "you are here" instead of its container when it fills at least this share of the view. */
 export const NESTED_SHARE = 0.4;
 

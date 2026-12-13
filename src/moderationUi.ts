@@ -15,11 +15,12 @@ import {
 } from "./moderation";
 import type { Renderer } from "./render";
 import { servedByServer } from "./sync";
-import { $, setHidden, setText } from "./dom";
+import { $, frameOptions, setHidden, setText } from "./dom";
 import { TOOLSETS, toolsetName, type ToolsetName } from "./toolset";
 import { arrangeGrid, spreadInFrame } from "./arrange";
 import { currentFrame, frameItems } from "./frameIndex";
 import { frameBox } from "./model";
+import { READABLE_ZOOM } from "./fit";
 import { JUMP_MAX_ZOOM } from "./framesPanel";
 import { notesToSpread, type WritingPhase } from "./writing";
 import { read, write } from "./storage";
@@ -113,7 +114,9 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
   let update = (): void => {};
   const batch = latestPerFrame<void>(() => update());
   const schedule = (): void => batch.push();
-  const updateVoting = setupVotingPanel(workspace, renderer, schedule);
+  const updateVoting = setupVotingPanel(workspace, renderer, schedule, () =>
+    currentFrame(frameItems(workspace.store.items), controller.visibleWorldBox()),
+  );
 
   // Timer
 
@@ -210,9 +213,16 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
     }),
   );
   minutesField.max = String(MAX_TIMER_MS / MINUTE_MS);
+  const frameLabel = $<HTMLElement>("#timer-frame");
+  const frameField = timerForm.elements.namedItem("frame") as HTMLSelectElement;
+  const viewedFrame = (): string | undefined => currentFrame(frameItems(store.items), controller.visibleWorldBox());
+  privateField.addEventListener("change", () => setHidden(frameLabel, !privateField.checked));
   const openTimerDialog = (): void => {
     if (!moderating()) return;
     timerForm.reset();
+    frameField.replaceChildren(...frameOptions(store.items));
+    frameField.value = viewedFrame() ?? "";
+    setHidden(frameLabel, true);
     privateField.disabled = workspace.voting.round !== undefined;
     timerDialog.returnValue = "";
     timerDialog.showModal();
@@ -224,7 +234,7 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
     const minutes = value.startsWith("pick:") ? Number(value.slice(5)) : value === "start" ? minutesField.valueAsNumber : NaN;
     if (!(minutes > 0) || !moderating()) return;
     workspace.setTimer(startTimer(minutes * MINUTE_MS, Date.now()));
-    if (privateField.checked) workspace.startWriting(currentFrame(frameItems(store.items), controller.visibleWorldBox()));
+    if (privateField.checked) workspace.startWriting(frameField.value || undefined);
     schedule();
   });
 
@@ -315,7 +325,7 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
     const frame = phase.frame === undefined ? undefined : store.find(phase.frame);
     if (seen.includes(phase.id) || frame?.kind !== "frame" || controller.isEditingText()) return;
     write(seenGathersKey(), JSON.stringify([...seen, phase.id].slice(-MAX_SEEN_GATHERS)), "session");
-    controller.fitBox(frameBox(frame), JUMP_MAX_ZOOM);
+    controller.fitBox(frameBox(frame), JUMP_MAX_ZOOM, 0, READABLE_ZOOM);
   };
 
   /** Moves the view to a moderator's gather once; waits while a label is being edited, so typing is not interrupted. */

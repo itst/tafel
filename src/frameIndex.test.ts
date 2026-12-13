@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { currentFrame, frameItems, frameOutline, frameTitle, sameFrames } from "./frameIndex";
+import { currentFrame, firstFrame, frameItems, frameOutline, frameTitle, sameFrames } from "./frameIndex";
 import { createBoxItem, type FrameItem, type Item } from "./model";
 
 const frame = (id: string, x: number, y: number, w: number, h: number, text = ""): FrameItem => ({
@@ -9,6 +9,21 @@ const frame = (id: string, x: number, y: number, w: number, h: number, text = ""
 });
 const ids = (items: Item[]) => frameOutline(items).map((entry) => entry.id);
 const depths = (items: Item[]) => frameOutline(items).map((entry) => entry.depth);
+
+describe("firstFrame", () => {
+  it("is the first frame in reading order, whatever the z-order", () => {
+    expect(firstFrame([frame("b", 600, 0, 560, 380), frame("a", 0, 0, 560, 380)])?.id).toBe("a");
+  });
+
+  it("is the first frame inside a frame that wraps the others, so nobody arrives on the whole board", () => {
+    const items = [frame("all", -50, -50, 1400, 600), frame("b", 600, 0, 560, 380), frame("a", 0, 0, 560, 380)];
+    expect(firstFrame(items)?.id).toBe("a");
+  });
+
+  it("is nothing on a board without frames", () => {
+    expect(firstFrame([createBoxItem("sticky", { x: 0, y: 0, w: 100, h: 100 })])).toBeUndefined();
+  });
+});
 
 describe("frameOutline", () => {
   it("orders the template grid by rows then columns", () => {

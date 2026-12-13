@@ -27,6 +27,12 @@ export function fitArea(width: number, height: number, covered: Insets, panel = 
 }
 
 /**
+ * The smallest zoom at which someone brought to a frame (on joining, or for private writing) can still read notes.
+ * A frame too large for that, as most are on a phone, is shown from its top left at this zoom, not whole.
+ */
+export const READABLE_ZOOM = 0.5;
+
+/**
  * The view showing `box` centred in `area` (screen px), as large as fits within `minZoom`..`maxZoom`. Along an axis
  * where `box` does not fit even at `minZoom`, the view shows the box's start (left or top) instead of its middle,
  * which on a sparse board may be empty.

@@ -1,6 +1,6 @@
-import { $, setHidden, setText } from "./dom";
+import { $, frameOptions, setHidden, setText } from "./dom";
 import { read, write } from "./storage";
-import { frameItems, frameTitle } from "./frameIndex";
+import { frameTitle } from "./frameIndex";
 import { hasText, type Item } from "./model";
 import type { Renderer, VoteView } from "./render";
 import { MAX_VOTES_PER_PERSON, normalizeSettings, ranked, votableIds, votesUsed, type VoteResult } from "./voting";
@@ -48,6 +48,7 @@ export function setupVotingPanel(
   workspace: Workspace,
   renderer: Renderer,
   schedule: () => void,
+  viewedFrame: () => string | undefined = () => undefined,
 ): (shared: boolean, moderating: boolean) => void {
   const panel = $<HTMLElement>("#voting-panel");
   const heading = $<HTMLButtonElement>("#voting-heading");
@@ -99,16 +100,8 @@ export function setupVotingPanel(
   votesField.addEventListener("input", syncStacking);
   startButton.addEventListener("click", () => {
     form.reset();
-    const whole = element("option", "Whole board");
-    whole.value = "";
-    scopeField.replaceChildren(
-      whole,
-      ...frameItems(store.items).map((frame) => {
-        const option = element("option", frameTitle(frame));
-        option.value = frame.id;
-        return option;
-      }),
-    );
+    scopeField.replaceChildren(...frameOptions(store.items));
+    scopeField.value = viewedFrame() ?? "";
     syncStacking();
     dialog.returnValue = "";
     dialog.showModal();

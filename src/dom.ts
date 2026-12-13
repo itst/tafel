@@ -1,3 +1,6 @@
+import { frameOutline } from "./frameIndex";
+import type { Item } from "./model";
+
 /** The element matching `selector`; throws when the page lacks it, since the HTML chrome is static. */
 export const $ = <T extends Element>(selector: string): T => {
   const el = document.querySelector<T>(selector);
@@ -13,3 +16,12 @@ export const setText = (el: Element, text: string): void => {
 export const setHidden = (el: HTMLElement, hidden: boolean): void => {
   if (el.hidden !== hidden) el.hidden = hidden;
 };
+
+/** The choices of a frame picker: the whole board (an empty value), then the board's frames in reading order. */
+export const frameOptions = (items: Item[]): HTMLOptionElement[] =>
+  [{ id: "", title: "Whole board" }, ...frameOutline(items)].map(({ id, title }) => {
+    const option = document.createElement("option");
+    option.value = id;
+    option.textContent = title;
+    return option;
+  });

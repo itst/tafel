@@ -47,7 +47,7 @@ You need a Linux server that a domain name points to, Node.js 22.18 or newer, an
 1. Download `tafel-server-<version>.tar.gz` from the [latest release](../../releases/latest) and unpack it to `/opt`:
 
    ```sh
-   sudo tar -xzf tafel-server-v1.0.0.tar.gz -C /opt      # creates /opt/tafel/
+   sudo tar -xzf tafel-server-v1.0.1.tar.gz -C /opt      # creates /opt/tafel/
    ```
 
 2. Create a user for the relay and a folder for its data:
@@ -257,7 +257,7 @@ These tools work on shared boards only.
 
 - **Moderation.** Anyone can switch on **Moderate**; everyone sees who is moderating. Moderators can run the timer and voting rounds. On phones (640 px wide or less), **Moderate** and **Start timer...** are in the **More** menu and moderators show as an "M" badge. Leaving the board ends your moderation.
 - **Timer.** One timer per board. Pick 1, 3, 5 or 10 minutes, or type minutes (up to 99). Moderators can pause, resume, add one minute or stop it, and any moderator can take it over. The last minute is highlighted and zero gives a visual signal. A beep is optional and off by default; each person turns it on for themselves. The timer is not saved in the board. It disappears when it ends, is stopped, or its moderator leaves the board, and it survives a reload.
-- **Voting.** A moderator starts a round and sets votes per person (1 to 20, default 3), whether several votes may go on one item (only when more than one vote is allowed), and the scope: the whole board or one frame, preset to the frame you are looking at. Sticky notes, shapes, images and icons can be voted on, unless they are locked: lock what belongs to the board itself, such as a template's example dots, to keep it out of the vote. Click **+** below an item to vote; click **-** or Shift-click to take a vote back. You see only your own votes. Moderators see how many people have used all their votes. Only a moderator ends the round; then totals appear on the items and as a ranked list.
+- **Voting.** A moderator starts a round and sets votes per person (1 to 20, default 3), whether several votes may go on one item (only when more than one vote is allowed), and the scope: the whole board or one frame, preset to the frame you are looking at. Sticky notes, shapes, images and icons can be voted on, unless they are locked: lock what belongs to the board itself, such as headings drawn as shapes, to keep it out of the vote. Click **+** below an item to vote; click **-** or Shift-click to take a vote back. You see only your own votes. Moderators see how many people have used all their votes. Only a moderator ends the round; then totals appear on the items and as a ranked list.
 - **Results.** The last 50 results are kept on the board. SVG, PNG and PDF exports show the badges of the newest result you have not hidden, at board scale whatever your zoom; `.tafel.json` files carry no results. Hiding a result only affects your own view; only moderators can delete one.
 - **Guiding participants.** While you moderate, the **Guide** menu and the **Frames** panel offer five things. They apply to *participants*: everyone on the shared board who is not moderating.
   - **Start frame.** **Start** next to a frame makes it the place where the board opens for people who join. Click it again to clear it.

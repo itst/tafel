@@ -353,12 +353,16 @@ export class Workspace {
     return { name: this.displayName, color: PEER_COLORS[board.doc.clientID % PEER_COLORS.length], moderating, timer: timer ?? null };
   }
 
-  /** Tells the store which frames are hidden and whether that binds this person. */
+  /**
+   * Tells the store which frames are hidden and whether that binds this person. The choice of tools binds only
+   * while a moderator is on the board, so nobody is left without tools once the last one has gone.
+   */
   private syncStoreSession(): void {
     const { facilitation } = this.session;
     facilitation.watchWriting();
     const { hidden, layoutLocked, tools } = facilitation.settings.settings;
-    this.store.setSession(hidden, facilitation.guided, layoutLocked, tools);
+    const moderated = this.store.peers.some((peer) => peer.moderating);
+    this.store.setSession(hidden, facilitation.guided, layoutLocked, moderated ? tools : undefined);
   }
 
   private emitModeration(): void {

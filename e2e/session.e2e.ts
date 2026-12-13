@@ -200,6 +200,11 @@ test("a facilitator shares a board and a participant on a phone joins, writes pr
     await expect(guest.locator("#toast")).toHaveText("The moderator has limited the tools for now");
     await expect(guest.locator('[data-tool="pen"]')).toBeHidden();
     await expect(host.locator("#tools-limited")).toBeHidden();
+    await host.locator("#moderation-button").click();
+    await expect(hint).toBeHidden();
+    await expect(guest.locator('[data-tool="pen"]')).toBeVisible();
+    await moderate(host);
+    await expect(hint).toBeVisible();
     await host.locator("#guide-button").click();
     await host.locator('#guide-menu [data-toolset="all"]').click();
     await expect(hint).toBeHidden();

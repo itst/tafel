@@ -1,5 +1,7 @@
 /** @vitest-environment happy-dom */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { Awareness, applyAwarenessUpdate, encodeAwarenessUpdate } from "y-protocols/awareness";
+import * as Y from "yjs";
 import type { BoardRecord } from "./db";
 import { createBoxItem } from "./model";
 import { addMinute, startTimer, stopTimer } from "./moderation";
@@ -135,6 +137,28 @@ describe("private writing", () => {
     await workspace.share("correct horse battery", "");
     return workspace;
   };
+
+  it("limits a participant's tools only while a moderator is on the board", async () => {
+    const workspace = await sharedBoard();
+    const { awareness } = (workspace as unknown as { session: { awareness: Awareness } }).session;
+    const moderator = new Awareness(new Y.Doc());
+    const arrive = (moderating: boolean): void => {
+      moderator.setLocalState({ name: "Fay", moderating });
+      applyAwarenessUpdate(awareness, encodeAwarenessUpdate(moderator, [moderator.clientID]), "test");
+    };
+    workspace.facilitation.settings.setTools(["sticky"]);
+    expect(workspace.store.toolsLimited).toBe(false);
+    expect(workspace.store.allowsTool("pen")).toBe(true);
+
+    arrive(true);
+    expect(workspace.store.toolsLimited).toBe(true);
+    expect(workspace.store.allowsTool("pen")).toBe(false);
+
+    arrive(false);
+    expect(workspace.store.toolsLimited).toBe(false);
+    expect(workspace.store.allowsTool("pen")).toBe(true);
+    expect(workspace.facilitation.settings.settings.tools).toEqual(new Set(["sticky"]));
+  });
 
   it("holds a participant's changes during a phase, not a moderator's, and says so to the connection", async () => {
     const workspace = await sharedBoard();

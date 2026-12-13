@@ -39,8 +39,8 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller): 
   const inset = (): number => (isOpen() ? panel.offsetWidth + PANEL_MARGIN : 0);
   const userIsInList = (): boolean => panel.matches(":hover") || panel.contains(document.activeElement);
 
-  const moderating = (): boolean => workspace.shared && workspace.moderation.moderating;
-  const startId = (): string | undefined => startFrame(frames, workspace.settings.settings.start)?.id;
+  const moderating = (): boolean => workspace.shared && workspace.facilitation.moderation.moderating;
+  const startId = (): string | undefined => startFrame(frames, workspace.facilitation.settings.settings.start)?.id;
   const hiddenIds = (): string[] => [...store.hiddenFrames].sort();
   const sessionKey = (): string => JSON.stringify([moderating(), startId(), hiddenIds()]);
 
@@ -150,14 +150,14 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller): 
 
   list.addEventListener("click", (e) => {
     const start = (e.target as Element).closest<HTMLButtonElement>("button[data-start]")?.dataset.start;
-    if (start) return workspace.settings.setStart(start === startId() ? undefined : start);
+    if (start) return workspace.facilitation.settings.setStart(start === startId() ? undefined : start);
     const hide = (e.target as Element).closest<HTMLButtonElement>("button[data-hide]")?.dataset.hide;
-    if (hide) return workspace.settings.setHidden(hide, !store.hiddenFrames.has(hide));
+    if (hide) return workspace.facilitation.settings.setHidden(hide, !store.hiddenFrames.has(hide));
     const id = (e.target as Element).closest<HTMLButtonElement>("button[data-id]")?.dataset.id;
     const item = id ? store.find(id) : undefined;
     if (item?.kind === "frame") controller.fitBox(frameBox(item), JUMP_MAX_ZOOM, inset());
   });
-  showAll.addEventListener("click", () => workspace.settings.showAll());
+  showAll.addEventListener("click", () => workspace.facilitation.settings.showAll());
   toggle.addEventListener("click", () => setOpen(!isOpen()));
   window.addEventListener("keydown", (e) => {
     if (isTypingTarget(e.target) || document.querySelector("dialog[open]")) return;

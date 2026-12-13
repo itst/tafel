@@ -140,81 +140,81 @@ describe("private writing", () => {
     const workspace = await sharedBoard();
     const [connection] = connections;
     expect(connection.shouldHold()).toBe(false);
-    workspace.setModerating(true);
-    workspace.startWriting(undefined);
-    expect(workspace.writing).toBeDefined();
+    workspace.facilitation.setModerating(true);
+    workspace.facilitation.startWriting(undefined);
+    expect(workspace.facilitation.writing).toBeDefined();
     expect(connection.shouldHold()).toBe(false);
     const before = connection.holdChanges;
-    workspace.setModerating(false);
+    workspace.facilitation.setModerating(false);
     expect(connection.shouldHold()).toBe(true);
     expect(connection.holdChanges).toBeGreaterThan(before);
-    workspace.setModerating(true);
-    workspace.endWriting();
-    workspace.setModerating(false);
-    expect(workspace.writing).toBeUndefined();
+    workspace.facilitation.setModerating(true);
+    workspace.facilitation.endWriting();
+    workspace.facilitation.setModerating(false);
+    expect(workspace.facilitation.writing).toBeUndefined();
     expect(connection.shouldHold()).toBe(false);
   });
 
   it("lets only moderators start and end a phase", async () => {
     const workspace = await sharedBoard();
-    workspace.startWriting(undefined);
-    expect(workspace.writing).toBeUndefined();
-    workspace.setModerating(true);
-    workspace.startWriting(undefined);
-    workspace.setModerating(false);
-    workspace.endWriting();
-    expect(workspace.writing).toBeDefined();
+    workspace.facilitation.startWriting(undefined);
+    expect(workspace.facilitation.writing).toBeUndefined();
+    workspace.facilitation.setModerating(true);
+    workspace.facilitation.startWriting(undefined);
+    workspace.facilitation.setModerating(false);
+    workspace.facilitation.endWriting();
+    expect(workspace.facilitation.writing).toBeDefined();
   });
 
   it("starts no phase while a voting round is open", async () => {
     const workspace = await sharedBoard();
-    workspace.setModerating(true);
-    workspace.voting.start({ votesPerPerson: 3, allowStacking: true }, Date.now());
-    workspace.startWriting(undefined);
-    expect(workspace.writing).toBeUndefined();
+    workspace.facilitation.setModerating(true);
+    workspace.facilitation.voting.start({ votesPerPerson: 3, allowStacking: true }, Date.now());
+    workspace.facilitation.startWriting(undefined);
+    expect(workspace.facilitation.writing).toBeUndefined();
   });
 
   it("ends the phase when the moderator's timer runs out", async () => {
     vi.useFakeTimers();
     const workspace = await sharedBoard();
-    workspace.setModerating(true);
-    workspace.setTimer(startTimer(60_000, Date.now()));
-    workspace.startWriting(undefined);
+    workspace.facilitation.setModerating(true);
+    workspace.facilitation.setTimer(startTimer(60_000, Date.now()));
+    workspace.facilitation.startWriting(undefined);
     vi.advanceTimersByTime(59_000);
-    expect(workspace.writing).toBeDefined();
+    expect(workspace.facilitation.writing).toBeDefined();
     vi.advanceTimersByTime(1_100);
-    expect(workspace.writing).toBeUndefined();
+    expect(workspace.facilitation.writing).toBeUndefined();
   });
 
   it("keeps the phase when the timer is stopped, and follows an added minute", async () => {
     vi.useFakeTimers();
     const workspace = await sharedBoard();
-    workspace.setModerating(true);
+    workspace.facilitation.setModerating(true);
     const timer = startTimer(60_000, Date.now());
-    workspace.setTimer(timer);
-    workspace.startWriting(undefined);
-    workspace.setTimer(addMinute(timer, Date.now()));
+    workspace.facilitation.setTimer(timer);
+    workspace.facilitation.startWriting(undefined);
+    workspace.facilitation.setTimer(addMinute(timer, Date.now()));
     vi.advanceTimersByTime(61_000);
-    expect(workspace.writing).toBeDefined();
-    workspace.setTimer(stopTimer(workspace.timer!.timer, Date.now()));
+    expect(workspace.facilitation.writing).toBeDefined();
+    workspace.facilitation.setTimer(stopTimer(workspace.facilitation.timer!.timer, Date.now()));
     vi.advanceTimersByTime(120_000);
-    expect(workspace.writing).toBeDefined();
+    expect(workspace.facilitation.writing).toBeDefined();
   });
 
   it("releases every browser after 99 minutes even if nobody ends the phase", async () => {
     vi.useFakeTimers();
     const workspace = await sharedBoard();
     const [connection] = connections;
-    workspace.setModerating(true);
-    workspace.startWriting(undefined);
-    workspace.setModerating(false);
+    workspace.facilitation.setModerating(true);
+    workspace.facilitation.startWriting(undefined);
+    workspace.facilitation.setModerating(false);
     vi.advanceTimersByTime(MAX_WRITING_MS - 1_000);
     expect(connection.shouldHold()).toBe(true);
     const before = connection.holdChanges;
     vi.advanceTimersByTime(1_100);
     expect(connection.shouldHold()).toBe(false);
     expect(connection.holdChanges).toBeGreaterThan(before);
-    expect(workspace.writing).toBeUndefined();
+    expect(workspace.facilitation.writing).toBeUndefined();
   });
 });
 
@@ -274,20 +274,20 @@ describe("sharing again under a new link", () => {
 
   it("keeps a moderator moderating on the new board, so what they set for participants does not bind them", async () => {
     const workspace = await sharedBoard();
-    workspace.setModerating(true);
-    workspace.settings.setTools(["sticky"]);
+    workspace.facilitation.setModerating(true);
+    workspace.facilitation.settings.setTools(["sticky"]);
     await workspace.reshare("another long password", "");
-    expect(workspace.moderation.moderating).toBe(true);
-    expect(workspace.guided).toBe(false);
-    expect(workspace.settings.settings.tools).toEqual(new Set(["sticky"]));
+    expect(workspace.facilitation.moderation.moderating).toBe(true);
+    expect(workspace.facilitation.guided).toBe(false);
+    expect(workspace.facilitation.settings.settings.tools).toEqual(new Set(["sticky"]));
   });
 
   it("carries no private writing phase into the copy", async () => {
     const workspace = await sharedBoard();
-    workspace.setModerating(true);
-    workspace.startWriting(undefined);
+    workspace.facilitation.setModerating(true);
+    workspace.facilitation.startWriting(undefined);
     await workspace.reshare("another long password", "");
-    expect(workspace.writing).toBeUndefined();
+    expect(workspace.facilitation.writing).toBeUndefined();
     expect(connections.at(-1)!.shouldHold()).toBe(false);
   });
 });

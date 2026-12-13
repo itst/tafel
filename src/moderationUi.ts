@@ -25,7 +25,8 @@ import { JUMP_MAX_ZOOM } from "./framesPanel";
 import { notesToSpread, type WritingPhase } from "./writing";
 import { read, write } from "./storage";
 import { setupVotingPanel } from "./votingUi";
-import { MAX_CLOCK_SKEW_MS, type Workspace } from "./workspace";
+import { MAX_CLOCK_SKEW_MS } from "./facilitation";
+import type { Workspace } from "./workspace";
 
 const SOUND_KEY = "tafel:timer-sound";
 const TICK_MS = 250;
@@ -109,7 +110,7 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
   const beeper = createBeeper();
 
   const shared = (): boolean => servedByServer() && workspace.current.keys !== undefined;
-  const moderating = (): boolean => shared() && workspace.moderation.moderating;
+  const moderating = (): boolean => shared() && workspace.facilitation.moderation.moderating;
 
   let update = (): void => {};
   const batch = latestPerFrame<void>(() => update());
@@ -158,7 +159,7 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
   let lastSeen: { id: string; left: number } | undefined;
 
   const renderTimer = (): void => {
-    const owned = shared() ? workspace.timer : undefined;
+    const owned = shared() ? workspace.facilitation.timer : undefined;
     const cannotStart = !moderating() || owned !== undefined;
     setHidden(startButton, cannotStart);
     setHidden(timerMenuItem, cannotStart);
@@ -185,9 +186,9 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
 
   /** Applies `change` to the visible timer, taking it over when another moderator owns it. */
   const changeTimer = (change: (timer: TimerState, now: number) => TimerState): void => {
-    const owned = workspace.timer;
+    const owned = workspace.facilitation.timer;
     if (!moderating() || !owned) return;
-    workspace.setTimer(change(owned.timer, Date.now()));
+    workspace.facilitation.setTimer(change(owned.timer, Date.now()));
     schedule();
   };
   const timerActions: Record<string, (timer: TimerState, now: number) => TimerState> = {
@@ -223,7 +224,7 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
     frameField.replaceChildren(...frameOptions(store.items));
     frameField.value = viewedFrame() ?? "";
     setHidden(frameLabel, true);
-    privateField.disabled = workspace.voting.round !== undefined;
+    privateField.disabled = workspace.facilitation.voting.round !== undefined;
     timerDialog.returnValue = "";
     timerDialog.showModal();
   };
@@ -233,14 +234,14 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
     const value = timerDialog.returnValue;
     const minutes = value.startsWith("pick:") ? Number(value.slice(5)) : value === "start" ? minutesField.valueAsNumber : NaN;
     if (!(minutes > 0) || !moderating()) return;
-    workspace.setTimer(startTimer(minutes * MINUTE_MS, Date.now()));
-    if (privateField.checked) workspace.startWriting(frameField.value || undefined);
+    workspace.facilitation.setTimer(startTimer(minutes * MINUTE_MS, Date.now()));
+    if (privateField.checked) workspace.facilitation.startWriting(frameField.value || undefined);
     schedule();
   });
 
   // Private writing
 
-  writingEnd.addEventListener("click", () => workspace.endWriting());
+  writingEnd.addEventListener("click", () => workspace.facilitation.endWriting());
   $<HTMLButtonElement>("#spread-item").addEventListener("click", () => {
     const frame = currentFrame(frameItems(store.items), controller.visibleWorldBox());
     const ids = notesToSpread(store.items, frame);
@@ -251,7 +252,7 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
   /** The phase at the last update, to tell people when it ends. */
   let lastPhase: { board: string; id: string } | undefined;
   const renderWriting = (): void => {
-    const phase = shared() ? workspace.writing : undefined;
+    const phase = shared() ? workspace.facilitation.writing : undefined;
     const on = moderating();
     setHidden(writingBar, !phase);
     setHidden(writingEnd, !phase || !on);
@@ -268,7 +269,7 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
 
   const toggleModeration = (): void => {
     if (!shared()) return;
-    workspace.setModerating(!workspace.moderation.moderating);
+    workspace.facilitation.setModerating(!workspace.facilitation.moderation.moderating);
     schedule();
   };
   moderationButton.addEventListener("click", toggleModeration);
@@ -284,7 +285,7 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
     const names = [...(on ? ["you"] : []), ...store.peers.filter((peer) => peer.moderating).map((peer) => peer.name)];
     setHidden(moderationMenuItem, !isShared);
     setText(moderationMenuItem, on ? "Stop moderating" : "Moderate");
-    const locked = workspace.settings.settings.layoutLocked ? " · Layout locked" : "";
+    const locked = workspace.facilitation.settings.settings.layoutLocked ? " · Layout locked" : "";
     const full = names.length ? `Moderation: ${names.join(", ")}${locked}` : "";
     setHidden(moderators, !isShared || names.length === 0);
     setText(moderatorsFull, full);
@@ -300,14 +301,14 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
   const guideMenuItem = $<HTMLButtonElement>("#guide-menu-item");
   setupMenu(guideButton, $<HTMLElement>("#guide-menu"));
   guideMenuItem.addEventListener("click", () => guideButton.click());
-  $<HTMLButtonElement>("#gather-item").addEventListener("click", () => workspace.gather(controller.visibleWorldBox()));
+  $<HTMLButtonElement>("#gather-item").addEventListener("click", () => workspace.facilitation.gather(controller.visibleWorldBox()));
 
   const layoutLockItem = $<HTMLButtonElement>("#layout-lock-item");
-  layoutLockItem.addEventListener("click", () => workspace.settings.setLayoutLocked(!workspace.settings.settings.layoutLocked));
+  layoutLockItem.addEventListener("click", () => workspace.facilitation.settings.setLayoutLocked(!workspace.facilitation.settings.settings.layoutLocked));
 
   const toolsetItems = [...guide.querySelectorAll<HTMLButtonElement>("[data-toolset]")];
   for (const item of toolsetItems) {
-    item.addEventListener("click", () => workspace.settings.setTools(TOOLSETS[item.dataset.toolset as ToolsetName]));
+    item.addEventListener("click", () => workspace.facilitation.settings.setTools(TOOLSETS[item.dataset.toolset as ToolsetName]));
   }
 
   const seenGathersKey = (): string => SEEN_GATHERS_PREFIX + workspace.current.id;
@@ -343,9 +344,9 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
   update = (): void => {
     setHidden(guide, !moderating());
     setHidden(guideMenuItem, !moderating());
-    const { layoutLocked } = workspace.settings.settings;
+    const { layoutLocked } = workspace.facilitation.settings.settings;
     if (layoutLockItem.getAttribute("aria-checked") !== String(layoutLocked)) layoutLockItem.setAttribute("aria-checked", String(layoutLocked));
-    const chosen = toolsetName(workspace.settings.settings.tools);
+    const chosen = toolsetName(workspace.facilitation.settings.settings.tools);
     for (const item of toolsetItems) {
       const checked = String(item.dataset.toolset === chosen);
       if (item.getAttribute("aria-checked") !== checked) item.setAttribute("aria-checked", checked);

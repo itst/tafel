@@ -76,9 +76,9 @@ export function setupVotingPanel(
   let resultsKey = "";
   const openResults = new Set<string>();
 
-  /** `workspace.voting` is a new object after a board switch, so listen to the current one. */
+  /** `workspace.facilitation.voting` is a new object after a board switch, so listen to the current one. */
   const bind = (): Voting => {
-    const voting = workspace.voting;
+    const voting = workspace.facilitation.voting;
     if (bound?.voting !== voting) {
       bound?.off();
       bound = { voting, off: voting.onChange(schedule) };
@@ -108,7 +108,7 @@ export function setupVotingPanel(
   });
   dialog.addEventListener("close", () => {
     const voting = bind();
-    if (dialog.returnValue !== "start" || !state.moderating || voting.round || workspace.writing) return;
+    if (dialog.returnValue !== "start" || !state.moderating || voting.round || workspace.facilitation.writing) return;
     const scope = scopeField.value || undefined;
     const settings = normalizeSettings({ votesPerPerson: votesField.valueAsNumber, allowStacking: stackingField.checked });
     voting.start({ ...settings, ...(scope ? { scope } : {}) }, Date.now());
@@ -262,7 +262,7 @@ export function setupVotingPanel(
     setHidden(body, collapsed);
     if (heading.getAttribute("aria-expanded") !== String(!collapsed)) heading.setAttribute("aria-expanded", String(!collapsed));
     setHidden(startButton, !moderating || round !== undefined);
-    const writing = workspace.writing !== undefined;
+    const writing = workspace.facilitation.writing !== undefined;
     if (startButton.disabled !== writing) startButton.disabled = writing;
     const startTitle = writing ? "Voting starts after private writing: votes would stay private too" : "";
     if (startButton.title !== startTitle) startButton.title = startTitle;

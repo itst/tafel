@@ -158,7 +158,7 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
   const arrivalHint = $<HTMLElement>("#share-arrival");
   /** The frame people see first when they join: the one a moderator chose with Start, else the board's first. */
   const arrivalFrame = (): FrameItem | undefined =>
-    startFrame(workspace.store.items, workspace.settings.settings.start) ?? firstFrame(workspace.store.items);
+    startFrame(workspace.store.items, workspace.facilitation.settings.settings.start) ?? firstFrame(workspace.store.items);
   const showLink = (): void => {
     setupForm.hidden = true;
     linkForm.hidden = false;

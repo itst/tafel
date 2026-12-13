@@ -2,38 +2,22 @@ import { Awareness } from "y-protocols/awareness";
 import { BoardDoc } from "./boardDoc";
 import { deriveKeys, MIN_PASSWORD_LENGTH } from "./crypto";
 import { deleteBoard, loadBoard, loadBoards, saveBoard, saveMerged, type BoardInfo, type BoardRecord } from "./db";
-import { newId, type Box, type Item, type Point } from "./model";
-import {
-  END_SIGNAL_MS,
-  TOMBSTONE_MS,
-  currentTimer,
-  isVisible,
-  parseModeration,
-  peerTimer,
-  restoreModeration,
-  shouldDropOwn,
-  type ModerationPresence,
-  type OwnedTimer,
-  type TimerState,
-} from "./moderation";
+import { Facilitation } from "./facilitation";
+import { newId, type Item, type Point } from "./model";
+import { parseModeration } from "./moderation";
 import { Listeners } from "./listeners";
 import { isColor, peerName, point } from "./sanitize";
-import { read, removeAll, write } from "./storage";
+import { read, write } from "./storage";
 import { Store, type Peer } from "./store";
 import { SyncClient, syncAvailable, type SyncStatus } from "./sync";
 import { TabSync } from "./tabSync";
-import { GATHER_TTL_MS, newGather, parseGather } from "./gather";
-import { isGuided } from "./session";
-import { MAX_WRITING_MS, activePhase, isHolding, type WritingPhase } from "./writing";
+import { parseGather } from "./gather";
 import { SessionDoc } from "./sessionDoc";
-import { Voting } from "./votingDoc";
+import { VoterIds } from "./voterIds";
 
 const LAST_BOARD_KEY = "tafel:last-board";
 const DISPLAY_NAME_KEY = "tafel:display-name";
 const CREATE_TOKEN_KEY = "tafel:create-token";
-const MODERATION_KEY_PREFIX = "tafel:moderation:";
-const VOTER_KEY_PREFIX = "tafel:voter:";
-export const MAX_CLOCK_SKEW_MS = 60_000;
 const SAVE_DELAY_MS = 400;
 const PEER_COLORS = ["#e53935", "#8e24aa", "#3949ab", "#039be5", "#00897b", "#7cb342", "#fb8c00", "#6d4c41"];
 
@@ -42,15 +26,7 @@ type Session = {
   board: BoardDoc;
   awareness: Awareness;
   tabs: TabSync;
-  voting: Voting;
-  settings: SessionDoc;
-  moderation: ModerationPresence;
-  ownTimerExpiry?: ReturnType<typeof setTimeout>;
-  gatherExpiry?: ReturnType<typeof setTimeout>;
-  /** Fires when a writing phase can hold nobody any longer. */
-  writingRelease?: ReturnType<typeof setTimeout>;
-  /** Fires when this moderator's timer runs out during a writing phase. */
-  writingEnd?: ReturnType<typeof setTimeout>;
+  facilitation: Facilitation;
   sync?: SyncClient;
 };
 type AwarenessState = { name?: unknown; color?: unknown; cursor?: unknown; moderating?: unknown; timer?: unknown; gather?: unknown };
@@ -78,15 +54,14 @@ function newInfo(board: BoardDoc, id: string = newId()): BoardInfo {
 
 const withState = (info: BoardInfo, board: BoardDoc): BoardRecord => ({ ...info, state: board.encode() });
 
-/** Owns all boards in this browser, the open board's session, local persistence and sharing. */
+/** Owns all boards in this browser, the open board's session, local persistence and sharing; running a session on a board is `Facilitation`. */
 export class Workspace {
   readonly store: Store;
   /** True when this browser had no boards before this page load, so it starts on the board `load`'s `starter` made. */
   readonly firstVisit: boolean;
   /** Every board in this browser, without content: a board's content is read from storage when it opens. */
   private readonly records: Map<string, BoardInfo>;
-  /** Voter ids handed out on this page, so a browser that cannot store them still votes under one id per round. */
-  private readonly voterIds = new Map<string, string>();
+  private readonly voterIds = new VoterIds();
   /** The board `load`'s `starter` made on this page load, and when it was saved: unchanged since, nobody worked on it. */
   private starter?: { id: string; updatedAt: number };
   private session: Session;
@@ -123,9 +98,9 @@ export class Workspace {
     window.addEventListener("pageshow", (e) => {
       if (!e.persisted) return;
       const session = this.session;
-      session.moderation = this.storedModeration(session.record.id);
-      session.awareness.setLocalState(this.presence(session.board, session.moderation));
-      this.scheduleOwnTimerExpiry(session);
+      session.facilitation.restore();
+      session.awareness.setLocalState(this.presence(session));
+      session.facilitation.watchOwnTimer();
     });
   }
 
@@ -207,14 +182,12 @@ export class Workspace {
     this.session.awareness.setLocalStateField("cursor", cursor ?? null);
   }
 
-  /** Always present for the open board; the UI offers it on shared boards only. */
-  get voting(): Voting {
-    return this.session.voting;
-  }
-
-  /** What moderators have set for the open board; it only binds people who are `guided`. */
-  get settings(): SessionDoc {
-    return this.session.settings;
+  /**
+   * Moderation, timer, private writing, voting and session settings of the open board. Always present; the UI
+   * offers them on shared boards only. Another board has another one, so do not keep it across `onChange`.
+   */
+  get facilitation(): Facilitation {
+    return this.session.facilitation;
   }
 
   /** Runs `listener` when the open board's session settings change, also by opening another board. */
@@ -226,37 +199,9 @@ export class Workspace {
     return this.session.record.keys !== undefined;
   }
 
-  /** On a shared board without moderating: session settings apply to this person. */
-  get guided(): boolean {
-    return isGuided(this.shared, this.session.moderation.moderating);
-  }
-
   /** This browser's id in the open board's awareness. */
   get clientId(): number {
     return this.session.board.doc.clientID;
-  }
-
-  /** This participant's own moderation state on the open board. */
-  get moderation(): ModerationPresence {
-    return this.session.moderation;
-  }
-
-  /** The timer everyone follows, from moderating participants only; undefined when none is visible. */
-  get timer(): OwnedTimer | undefined {
-    const current = this.currentOf(this.session);
-    return current && isVisible(current.timer, Date.now()) ? current : undefined;
-  }
-
-  /** Turning moderation off clears the own timer. */
-  setModerating(on: boolean): void {
-    this.updateModeration(this.session, on ? { moderating: true, timer: this.session.moderation.timer } : { moderating: false });
-  }
-
-  /** Only a moderating participant has a timer. */
-  setTimer(timer: TimerState | undefined): void {
-    const { moderation } = this.session;
-    if (!moderation.moderating) return;
-    this.updateModeration(this.session, timer ? { moderating: true, timer } : { moderating: true });
   }
 
   /** When the relay last stored a change to the open board, if it is shared and the relay said so. */
@@ -264,50 +209,13 @@ export class Workspace {
     return this.session.sync?.lastChange;
   }
 
-  /** The private writing phase of the open board, while it can still hold anyone's changes. */
-  get writing(): WritingPhase | undefined {
-    return activePhase(this.session.settings.settings.writing, Date.now());
-  }
-
-  /**
-   * Starts a private writing phase: until it ends, the browsers of guided people keep their board changes to
-   * themselves. Only while moderating a shared board, and not during a voting round, whose ballots would be kept too.
-   */
-  startWriting(frame: string | undefined): void {
-    const session = this.session;
-    if (!this.shared || !session.moderation.moderating || session.voting.round) return;
-    session.settings.startWriting(frame, Date.now());
-  }
-
-  /** Ends the phase, so everyone's kept changes go out; only while moderating. */
-  endWriting(): void {
-    if (this.session.moderation.moderating) this.session.settings.endWriting();
-  }
-
-  /** Asks everyone else on the open board to look at `box` (board coordinates); only while moderating. */
-  gather(box: Box): void {
-    const session = this.session;
-    if (!session.moderation.moderating) return;
-    clearTimeout(session.gatherExpiry);
-    session.awareness.setLocalStateField("gather", newGather(box, Date.now()));
-    session.gatherExpiry = setTimeout(() => session.awareness.setLocalStateField("gather", null), GATHER_TTL_MS);
-  }
-
   onModerationChange(listener: () => void): void {
     this.moderationChanges.add(listener);
   }
 
-  /** A random id for this browser's ballot in `round`; ids of this board's other rounds are forgotten. */
+  /** A random id for this browser's ballot in `round` on the open board. */
   voterId(round: string): string {
-    const prefix = VOTER_KEY_PREFIX + this.current.id + ":";
-    const key = prefix + round;
-    const existing = this.voterIds.get(key) ?? read(key);
-    if (existing) return existing;
-    removeAll(prefix);
-    const id = newId();
-    write(key, id);
-    this.voterIds.set(key, id);
-    return id;
+    return this.voterIds.of(this.current.id, round);
   }
 
   /** Opens a board with its saved state; a board another tab has deleted meanwhile leaves the list instead. */
@@ -413,7 +321,7 @@ export class Workspace {
     settings.destroy();
     const record = this.register({ ...newInfo(board), view: old.record.view }, board);
     await this.switchTo(this.startSession(record, board));
-    if (old.moderation.moderating) this.setModerating(true);
+    if (old.facilitation.moderation.moderating) this.facilitation.setModerating(true);
     await this.share(password, createToken);
     this.records.delete(old.record.id);
     await deleteBoard(old.record.id);
@@ -423,116 +331,33 @@ export class Workspace {
 
   private startSession(record: BoardInfo, board: BoardDoc): Session {
     const awareness = new Awareness(board.doc);
-    const moderation = this.storedModeration(record.id);
-    awareness.setLocalState(this.presence(board, moderation));
-    const session: Session = {
-      record,
-      board,
-      awareness,
-      tabs: new TabSync(record.id, board.doc),
-      voting: new Voting(board),
-      settings: new SessionDoc(board),
-      moderation,
+    const ifOpen = (then: () => void): void => {
+      if (this.session === session) then();
     };
+    const facilitation = new Facilitation(record.id, board, awareness, {
+      shared: () => record.keys !== undefined,
+      holdChanged: () => session.sync?.holdChanged(),
+      moderationChanged: () => ifOpen(() => this.emitModeration()),
+      writingLapsed: () => ifOpen(() => this.settingsChanges.emit()),
+    });
+    const session: Session = { record, board, awareness, tabs: new TabSync(record.id, board.doc), facilitation };
+    awareness.setLocalState(this.presence(session));
     if (record.keys && syncAvailable()) session.sync = this.connect(session);
     return session;
   }
 
-  /** This user's presence on `board` as others see it, without a cursor. */
-  private presence(board: BoardDoc, moderation: ModerationPresence): AwarenessState {
-    return {
-      name: this.displayName,
-      color: PEER_COLORS[board.doc.clientID % PEER_COLORS.length],
-      moderating: moderation.moderating,
-      timer: moderation.timer ?? null,
-    };
-  }
-
-  private storedModeration(boardId: string): ModerationPresence {
-    const raw = read(MODERATION_KEY_PREFIX + boardId, "session") ?? null;
-    return restoreModeration(raw, Date.now());
-  }
-
-  /** Applies and stores own moderation; if storage is unavailable, it is just not restored after a reload. */
-  private updateModeration(session: Session, moderation: ModerationPresence): void {
-    session.moderation = moderation;
-    write(MODERATION_KEY_PREFIX + session.record.id, JSON.stringify(moderation), "session");
-    session.awareness.setLocalStateField("moderating", moderation.moderating);
-    session.awareness.setLocalStateField("timer", moderation.timer ?? null);
-    if (!moderation.moderating) session.awareness.setLocalStateField("gather", null);
-    this.scheduleOwnTimerExpiry(session);
-    if (this.session === session) this.emitModeration();
-  }
-
-  /** Timers of this browser and of moderating peers, ignoring peers whose clocks run far ahead. */
-  private currentOf({ awareness, board, moderation }: Session): OwnedTimer | undefined {
-    const timers: OwnedTimer[] = [];
-    const own = board.doc.clientID;
-    const latest = Date.now() + MAX_CLOCK_SKEW_MS;
-    if (moderation.moderating && moderation.timer) timers.push({ clientId: own, timer: moderation.timer });
-    for (const [id, state] of awareness.getStates() as Map<number, AwarenessState>) {
-      if (id === own) continue;
-      const timer = peerTimer(state, latest);
-      if (timer) timers.push({ clientId: id, timer });
-    }
-    return currentTimer(timers);
-  }
-
-  /** Drops the own timer at once when another one took over, else lets it expire after its tombstone or end signal. */
-  private scheduleOwnTimerExpiry(session: Session): void {
-    clearTimeout(session.ownTimerExpiry);
-    session.ownTimerExpiry = undefined;
-    const own = session.moderation.timer;
-    if (!own) return;
-    const current = this.currentOf(session);
-    if (current && shouldDropOwn({ clientId: session.board.doc.clientID, timer: own }, current)) {
-      return this.updateModeration(session, { moderating: session.moderation.moderating });
-    }
-    let expiresAt: number;
-    if (own.state === "stopped") expiresAt = own.changedAt + TOMBSTONE_MS;
-    else if (own.state === "running") expiresAt = own.endsAt + END_SIGNAL_MS;
-    else return;
-    session.ownTimerExpiry = setTimeout(
-      () => {
-        if (session.moderation.timer?.id === own.id) this.updateModeration(session, { moderating: session.moderation.moderating });
-      },
-      Math.max(0, expiresAt - Date.now()),
-    );
-  }
-
-  private holds(session: Session): boolean {
-    return isHolding(session.settings.settings.writing, isGuided(session.record.keys !== undefined, session.moderation.moderating), Date.now());
-  }
-
-  /**
-   * Keeps the connection's hold in step with the writing phase and with whether this person is guided, lets the
-   * phase lapse after `MAX_WRITING_MS`, and ends it when this moderator's running timer reaches zero.
-   */
-  private syncWriting(session: Session): void {
-    session.sync?.holdChanged();
-    clearTimeout(session.writingRelease);
-    clearTimeout(session.writingEnd);
-    session.writingRelease = session.writingEnd = undefined;
-    const phase = session.settings.settings.writing;
-    const now = Date.now();
-    if (!phase || !activePhase(phase, now)) return;
-    session.writingRelease = setTimeout(() => {
-      session.sync?.holdChanged();
-      if (this.session === session) this.settingsChanges.emit();
-    }, phase.startedAt + MAX_WRITING_MS - now);
-    const timer = session.moderation.timer;
-    if (!session.moderation.moderating || timer?.state !== "running") return;
-    session.writingEnd = setTimeout(() => {
-      const current = session.moderation;
-      if (current.moderating && current.timer?.id === timer.id && session.settings.settings.writing?.id === phase.id) session.settings.endWriting();
-    }, Math.max(0, timer.endsAt - now));
+  /** This user's presence on the session's board as others see it, without a cursor. */
+  private presence({ board, facilitation }: Session): AwarenessState {
+    const { moderating, timer } = facilitation.moderation;
+    return { name: this.displayName, color: PEER_COLORS[board.doc.clientID % PEER_COLORS.length], moderating, timer: timer ?? null };
   }
 
   /** Tells the store which frames are hidden and whether that binds this person. */
   private syncStoreSession(): void {
-    this.syncWriting(this.session);
-    const { hidden, layoutLocked, tools } = this.session.settings.settings;
-    this.store.setSession(hidden, this.guided, layoutLocked, tools);
+    const { facilitation } = this.session;
+    facilitation.watchWriting();
+    const { hidden, layoutLocked, tools } = facilitation.settings.settings;
+    this.store.setSession(hidden, facilitation.guided, layoutLocked, tools);
   }
 
   private emitModeration(): void {
@@ -552,17 +377,12 @@ export class Workspace {
       () => {
         if (this.session === session) this.emit();
       },
-      () => this.holds(session),
+      () => session.facilitation.holding,
     );
   }
 
   private endSession(session: Session): void {
-    clearTimeout(session.ownTimerExpiry);
-    clearTimeout(session.gatherExpiry);
-    clearTimeout(session.writingRelease);
-    clearTimeout(session.writingEnd);
-    session.voting.destroy();
-    session.settings.destroy();
+    session.facilitation.destroy();
     session.sync?.destroy();
     session.tabs.destroy();
     session.awareness.destroy();
@@ -577,7 +397,7 @@ export class Workspace {
     this.activate(session);
     if (previous !== session) {
       this.endSession(previous);
-      write(MODERATION_KEY_PREFIX + previous.record.id, undefined, "session");
+      previous.facilitation.forget();
     }
     this.emitModeration();
   }
@@ -595,16 +415,16 @@ export class Workspace {
     session.awareness.on("change", () => {
       if (this.session !== session) return;
       this.store.setPeers(this.peersOf(session));
-      this.scheduleOwnTimerExpiry(session);
+      session.facilitation.watchOwnTimer();
       this.emitModeration();
     });
-    session.settings.onChange(() => {
+    session.facilitation.settings.onChange(() => {
       if (this.session !== session) return;
       this.syncStoreSession();
       this.settingsChanges.emit();
     });
     this.store.setPeers(this.peersOf(session));
-    this.scheduleOwnTimerExpiry(session);
+    session.facilitation.watchOwnTimer();
     this.syncStoreSession();
     this.settingsChanges.emit();
     this.emit();

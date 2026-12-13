@@ -990,3 +990,180 @@ describe("deleting a board on a participant's request", () => {
     await expect.poll(async () => (await readdir(relay.dataDir)).filter((file) => file.startsWith(board))).toEqual([]);
   });
 });
+
+describe("limiting wrong passwords per board", () => {
+  const MAX_FAILURES = 10;
+  const MAX_ADDRESS_FAILURES = 100;
+
+  it("keeps an address that mistyped one board's password too often out of that board only", async () => {
+    const mistyped = await logins(relay);
+    const other = await logins(relay);
+    for (let i = 0; i < MAX_FAILURES; i++) expect(await answerTo(relay.port, mistyped.wrong)).toBe("denied");
+    expect(await answerTo(relay.port, mistyped.right)).toBe("limited");
+    expect(await answerTo(relay.port, other.right)).toBe("welcome");
+  });
+
+  it("makes an address wait that tries wrong passwords on many boards", { timeout: 20_000 }, async () => {
+    const perBoard = MAX_FAILURES - 1;
+    for (let tried = 0; tried < MAX_ADDRESS_FAILURES; ) {
+      const { wrong } = await logins(relay);
+      for (let i = 0; i < perBoard && tried < MAX_ADDRESS_FAILURES; i++, tried++) expect(await answerTo(relay.port, wrong)).toBe("denied");
+    }
+    expect(await answerTo(relay.port, (await logins(relay)).right)).toBe("limited");
+  });
+
+  it("still counts wrong create tokens by address, whatever board they name", async () => {
+    const withToken = await startRelay({ env: { CREATE_TOKEN: "token" } });
+    try {
+      const guess = (): Record<string, unknown> => ({ board: boardId(), verifier: verifierOf("secret"), create: true, token: "guess" });
+      for (let i = 0; i < MAX_FAILURES; i++) expect(await answerTo(withToken.port, guess())).toBe("denied");
+      expect(await answerTo(withToken.port, { ...guess(), token: "token" })).toBe("limited");
+    } finally {
+      await withToken.stop();
+    }
+  });
+
+  it("warns once when a proxy's header arrives although TRUST_PROXY is 0", async () => {
+    const { right } = await logins(relay);
+    const proxied = { headers: { "x-forwarded-for": "203.0.113.9" } };
+    expect(await answerTo(relay.port, right)).toBe("welcome");
+    expect(relay.output()).not.toContain("X-Forwarded-For");
+    expect(await answerTo(relay.port, right, proxied)).toBe("welcome");
+    expect(await answerTo(relay.port, right, proxied)).toBe("welcome");
+    expect(relay.output().split("X-Forwarded-For")).toHaveLength(2);
+    expect(relay.output()).toContain("TRUST_PROXY");
+  });
+});
+
+describe("running out of room", () => {
+  const login = (id: string): Record<string, unknown> => ({ board: id, verifier: verifierOf("secret") });
+  const readLog = (target: Relay, id: string): Promise<string> => readFile(join(target.dataDir, `${id}.log`), "utf8");
+  const withEnv = async (env: Record<string, string>, run: (target: Relay) => Promise<void>): Promise<void> => {
+    const target = await startRelay({ env });
+    try {
+      await run(target);
+    } finally {
+      await target.stop();
+    }
+  };
+
+  it("with too little free disk space stores no update and creates no board, but lets people in and takes a compaction", async () => {
+    await withEnv({ MIN_FREE_BYTES: String(2 ** 50), FULL_GRACE_MS: "200" }, async (target) => {
+      expect(target.output()).toContain("MIN_FREE_BYTES");
+      const id = boardId();
+      await writeBoard(target.dataDir, id, "secret", entry(1) + entry(2));
+      expect(await answerTo(target.port, { ...login(boardId()), create: true })).toBe("full");
+      const client = await connect(target.port, login(id));
+      expect((await client.next()).t).toBe("welcome");
+      client.send({ t: "update", data: "data-3" });
+      expect(await client.next()).toEqual({ t: "full" });
+      client.send({ t: "compact", upTo: 2, data: "snapshot" });
+      await expect.poll(() => readLog(target, id)).toBe(`${JSON.stringify({ seq: 2, data: "snapshot" })}\n`);
+      await client.closed;
+    });
+  });
+
+  it("refuses updates to a board whose log outgrew the limit until someone compacts it", async () => {
+    await withEnv({ MAX_ROOM_BYTES: "20", FULL_GRACE_MS: "200" }, async (target) => {
+      const id = boardId();
+      await writeBoard(target.dataDir, id, "secret", "");
+      const writer = await connect(target.port, login(id));
+      await writer.next();
+      writer.send({ t: "update", data: "0123456789" });
+      writer.send({ t: "update", data: "0123456789" });
+      expect(await writer.next()).toEqual({ t: "ack", seq: 1 });
+      expect(await writer.next()).toEqual({ t: "ack", seq: 2 });
+      writer.send({ t: "update", data: "x" });
+      expect(await writer.next()).toEqual({ t: "full" });
+      writer.send({ t: "update", data: "y" });
+      writer.send({ t: "compact", upTo: 2, data: "small" });
+      await expect.poll(() => readLog(target, id)).toBe(`${JSON.stringify({ seq: 2, data: "small" })}\n`);
+      await writer.closed;
+      const next = await connect(target.port, login(id));
+      await next.next();
+      next.send({ t: "update", data: "z" });
+      expect(await next.next()).toEqual({ t: "ack", seq: 3 });
+      next.socket.close();
+    });
+  });
+
+  it("counts what a board's log already holds when it is loaded", async () => {
+    await withEnv({ MAX_ROOM_BYTES: "10" }, async (target) => {
+      const id = boardId();
+      await writeBoard(target.dataDir, id, "secret", entry(1) + entry(2));
+      const client = await connect(target.port, login(id));
+      await client.next();
+      client.send({ t: "update", data: "x" });
+      expect(await client.next()).toEqual({ t: "full" });
+      client.socket.close();
+    });
+  });
+
+  it("lets one address create only so many boards per hour on an open relay, and any number with a create token", async () => {
+    await withEnv({ MAX_NEW_BOARDS_PER_HOUR: "2" }, async (target) => {
+      const create = (): Record<string, unknown> => ({ ...login(boardId()), create: true });
+      expect(await answerTo(target.port, create())).toBe("welcome");
+      expect(await answerTo(target.port, create())).toBe("welcome");
+      const third = create();
+      expect(await answerTo(target.port, third)).toBe("full");
+      expect(await answerTo(target.port, login(String(third.board)))).toBe("missing");
+    });
+    await withEnv({ MAX_NEW_BOARDS_PER_HOUR: "2", CREATE_TOKEN: "token" }, async (target) => {
+      for (let i = 0; i < 3; i++) expect(await answerTo(target.port, { ...login(boardId()), create: true, token: "token" })).toBe("welcome");
+    });
+  });
+
+  it("refuses to start with limits that are not whole numbers", { timeout: 20_000 }, async () => {
+    await expect(startRelay({ env: { MIN_FREE_BYTES: "-1" } })).rejects.toThrow("MIN_FREE_BYTES");
+    await expect(startRelay({ env: { MAX_NEW_BOARDS_PER_HOUR: "many" } })).rejects.toThrow("MAX_NEW_BOARDS_PER_HOUR");
+  });
+
+  it("refuses to start with an empty CREATE_TOKEN, which would let anyone create boards", async () => {
+    await expect(startRelay({ env: { CREATE_TOKEN: "" } })).rejects.toThrow("CREATE_TOKEN");
+  });
+});
+
+describe("a log that cannot be written", () => {
+  it("sends everyone on the board away, so they come back to what is on disk and send again what it lacks", async () => {
+    const id = boardId();
+    const log = join(relay.dataDir, `${id}.log`);
+    await writeBoard(relay.dataDir, id, "secret", entry(1));
+    const hello = { board: id, verifier: verifierOf("secret") };
+    const writer = await connect(relay.port, hello);
+    const reader = await connect(relay.port, hello);
+    await writer.next();
+    await reader.next();
+    await rm(log);
+    await mkdir(log);
+    writer.send({ t: "update", data: "lost" });
+    await Promise.all([writer.closed, reader.closed]);
+    expect(relay.output()).toContain(`Writing room ${id} failed`);
+    await rm(log, { recursive: true });
+    await writeFile(log, entry(1));
+    const back = await connect(relay.port, hello);
+    expect(await back.next()).toMatchObject({ t: "welcome", entries: [{ seq: 1, data: "data-1" }] });
+    back.socket.close();
+  });
+});
+
+describe("HEAD requests", () => {
+  it("answers like GET without a body, for the page, the config and app files", async () => {
+    const dist = await mkdtemp(join(tmpdir(), "tafel-dist-"));
+    await writeFile(join(dist, "index.html"), "<!doctype html><title>Tafel</title>");
+    await writeFile(join(dist, "icon-512.png"), "png");
+    const withDist = await startRelay({ distDir: dist });
+    try {
+      for (const path of ["/", "/config", "/icon-512.png"]) {
+        const head = await fetch(`http://127.0.0.1:${withDist.port}${path}`, { method: "HEAD" });
+        const get = await fetch(`http://127.0.0.1:${withDist.port}${path}`);
+        expect(head.status).toBe(200);
+        expect(head.headers.get("content-type")).toBe(get.headers.get("content-type"));
+        expect(await head.text()).toBe("");
+      }
+      expect((await fetch(`http://127.0.0.1:${withDist.port}/`, { method: "POST" })).status).toBe(404);
+    } finally {
+      await withDist.stop();
+      await rm(dist, { recursive: true, force: true });
+    }
+  });
+});

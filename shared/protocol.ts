@@ -33,7 +33,13 @@ export type ServerMessage =
   | { t: "leave"; client: number }
   | { t: "denied" }
   | { t: "limited" }
-  | { t: "missing" };
+  | { t: "missing" }
+  /**
+   * The relay has no room: answers a hello that would create a board, and an update that was not stored (the board's
+   * log is at its limit, or the disk is nearly full). A compaction is still taken. The client keeps its changes and
+   * tries again later.
+   */
+  | { t: "full" };
 
 /** Longest notice an operator can set for the people using their relay, in characters. */
 export const MAX_NOTICE = 300;

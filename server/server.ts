@@ -1,5 +1,5 @@
 import { createHash, timingSafeEqual } from "node:crypto";
-import { mkdir, open, readdir, readFile, rename, rm, stat, utimes, writeFile, type FileHandle } from "node:fs/promises";
+import { mkdir, open, readdir, readFile, rename, rm, stat, statfs, utimes, writeFile, type FileHandle } from "node:fs/promises";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -32,7 +32,31 @@ if (!Number.isInteger(TRUSTED_PROXIES) || TRUSTED_PROXIES < 0) {
   throw new Error(`TRUST_PROXY must be the number of reverse proxies, got "${process.env.TRUST_PROXY}"`);
 }
 const MAX_FAILURES = 10;
+/** Wrong board passwords one address may send in all, whatever boards they name, before it has to wait. */
+const MAX_ADDRESS_FAILURES = 100;
 const FAILURE_WINDOW_MS = 10 * 60 * 1000;
+
+/** A setting that must be a whole number of at least `min`; refuses to start otherwise. */
+function wholeNumber(name: string, fallback: number, min = 0): number {
+  const value = Number(process.env[name] ?? fallback);
+  if (!Number.isInteger(value) || value < min) throw new Error(`${name} must be a whole number of at least ${min}, got "${process.env[name]}"`);
+  return value;
+}
+
+/** Free space in `DATA_DIR` below which the relay stores no more updates and creates no boards; 0 never checks. */
+const MIN_FREE_BYTES = wholeNumber("MIN_FREE_BYTES", 1024 ** 3);
+const DISK_CHECK_MS = 5000;
+/**
+ * The most a board's log may hold, in bytes of its entries' data. A board in use is in memory, so this bounds what one
+ * board can take there. Clients compact long before: a log grows to about the size of its snapshot, and a snapshot
+ * fits one message.
+ */
+const MAX_ROOM_BYTES = wholeNumber("MAX_ROOM_BYTES", 4 * MAX_MESSAGE_BYTES, 1);
+/** Boards one address may create per hour while no create token is required; 0 sets no limit. */
+const MAX_NEW_BOARDS_PER_HOUR = wholeNumber("MAX_NEW_BOARDS_PER_HOUR", 30);
+const HOUR_MS = 60 * 60 * 1000;
+/** How long a client that was answered `full` stays connected, so it can still send a compaction. */
+const FULL_GRACE_MS = wholeNumber("FULL_GRACE_MS", 5000);
 const HEARTBEAT_MS = Number(process.env.HEARTBEAT_MS ?? 30_000);
 const MIN_RECEIVE_BYTES_PER_SECOND = 128 * 1024;
 const MAX_BACKLOG_BYTES = Number(process.env.MAX_BACKLOG_BYTES ?? 2 * MAX_MESSAGE_BYTES);
@@ -45,6 +69,9 @@ const MAX_CREATE_TOKEN = 256;
  */
 const MAX_BYTES_BEFORE_LOGIN = 1024;
 const CREATE_TOKEN = process.env.CREATE_TOKEN;
+if (CREATE_TOKEN !== undefined && CREATE_TOKEN.trim() === "") {
+  throw new Error("CREATE_TOKEN is set but empty, which would let anyone create boards. Give it a value, or remove it to allow that on purpose");
+}
 if (CREATE_TOKEN !== undefined && CREATE_TOKEN.length > MAX_CREATE_TOKEN) {
   throw new Error(`CREATE_TOKEN must be at most ${MAX_CREATE_TOKEN} characters, got ${CREATE_TOKEN.length}`);
 }
@@ -114,9 +141,13 @@ type Room = {
   log?: FileHandle;
   /** Log lines waiting for the next append, so updates arriving together are written at once. */
   unwritten: string[];
+  /** Size of the entries' data together, held against `MAX_ROOM_BYTES`. */
+  bytes: number;
+  /** A write failed: memory and disk no longer agree, so everyone is sent away and the room loads afresh. */
+  failed?: true;
 };
 /** `welcomeBytes` is the size of the welcome it was sent, which may still be waiting to go out on top of its backlog. */
-type Client = { socket: WebSocket; clientId: number; awareness?: string; welcomeBytes: number };
+type Client = { socket: WebSocket; clientId: number; awareness?: string; welcomeBytes: number; refused?: true };
 
 /**
  * A board in memory, or being loaded or created. `users` counts its connected clients and the logins still being
@@ -129,9 +160,17 @@ const rooms = new Map<string, Slot>();
 /** Boards being taken down, with how many are at it: nobody is let in, so the board's slot gets free and stays free until its files are gone. */
 const takingDown = new Map<string, number>();
 type Failures = Map<string, number[]>;
-/** Wrong board passwords by address, and apart from them wrong admin tokens: an operator stays in when a participant mistypes, and the other way round. */
+/**
+ * Wrong board passwords by address and board, so one person's typos do not lock a whole room behind one address out of
+ * other boards, and wrong create tokens by address alone. Apart from them all wrong passwords of an address
+ * (`addressFailures`, against trying many boards) and wrong admin tokens: an operator stays in when a participant
+ * mistypes, and the other way round.
+ */
 const failures: Failures = new Map();
+const addressFailures: Failures = new Map();
 const adminFailures: Failures = new Map();
+/** When which address created a board, while creating needs no token. */
+const creations: Failures = new Map();
 
 const metaPath = (id: string): string => join(DATA_DIR, `${id}.json`);
 const logPath = (id: string): string => join(DATA_DIR, `${id}.log`);
@@ -152,6 +191,7 @@ function newRoom(id: string, verifierHash: Buffer, entries: Entry[], lastChange:
     clients: new Set(),
     writes: Promise.resolve(),
     unwritten: [],
+    bytes: entries.reduce((sum, entry) => sum + entry.data.length, 0),
   };
 }
 
@@ -228,19 +268,20 @@ async function leaveSlot(id: string, slot: Slot): Promise<void> {
 }
 
 /** Returns the slot's room, creating the board when allowed; of several creating it at once, the first one wins. */
-async function openRoom(id: string, slot: Slot, verifierHash: Buffer, create: boolean, tokenName?: string): Promise<Room | undefined> {
+async function openRoom(id: string, slot: Slot, verifierHash: Buffer, create: boolean, creator: string, tokenName?: string): Promise<Room | undefined> {
   for (;;) {
     const pending = slot.room;
     const room = await pending;
     if (room) return room;
     if (slot.room !== pending) continue;
     if (!create) return undefined;
-    slot.room = createRoom(id, verifierHash, tokenName);
+    slot.room = createRoom(id, verifierHash, creator, tokenName);
   }
 }
 
 /** Stores a new board before anyone is let in, its metadata last: a board exists once `<id>.json` does. */
-async function createRoom(id: string, verifierHash: Buffer, tokenName?: string): Promise<Room> {
+async function createRoom(id: string, verifierHash: Buffer, creator: string, tokenName?: string): Promise<Room> {
+  record(creator, creations, HOUR_MS);
   await deleteFromTrash(id);
   await writeFile(logPath(id), "");
   await replaceFile(metaPath(id), JSON.stringify({ verifierHash: verifierHash.toString("hex"), createdAt: Date.now() }));
@@ -271,8 +312,45 @@ async function closeLog(room: Room): Promise<void> {
   await log?.close().catch(() => {});
 }
 
+/**
+ * Queues a write to the room's files. When one fails, memory holds what the disk lacks, and clients were told it is
+ * stored: everyone is sent away, the last one out frees the room, and coming back they get what is on disk and send
+ * again what it lacks.
+ */
 function persist(room: Room, write: () => Promise<void>): void {
-  room.writes = room.writes.then(write).catch((error: unknown) => console.error(`Writing room ${room.id} failed`, error));
+  room.writes = room.writes.then(write).catch((error: unknown) => {
+    console.error(`Writing room ${room.id} failed`, error);
+    room.failed = true;
+    for (const client of room.clients) client.socket.close(1011, "storage error");
+  });
+}
+
+let freeBytes = Infinity;
+let reportedFull = false;
+
+/** Measures the free space in `DATA_DIR`; when it cannot, keeps the last answer. Says so once each time space runs short. */
+async function checkDisk(): Promise<void> {
+  if (MIN_FREE_BYTES === 0) return;
+  try {
+    const { bavail, bsize } = await statfs(DATA_DIR);
+    freeBytes = bavail * bsize;
+  } catch (error) {
+    console.error("Tafel could not measure the free disk space", error);
+  }
+  if (diskFull() && !reportedFull) {
+    console.warn(`Tafel stores no updates and creates no boards: ${freeBytes} bytes free in ${DATA_DIR}, MIN_FREE_BYTES is ${MIN_FREE_BYTES}`);
+  }
+  reportedFull = diskFull();
+}
+
+const diskFull = (): boolean => freeBytes < MIN_FREE_BYTES;
+
+/** Answers `full` to an update that was not stored. The client may still compact; then it is disconnected, so a page that does not know `full` resyncs. */
+function refuseUpdate(client: Client): void {
+  if (client.refused) return;
+  client.refused = true;
+  send(client.socket, { t: "full" });
+  setTimeout(() => client.socket.close(1013, "full"), FULL_GRACE_MS).unref();
 }
 
 const isMissing = (error: unknown): boolean => (error as NodeJS.ErrnoException).code === "ENOENT";
@@ -472,31 +550,61 @@ function rateLimitKey(address: string): string {
  */
 function clientAddress(request: IncomingMessage): string {
   const forwarded = request.headers["x-forwarded-for"];
+  if (TRUSTED_PROXIES === 0 && forwarded !== undefined && !warnedAboutProxy) {
+    warnedAboutProxy = true;
+    console.warn(
+      "Tafel: a request carries X-Forwarded-For, but TRUST_PROXY is 0. Behind a reverse proxy everyone then counts as one address for the login limits; set TRUST_PROXY to the number of proxies",
+    );
+  }
   const added = TRUSTED_PROXIES > 0 && typeof forwarded === "string" ? forwarded.split(",").at(-TRUSTED_PROXIES)?.trim() : undefined;
   return rateLimitKey(added || (request.socket.remoteAddress ?? "unknown"));
 }
 
+let warnedAboutProxy = false;
+
 function forgetOldFailures(): void {
-  for (const kind of [failures, adminFailures]) {
-    for (const address of kind.keys()) {
-      const recent = recentFailures(address, kind);
-      if (recent.length === 0) kind.delete(address);
-      else kind.set(address, recent);
+  for (const [kind, windowMs] of [[failures, FAILURE_WINDOW_MS], [addressFailures, FAILURE_WINDOW_MS], [adminFailures, FAILURE_WINDOW_MS], [creations, HOUR_MS]] as const) {
+    for (const key of kind.keys()) {
+      const kept = recent(key, kind, windowMs);
+      if (kept.length === 0) kind.delete(key);
+      else kind.set(key, kept);
     }
   }
 }
 
-function recentFailures(address: string, kind: Failures = failures): number[] {
+function recent(key: string, kind: Failures, windowMs = FAILURE_WINDOW_MS): number[] {
   const now = Date.now();
-  return (kind.get(address) ?? []).filter((time) => now - time < FAILURE_WINDOW_MS);
+  return (kind.get(key) ?? []).filter((time) => now - time < windowMs);
 }
 
-function tooManyFailures(address: string, kind: Failures = failures): boolean {
-  return recentFailures(address, kind).length >= MAX_FAILURES;
+function record(key: string, kind: Failures, windowMs = FAILURE_WINDOW_MS): void {
+  kind.set(key, [...recent(key, kind, windowMs), Date.now()]);
 }
 
-function recordFailure(address: string, kind: Failures = failures): void {
-  kind.set(address, [...recentFailures(address, kind), Date.now()]);
+function tooManyFailures(address: string, kind: Failures): boolean {
+  return recent(address, kind).length >= MAX_FAILURES;
+}
+
+const onBoard = (address: string, board: string): string => `${address} ${board}`;
+
+/** Whether logins from `address` to `board` have to wait: after wrong passwords for this board, wrong create tokens, or wrong passwords across many boards. */
+function loginLimited(address: string, board: string): boolean {
+  return (
+    tooManyFailures(onBoard(address, board), failures) ||
+    tooManyFailures(address, failures) ||
+    recent(address, addressFailures).length >= MAX_ADDRESS_FAILURES
+  );
+}
+
+function recordWrongPassword(address: string, board: string): void {
+  record(onBoard(address, board), failures);
+  record(address, addressFailures);
+}
+
+/** Whether `address` may create one more board now: always with a create token, else `MAX_NEW_BOARDS_PER_HOUR`. */
+function mayCreateMore(address: string): boolean {
+  if (CREATE_TOKENS.size > 0 || MAX_NEW_BOARDS_PER_HOUR === 0) return true;
+  return recent(address, creations, HOUR_MS).length < MAX_NEW_BOARDS_PER_HOUR;
 }
 
 function send(socket: WebSocket, message: ServerMessage): void {
@@ -557,6 +665,10 @@ function handleConnection(socket: WebSocket, request: IncomingMessage): void {
       if (!accepted) return;
       if (takingDown.has(message.board)) refuse(socket, "missing");
       if (socket.readyState !== socket.OPEN) return leaveSlot(message.board, accepted.slot);
+      if (accepted.room.failed) {
+        socket.close(1011, "storage error");
+        return leaveSlot(message.board, accepted.slot);
+      }
       login = accepted;
       clearTimeout(helloTimer);
       request.socket.off("data", limitBeforeLogin);
@@ -564,9 +676,13 @@ function handleConnection(socket: WebSocket, request: IncomingMessage): void {
       return;
     }
     const { room } = login;
+    if (room.failed) return;
     switch (message.t) {
       case "update": {
-        const entry: Entry = { seq: ++room.lastSeq, data: String(message.data) };
+        const data = String(message.data);
+        if (client.refused || diskFull() || room.bytes + data.length > MAX_ROOM_BYTES) return refuseUpdate(client);
+        const entry: Entry = { seq: ++room.lastSeq, data };
+        room.bytes += data.length;
         room.entries.push(entry);
         room.lastChange = new Date();
         appendEntry(room, entry);
@@ -582,6 +698,7 @@ function handleConnection(socket: WebSocket, request: IncomingMessage): void {
         const upTo = Number(message.upTo);
         if (!(upTo > 0 && upTo <= room.lastSeq)) break;
         room.entries = [{ seq: upTo, data: String(message.data) }, ...room.entries.filter((entry) => entry.seq > upTo)];
+        room.bytes = room.entries.reduce((sum, entry) => sum + entry.data.length, 0);
         rewriteLog(room);
         break;
       }
@@ -619,7 +736,7 @@ async function authenticate(
   hello: Extract<ClientMessage, { t: "hello" }>,
 ): Promise<Login | undefined> {
   if (!BOARD_ID.test(String(hello.board)) || typeof hello.verifier !== "string") return refuse(socket, "denied");
-  if (tooManyFailures(address)) return refuse(socket, "limited");
+  if (loginLimited(address, hello.board)) return refuse(socket, "limited");
   if (takingDown.has(hello.board)) return refuse(socket, "missing");
   const slot = enterSlot(hello.board);
   let room: Room | undefined;
@@ -640,19 +757,25 @@ async function checkLogin(
 ): Promise<Room | undefined> {
   const verifierHash = hashVerifier(hello.verifier);
   const tokenName = hello.create === true ? createTokenName(String(hello.token ?? "")) : undefined;
-  const mayCreate = hello.create === true && (CREATE_TOKENS.size === 0 || tokenName !== undefined);
-  const room = await openRoom(hello.board, slot, verifierHash, mayCreate, tokenName);
-  if (tooManyFailures(address)) return refuse(socket, "limited");
+  const allowed = hello.create === true && (CREATE_TOKENS.size === 0 || tokenName !== undefined);
+  const hasRoom = allowed && !diskFull() && mayCreateMore(address);
+  const room = await openRoom(hello.board, slot, verifierHash, hasRoom, address, tokenName);
+  if (loginLimited(address, hello.board)) return refuse(socket, "limited");
   if (!room && hello.create !== true) return refuse(socket, "missing");
-  if (!room || !timingSafeEqual(room.verifierHash, verifierHash)) {
-    recordFailure(address);
+  if (!room && allowed) return refuse(socket, "full");
+  if (!room) {
+    record(address, failures);
+    return refuse(socket, "denied");
+  }
+  if (!timingSafeEqual(room.verifierHash, verifierHash)) {
+    recordWrongPassword(address, hello.board);
     return refuse(socket, "denied");
   }
   return room;
 }
 
 /** Tells the client why it may not join, then closes the connection. */
-function refuse(socket: WebSocket, reason: "denied" | "missing" | "limited"): undefined {
+function refuse(socket: WebSocket, reason: "denied" | "missing" | "limited" | "full"): undefined {
   send(socket, { t: reason });
   socket.close();
   return undefined;
@@ -789,7 +912,7 @@ async function respondToAdmin(request: IncomingMessage, response: ServerResponse
   };
   if (tooManyFailures(address, adminFailures)) return answer(429);
   if (!isAdmin(request)) {
-    recordFailure(address, adminFailures);
+    record(address, adminFailures);
     return answer(401);
   }
   const { method } = request;
@@ -802,12 +925,13 @@ async function respondToAdmin(request: IncomingMessage, response: ServerResponse
 async function respond(request: IncomingMessage, response: ServerResponse): Promise<void> {
   const path = new URL(request.url ?? "/", "http://localhost").pathname;
   const asset = Object.entries(STATIC_FILES).find(([suffix]) => path.endsWith(suffix))?.[1];
-  if (request.method === "GET" && asset) {
+  const reading = request.method === "GET" || request.method === "HEAD";
+  if (reading && asset) {
     response.writeHead(200, { ...BASE_HEADERS, "content-type": asset.type, "cache-control": "public, max-age=86400" });
     response.end(await readFile(join(DIST_DIR, asset.file)));
     return;
   }
-  if (request.method === "GET" && path.endsWith("/config")) {
+  if (reading && path.endsWith("/config")) {
     response.writeHead(200, { ...BASE_HEADERS, "content-type": "application/json", "cache-control": "no-cache" });
     response.end(
       JSON.stringify({
@@ -821,7 +945,7 @@ async function respond(request: IncomingMessage, response: ServerResponse): Prom
   }
   const admin = ADMIN_TOKEN === undefined ? null : ADMIN_PATH.exec(path);
   if (admin) return respondToAdmin(request, response, admin[1], admin[2] !== undefined);
-  if (request.method !== "GET" || !(path.endsWith("/") || path.endsWith("/index.html"))) {
+  if (!reading || !(path.endsWith("/") || path.endsWith("/index.html"))) {
     response.writeHead(404, BASE_HEADERS).end();
     return;
   }
@@ -836,6 +960,8 @@ async function respond(request: IncomingMessage, response: ServerResponse): Prom
 }
 
 await mkdir(DATA_DIR, { recursive: true });
+await checkDisk();
+setInterval(() => void checkDisk(), DISK_CHECK_MS).unref();
 
 const server = createServer((request, response) =>
   respond(request, response).catch((error: unknown) => {

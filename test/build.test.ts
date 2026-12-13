@@ -1,4 +1,5 @@
 import { execFile } from "node:child_process";
+import { createHash } from "node:crypto";
 import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -85,6 +86,23 @@ describe("relay bundle", () => {
     expect(response.status).toBe(200);
     expect(response.headers.get("content-security-policy")).toContain("frame-ancestors 'none'");
     expect(await response.text()).toContain(buildId());
+  });
+
+  it("allows exactly the page's own inline scripts, sockets to this host only, and no HTML sinks", async () => {
+    const response = await fetch(`http://127.0.0.1:${relay!.port}/`);
+    const policy = response.headers.get("content-security-policy") ?? "";
+    const scripts = [...(await response.text()).matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(([, body]) => body);
+    expect(scripts.length).toBeGreaterThan(0);
+    const hashes = scripts.map((body) => `'sha256-${createHash("sha256").update(body).digest("base64")}'`);
+    expect(policy).toContain(`script-src ${hashes.join(" ")};`);
+    expect(policy).not.toContain("unsafe-eval");
+    expect(policy).toContain("default-src 'none'");
+    expect(policy).toContain(`connect-src 'self' wss://127.0.0.1:${relay!.port} ws://127.0.0.1:${relay!.port};`);
+    expect(policy).toContain("require-trusted-types-for 'script'");
+    expect(policy).toContain("trusted-types 'none'");
+    expect(policy).toContain("object-src 'none'");
+    expect(policy).toContain("base-uri 'none'");
+    expect(response.headers.get("x-content-type-options")).toBe("nosniff");
   });
 
   it("reports the build and retention in /config", async () => {

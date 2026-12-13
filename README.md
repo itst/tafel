@@ -47,7 +47,7 @@ You need a Linux server that a domain name points to, Node.js 22.18 or newer, an
 1. Download `tafel-server-<version>.tar.gz` from the [latest release](../../releases/latest) and unpack it to `/opt`:
 
    ```sh
-   sudo tar -xzf tafel-server-v1.0.1.tar.gz -C /opt      # creates /opt/tafel/
+   sudo tar -xzf tafel-server-v1.1.0.tar.gz -C /opt      # creates /opt/tafel/
    ```
 
 2. Create a user for the relay and a folder for its data:

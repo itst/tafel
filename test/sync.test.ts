@@ -148,7 +148,10 @@ describe("SyncClient with the relay", () => {
     const raw = await connect(relay.port, { board, verifier: toBase64(keys.verifier), client: 2 ** 31 });
     expect((await raw.next()).t).toBe("welcome");
     raw.send({ t: "update", data: UNREADABLE });
-    expect((await raw.next()).t).toBe("ack");
+    let reply = await raw.next();
+    // A peer destroyed just before may still be in the room, and the relay then reports its leaving first.
+    if (reply.t === "leave") reply = await raw.next();
+    expect(reply.t).toBe("ack");
     raw.socket.close();
     await raw.closed;
   };

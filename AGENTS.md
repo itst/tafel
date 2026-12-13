@@ -69,7 +69,7 @@ Local-first whiteboard (Mural-like) in the browser, with optional end-to-end enc
 | `licenses.ts` | License notices for both builds |
 | `src/route.rules.test.ts` | The rules `route.ts` promises (orthogonal, ends on the items, clear of obstacles unless `blocked`, end runs, route area, translation, lanes, self-loops, outlines), each checked on 1,500 generated layouts; a failure is shrunk and printed as an importable `.tafel.json` board |
 | `test/diagrams/` | 29 real-world diagram boards and their generator, for looking at connector and renderer changes by hand in the dev build |
-| `docs/` | Open design notes |
+| `docs/` | Design notes that say why: the facilitation vision and what it defers, and the relay's storage limits |
 | `server/server.ts` | Relay: stores and forwards opaque encrypted blobs; verifier check; optional `CREATE_TOKEN`; CSP; serves the page from its own folder when bundled, from `../dist` when run from source |
 
 ## Core invariants

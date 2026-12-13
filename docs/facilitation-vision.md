@@ -1,6 +1,6 @@
 # Facilitation vision (design)
 
-Status: proposed 2026-12-12. The plan is in `facilitation-plan.md`.
+Status: built. Guiding (start frame, bring everyone here, hidden frames, layout lock, participants' tools), private writing and the operator's tools (notice, expiry warning, trash, named tokens, admin endpoint, share again) shipped with 1.0.0. The README's opening states the vision in short; this note keeps the reasoning and what was deferred.
 
 ## Vision
 

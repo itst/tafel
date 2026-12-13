@@ -131,6 +131,15 @@ button.danger {
   font-weight: 600;
 }
 
+#board-title.cramped input {
+  position: fixed;
+  top: calc(var(--topbar-height) / 2);
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(320px, calc(100vw - 24px));
+  box-shadow: var(--shadow);
+}
+
 .menu {
   position: relative;
 }

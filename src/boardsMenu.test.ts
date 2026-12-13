@@ -116,6 +116,14 @@ describe("setupBoardsMenu", () => {
     expect(field()).toBeNull();
   });
 
+  it("leaving the field without an edit changes nothing", () => {
+    const { state, source } = fakeSource(TWO, "a");
+    setupBoardsMenu(source).startRename();
+    field()!.dispatchEvent(new FocusEvent("blur"));
+    expect(state.renamed).toEqual([]);
+    expect(title().textContent).toBe("Welcome to Tafel");
+  });
+
   it("Escape drops it", () => {
     const { state, source } = fakeSource(TWO, "a");
     setupBoardsMenu(source).startRename();

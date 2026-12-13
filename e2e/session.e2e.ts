@@ -144,6 +144,15 @@ test("a facilitator shares a board and a participant on a phone joins, writes pr
     await host.setViewportSize({ width: 641, height: 800 });
     await fits(host);
 
+    await host.locator("#boards-button").click();
+    await host.locator('#boards-menu [data-action="rename-board"]').click();
+    const renameField = host.locator("#board-title input");
+    await expect(renameField).toBeFocused();
+    await expect(renameField).toBeInViewport({ ratio: 1 });
+    expect((await renameField.boundingBox())?.width).toBeGreaterThanOrEqual(160);
+    await host.keyboard.press("Escape");
+    await expect(renameField).toHaveCount(0);
+
     await guest.setViewportSize({ width: 641, height: 800 });
     await guest.locator("#moderation-button").tap();
     await fits(guest);
@@ -183,7 +192,9 @@ test("the Boards menu stays within a small phone with many boards", async ({ bro
     await page.locator("#boards-button").tap();
     await page.locator('#boards-menu [data-action="new-board"]').tap();
     await page.locator('#new-dialog button[value="blank"]').tap();
+    await expect(page.locator("#board-title input")).toBeFocused();
     await page.keyboard.press("Escape");
+    await expect(page.locator("#board-title input")).toHaveCount(0);
   }
   await page.locator("#boards-button").tap();
   await expect(page.locator("#boards-menu")).toBeInViewport({ ratio: 1 });

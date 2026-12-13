@@ -15,11 +15,18 @@ export interface BoardsMenu {
   startRename(): void;
 }
 
-/** The board list in the Boards menu and the board's name in the middle of the bar, which "Rename…" turns into a field. */
+/** Below this width the name's place in the bar is too narrow to type in, so the rename field lies over the bar instead. */
+const MIN_FIELD_WIDTH = 160;
+
+/**
+ * The board list in the Boards menu and the board's name in the middle of the bar, which "Rename board…" turns into
+ * a field. Leaving the field without an edit writes nothing, so it never undoes a rename someone else made meanwhile.
+ */
 export function setupBoardsMenu(source: BoardsSource): BoardsMenu {
   const list = $<HTMLElement>("#board-list");
   const title = $<HTMLElement>("#board-title");
   let field: HTMLInputElement | undefined;
+  let nameBefore = "";
 
   const renderList = (): void => {
     list.replaceChildren(
@@ -51,14 +58,17 @@ export function setupBoardsMenu(source: BoardsSource): BoardsMenu {
     if (!input) return;
     field = undefined;
     input.remove();
-    if (keep) source.rename(input.value.trim() || t("Untitled board"));
+    title.classList.remove("cramped");
+    const name = input.value.trim() || t("Untitled board");
+    if (keep && name !== nameBefore) source.rename(name);
     renderTitle();
   };
 
   const startRename = (): void => {
     if (field) return;
     const input = document.createElement("input");
-    input.value = source.name;
+    nameBefore = source.name;
+    input.value = nameBefore;
     input.spellcheck = false;
     input.setAttribute("aria-label", t("Board name"));
     input.addEventListener("keydown", (e) => {
@@ -70,6 +80,7 @@ export function setupBoardsMenu(source: BoardsSource): BoardsMenu {
     });
     input.addEventListener("blur", () => endRename(true));
     field = input;
+    title.classList.toggle("cramped", title.clientWidth < MIN_FIELD_WIDTH);
     title.title = "";
     title.replaceChildren(input);
     input.focus();

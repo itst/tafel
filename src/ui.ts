@@ -27,6 +27,7 @@ import {
 import type { Renderer } from "./render";
 import type { Store } from "./store";
 import { templates } from "./templates";
+import { setupBoardsMenu, type BoardsMenu, type BoardsSource } from "./boardsMenu";
 import { setupMenu } from "./menu";
 import { createToast, type ShowToast } from "./toast";
 import type { Workspace } from "./workspace";
@@ -44,13 +45,14 @@ export function setupUi(workspace: Workspace, controller: Controller, renderer: 
     showToast(t("Tafel could not save this board in this browser, maybe because storage is full. Export it to keep a copy.")),
   );
   measureCoveredEdges(controller, renderer);
-  setupActions(workspace, controller, renderer, showToast);
-  setupExportMenu();
+  const boards = setupBoardsMenu(boardsSource(workspace));
+  setupActions(workspace, controller, renderer, showToast, boards);
+  setupBarMenus();
   setupHelpShortcuts();
   setupSwatches("fill", STICKY_COLORS, MORE_FILL_COLORS, controller);
   setupSwatches("stroke", INK_COLORS, MORE_INK_COLORS, controller);
   setupContextBar(workspace.store, controller, renderer);
-  setupBoardControls(workspace, controller, showToast);
+  setupBoardControls(workspace, controller, showToast, boards);
   setupLanguage(workspace, showToast);
   controller.setTool(controller.tool);
 }
@@ -93,7 +95,7 @@ function measureCoveredEdges(controller: Controller, renderer: Renderer): void {
 }
 
 /** The buttons with a `data-action` attribute, and the tool buttons. */
-function setupActions(workspace: Workspace, controller: Controller, renderer: Renderer, showToast: ShowToast): void {
+function setupActions(workspace: Workspace, controller: Controller, renderer: Renderer, showToast: ShowToast, boards: BoardsMenu): void {
   const { store } = workspace;
   const importInput = $<HTMLInputElement>("#import-input");
   const imageInput = $<HTMLInputElement>("#image-input");
@@ -115,6 +117,7 @@ function setupActions(workspace: Workspace, controller: Controller, renderer: Re
       newDialog.returnValue = "";
       newDialog.showModal();
     },
+    "rename-board": () => boards.startRename(),
     "delete-board": async () => {
       if (confirm(t("Delete the board “{name}”? This can't be undone.", { name: store.name }))) await workspace.remove(workspace.current.id);
     },
@@ -174,9 +177,28 @@ function setupActions(workspace: Workspace, controller: Controller, renderer: Re
   store.subscribe(() => showAllowedTools(store.toolsLimited, allowedKey()));
 }
 
-/** The Export menu: opens on its button, moves with the arrow keys, closes on Escape, Tab, a choice or a press outside. */
-function setupExportMenu(): void {
-  setupMenu($<HTMLButtonElement>("#export-button"), $<HTMLElement>("#export-menu"));
+/** The Boards and Help menus: each opens on its button, moves with the arrow keys, closes on Escape, Tab, a choice or a press outside. */
+function setupBarMenus(): void {
+  setupMenu($<HTMLButtonElement>("#boards-button"), $<HTMLElement>("#boards-menu"));
+  setupMenu($<HTMLButtonElement>("#help-button"), $<HTMLElement>("#help-menu"));
+}
+
+/** The boards of this browser as the Boards menu reads them. */
+function boardsSource(workspace: Workspace): BoardsSource {
+  return {
+    get list() {
+      return workspace.list;
+    },
+    get currentId() {
+      return workspace.current.id;
+    },
+    get name() {
+      return workspace.store.name;
+    },
+    open: (id) => void workspace.open(id),
+    rename: (name) => workspace.store.rename(name),
+    onChange: (listener) => workspace.onChange(listener),
+  };
 }
 
 /** `?` opens the help, Ctrl/⌘ + `/` the keyboard shortcuts. */
@@ -431,27 +453,12 @@ function setupItemOptions(store: Store, controller: Controller): () => boolean {
   };
 }
 
-/** The board list and name, the New dialog with its templates, and the import and image file inputs. */
-function setupBoardControls(workspace: Workspace, controller: Controller, showToast: ShowToast): void {
-  const { store } = workspace;
-  const boardSelect = $<HTMLSelectElement>("#board-select");
-  const boardName = $<HTMLInputElement>("#board-name");
+/** The New dialog with its templates, and the import and image file inputs. */
+function setupBoardControls(workspace: Workspace, controller: Controller, showToast: ShowToast, boards: BoardsMenu): void {
   const newDialog = $<HTMLDialogElement>("#new-dialog");
   const templateList = $<HTMLElement>("#template-list");
   const importInput = $<HTMLInputElement>("#import-input");
   const imageInput = $<HTMLInputElement>("#image-input");
-
-  const renderBoardList = (): void => {
-    boardSelect.replaceChildren(
-      ...workspace.list.map((board) => new Option(board.name, board.id, false, board.id === workspace.current.id)),
-    );
-    if (document.activeElement !== boardName) boardName.value = store.name;
-  };
-  boardSelect.addEventListener("change", () => void workspace.open(boardSelect.value));
-  boardName.addEventListener("change", () => store.rename(boardName.value.trim() || t("Untitled board")));
-  boardName.addEventListener("keydown", (e) => {
-    if (e.key === "Enter") boardName.blur();
-  });
 
   templateList.append(
     ...templates.map((template, index) => {
@@ -465,7 +472,7 @@ function setupBoardControls(workspace: Workspace, controller: Controller, showTo
     const choice = newDialog.returnValue;
     if (choice === "blank") {
       await workspace.create();
-      boardName.select();
+      boards.startRename();
       return;
     }
     const template = templates[Number(choice)];
@@ -493,7 +500,4 @@ function setupBoardControls(workspace: Workspace, controller: Controller, showTo
     imageInput.value = "";
     void controller.insertImages(files);
   });
-
-  workspace.onChange(renderBoardList);
-  renderBoardList();
 }

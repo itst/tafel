@@ -90,6 +90,8 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
   const moderatorsFull = $<HTMLElement>("#moderators .moderators-full");
   const moderatorsShort = $<HTMLElement>("#moderators .moderators-short");
   const moderationMenuItem = $<HTMLButtonElement>("#moderation-menu-item");
+  const sessionMenu = $<HTMLElement>("#session");
+  setupMenu($<HTMLButtonElement>("#session-button"), $<HTMLElement>("#session-menu"));
   const timerMenuItem = $<HTMLButtonElement>("#timer-menu-item");
   const timerBox = $<HTMLElement>("#timer");
   const display = $<HTMLElement>("#timer-display");
@@ -285,6 +287,7 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
     if (moderationButton.getAttribute("aria-pressed") !== String(on)) moderationButton.setAttribute("aria-pressed", String(on));
     const names = [...(on ? [t("you")] : []), ...store.peers.filter((peer) => peer.moderating).map((peer) => peer.name)];
     setHidden(moderationMenuItem, !isShared);
+    setHidden(sessionMenu, !isShared);
     setText(moderationMenuItem, on ? t("Stop moderating") : t("Moderate"));
     const listed = { names: names.join(", ") };
     const locked = workspace.facilitation.settings.settings.layoutLocked;

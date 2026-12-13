@@ -78,7 +78,11 @@ test("a facilitator shares a board and a participant on a phone joins, writes pr
     await expect(join).toBeHidden();
     const zoom = parseInt(await guest.locator("#zoom-label").innerText(), 10);
     expect(zoom).toBeGreaterThanOrEqual(50);
-    await expect(guest.locator("#board-select option")).toHaveCount(1);
+    await expect(guest.locator('#board-list [role="menuitemradio"]')).toHaveCount(1);
+    await expect(guest.locator("#session-button")).toBeInViewport({ ratio: 1 });
+    await guest.locator("#session-button").tap();
+    await expect(guest.locator("#moderation-menu-item")).toBeVisible();
+    await guest.keyboard.press("Escape");
   });
 
   await test.step("a note reaches the other page", async () => {
@@ -97,7 +101,7 @@ test("a facilitator shares a board and a participant on a phone joins, writes pr
 
     await expect(guest.locator("#writing")).toContainText("stay private");
     await expect(guest.locator("#writing")).toBeInViewport({ ratio: 1 });
-    for (const control of ["#share-button", "#export-button"]) await expect(guest.locator(control)).toBeInViewport({ ratio: 1 });
+    for (const control of ["#share-button", "#boards-button", "#help-button"]) await expect(guest.locator(control)).toBeInViewport({ ratio: 1 });
 
     await addNote(guest, { x: 200, y: 400 }, "A secret from Pat");
     await expect(guest.getByText("A secret from Pat")).toBeAttached();
@@ -138,4 +142,21 @@ test("a facilitator shares a board and a participant on a phone joins, writes pr
 
   await hostContext.close();
   await guestContext.close();
+});
+
+test("the Boards menu stays within a small phone with many boards", async ({ browser }) => {
+  const context = await browser.newContext({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true });
+  const page = await context.newPage();
+  await page.goto(`http://127.0.0.1:${relay.port}/`);
+  for (let i = 0; i < 60; i++) {
+    await page.locator("#boards-button").tap();
+    await page.locator('#boards-menu [data-action="new-board"]').tap();
+    await page.locator('#new-dialog button[value="blank"]').tap();
+    await page.keyboard.press("Escape");
+  }
+  await page.locator("#boards-button").tap();
+  await expect(page.locator("#boards-menu")).toBeInViewport({ ratio: 1 });
+  await page.locator('#boards-menu [data-action="new-board"]').scrollIntoViewIfNeeded();
+  await expect(page.locator('#boards-menu [data-action="new-board"]')).toBeInViewport({ ratio: 1 });
+  await context.close();
 });

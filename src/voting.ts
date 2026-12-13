@@ -1,4 +1,4 @@
-import { containsBox, frameBox, type Item } from "./model";
+import { containsBox, frameBox, isLocked, type Item } from "./model";
 import { isItemId, isPlainObject } from "./sanitize";
 
 export type VoteSettings = { votesPerPerson: number; allowStacking: boolean; scope?: string };
@@ -26,7 +26,11 @@ export function normalizeSettings(settings: VoteSettings): VoteSettings {
 
 export const isVotable = (item: Item): boolean => item.kind === "sticky" || item.kind === "shape" || item.kind === "image" || item.kind === "icon";
 
-/** Votable items; with a scope only those inside that frame (none if the frame is gone). */
+/**
+ * Votable items; with a scope only those inside that frame (none if the frame is gone). Locked items are left out:
+ * what a template or a moderator fixed in place is part of the board, not an idea. Locking an item during a round
+ * takes its votes out of the count.
+ */
 export function votableIds(items: Item[], scope?: string): Set<string> {
   let area;
   if (scope !== undefined) {
@@ -36,7 +40,7 @@ export function votableIds(items: Item[], scope?: string): Set<string> {
   }
   const ids = new Set<string>();
   for (const item of items) {
-    if (!isVotable(item)) continue;
+    if (!isVotable(item) || isLocked(item)) continue;
     if (area && !containsBox(area, item as Exclude<Item, { kind: "connector" }>)) continue;
     ids.add(item.id);
   }

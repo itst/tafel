@@ -67,6 +67,12 @@ describe("votableIds", () => {
     expect([...votableIds(items, frame.id)]).toEqual([inside.id]);
   });
 
+  it("leaves out locked items: a template's fixed parts are not ideas to vote on", () => {
+    const locked = { ...sticky(), locked: true } as Item;
+    expect(votableIds([...items, locked]).has(locked.id)).toBe(false);
+    expect(votableIds([locked]).size).toBe(0);
+  });
+
   it("is empty for an unknown scope", () => {
     expect(votableIds(items, newId()).size).toBe(0);
   });

@@ -18,6 +18,24 @@ test.afterAll(async () => {
 
 const live = (page: Page): Locator => page.locator('#sync-status[data-status="online"]');
 
+const MODERATOR_CONTROLS = ["#timer-start", "#guide-button", "#moderation-button", "#help-button"];
+
+/** Every control a moderator needs in the bar is fully on screen. */
+async function moderatorBarFits(page: Page): Promise<void> {
+  for (const control of MODERATOR_CONTROLS) await expect(page.locator(control)).toBeInViewport({ ratio: 1 });
+}
+
+/** Stores the language choice and reloads, since texts are read once at startup. */
+async function reloadIn(page: Page, code: string): Promise<void> {
+  await page.evaluate((chosen) => localStorage.setItem("tafel:language", chosen), code);
+  await page.reload();
+}
+
+async function moderate(page: Page): Promise<void> {
+  const button = page.locator("#moderation-button");
+  if ((await button.getAttribute("aria-pressed")) !== "true") await button.click();
+}
+
 /** Adds a sticky note with `text` at a point of the canvas, with the note tool, as a mouse or a finger would. */
 async function addNote(page: Page, at: { x: number; y: number }, text: string): Promise<void> {
   await page.locator('[data-tool="sticky"]').click();
@@ -130,13 +148,9 @@ test("a facilitator shares a board and a participant on a phone joins, writes pr
   });
 
   await test.step("a moderator's bar fits on a narrow tablet", async () => {
-    const moderatorControls = ["#timer-start", "#guide-button", "#moderation-button", "#help-button"];
-    const fits = async (page: Page): Promise<void> => {
-      for (const control of moderatorControls) await expect(page.locator(control)).toBeInViewport({ ratio: 1 });
-    };
+    const fits = moderatorBarFits;
     const useLanguage = async (page: Page, code: string): Promise<void> => {
-      await page.evaluate((chosen) => localStorage.setItem("tafel:language", chosen), code);
-      await page.reload();
+      await reloadIn(page, code);
       await expect(live(page)).toBeAttached();
     };
 
@@ -157,12 +171,18 @@ test("a facilitator shares a board and a participant on a phone joins, writes pr
     await guest.locator("#moderation-button").tap();
     await fits(guest);
     await guest.locator("#moderation-button").tap();
+    await useLanguage(guest, "de");
+    await moderate(guest);
+    await expect(guest.locator("#guide-button")).toHaveText("Anleiten ▾");
+    await fits(guest);
+    await guest.locator("#moderation-button").tap();
+    await useLanguage(guest, "en");
     await guest.setViewportSize({ width: 360, height: 640 });
     for (const control of ["#boards-button", "#share-button", "#help-button"]) await expect(guest.locator(control)).toBeInViewport({ ratio: 1 });
     await guest.setViewportSize(PHONE);
 
     await useLanguage(host, "de");
-    if ((await host.locator("#moderation-button").getAttribute("aria-pressed")) !== "true") await host.locator("#moderation-button").click();
+    await moderate(host);
     await expect(host.locator("#guide-button")).toHaveText("Anleiten ▾");
     await fits(host);
     await useLanguage(host, "en");
@@ -178,6 +198,14 @@ test("a facilitator shares a board and a participant on a phone joins, writes pr
       await expect(page.locator("#share-button")).toHaveText("Share again");
     }
     await expect(guest.locator("#server-status")).toBeInViewport({ ratio: 1 });
+  });
+
+  await test.step("a moderator's bar still fits with the longest Share label, in German", async () => {
+    await host.setViewportSize({ width: 641, height: 800 });
+    await reloadIn(host, "de");
+    await expect(host.locator("#share-button")).toHaveText("Neu teilen");
+    await moderate(host);
+    await moderatorBarFits(host);
   });
 
   await hostContext.close();
@@ -198,6 +226,11 @@ test("the Boards menu stays within a small phone with many boards", async ({ bro
   }
   await page.locator("#boards-button").tap();
   await expect(page.locator("#boards-menu")).toBeInViewport({ ratio: 1 });
+  const boardList = page.locator("#board-list");
+  await expect(boardList.locator('[role="menuitemradio"]')).toHaveCount(61);
+  expect(await boardList.evaluate((list) => list.scrollHeight > list.clientHeight)).toBe(true);
+  await boardList.locator('[role="menuitemradio"]').last().scrollIntoViewIfNeeded();
+  await expect(boardList.locator('[role="menuitemradio"]').last()).toBeInViewport({ ratio: 1 });
   await page.locator('#boards-menu [data-action="new-board"]').scrollIntoViewIfNeeded();
   await expect(page.locator('#boards-menu [data-action="new-board"]')).toBeInViewport({ ratio: 1 });
   await context.close();

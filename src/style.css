@@ -100,7 +100,6 @@ button.danger {
   height: 22px;
 }
 
-.topbar select,
 .topbar input {
   border: 1px solid var(--ui-border);
   border-radius: 6px;
@@ -110,6 +109,13 @@ button.danger {
 
 #boards-button {
   border-color: var(--ui-border);
+}
+
+#share-button {
+  flex-shrink: 1;
+  min-width: 44px;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 #board-title {
@@ -156,10 +162,6 @@ button.danger {
   border: 1px solid var(--ui-border);
   border-radius: 8px;
   box-shadow: var(--shadow);
-}
-
-.menu-list[hidden] {
-  display: none;
 }
 
 .topbar .menu-list {
@@ -1700,7 +1702,6 @@ kbd {
     min-height: 44px;
   }
 
-  .topbar select,
   .topbar input {
     min-height: 40px;
   }
@@ -1800,5 +1801,4 @@ kbd {
   .topbar {
     padding: 0 calc(8px + var(--safe-right)) 0 calc(8px + var(--safe-left));
   }
-
 }

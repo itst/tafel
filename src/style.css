@@ -86,8 +86,18 @@ button.danger {
 }
 
 .brand {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
   margin-right: 8px;
   letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.brand-icon {
+  width: 22px;
+  height: 22px;
 }
 
 .topbar select,
@@ -1591,10 +1601,6 @@ kbd {
 
   .narrow-only {
     display: revert;
-  }
-
-  .brand {
-    display: none;
   }
 
   #sync-status {

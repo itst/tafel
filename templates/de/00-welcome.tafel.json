@@ -1,0 +1,223 @@
+{
+ "format": "tafel",
+ "version": 1,
+ "name": "Willkommen bei Tafel",
+ "items": [
+  {
+   "id": "d312c7e2-5eb4-4a75-bab7-8c00c51d3e5a",
+   "kind": "text",
+   "x": 0,
+   "y": -150,
+   "w": 1200,
+   "h": 50,
+   "text": "Willkommen bei Tafel",
+   "color": "#212121",
+   "fontSize": 36
+  },
+  {
+   "id": "3bdd5ae1-a7c5-460a-a6bb-5afa2b958a95",
+   "kind": "text",
+   "x": 0,
+   "y": -90,
+   "w": 1200,
+   "h": 30,
+   "text": "Ein Whiteboard für Ideen, Planung und Workshops. Probiere alles gleich hier aus: Dieses Board gehört dir.",
+   "color": "#757575",
+   "fontSize": 18
+  },
+  {
+   "id": "10597f97-4f19-4b61-badf-911295b07b9f",
+   "kind": "frame",
+   "x": 0,
+   "y": 0,
+   "w": 560,
+   "h": 380,
+   "text": "1 · Dinge hinzufügen",
+   "color": "#eceff1"
+  },
+  {
+   "id": "c1317f1b-8c60-41bb-a1ea-dd87fe388332",
+   "kind": "text",
+   "x": 20,
+   "y": 16,
+   "w": 520,
+   "h": 48,
+   "text": "Doppelklicke auf eine leere Stelle in diesem Rahmen für eine Haftnotiz. Oder wähle links ein Werkzeug und klicke aufs Board.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "57111b1c-f742-402a-a85d-6dfdd0d82883",
+   "kind": "frame",
+   "x": 600,
+   "y": 0,
+   "w": 560,
+   "h": 380,
+   "text": "2 · Bearbeiten und anordnen",
+   "color": "#eceff1"
+  },
+  {
+   "id": "21178da1-9617-4a23-b9aa-bb501b8fa9b9",
+   "kind": "text",
+   "x": 620,
+   "y": 16,
+   "w": 520,
+   "h": 48,
+   "text": "Dinge rasten an Kanten und Abständen der anderen ein; halte Alt, um sie frei zu platzieren. Strg/⌘ Z macht alles rückgängig.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "c21cec57-37e9-483c-9f25-96f0038c3ece",
+   "kind": "sticky",
+   "x": 620,
+   "y": 100,
+   "w": 160,
+   "h": 160,
+   "text": "Doppelklicke mich, um den Text zu bearbeiten",
+   "color": "#90caf9",
+   "fontSize": 18
+  },
+  {
+   "id": "e8484c93-1025-4a82-a5e1-536b2a30495e",
+   "kind": "sticky",
+   "x": 800,
+   "y": 100,
+   "w": 160,
+   "h": 160,
+   "text": "Zieh mich woandershin",
+   "color": "#fff176",
+   "fontSize": 18
+  },
+  {
+   "id": "1e546d12-145c-4174-b285-79b78afa14b0",
+   "kind": "sticky",
+   "x": 980,
+   "y": 100,
+   "w": 160,
+   "h": 160,
+   "text": "Wähle mich aus und dann eine Farbe in der Leiste unten",
+   "color": "#a5d6a7",
+   "fontSize": 16
+  },
+  {
+   "id": "9f12cdcb-edbd-4d0c-916e-8536e7869810",
+   "kind": "frame",
+   "x": 1200,
+   "y": 0,
+   "w": 560,
+   "h": 380,
+   "text": "3 · Verbinden",
+   "color": "#eceff1"
+  },
+  {
+   "id": "e58373cc-c447-43ed-8a32-5ec3ea88aaf1",
+   "kind": "text",
+   "x": 1220,
+   "y": 16,
+   "w": 520,
+   "h": 48,
+   "text": "Wähle links das Pfeilwerkzeug und ziehe von „Idee“ zu „Nächster Schritt“. Pfeile folgen, wenn du Dinge verschiebst.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "255f8319-dded-4e26-842c-88e6ea492476",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1240,
+   "y": 150,
+   "w": 180,
+   "h": 90,
+   "text": "Idee",
+   "color": "#ffffff",
+   "fontSize": 18
+  },
+  {
+   "id": "18ef803d-1a06-46b2-8cae-6d2a60fd7dfc",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1540,
+   "y": 150,
+   "w": 180,
+   "h": 90,
+   "text": "Nächster Schritt",
+   "color": "#ffffff",
+   "fontSize": 18
+  },
+  {
+   "id": "dce3c5c3-9128-4520-b7cd-a01cbef9af68",
+   "kind": "frame",
+   "x": 0,
+   "y": 450,
+   "w": 560,
+   "h": 260,
+   "text": "4 · Sich bewegen",
+   "color": "#eceff1"
+  },
+  {
+   "id": "c963b7e0-f632-4f6d-8550-d0f417c1d3d7",
+   "kind": "text",
+   "x": 20,
+   "y": 466,
+   "w": 520,
+   "h": 200,
+   "text": "Scrolle, oder halte die Leertaste und ziehe, um dich zu bewegen. Strg/⌘ + Scrollen zoomt. Einpassen (Umschalt 1) zeigt das ganze Board.\n\nWer einen Rahmen wie diesen verschiebt, verschiebt alles darin mit.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "330b88f5-a0b3-4d83-8f25-25efc3f930b9",
+   "kind": "frame",
+   "x": 600,
+   "y": 450,
+   "w": 560,
+   "h": 260,
+   "text": "5 · Mit einer Vorlage beginnen",
+   "color": "#eceff1"
+  },
+  {
+   "id": "eedfca2e-546d-4e07-bb70-ee22b21aae7c",
+   "kind": "text",
+   "x": 620,
+   "y": 466,
+   "w": 520,
+   "h": 200,
+   "text": "Klicke oben auf Neu für ein leeres Board oder eine Workshop-Vorlage: Check-in, Brainstorming, Retrospektive, Lean Coffee, Entscheidungsboard und mehr. Dieses Willkommens-Board gibt es dort auch.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "7fc60f26-541a-415c-86de-b56d2efec6dd",
+   "kind": "frame",
+   "x": 1200,
+   "y": 450,
+   "w": 560,
+   "h": 260,
+   "text": "6 · Zusammenarbeiten",
+   "color": "#eceff1"
+  },
+  {
+   "id": "aa0ed162-306a-4fdd-821c-bb1568f4c77d",
+   "kind": "text",
+   "x": 1220,
+   "y": 466,
+   "w": 520,
+   "h": 200,
+   "text": "Teilen erstellt einen Link, geschützt durch ein Passwort deiner Wahl. Schicke beides getrennt. Das Board wird in deinem Browser verschlüsselt, der Server kann es also nicht lesen.\n\nAuf einem geteilten Board gibt dir Moderieren einen Timer, privates Schreiben und Abstimmungen.\n\nDeine Boards liegen in diesem Browser. Mit Export → JSON behältst du eine Kopie.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "cd07ab9c-8e78-4e99-a3c5-4f0c3bbd0df6",
+   "kind": "text",
+   "x": 0,
+   "y": 730,
+   "w": 1760,
+   "h": 30,
+   "text": "Mehr Hilfe: Klicke oben rechts auf ?; auf einem kleinen Bildschirm öffne Mehr und wähle Was ist Tafel? Halte den Mauszeiger über einen Knopf, um sein Tastenkürzel zu sehen.",
+   "color": "#212121",
+   "fontSize": 18
+  }
+ ]
+}

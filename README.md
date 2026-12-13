@@ -330,7 +330,7 @@ npm run test:e2e               # browser test of a shared session; once before: 
 
 ### Templates
 
-The templates live in `templates/`. A template is an ordinary exported board. To add or change one, build it in Tafel, use **Export → JSON**, save it as `templates/NN-name.tafel.json` (the number sets the order; `00-welcome` is the first board in new browsers) and rebuild.
+The templates live in `templates/`. A template is an ordinary exported board. To add or change one, build it in Tafel, use **Export → JSON**, save it as `templates/NN-name.tafel.json` (the number sets the order; `00-welcome` is the first board in new browsers) and rebuild. Build the English template first. A translation is the same board with translated text, saved under the same file name in `templates/<language>/` (for example `templates/de/`); a template that has none is offered in English.
 
 ### Releasing
 

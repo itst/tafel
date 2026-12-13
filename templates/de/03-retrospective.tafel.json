@@ -1,0 +1,229 @@
+{
+ "format": "tafel",
+ "version": 1,
+ "name": "Retrospektive",
+ "items": [
+  {
+   "id": "3b237916-bde2-451a-be82-fb1193309ddc",
+   "kind": "text",
+   "x": 0,
+   "y": -150,
+   "w": 1200,
+   "h": 50,
+   "text": "Retrospektive",
+   "color": "#212121",
+   "fontSize": 36
+  },
+  {
+   "id": "8bb1a3de-1ed0-4edd-af76-aaa3bbd1c80b",
+   "kind": "text",
+   "x": 0,
+   "y": -90,
+   "w": 1200,
+   "h": 30,
+   "text": "Auf die letzte Iteration zurückblicken und vereinbaren, was wir als Nächstes ausprobieren. Etwa 60 Minuten.",
+   "color": "#757575",
+   "fontSize": 18
+  },
+  {
+   "id": "8b871784-e024-42fd-a612-b40b39f1f34d",
+   "kind": "frame",
+   "x": 0,
+   "y": 0,
+   "w": 1760,
+   "h": 200,
+   "text": "1 · Ankommen (5 min)",
+   "color": "#eceff1"
+  },
+  {
+   "id": "e04de242-9bfd-47db-bce2-0716c5ec05d8",
+   "kind": "text",
+   "x": 20,
+   "y": 16,
+   "w": 1720,
+   "h": 48,
+   "text": "In einem Wort: Wie war diese Iteration für dich? Eine Haftnotiz pro Person.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "7fa3897e-15ad-4078-9088-95c5df64e99f",
+   "kind": "frame",
+   "x": 0,
+   "y": 270,
+   "w": 560,
+   "h": 480,
+   "text": "2 · Anfangen (15 min)",
+   "color": "#eceff1"
+  },
+  {
+   "id": "26012bf0-e6b8-4dd7-ad46-7c0054fe7ebd",
+   "kind": "text",
+   "x": 20,
+   "y": 286,
+   "w": 520,
+   "h": 48,
+   "text": "Womit sollten wir anfangen?",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "1d992e7e-1068-4a7e-abb3-f3f06e0fa917",
+   "kind": "frame",
+   "x": 600,
+   "y": 270,
+   "w": 560,
+   "h": 480,
+   "text": "2 · Aufhören",
+   "color": "#eceff1"
+  },
+  {
+   "id": "19338612-2489-4b5c-9ac0-ba8142cf7498",
+   "kind": "text",
+   "x": 620,
+   "y": 286,
+   "w": 520,
+   "h": 48,
+   "text": "Womit sollten wir aufhören?",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "2960756d-43eb-4665-a216-6d436bfa0e51",
+   "kind": "frame",
+   "x": 1200,
+   "y": 270,
+   "w": 560,
+   "h": 480,
+   "text": "2 · Beibehalten",
+   "color": "#eceff1"
+  },
+  {
+   "id": "0d8c438b-dd70-4b9b-b785-8fd46ff45d9c",
+   "kind": "text",
+   "x": 1220,
+   "y": 286,
+   "w": 520,
+   "h": 48,
+   "text": "Was funktioniert und sollte bleiben?",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "4a6c9f4f-84e7-406a-ba92-6e38a54be247",
+   "kind": "text",
+   "x": 0,
+   "y": 760,
+   "w": 1760,
+   "h": 30,
+   "text": "Andere Formate: Benennt die drei Rahmen um in Gemocht / Gelernt / Gefehlt (4Ls), Mad / Sad / Glad oder Wind / Anker / Felsen (Segelboot). Auf einem geteilten Board: Starte den Timer mit Privates Schreiben, damit alle schreiben, bevor sie die Notizen der anderen lesen.",
+   "color": "#757575",
+   "fontSize": 14
+  },
+  {
+   "id": "c440527c-aaf6-4c46-b12f-4dc9583af9ff",
+   "kind": "frame",
+   "x": 0,
+   "y": 830,
+   "w": 560,
+   "h": 240,
+   "text": "3 · Abstimmen (5 min)",
+   "color": "#eceff1"
+  },
+  {
+   "id": "d7927b0b-30b2-4f74-92b9-f640c81f2115",
+   "kind": "text",
+   "x": 20,
+   "y": 846,
+   "w": 520,
+   "h": 170,
+   "text": "Auf einem geteilten Board klickt die Moderation auf Abstimmung starten: 3 Stimmen pro Person, über das ganze Board. Alle stimmen mit + unter den Themen ab, die ihnen am wichtigsten sind. Am Ende der Runde erscheinen die Summen.\n\nAuf einem nicht geteilten Board: Markiere deine drei Themen mit einem kleinen Kreis (O).",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "68d3a909-60ab-4baf-b38e-e10d7c42a65d",
+   "kind": "frame",
+   "x": 600,
+   "y": 830,
+   "w": 1160,
+   "h": 240,
+   "text": "4 · Experimente (15 min)",
+   "color": "#eceff1"
+  },
+  {
+   "id": "37d24ec4-ca4c-44b3-88d4-fd40372873b7",
+   "kind": "text",
+   "x": 620,
+   "y": 846,
+   "w": 1120,
+   "h": 48,
+   "text": "Wählt ein oder zwei Änderungen. Schreibt jede so auf: „Wir probieren … und wissen, dass es geklappt hat, wenn …“",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "83bcc9f0-4b18-4c00-bd7e-cb722aec65c2",
+   "kind": "frame",
+   "x": 0,
+   "y": 1140,
+   "w": 560,
+   "h": 300,
+   "text": "Entscheidungen",
+   "color": "#e8f5e9"
+  },
+  {
+   "id": "99d8aa64-ffe3-4a56-a30f-3e62911a1685",
+   "kind": "text",
+   "x": 20,
+   "y": 1156,
+   "w": 520,
+   "h": 48,
+   "text": "Was haben wir entschieden? Eine Entscheidung pro Haftnotiz.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "e44345cd-c36c-4885-a259-9850606623cb",
+   "kind": "frame",
+   "x": 600,
+   "y": 1140,
+   "w": 560,
+   "h": 300,
+   "text": "Maßnahmen: wer / was / bis wann",
+   "color": "#e8f5e9"
+  },
+  {
+   "id": "0cebbc07-882d-4aca-a9ec-5aff0dd74439",
+   "kind": "text",
+   "x": 620,
+   "y": 1156,
+   "w": 520,
+   "h": 48,
+   "text": "Jede Maßnahme braucht eine verantwortliche Person und ein Datum.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "b7ce000e-2ee5-4337-ae37-c2c67fa53231",
+   "kind": "frame",
+   "x": 1200,
+   "y": 1140,
+   "w": 560,
+   "h": 300,
+   "text": "Themenspeicher",
+   "color": "#fff8e1"
+  },
+  {
+   "id": "549213ea-d8f0-4243-9992-ea122e13c693",
+   "kind": "text",
+   "x": 1220,
+   "y": 1156,
+   "w": 520,
+   "h": 48,
+   "text": "Gute Themen, die nicht hierher gehören. Entscheidet am Ende, wohin damit.",
+   "color": "#757575",
+   "fontSize": 16
+  }
+ ]
+}

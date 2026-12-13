@@ -1,0 +1,197 @@
+{
+ "format": "tafel",
+ "version": 1,
+ "name": "Brainstorming → Clustern → Abstimmen",
+ "items": [
+  {
+   "id": "35f21b1e-ba06-4be9-a5c7-39a19394f627",
+   "kind": "text",
+   "x": 0,
+   "y": -150,
+   "w": 1200,
+   "h": 50,
+   "text": "Brainstorming → Clustern → Abstimmen",
+   "color": "#212121",
+   "fontSize": 36
+  },
+  {
+   "id": "b3375892-e0e7-4f66-a9be-7eea95f8f0a4",
+   "kind": "text",
+   "x": 0,
+   "y": -90,
+   "w": 1200,
+   "h": 30,
+   "text": "Viele Ideen sammeln, gruppieren und die besten auswählen. Etwa 40 Minuten.",
+   "color": "#757575",
+   "fontSize": 18
+  },
+  {
+   "id": "71715349-f65e-4845-adcd-74d0347ffa26",
+   "kind": "frame",
+   "x": 0,
+   "y": 0,
+   "w": 1760,
+   "h": 200,
+   "text": "Frage",
+   "color": "#eceff1"
+  },
+  {
+   "id": "374cce4e-753b-4fb3-adcd-3ec365404d66",
+   "kind": "sticky",
+   "x": 20,
+   "y": 20,
+   "w": 600,
+   "h": 160,
+   "text": "Wie könnten wir …? (Schreibe deine Frage hierhin.)",
+   "color": "#90caf9",
+   "fontSize": 24
+  },
+  {
+   "id": "d946d0ff-72e5-4c51-9cb5-c88b8a2460f8",
+   "kind": "frame",
+   "x": 0,
+   "y": 270,
+   "w": 560,
+   "h": 600,
+   "text": "1 · Stilles Schreiben (8 min)",
+   "color": "#eceff1"
+  },
+  {
+   "id": "336f2874-c1f3-4f8c-8727-849ac50d02da",
+   "kind": "text",
+   "x": 20,
+   "y": 286,
+   "w": 520,
+   "h": 72,
+   "text": "Alle schreiben für sich, eine Idee pro Haftnotiz. Menge vor Qualität, keine Diskussion. Geteiltes Board: Timer mit Privates Schreiben starten, dann sehen alle die Notizen erst am Ende.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "dd299d80-e7af-4350-b42b-9f671160dfa8",
+   "kind": "frame",
+   "x": 600,
+   "y": 270,
+   "w": 1160,
+   "h": 600,
+   "text": "2 · Clustern (10 min)",
+   "color": "#eceff1"
+  },
+  {
+   "id": "cd2b12ee-842f-472b-b3e9-ef69f863fc2f",
+   "kind": "text",
+   "x": 620,
+   "y": 286,
+   "w": 1120,
+   "h": 48,
+   "text": "Schiebt ähnliche Ideen nebeneinander. Benennt jedes Cluster mit einer blauen Haftnotiz.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "aadbe976-c624-47cb-b5a9-a413a9f4a4a9",
+   "kind": "frame",
+   "x": 0,
+   "y": 940,
+   "w": 560,
+   "h": 240,
+   "text": "3 · Abstimmen (5 min)",
+   "color": "#eceff1"
+  },
+  {
+   "id": "e62cb49f-cf7a-47a7-9bef-d6ded659f61c",
+   "kind": "text",
+   "x": 20,
+   "y": 956,
+   "w": 520,
+   "h": 170,
+   "text": "Auf einem geteilten Board klickt die Moderation auf Abstimmung starten: 3 Stimmen pro Person, über den Rahmen Clustern. Alle stimmen mit + unter den Ideen oder Clustern ab, die sie verfolgen würden. Am Ende der Runde erscheinen die Summen.\n\nAuf einem nicht geteilten Board: Markiere deine drei Favoriten mit einem kleinen Kreis (O).",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "d96fa221-f92e-414d-b7b8-55771c96f06a",
+   "kind": "frame",
+   "x": 600,
+   "y": 940,
+   "w": 1160,
+   "h": 240,
+   "text": "4 · Top 3 (10 min)",
+   "color": "#eceff1"
+  },
+  {
+   "id": "db68507c-af59-4243-b23f-f50d61b14303",
+   "kind": "text",
+   "x": 620,
+   "y": 956,
+   "w": 1120,
+   "h": 48,
+   "text": "Schiebt die drei Ideen mit den meisten Stimmen hierher und einigt euch für jede auf einen nächsten Schritt.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "ec2208c9-4587-46c7-96d5-7cfbce579a2b",
+   "kind": "frame",
+   "x": 0,
+   "y": 1250,
+   "w": 560,
+   "h": 300,
+   "text": "Entscheidungen",
+   "color": "#e8f5e9"
+  },
+  {
+   "id": "81e83bde-7faa-489b-9e65-013488b1e1a4",
+   "kind": "text",
+   "x": 20,
+   "y": 1266,
+   "w": 520,
+   "h": 48,
+   "text": "Was haben wir entschieden? Eine Entscheidung pro Haftnotiz.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "50816380-a9f4-4246-8dc3-8d2e52e08a0e",
+   "kind": "frame",
+   "x": 600,
+   "y": 1250,
+   "w": 560,
+   "h": 300,
+   "text": "Maßnahmen: wer / was / bis wann",
+   "color": "#e8f5e9"
+  },
+  {
+   "id": "2192171e-6466-40df-869a-bb41d4efff7f",
+   "kind": "text",
+   "x": 620,
+   "y": 1266,
+   "w": 520,
+   "h": 48,
+   "text": "Jede Maßnahme braucht eine verantwortliche Person und ein Datum.",
+   "color": "#757575",
+   "fontSize": 16
+  },
+  {
+   "id": "32761049-f002-4d31-846d-f55da483ba83",
+   "kind": "frame",
+   "x": 1200,
+   "y": 1250,
+   "w": 560,
+   "h": 300,
+   "text": "Themenspeicher",
+   "color": "#fff8e1"
+  },
+  {
+   "id": "6e54badd-1bfd-42e4-8717-8fe07f822aa5",
+   "kind": "text",
+   "x": 1220,
+   "y": 1266,
+   "w": 520,
+   "h": 48,
+   "text": "Gute Themen, die nicht hierher gehören. Entscheidet am Ende, wohin damit.",
+   "color": "#757575",
+   "fontSize": 16
+  }
+ ]
+}

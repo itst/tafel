@@ -358,7 +358,7 @@ export const de: Dictionary = {
   "Put sticky notes, text, shapes, frames, drawings and images on an endless board and arrange them freely. The shape button offers boxes, diamonds and cylinders for diagrams, and speech bubbles, clouds and stars for workshops.":
     "Lege Haftnotizen, Text, Formen, Rahmen, Zeichnungen und Bilder auf ein endloses Board und ordne sie frei an. Der Formen-Knopf bietet Kästen, Rauten und Zylinder für Diagramme sowie Sprechblasen, Wolken und Sterne für Workshops.",
   "<0>New</0> starts a blank board or one from a workshop template. <1>Welcome to Tafel</1> is a hands-on tour.":
-    "<0>Neu</0> beginnt ein leeres Board oder eines aus einer Workshop-Vorlage. <1>Welcome to Tafel</1> ist eine Tour zum Ausprobieren.",
+    "<0>Neu</0> beginnt ein leeres Board oder eines aus einer Workshop-Vorlage. <1>Willkommen bei Tafel</1> ist eine Tour zum Ausprobieren.",
   "Connect things with arrows: straight, angled or rounded. Angled and rounded arrows find their way around other items, arrows hop over those they cross, and any arrow can have a label.":
     "Verbinde Dinge mit Pfeilen: gerade, gewinkelt oder abgerundet. Gewinkelte und abgerundete Pfeile finden ihren Weg um andere Elemente herum, Pfeile springen über die, die sie kreuzen, und jeder Pfeil kann eine Beschriftung tragen.",
   "Things snap to each other's edges, centers and spacing. Select several to align, distribute, arrange them as a grid, make them the same size or resize them together.":

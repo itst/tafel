@@ -1,3 +1,4 @@
+import { t } from "./i18n";
 export type Point = { x: number; y: number };
 export type Box = { x: number; y: number; w: number; h: number };
 export type View = { x: number; y: number; zoom: number };
@@ -220,7 +221,7 @@ export function createBoxItem(kind: CreatableKind, box: Box, text = ""): BoxItem
     case "text":
       return { ...base, kind, text, color: INK_COLORS[0], fontSize: 24 };
     case "frame":
-      return { ...base, kind, text: text || "Frame", color: "#eceff1", fillOpacity: 1 };
+      return { ...base, kind, text: text || t("Frame"), color: "#eceff1", fillOpacity: 1 };
     default:
       return {
         ...base,

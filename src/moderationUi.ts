@@ -27,6 +27,7 @@ import { read, write } from "./storage";
 import { setupVotingPanel } from "./votingUi";
 import { MAX_CLOCK_SKEW_MS } from "./facilitation";
 import type { Workspace } from "./workspace";
+import { t } from "./i18n";
 
 const SOUND_KEY = "tafel:timer-sound";
 const TICK_MS = 250;
@@ -209,7 +210,7 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
       const button = document.createElement("button");
       button.value = `pick:${minutes}`;
       button.formNoValidate = true;
-      button.textContent = `${minutes} min`;
+      button.textContent = t("{minutes} min", { minutes });
       return button;
     }),
   );
@@ -245,7 +246,7 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
   $<HTMLButtonElement>("#spread-item").addEventListener("click", () => {
     const frame = currentFrame(frameItems(store.items), controller.visibleWorldBox());
     const ids = notesToSpread(store.items, frame);
-    if (ids.size < 2) return controller.notify("There are no notes to spread out here");
+    if (ids.size < 2) return controller.notify(t("There are no notes to spread out here"));
     store.commit(frame === undefined ? arrangeGrid(store.items, ids) : spreadInFrame(store.items, ids, frame));
   });
 
@@ -256,10 +257,10 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
     const on = moderating();
     setHidden(writingBar, !phase);
     setHidden(writingEnd, !phase || !on);
-    if (phase) setText(writingText, on ? "Private writing" : "Your changes stay private until the moderator shows everyone's notes");
+    if (phase) setText(writingText, on ? t("Private writing") : t("Your changes stay private until the moderator shows everyone's notes"));
     const board = workspace.current.id;
     if (lastPhase?.board === board && !phase) {
-      controller.notify(on ? "Everyone's notes are shown now. Guide ▾ has Spread out notes" : "Everyone's notes are shown now");
+      controller.notify(on ? t("Everyone's notes are shown now. Guide ▾ has Spread out notes") : t("Everyone's notes are shown now"));
     }
     if (phase && !on && lastPhase?.id !== phase.id) followWriting(phase);
     lastPhase = phase ? { board, id: phase.id } : undefined;
@@ -279,14 +280,15 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
     const isShared = shared();
     const on = moderating();
     setHidden(moderationButton, !isShared);
-    setText(moderationButton, on ? "Moderating" : "Moderate");
+    setText(moderationButton, on ? t("Moderating") : t("Moderate"));
     moderationButton.classList.toggle("active", on);
     if (moderationButton.getAttribute("aria-pressed") !== String(on)) moderationButton.setAttribute("aria-pressed", String(on));
-    const names = [...(on ? ["you"] : []), ...store.peers.filter((peer) => peer.moderating).map((peer) => peer.name)];
+    const names = [...(on ? [t("you")] : []), ...store.peers.filter((peer) => peer.moderating).map((peer) => peer.name)];
     setHidden(moderationMenuItem, !isShared);
-    setText(moderationMenuItem, on ? "Stop moderating" : "Moderate");
-    const locked = workspace.facilitation.settings.settings.layoutLocked ? " · Layout locked" : "";
-    const full = names.length ? `Moderation: ${names.join(", ")}${locked}` : "";
+    setText(moderationMenuItem, on ? t("Stop moderating") : t("Moderate"));
+    const listed = { names: names.join(", ") };
+    const locked = workspace.facilitation.settings.settings.layoutLocked;
+    const full = names.length === 0 ? "" : locked ? t("Moderation: {names} · Layout locked", listed) : t("Moderation: {names}", listed);
     setHidden(moderators, !isShared || names.length === 0);
     setText(moderatorsFull, full);
     setText(moderatorsShort, names.length > 1 ? `M${names.length}` : "M");
@@ -338,7 +340,7 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
     write(seenGathersKey(), JSON.stringify([...seen, gather.id].slice(-MAX_SEEN_GATHERS)), "session");
     controller.fitBox(gather.box, GATHER_MAX_ZOOM);
     const from = store.peers.find((peer) => peer.gather?.id === gather.id);
-    controller.notify(`${from?.name ?? "A moderator"} brought everyone here`);
+    controller.notify(from ? t("{name} brought everyone here", { name: from.name }) : t("A moderator brought everyone here"));
   };
 
   update = (): void => {

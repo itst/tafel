@@ -5,6 +5,7 @@ import { buildPdf, deflate, pdfPageSize, rgbOf } from "./pdf";
 import type { Renderer } from "./render";
 import { MAX_BOARD_BYTES, MAX_BOARD_ITEMS } from "../shared/protocol";
 import { boardName, isValidItem, withinBoardLimits } from "./sanitize";
+import { t } from "./i18n";
 
 const EXPORT_PADDING = 40;
 const RASTER_SCALE = 2;
@@ -49,7 +50,7 @@ async function cleanImage(item: ImageItem): Promise<ImageItem | undefined> {
  */
 export async function readBoard(data: unknown, source: string): Promise<ImportedBoard> {
   const board = data as Partial<BoardFile>;
-  if (board.format !== "tafel" || !Array.isArray(board.items)) throw new Error(`${source} is not a Tafel board file`);
+  if (board.format !== "tafel" || !Array.isArray(board.items)) throw new Error(t("{source} is not a Tafel board file", { source }));
   const valid = board.items.filter(isValidItem);
   const cleaned = await Promise.all(valid.map((item) => (item.kind === "image" ? cleanImage(item) : item)));
   return finishImport(cleaned, board.name, source, board.items.length);
@@ -60,7 +61,7 @@ function finishImport(cleaned: (Item | undefined)[], name: unknown, source: stri
   const items = cleaned.filter((item): item is Item => item !== undefined && isValidItem(item));
   if (withinBoardLimits(items) !== items) {
     throw new Error(
-      `${source} is too large to import: boards can hold at most ${MAX_BOARD_ITEMS} items and ${MAX_BOARD_BYTES / 1024 / 1024} MB.`,
+      t("{source} is too large to import: boards can hold at most {items} items and {megabytes} MB.", { source, items: MAX_BOARD_ITEMS, megabytes: MAX_BOARD_BYTES / 1024 / 1024 }),
     );
   }
   return { name: boardName(name, source), items, skipped: total - items.length };

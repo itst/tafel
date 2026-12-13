@@ -2,6 +2,7 @@ import type { EncodedImage, IconDrawing } from "./images";
 import { newId, type IconItem, type ImageItem, type Point } from "./model";
 import { IMAGE_TYPES, MAX_IMAGE_BYTES } from "./sanitize";
 import { SVG_TYPE } from "./svgIcon";
+import { t, tn } from "./i18n";
 
 /** Longest side, in board px, of a newly added image. Smaller images keep their size, SVGs always get this one. */
 export const MAX_IMAGE_SIZE = 480;
@@ -26,7 +27,7 @@ export const isHeic = (file: ImageFile): boolean =>
 
 const isSupported = (file: ImageFile): boolean => IMAGE_TYPES.has(file.type) || file.type === SVG_TYPE;
 
-const fileNames = (files: ImageFile[]): string => files.map((file) => file.name || "The pasted image").join(", ");
+const fileNames = (files: ImageFile[]): string => files.map((file) => file.name || t("The pasted image")).join(", ");
 
 /** The files worth re-encoding, and a notice for each kind of file left out: HEIC photos, other formats, too large to try. */
 export function classifyImageFiles<F extends ImageFile>(files: F[]): { accepted: F[]; notices: string[] } {
@@ -34,19 +35,21 @@ export function classifyImageFiles<F extends ImageFile>(files: F[]): { accepted:
   const heic = files.filter(isHeic);
   if (heic.length > 0) {
     notices.push(
-      `${fileNames(heic)}: HEIC photos can't be added. Save photos as JPEG instead (in the camera settings, turn off high-efficiency or HEIF pictures).`,
+      t("{files}: HEIC photos can't be added. Save photos as JPEG instead (in the camera settings, turn off high-efficiency or HEIF pictures).", { files: fileNames(heic) }),
     );
   }
   const unsupported = files.filter((file) => !isSupported(file) && !isHeic(file));
   if (unsupported.length > 0) {
-    notices.push(`${fileNames(unsupported)}: only PNG, JPEG, GIF, WebP, AVIF and SVG images can be added.`);
+    notices.push(t("{files}: only PNG, JPEG, GIF, WebP, AVIF and SVG images can be added.", { files: fileNames(unsupported) }));
   }
   const supported = files.filter(isSupported);
   const tooLarge = supported.filter((file) => file.size > MAX_IMPORT_BYTES);
   if (tooLarge.length > 0) {
-    const one = tooLarge.length === 1;
     notices.push(
-      `${fileNames(tooLarge)} ${one ? "is" : "are"} larger than ${megabytes(MAX_IMPORT_BYTES)} MB and ${one ? "was" : "were"} not added.`,
+      tn(tooLarge.length, "{files} is larger than {megabytes} MB and was not added.", "{files} are larger than {megabytes} MB and were not added.", {
+        files: fileNames(tooLarge),
+        megabytes: megabytes(MAX_IMPORT_BYTES),
+      }),
     );
   }
   return { accepted: supported.filter((file) => file.size <= MAX_IMPORT_BYTES), notices };
@@ -61,11 +64,11 @@ export function reencodeNotices(accepted: ImageFile[], results: ReencodeResult[]
   });
   const notices: string[] = [];
   if (unreadable.length > 0) {
-    notices.push(`${fileNames(unreadable)} could not be read as an image and was not added.`);
+    notices.push(t("{files} could not be read as an image and was not added.", { files: fileNames(unreadable) }));
   }
   if (stillTooLarge.length > 0) {
     notices.push(
-      `${fileNames(stillTooLarge)} is still larger than ${megabytes(MAX_IMAGE_BYTES)} MB after compression and was not added.`,
+      t("{files} is still larger than {megabytes} MB after compression and was not added.", { files: fileNames(stillTooLarge), megabytes: megabytes(MAX_IMAGE_BYTES) }),
     );
   }
   return notices;

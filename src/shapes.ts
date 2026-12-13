@@ -1,4 +1,5 @@
 import type { Box, Point, ShapeKind } from "./model";
+import { t } from "./i18n";
 
 /**
  * What a connector ends on: the item's box, the ellipse or diamond inscribed in it, or a polygon in the item's own
@@ -14,22 +15,22 @@ export type ShapeGeometry = { path: string; detail?: string; label: Box; outline
 
 /** What each shape is for, shown as its tooltip in the shape picker. */
 export const SHAPE_TITLES: Record<ShapeKind, string> = {
-  rect: "Rectangle: steps, boxes, components (R)",
-  ellipse: "Ellipse: start and end, states, clusters (O)",
-  triangle: "Triangle: pyramids, levels, warnings",
-  diamond: "Diamond: decisions, gateways, relationships",
-  cylinder: "Cylinder: databases and storage",
-  chevron: "Chevron: process steps and phases",
-  speech: "Speech bubble: quotes, voices, personas",
-  cloud: "Cloud: ideas, thoughts, the parking lot",
-  star: "Star: highlights and favourites",
+  rect: t("Rectangle: steps, boxes, components (R)"),
+  ellipse: t("Ellipse: start and end, states, clusters (O)"),
+  triangle: t("Triangle: pyramids, levels, warnings"),
+  diamond: t("Diamond: decisions, gateways, relationships"),
+  cylinder: t("Cylinder: databases and storage"),
+  chevron: t("Chevron: process steps and phases"),
+  speech: t("Speech bubble: quotes, voices, personas"),
+  cloud: t("Cloud: ideas, thoughts, the parking lot"),
+  star: t("Star: highlights and favourites"),
 };
 
 /** The picker's rows: three shapes each. */
 export const SHAPE_ROWS: readonly { name: string; shapes: readonly ShapeKind[] }[] = [
-  { name: "Basic", shapes: ["rect", "ellipse", "triangle"] },
-  { name: "Diagram", shapes: ["diamond", "cylinder", "chevron"] },
-  { name: "Workshop", shapes: ["speech", "cloud", "star"] },
+  { name: t("Basic"), shapes: ["rect", "ellipse", "triangle"] },
+  { name: t("Diagram"), shapes: ["diamond", "cylinder", "chevron"] },
+  { name: t("Workshop"), shapes: ["speech", "cloud", "star"] },
 ];
 
 const CORNER_RADIUS = 10;

@@ -11,12 +11,15 @@ import { setupUpdateBar } from "./updateBar";
 import { Workspace } from "./workspace";
 import { requestPersistentStorage } from "./db";
 import { directoryUrl } from "./appPath";
+import { localizePage } from "./localize";
 
 const redirect = directoryUrl(location.href);
 if (redirect) {
   location.replace(redirect);
   await new Promise(() => {});
 }
+
+localizePage(document);
 
 const workspace = await Workspace.load(welcome.load);
 const renderer = new Renderer(document.querySelector<HTMLElement>("#stage")!);

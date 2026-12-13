@@ -6,6 +6,7 @@ import type { Renderer, VoteView } from "./render";
 import { MAX_VOTES_PER_PERSON, normalizeSettings, ranked, votableIds, votesUsed, type VoteResult } from "./voting";
 import type { Voting } from "./votingDoc";
 import type { Workspace } from "./workspace";
+import { locale, t, tn } from "./i18n";
 
 const HIDDEN_KEY_PREFIX = "tafel:hidden-results:";
 const LABEL_CHARS = 60;
@@ -25,10 +26,10 @@ function writeHidden(boardId: string, hidden: ReadonlySet<string>): void {
 
 /** How an item is named in a ranked list: its text (first 60 characters, whitespace collapsed), or what it is. */
 export function itemLabel(item: Item): string {
-  if (item.kind === "image") return "Image";
-  if (item.kind === "icon") return "Icon";
+  if (item.kind === "image") return t("Image");
+  if (item.kind === "icon") return t("Icon");
   const text = hasText(item) ? item.text.replace(/\s+/g, " ").trim().slice(0, LABEL_CHARS) : "";
-  return text || (item.kind === "sticky" ? "Sticky note" : item.kind === "shape" ? "Shape" : "Element");
+  return text || (item.kind === "sticky" ? t("Sticky note") : item.kind === "shape" ? t("Shape") : t("Element"));
 }
 
 const element = <K extends keyof HTMLElementTagNameMap>(tag: K, text = "", className = ""): HTMLElementTagNameMap[K] => {
@@ -38,7 +39,7 @@ const element = <K extends keyof HTMLElementTagNameMap>(tag: K, text = "", class
   return el;
 };
 
-const votesText = (n: number): string => (n === 1 ? "1 vote" : `${n} votes`);
+const votesText = (n: number): string => tn(n, "1 vote", "{count} votes");
 
 /**
  * The voting panel, the round dialog and the vote controls on the board. Returns the update function; `schedule`
@@ -130,7 +131,7 @@ export function setupVotingPanel(
     const round = button?.dataset.round;
     if (!button || !round) return;
     if (button.dataset.action === "delete") {
-      if (state.moderating && confirm("Delete this result for everyone? This can't be undone.")) bind().deleteResult(round);
+      if (state.moderating && confirm(t("Delete this result for everyone? This can't be undone."))) bind().deleteResult(round);
     } else {
       const existing = new Set(bind().results.map((result) => result.round));
       const next = new Set([...hidden].filter((id) => existing.has(id)));
@@ -180,9 +181,9 @@ export function setupVotingPanel(
     const details = element("details");
     details.dataset.round = result.round;
     details.open = openResults.has(result.round);
-    const time = new Date(result.endedAt).toLocaleString(undefined, { dateStyle: "short", timeStyle: "short" });
+    const time = new Date(result.endedAt).toLocaleString(locale, { dateStyle: "short", timeStyle: "short" });
     const scopeItem = result.scope !== undefined ? byId.get(result.scope) : undefined;
-    const scope = result.scope === undefined ? "Whole board" : scopeItem?.kind === "frame" ? frameTitle(scopeItem) : "Deleted frame";
+    const scope = result.scope === undefined ? t("Whole board") : scopeItem?.kind === "frame" ? frameTitle(scopeItem) : t("Deleted frame");
     const total = Object.values(result.totals).reduce((sum, n) => sum + n, 0);
     const summary = element("summary");
     summary.append(element("span", time, "result-time"), element("span", `${scope} · ${votesText(total)}`, "result-meta"));
@@ -197,18 +198,18 @@ export function setupVotingPanel(
           return entry;
         }),
       );
-      details.append(rows.length ? list : element("p", "No votes on existing elements.", "hint"));
+      details.append(rows.length ? list : element("p", t("No votes on existing elements."), "hint"));
     }
     const actions = element("div", "", "result-actions");
     if (newest) {
-      const toggle = element("button", hidden.has(result.round) ? "Show on board" : "Hide on board");
+      const toggle = element("button", hidden.has(result.round) ? t("Show on board") : t("Hide on board"));
       toggle.type = "button";
       toggle.dataset.round = result.round;
       toggle.dataset.action = "toggle";
       actions.append(toggle);
     }
     if (state.moderating) {
-      const remove = element("button", "Delete", "danger");
+      const remove = element("button", t("Delete"), "danger");
       remove.type = "button";
       remove.dataset.round = result.round;
       remove.dataset.action = "delete";
@@ -264,7 +265,7 @@ export function setupVotingPanel(
     setHidden(startButton, !moderating || round !== undefined);
     const writing = workspace.facilitation.writing !== undefined;
     if (startButton.disabled !== writing) startButton.disabled = writing;
-    const startTitle = writing ? "Voting starts after private writing: votes would stay private too" : "";
+    const startTitle = writing ? t("Voting starts after private writing: votes would stay private too") : "";
     if (startButton.title !== startTitle) startButton.title = startTitle;
     setHidden(roundSection, !round);
 
@@ -274,7 +275,7 @@ export function setupVotingPanel(
       const votable = votableIds(items, round.scope);
       const ballot = voting.ballot(workspace.voterId(round.id));
       const usedVotes = votesUsed(ballot, votable);
-      setText(used, `${usedVotes} of ${round.votesPerPerson} votes used`);
+      setText(used, t("{used} of {total} votes used", { used: usedVotes, total: round.votesPerPerson }));
       const own = ballot?.votes ?? {};
       const left = Math.max(0, round.votesPerPerson - usedVotes);
       view = { round: { votable, own, left } };
@@ -282,7 +283,7 @@ export function setupVotingPanel(
       if (moderating) {
         const { done } = voting.progress();
         const present = store.peers.length + 1;
-        setText(progress, `${done} of ${Math.max(present, done)} done`);
+        setText(progress, t("{done} of {total} done", { done, total: Math.max(present, done) }));
       }
     }
     setHidden(progress, !round || !moderating);

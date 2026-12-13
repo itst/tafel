@@ -2,6 +2,7 @@ import * as Y from "yjs";
 import { isBoxItem, newId, type Box, type BoxItem, type ImageItem, type Item } from "./model";
 import { boxOf, sameBox } from "./ops";
 import { boardName, hasValidBox, isPlainObject, isValidItem, withinBoardLimits } from "./sanitize";
+import { t } from "./i18n";
 
 export const LOCAL_ORIGIN = Symbol("local");
 const MERGE_ORIGIN = Symbol("merge");
@@ -86,7 +87,7 @@ export class BoardDoc {
   }
 
   get name(): string {
-    return boardName(this.meta.get("name"), "Untitled board");
+    return boardName(this.meta.get("name"), t("Untitled board"));
   }
 
   rename(name: string): void {

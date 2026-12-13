@@ -12,44 +12,45 @@ import { serverConfig, servedByServer, syncAvailable, type ServerConfig, type Sy
 import { MIN_PASSWORD_LENGTH } from "./crypto";
 import { AWAY_NOTICE_MS, awaySince, sharedAgainOnly, statusNotice, type Away } from "./syncStatus";
 import { SyncError, WeakPasswordError, type Workspace } from "./workspace";
+import { locale, t, tn } from "./i18n";
 
 const CURSOR_THROTTLE_MS = 50;
 
 const STATUS_LABELS: Record<SyncStatus, string> = {
-  connecting: "Connecting…",
-  online: "Live",
-  offline: "Offline, retrying…",
-  denied: "Access denied",
-  missing: "Not found on server",
-  limited: "Too many wrong passwords, retrying…",
-  full: "Server is full, retrying…",
+  connecting: t("Connecting…"),
+  online: t("Live"),
+  offline: t("Offline, retrying…"),
+  denied: t("Access denied"),
+  missing: t("Not found on server"),
+  limited: t("Too many wrong passwords, retrying…"),
+  full: t("Server is full, retrying…"),
 };
 
-const LIMITED_ERROR = "Too many wrong passwords from your network. Try again in 10 minutes.";
+const LIMITED_ERROR = t("Too many wrong passwords from your network. Try again in 10 minutes.");
 
 const JOIN_ERRORS: Partial<Record<SyncStatus, string>> = {
-  denied: "Wrong password.",
-  missing: "This board does not exist on the server.",
+  denied: t("Wrong password."),
+  missing: t("This board does not exist on the server."),
   limited: LIMITED_ERROR,
 };
 
 const SHARE_ERRORS: Partial<Record<SyncStatus, string>> = {
-  denied: "The server rejected the access token.",
-  full: "The server cannot take a new board right now. Try again later, or export the board to share it as a file.",
+  denied: t("The server rejected the access token."),
+  full: t("The server cannot take a new board right now. Try again later, or export the board to share it as a file."),
   limited: LIMITED_ERROR,
 };
 
-const OFFLINE_ERROR = "Could not reach the server.";
-const WEAK_PASSWORD_ERROR = `The password needs at least ${MIN_PASSWORD_LENGTH} characters.`;
-const INSECURE_ERROR = "Sharing needs an HTTPS address. Open Tafel via https:// instead of http://.";
+const OFFLINE_ERROR = t("Could not reach the server.");
+const WEAK_PASSWORD_ERROR = t("The password needs at least {count} characters.", { count: MIN_PASSWORD_LENGTH });
+const INSECURE_ERROR = t("Sharing needs an HTTPS address. Open Tafel via https:// instead of http://.");
 
-const EXPIRY_DATE = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
+const EXPIRY_DATE = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
 const EXPIRY_CHECK_MS = 60 * 60 * 1000;
 
 const SHARE_AGAIN_HINT =
-  "The board gets a new link and this new password. Everyone needs both. The old link stops working, and the board is deleted from the server under its old link.";
+  t("The board gets a new link and this new password. Everyone needs both. The old link stops working, and the board is deleted from the server under its old link.");
 
-const DEAD_LINK_HINT = "The board gets a new link and this new password. Everyone needs both.";
+const DEAD_LINK_HINT = t("The board gets a new link and this new password. Everyone needs both.");
 
 const boardFromHash = (): string | null => {
   const id = new URLSearchParams(location.hash.slice(1)).get("board");
@@ -141,7 +142,7 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
       }
       if (boardRetentionDays === undefined) return;
       $<HTMLElement>("#help-retention-days").textContent =
-        boardRetentionDays === 1 ? "1 day" : `${boardRetentionDays} days`;
+        tn(boardRetentionDays, "1 day", "{count} days");
       retention.hidden = false;
     },
     (error: unknown) => console.warn("Tafel could not read the server config; showing the token field.", error),
@@ -164,7 +165,7 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
     linkForm.hidden = false;
     field(linkForm, "link").value = workspace.shareLink;
     const frame = arrivalFrame();
-    setText(arrivalHint, frame ? `People who join arrive at the frame “${frameTitle(frame)}”. To choose another, moderate and press Start next to it in the Frames panel.` : "");
+    setText(arrivalHint, frame ? t("People who join arrive at the frame “{frame}”. To choose another, moderate and press Start next to it in the Frames panel.", { frame: frameTitle(frame) }) : "");
     setHidden(arrivalHint, !frame);
   };
 
@@ -175,7 +176,7 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
   let sharingAgain = false;
   const showSetup = (again: boolean): void => {
     sharingAgain = again;
-    setText(shareHeading, again ? "Share again with a new password" : SHARE_TEXTS.heading);
+    setText(shareHeading, again ? t("Share again with a new password") : SHARE_TEXTS.heading);
     setText(shareHint, !again ? SHARE_TEXTS.hint : sharedAgainOnly(workspace.status) ? DEAD_LINK_HINT : SHARE_AGAIN_HINT);
     setupForm.hidden = false;
     linkForm.hidden = true;
@@ -213,7 +214,7 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
       if (sharingAgain && workspace.current.keys) {
         const linkDead = sharedAgainOnly(workspace.status);
         const { oldDeleted } = await workspace.reshare(password, token);
-        if (!oldDeleted && !linkDead) controller.notify("This server keeps the old link until it expires.");
+        if (!oldDeleted && !linkDead) controller.notify(t("This server keeps the old link until it expires."));
       } else {
         await workspace.share(password, token);
       }
@@ -229,10 +230,10 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
 
   $<HTMLButtonElement>("#share-dialog [data-copy]").addEventListener("click", async (e) => {
     await navigator.clipboard.writeText(workspace.shareLink);
-    (e.currentTarget as HTMLButtonElement).textContent = "Copied";
+    (e.currentTarget as HTMLButtonElement).textContent = t("Copied");
   });
   shareDialog.addEventListener("close", () => {
-    $<HTMLButtonElement>("#share-dialog [data-copy]").textContent = "Copy link";
+    $<HTMLButtonElement>("#share-dialog [data-copy]").textContent = t("Copy link");
   });
 
   const syncHash = (): void => {
@@ -293,7 +294,7 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
       status.title = STATUS_LABELS[current];
       status.dataset.status = current;
     }
-    shareButton.textContent = sharedAgainOnly(current) ? "Share again" : workspace.current.keys ? "Shared" : "Share";
+    shareButton.textContent = sharedAgainOnly(current) ? t("Share again") : workspace.current.keys ? t("Shared") : t("Share");
     renderNotice();
     if (!pendingJoin) syncHash();
   };

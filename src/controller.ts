@@ -83,6 +83,7 @@ import { isTypingTarget, keyCommand, type KeyCommand } from "./keys";
 import { pressGesture, pressItem } from "./press";
 import { TextEditor } from "./textEditor";
 import { applyOption, type ItemOption } from "./itemOptions";
+import { t } from "./i18n";
 
 export type ColorTarget = "fill" | "stroke";
 
@@ -220,7 +221,7 @@ export class Controller {
     private readonly renderer: Renderer,
   ) {
     this.text = new TextEditor(store, renderer, (message) => this.notify(message));
-    store.onConcealedSelection(() => this.notify("That area is hidden for now"));
+    store.onConcealedSelection(() => this.notify(t("That area is hidden for now")));
     store.subscribe(() => {
       if (!store.allowsTool(this.tool)) this.setTool("select");
     });
@@ -284,7 +285,7 @@ export class Controller {
 
   /** A tool moderators switched off for this person is refused with a notice. */
   setTool(tool: Tool): void {
-    if (!this.store.allowsTool(tool)) return this.notify("The moderator has switched that tool off for now");
+    if (!this.store.allowsTool(tool)) return this.notify(t("The moderator has switched that tool off for now"));
     this.finishEditing();
     this.setSelectSeveral(false);
     this.tool = tool;
@@ -468,7 +469,7 @@ export class Controller {
     if (withinBoardLimits(next) !== next) {
       const megabytes = MAX_BOARD_BYTES / 1024 / 1024;
       this.notify(
-        `This board is full (at most ${MAX_BOARD_ITEMS} items and ${megabytes} MB). Remove something or start a new board.`,
+        t("This board is full (at most {items} items and {megabytes} MB). Remove something or start a new board.", { items: MAX_BOARD_ITEMS, megabytes }),
       );
       return false;
     }
@@ -998,7 +999,7 @@ export class Controller {
   }
 
   private addAndEdit(item: BoxItem): void {
-    if (this.store.wouldConceal(item)) return this.notify("That area is hidden for now");
+    if (this.store.wouldConceal(item)) return this.notify(t("That area is hidden for now"));
     if (!this.add([item], item.kind === "frame" ? "back" : "front")) return;
     this.setTool("select");
     this.store.select([item.id]);

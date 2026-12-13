@@ -1,5 +1,6 @@
 import { watchForUpdates } from "./updates";
 import type { Workspace } from "./workspace";
+import { t } from "./i18n";
 
 /** The steps of Reload: `blur` ends any text editing (so the edit is committed), then `save`, then `reload`. */
 export type ReloadSteps = { blur: () => void; save: () => Promise<void>; reload: () => void; failed: (error: unknown) => void };
@@ -51,7 +52,7 @@ export function setupUpdateBar(workspace: Workspace): void {
       reload: () => location.reload(),
       failed: (error) => {
         console.error("Tafel could not save the board before reloading", error);
-        message.textContent = "Tafel could not save this board. Export it before reloading.";
+        message.textContent = t("Tafel could not save this board. Export it before reloading.");
         reload.disabled = false;
         later.disabled = false;
       },

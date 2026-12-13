@@ -33,6 +33,7 @@ import { ITEM_STYLES } from "./itemStyles";
 import { whenChanged } from "./memo";
 import { fitFontSizes, sameFitInput } from "./textFit";
 import type { VoteResult } from "./voting";
+import { t } from "./i18n";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const HANDLE_SIZE = 10;
@@ -124,8 +125,8 @@ const layerOf = (item: Item): Exclude<Layer, "labels"> =>
   item.kind === "frame" ? "frames" : item.kind === "connector" ? "connectors" : "items";
 
 /** Renders the board as SVG, diffing items by object identity. */
-const COVER_NOTE = "Hidden for now";
-const HIDDEN_NOTE = "Hidden from participants";
+const COVER_NOTE = t("Hidden for now");
+const HIDDEN_NOTE = t("Hidden from participants");
 
 /** `layer` (a copy) without the elements a guided person does not get to see, so their text is not in an export. */
 function withoutConcealed(layer: SVGGElement): SVGGElement {

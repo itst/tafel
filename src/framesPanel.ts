@@ -6,6 +6,7 @@ import { currentFrame, frameItems, frameOutline, sameFrames, type FrameEntry } f
 import { frameBox, type FrameItem } from "./model";
 import { startFrame } from "./session";
 import type { Workspace } from "./workspace";
+import { t } from "./i18n";
 
 const OPEN_KEY = "tafel:frames-panel";
 const PANEL_MARGIN = 12;
@@ -50,8 +51,8 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller): 
     button.type = "button";
     button.className = "frame-action";
     button.dataset.hide = entry.id;
-    button.textContent = isHidden ? "Show" : "Hide";
-    button.title = isHidden ? "Show this frame and what is in it to participants" : "Hide what is in this frame from participants until you show it";
+    button.textContent = isHidden ? t("Show") : t("Hide");
+    button.title = isHidden ? t("Show this frame and what is in it to participants") : t("Hide what is in this frame from participants until you show it");
     button.setAttribute("aria-pressed", String(isHidden));
     return button;
   };
@@ -62,8 +63,8 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller): 
     button.type = "button";
     button.className = "frame-action";
     button.dataset.start = entry.id;
-    button.textContent = "Start";
-    button.title = isStart ? "People who join open the board here. Click to clear." : "Open the board here for people who join";
+    button.textContent = t("Start");
+    button.title = isStart ? t("People who join open the board here. Click to clear.") : t("Open the board here for people who join");
     button.setAttribute("aria-pressed", String(isStart));
     return button;
   };
@@ -85,7 +86,7 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller): 
     li.append(button);
     if (store.hiddenFrames.has(entry.id)) {
       li.classList.add("frame-hidden");
-      title.textContent = `${entry.title} (hidden)`;
+      title.textContent = t("{title} (hidden)", { title: entry.title });
     }
     if (moderating()) li.append(hideButton(entry), startButton(entry));
     return li;

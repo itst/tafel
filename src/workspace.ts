@@ -14,6 +14,7 @@ import { TabSync } from "./tabSync";
 import { parseGather } from "./gather";
 import { SessionDoc } from "./sessionDoc";
 import { VoterIds } from "./voterIds";
+import { t } from "./i18n";
 
 const LAST_BOARD_KEY = "tafel:last-board";
 const DISPLAY_NAME_KEY = "tafel:display-name";
@@ -231,7 +232,7 @@ export class Workspace {
     await this.switchTo(this.startSession(record, new BoardDoc(stored.state)));
   }
 
-  async create(name = "Untitled board", items: Item[] = []): Promise<void> {
+  async create(name = t("Untitled board"), items: Item[] = []): Promise<void> {
     const board = BoardDoc.fromItems(name, items);
     const record = this.register(newInfo(board), board);
     await this.switchTo(this.startSession(record, board));

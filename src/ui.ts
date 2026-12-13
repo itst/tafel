@@ -30,6 +30,8 @@ import { templates } from "./templates";
 import { setupMenu } from "./menu";
 import { createToast, type ShowToast } from "./toast";
 import type { Workspace } from "./workspace";
+import { language, LANGUAGES, rememberLanguage, t, tn, type Language } from "./i18n";
+import { saveThenReload } from "./updateBar";
 
 const MORE_COLORS_HOVER_MS = 500;
 const MORE_COLORS_LEAVE_MS = 250;
@@ -39,7 +41,7 @@ export function setupUi(workspace: Workspace, controller: Controller, renderer: 
   const showToast = createToast($<HTMLElement>("#toast"));
   controller.onNotice(showToast);
   workspace.onSaveError(() =>
-    showToast("Tafel could not save this board in this browser, maybe because storage is full. Export it to keep a copy."),
+    showToast(t("Tafel could not save this board in this browser, maybe because storage is full. Export it to keep a copy.")),
   );
   measureCoveredEdges(controller, renderer);
   setupActions(workspace, controller, renderer, showToast);
@@ -49,7 +51,30 @@ export function setupUi(workspace: Workspace, controller: Controller, renderer: 
   setupSwatches("stroke", INK_COLORS, MORE_INK_COLORS, controller);
   setupContextBar(workspace.store, controller, renderer);
   setupBoardControls(workspace, controller, showToast);
+  setupLanguage(workspace, showToast);
   controller.setTool(controller.tool);
+}
+
+/**
+ * The language picker in the help dialog. A language applies from the next page load, since texts are read once at
+ * startup; choosing one saves the board and reloads. If saving fails the page stays, and the choice applies later.
+ */
+function setupLanguage(workspace: Workspace, showToast: ShowToast): void {
+  const select = $<HTMLSelectElement>("#language-select");
+  select.replaceChildren(...LANGUAGES.map(({ code, name }) => new Option(name, code, false, code === language)));
+  for (const option of select.options) option.lang = option.value;
+  select.addEventListener("change", () => {
+    rememberLanguage(select.value as Language);
+    void saveThenReload({
+      blur: () => select.blur(),
+      save: () => workspace.saveNow(),
+      reload: () => location.reload(),
+      failed: (error) => {
+        console.error("Tafel could not save the board before reloading", error);
+        showToast(t("Tafel could not save this board. Export it before reloading."));
+      },
+    });
+  });
 }
 
 /** Tells the controller which canvas edges the toolbar and zoom bar cover, so fitting the view keeps clear of them. */
@@ -78,10 +103,10 @@ function setupActions(workspace: Workspace, controller: Controller, renderer: Re
 
   const exportImage = async (format: typeof exportPng): Promise<void> => {
     try {
-      if (!(await format(store.name, store.items, renderer))) showToast("The board is empty: there is nothing to export.");
+      if (!(await format(store.name, store.items, renderer))) showToast(t("The board is empty: there is nothing to export."));
     } catch (error) {
       console.error("Tafel: export failed", error);
-      showToast("Export failed. Try Export SVG instead, or a smaller board.");
+      showToast(t("Export failed. Try Export SVG instead, or a smaller board."));
     }
   };
 
@@ -91,7 +116,7 @@ function setupActions(workspace: Workspace, controller: Controller, renderer: Re
       newDialog.showModal();
     },
     "delete-board": async () => {
-      if (confirm(`Delete the board “${store.name}”? This can't be undone.`)) await workspace.remove(workspace.current.id);
+      if (confirm(t("Delete the board “{name}”? This can't be undone.", { name: store.name }))) await workspace.remove(workspace.current.id);
     },
     undo: () => store.undo(),
     edit: () => controller.editSelection(),
@@ -187,8 +212,8 @@ function setupSwatches(target: ColorTarget, colors: string[], more: string[], co
   const moreButton = document.createElement("button");
   moreButton.className = "more-colors touch-only";
   moreButton.textContent = "+";
-  moreButton.title = "More colors";
-  moreButton.setAttribute("aria-label", "More colors");
+  moreButton.title = t("More colors");
+  moreButton.setAttribute("aria-label", t("More colors"));
   moreButton.setAttribute("aria-expanded", "false");
   row.replaceChildren(...colors.map(swatch), moreButton, panel);
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -277,7 +302,7 @@ function setupFontSize(store: Store, renderer: Renderer): () => void {
     const selected = selectedWithFontSize();
     const only = selected.length === 1 ? selected[0] : undefined;
     const shown = only && renderer.fittedSize(only.id);
-    label.title = only && shown && shown < only.fontSize ? `Shrunk to ${shown} to fit` : "Text size";
+    label.title = only && shown && shown < only.fontSize ? t("Shrunk to {size} to fit", { size: shown }) : t("Text size");
   });
   return () => {
     const sizes = [...new Set(selectedWithFontSize().map((item) => item.fontSize))];
@@ -337,7 +362,7 @@ function setupLockGroup(store: Store): () => void {
     const state = lockGroupState(store.items, store.selection, store.canUnlock);
     lockGroup.hidden = !state.anySelected;
     lockButton.hidden = !state.canToggleLock;
-    lockButton.textContent = state.allLocked ? "Unlock" : "Lock";
+    lockButton.textContent = state.allLocked ? t("Unlock") : t("Lock");
     groupButton.hidden = !state.canGroup;
     ungroupButton.hidden = !state.canUngroup;
     for (const button of editOnlyButtons) button.hidden = state.allLocked;
@@ -423,7 +448,7 @@ function setupBoardControls(workspace: Workspace, controller: Controller, showTo
     if (document.activeElement !== boardName) boardName.value = store.name;
   };
   boardSelect.addEventListener("change", () => void workspace.open(boardSelect.value));
-  boardName.addEventListener("change", () => store.rename(boardName.value.trim() || "Untitled board"));
+  boardName.addEventListener("change", () => store.rename(boardName.value.trim() || t("Untitled board")));
   boardName.addEventListener("keydown", (e) => {
     if (e.key === "Enter") boardName.blur();
   });
@@ -458,7 +483,7 @@ function setupBoardControls(workspace: Workspace, controller: Controller, showTo
       if (!board) continue;
       await workspace.create(board.name, board.items);
       if (board.skipped > 0) {
-        showToast(`${board.skipped} ${board.skipped === 1 ? "item" : "items"} in ${file.name} could not be imported.`);
+        showToast(tn(board.skipped, "1 item in {file} could not be imported.", "{count} items in {file} could not be imported.", { file: file.name }));
       }
     }
     controller.fitToContent();

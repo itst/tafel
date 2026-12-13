@@ -3,6 +3,7 @@ import { removeItems, updateItems } from "./ops";
 import type { Renderer } from "./render";
 import type { Store } from "./store";
 import { shiftIntoBand } from "./touch";
+import { t } from "./i18n";
 
 /** Screen px kept between the edited text and the top of the canvas or the bottom of the visual viewport. */
 const EDIT_MARGIN = 16;
@@ -165,12 +166,12 @@ export class TextEditor {
     if (editing.boardId !== this.store.boardId) return;
     if (!this.store.find(editing.id)) {
       if (text === editing.initial || text.trim() === "") {
-        this.notify("Someone deleted the item you were editing.");
+        this.notify(t("Someone deleted the item you were editing."));
         return;
       }
       const copy = keptCopy(editing.item, text, at);
       this.store.commit([...this.store.items, copy]);
-      this.notify("Someone deleted the item you were typing in. Your text was kept in a copy.");
+      this.notify(t("Someone deleted the item you were typing in. Your text was kept in a copy."));
       return copy;
     }
     const next = applyEdit(this.store.items, editing.id, text, editing.initial, editing.labelAt);

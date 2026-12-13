@@ -1,4 +1,5 @@
 import { containsBox, frameBox, type Box, type FrameItem, type Item } from "./model";
+import { t } from "./i18n";
 
 export type FrameEntry = {
   id: string;
@@ -11,9 +12,9 @@ type Node = { frame: FrameItem; box: Box; index: number; children: Node[] };
 
 const area = (box: Box): number => box.w * box.h;
 
-/** The title shown for a frame: whitespace collapsed to single spaces, "Frame" when empty. */
+/** The title shown for a frame: whitespace collapsed to single spaces, "Frame" (translated) when empty. */
 export function frameTitle(frame: FrameItem): string {
-  return frame.text.replace(/\s+/g, " ").trim() || "Frame";
+  return frame.text.replace(/\s+/g, " ").trim() || t("Frame");
 }
 
 /** The board's frames, in z-order. */

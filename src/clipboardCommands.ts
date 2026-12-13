@@ -12,6 +12,7 @@ import {
 } from "./model";
 import { extractSubset } from "./ops";
 import type { Store } from "./store";
+import { t, tn } from "./i18n";
 
 /** What copying and pasting need from the controller. */
 export type ClipboardHost = {
@@ -67,9 +68,9 @@ export class ClipboardCommands {
         }),
       ]);
       const count = subset.filter((item) => item.kind !== "connector").length || subset.length;
-      this.host.notify(`Copied ${count} ${count === 1 ? "item" : "items"}.`);
+      this.host.notify(tn(count, "Copied 1 item.", "Copied {count} items."));
     } catch {
-      this.host.notify("Copying failed: this browser did not allow access to the clipboard.");
+      this.host.notify(t("Copying failed: this browser did not allow access to the clipboard."));
     }
   }
 
@@ -79,7 +80,7 @@ export class ClipboardCommands {
     try {
       contents = await navigator.clipboard.read();
     } catch {
-      this.host.notify("Pasting failed: this browser did not allow access to the clipboard.");
+      this.host.notify(t("Pasting failed: this browser did not allow access to the clipboard."));
       return;
     }
     const at = this.host.viewportCenter();
@@ -101,7 +102,7 @@ export class ClipboardCommands {
         if (this.pasteText(await (await content.getType("text/plain")).text(), at)) return;
       }
     }
-    this.host.notify("The clipboard holds nothing Tafel can paste.");
+    this.host.notify(t("The clipboard holds nothing Tafel can paste."));
   }
 
   private onCopy(e: ClipboardEvent, cut: boolean): void {

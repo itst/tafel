@@ -1,4 +1,7 @@
 const PBKDF2_ITERATIONS = 600_000;
+
+/** The password is the only secret protecting a shared board, so sharing refuses shorter ones. */
+export const MIN_PASSWORD_LENGTH = 12;
 const IV_LENGTH = 12;
 
 /** Key material for a shared board. `verifier` proves knowledge of the password to the server; `key` never leaves the browser. */

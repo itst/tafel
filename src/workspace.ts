@@ -1,6 +1,6 @@
 import { Awareness } from "y-protocols/awareness";
 import { BoardDoc } from "./boardDoc";
-import { deriveKeys } from "./crypto";
+import { deriveKeys, MIN_PASSWORD_LENGTH } from "./crypto";
 import { deleteBoard, loadBoard, loadBoards, saveBoard, saveMerged, type BoardInfo, type BoardRecord } from "./db";
 import { newId, type Box, type Item, type Point } from "./model";
 import {
@@ -54,6 +54,17 @@ type Session = {
   sync?: SyncClient;
 };
 type AwarenessState = { name?: unknown; color?: unknown; cursor?: unknown; moderating?: unknown; timer?: unknown; gather?: unknown };
+
+/** Thrown when sharing with a password shorter than `MIN_PASSWORD_LENGTH`; nothing was sent or changed. */
+export class WeakPasswordError extends Error {
+  constructor() {
+    super(`A shared board needs a password of at least ${MIN_PASSWORD_LENGTH} characters`);
+  }
+}
+
+const requireStrongPassword = (password: string): void => {
+  if (password.length < MIN_PASSWORD_LENGTH) throw new WeakPasswordError();
+};
 
 export class SyncError extends Error {
   constructor(readonly status: SyncStatus) {
@@ -327,9 +338,11 @@ export class Workspace {
 
   /**
    * Uploads the open board to the relay, encrypted with a key derived from `password`.
-   * `createToken` is only needed when the server restricts board creation. Throws `SyncError` on failure.
+   * `createToken` is only needed when the server restricts board creation. Throws `SyncError` on failure, and
+   * `WeakPasswordError` for a password that is too short.
    */
   async share(password: string, createToken: string): Promise<void> {
+    requireStrongPassword(password);
     write(CREATE_TOKEN_KEY, createToken);
     const session = this.session;
     session.record.keys = await deriveKeys(password, session.record.id);
@@ -375,6 +388,7 @@ export class Workspace {
   async reshare(password: string, createToken: string): Promise<{ oldDeleted: boolean }> {
     const old = this.session;
     if (!old.sync) throw new Error("Only a shared board can be shared again");
+    requireStrongPassword(password);
     const oldDeleted = await old.sync.deleteBoard();
     const board = new BoardDoc(old.board.encode());
     const settings = new SessionDoc(board);

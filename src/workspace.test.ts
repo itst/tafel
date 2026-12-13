@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { BoardRecord } from "./db";
 import { createBoxItem } from "./model";
 import { addMinute, startTimer, stopTimer } from "./moderation";
-import { Workspace } from "./workspace";
+import { WeakPasswordError, Workspace } from "./workspace";
 import { MAX_WRITING_MS } from "./writing";
 
 const { stored, connections, relay } = vi.hoisted(() => ({
@@ -57,6 +57,20 @@ describe("creating boards on the server", () => {
     stored.clear();
     connections.length = 0;
     localStorage.clear();
+  });
+
+  it("refuses a password under 12 characters before anything reaches the server, also when sharing again", async () => {
+    const workspace = await load();
+    await expect(workspace.share("elevenchars", "")).rejects.toBeInstanceOf(WeakPasswordError);
+    expect(connections).toHaveLength(0);
+    expect(workspace.current.keys).toBeUndefined();
+
+    await workspace.share("twelve chars", "");
+    const { id } = workspace.current;
+    relay.deleted.length = 0;
+    await expect(workspace.reshare("short", "")).rejects.toBeInstanceOf(WeakPasswordError);
+    expect(relay.deleted).toEqual([]);
+    expect(workspace.current.id).toBe(id);
   });
 
   it("asks the server to create a board only when sharing it, not when opening a shared one", async () => {

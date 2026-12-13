@@ -231,6 +231,7 @@
     <div id="toast" role="status" hidden></div>
 
     <div id="server-notice" role="note" hidden>
+      <p id="server-status" role="alert" hidden><span id="server-status-text"></span> <button type="button" class="link-button" id="server-status-share" hidden>Share again…</button></p>
       <p id="server-notice-text" hidden></p>
       <p id="server-expiry" hidden></p>
     </div>
@@ -483,6 +484,7 @@
         <p class="hint operator-notice" hidden></p>
         <label>Your name <input name="name" required maxlength="40" autocomplete="nickname" /></label>
         <label>Password <input name="password" type="password" required minlength="12" autocomplete="new-password" placeholder="At least 12 characters" /></label>
+        <label class="check"><input type="checkbox" data-show-password /> Show password</label>
         <label>
           Server access token
           <input name="token" type="password" autocomplete="off" maxlength="256" placeholder="Only if your server requires one" />
@@ -512,6 +514,7 @@
         <p class="hint operator-notice" hidden></p>
         <label>Your name <input name="name" required maxlength="40" autocomplete="nickname" /></label>
         <label>Password <input name="password" type="password" required autocomplete="current-password" /></label>
+        <label class="check"><input type="checkbox" data-show-password /> Show password</label>
         <p class="error" hidden></p>
         <div class="dialog-actions">
           <button value="cancel" formnovalidate>Cancel</button>

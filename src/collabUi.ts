@@ -7,7 +7,9 @@ import type { Renderer } from "./render";
 import { BOARD_ID } from "../shared/protocol";
 import { expiryMessage, expiryWarning } from "./expiry";
 import { serverConfig, servedByServer, syncAvailable, type ServerConfig, type SyncStatus } from "./sync";
-import { SyncError, type Workspace } from "./workspace";
+import { MIN_PASSWORD_LENGTH } from "./crypto";
+import { AWAY_NOTICE_MS, awaySince, sharedAgainOnly, statusNotice, type Away } from "./syncStatus";
+import { SyncError, WeakPasswordError, type Workspace } from "./workspace";
 
 const CURSOR_THROTTLE_MS = 50;
 
@@ -34,6 +36,7 @@ const SHARE_ERRORS: Partial<Record<SyncStatus, string>> = {
 };
 
 const OFFLINE_ERROR = "Could not reach the server.";
+const WEAK_PASSWORD_ERROR = `The password needs at least ${MIN_PASSWORD_LENGTH} characters.`;
 const INSECURE_ERROR = "Sharing needs an HTTPS address. Open Tafel via https:// instead of http://.";
 
 const EXPIRY_DATE = new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" });
@@ -41,6 +44,8 @@ const EXPIRY_CHECK_MS = 60 * 60 * 1000;
 
 const SHARE_AGAIN_HINT =
   "The board gets a new link and this new password. Everyone needs both. The old link stops working, and the board is deleted from the server under its old link.";
+
+const DEAD_LINK_HINT = "The board gets a new link and this new password. Everyone needs both.";
 
 const boardFromHash = (): string | null => {
   const id = new URLSearchParams(location.hash.slice(1)).get("board");
@@ -68,12 +73,41 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
     return;
   }
 
+  const passwordFields = (form: HTMLFormElement): HTMLInputElement[] =>
+    [...form.querySelectorAll<HTMLInputElement>('[name="password"]')];
+  const concealPasswords = (form: HTMLFormElement): void => {
+    for (const input of passwordFields(form)) input.type = "password";
+  };
+  for (const toggle of document.querySelectorAll<HTMLInputElement>("[data-show-password]")) {
+    toggle.addEventListener("change", () => {
+      for (const input of passwordFields(toggle.form!)) input.type = toggle.checked ? "text" : "password";
+    });
+  }
+
   const noticeBar = $<HTMLElement>("#server-notice");
   const noticeText = $<HTMLElement>("#server-notice-text");
   const expiryLine = $<HTMLElement>("#server-expiry");
+  const statusLine = $<HTMLElement>("#server-status");
+  const statusText = $<HTMLElement>("#server-status-text");
+  const statusShare = $<HTMLButtonElement>("#server-status-share");
   let config: ServerConfig = {};
-  /** The operator's notice, on shared boards; with the lines below it the bar shows only while one of them does. */
+  let away: Away | undefined;
+  let awayTimer: ReturnType<typeof setTimeout> | undefined;
+  /** In words, what is wrong with the connection of a shared board; a short interruption is checked again once it is a long one. */
+  const renderStatusLine = (): void => {
+    clearTimeout(awayTimer);
+    away = awaySince(away, workspace.current.id, workspace.status, Date.now());
+    const waited = away ? Date.now() - away.at : 0;
+    const notice = statusNotice(workspace.status, waited);
+    setText(statusText, notice?.text ?? "");
+    setHidden(statusShare, !notice?.shareAgain);
+    setHidden(statusLine, !notice);
+    noticeBar.toggleAttribute("data-alert", notice !== undefined);
+    if (away && !notice) awayTimer = setTimeout(renderNotice, AWAY_NOTICE_MS - waited);
+  };
+  /** The connection trouble and the operator's notice, on shared boards; the bar shows only while one of its lines does. */
   const renderNotice = (): void => {
+    renderStatusLine();
     const notice = workspace.current.keys ? config.notice : undefined;
     setText(noticeText, notice ?? "");
     if (noticeText.title !== (notice ?? "")) noticeText.title = notice ?? "";
@@ -131,21 +165,28 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
   const showSetup = (again: boolean): void => {
     sharingAgain = again;
     setText(shareHeading, again ? "Share again with a new password" : SHARE_TEXTS.heading);
-    setText(shareHint, again ? SHARE_AGAIN_HINT : SHARE_TEXTS.hint);
+    setText(shareHint, !again ? SHARE_TEXTS.hint : sharedAgainOnly(workspace.status) ? DEAD_LINK_HINT : SHARE_AGAIN_HINT);
     setupForm.hidden = false;
     linkForm.hidden = true;
     setupForm.reset();
+    concealPasswords(setupForm);
     shareError.hidden = true;
     field(setupForm, "name").value = workspace.displayName;
     field(setupForm, "token").value = workspace.createToken;
     blockIfInsecure(setupForm, shareError);
   };
 
+  const openShareAgain = (): void => {
+    showSetup(true);
+    shareDialog.showModal();
+  };
   shareButton.addEventListener("click", () => {
+    if (sharedAgainOnly(workspace.status)) return openShareAgain();
     if (workspace.current.keys) showLink();
     else showSetup(false);
     shareDialog.showModal();
   });
+  statusShare.addEventListener("click", openShareAgain);
   $<HTMLButtonElement>("#share-dialog [data-share-again]").addEventListener("click", () => showSetup(true));
 
   setupForm.addEventListener("submit", async (e) => {
@@ -159,15 +200,16 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
       const token = tokenLabel.hidden ? "" : field(setupForm, "token").value.trim();
       const password = field(setupForm, "password").value;
       if (sharingAgain && workspace.current.keys) {
+        const linkDead = sharedAgainOnly(workspace.status);
         const { oldDeleted } = await workspace.reshare(password, token);
-        if (!oldDeleted) controller.notify("This server keeps the old link until it expires.");
+        if (!oldDeleted && !linkDead) controller.notify("This server keeps the old link until it expires.");
       } else {
         await workspace.share(password, token);
       }
       showLink();
     } catch (error) {
-      if (!(error instanceof SyncError)) throw error;
-      shareError.textContent = SHARE_ERRORS[error.status] ?? OFFLINE_ERROR;
+      if (!(error instanceof SyncError || error instanceof WeakPasswordError)) throw error;
+      shareError.textContent = error instanceof WeakPasswordError ? WEAK_PASSWORD_ERROR : (SHARE_ERRORS[error.status] ?? OFFLINE_ERROR);
       shareError.hidden = false;
     } finally {
       submit.disabled = false;
@@ -191,6 +233,7 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
   const openJoinDialog = (id: string): void => {
     pendingJoin = id;
     joinForm.reset();
+    concealPasswords(joinForm);
     joinError.hidden = true;
     field(joinForm, "name").value = workspace.displayName;
     blockIfInsecure(joinForm, joinError);
@@ -239,7 +282,7 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
       status.title = STATUS_LABELS[current];
       status.dataset.status = current;
     }
-    shareButton.textContent = workspace.current.keys ? "Shared" : "Share";
+    shareButton.textContent = sharedAgainOnly(current) ? "Share again" : workspace.current.keys ? "Shared" : "Share";
     renderNotice();
     if (!pendingJoin) syncHash();
   };

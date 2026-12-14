@@ -1,0 +1,23 @@
+# Frames
+
+A **frame** is an area of the board that holds things together: a section, a step of a workshop, a lane in a diagram. Moving a frame moves everything inside it.
+
+## Add a frame
+
+Pick **Frame** (F) and drag on the board. To give the frame a title, double-click or double-tap the strip just above it, and type.
+
+Double-click or double-tap inside a frame to add a sticky note to it.
+
+## Nest frames
+
+Frames can lie inside other frames, as deep as you need, for example a team inside a department inside a company.
+
+## See-through frames
+
+With **See-through**, a frame's fill becomes transparent, so a picture or a grid below shows through.
+
+## The frames list
+
+**Frames** (bottom right, or Shift F) lists the board's frames, like a table of contents. Click or tap one to go there.
+
+On a shared board, moderators use the same list to choose where people arrive and to hide frames until their turn. See [Guide the room](/workshop/guide-the-room).

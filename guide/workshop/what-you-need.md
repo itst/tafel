@@ -17,4 +17,4 @@ Some servers ask for a **server access token** when you share a board, so that s
 
 ## Without a server
 
-Tafel also works without a server, as a single file on your computer. Boards then stay in your browser and cannot be shared live. That is enough to prepare a board, which you can later export and import on a server.
+Tafel also works without a server, [as a single file on your computer](/start/open-tafel#as-a-single-file-on-your-computer). Boards then stay in your browser and cannot be shared live. That is enough to prepare a board, which you can later export and import on a server.

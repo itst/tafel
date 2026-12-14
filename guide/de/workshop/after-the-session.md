@@ -7,6 +7,8 @@ Exportiere das Board, um es zu behalten: **Boards** › **Dieses Board exportier
 - **JSON (Tafel-Board)** ist eine Kopie, die du später auf jedem Gerät mit **Board importieren…** wieder öffnen kannst.
 - **SVG-Bild**, **PNG-Bild** und **PDF** sind Bilder des ganzen Boards, zum Verschicken oder Drucken.
 
+Mehr dazu unter [Exportieren und importieren](/de/files/export-and-import).
+
 Der Browser jeder teilnehmenden Person behält außerdem eine eigene Kopie des Boards. Verlass dich aber nicht darauf: Browser können gespeicherte Daten löschen.
 
 ## Wie lange das Board auf dem Server bleibt

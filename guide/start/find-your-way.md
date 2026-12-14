@@ -1,0 +1,56 @@
+# Find your way around
+
+## The top bar
+
+From left to right:
+
+- **Boards** opens the menu for your boards: switch to another board, start a **New board…**, rename, delete, import and export. See [Your boards](/files/your-boards).
+- The **name** of the board you are on.
+- The **people** on the board, when it is shared.
+- **Moderate**, **Guide** and **Timer**, on shared boards. See [Guide the room](/workshop/guide-the-room).
+- **Share**, to work on the board together. See [Share and invite](/workshop/share).
+- **Undo** and **Redo**.
+- **?** opens **Keyboard shortcuts** and **What is Tafel?**, a short explanation of Tafel and the settings for your language.
+
+On a phone, some of these become icons, and **Moderate**, the timer and **Guide** move into the moderation menu, the flag.
+
+## The tools on the left
+
+| Tool | What it does |
+| --- | --- |
+| **Select** (V) | Select, move and resize things. Tafel returns to it after you add a note, text, shape or frame. |
+| **Sticky note** (N) | Click or tap to place a sticky note. |
+| **Text** (T) | Text without a background. |
+| **Shapes** (R, O) | Nine shapes, from rectangles to clouds. See [Shapes and icons](/build/shapes-and-icons). |
+| **Frame** (F) | An area that holds things together. See [Frames](/build/frames). |
+| **Pen** (P) | Draw by hand. See [Pictures and drawing](/build/pictures-and-drawing). |
+| **Connector** (C) | Drag from one item to another to connect them with an arrow. See [Arrows](/build/arrows). |
+| **Insert image** | Add a picture from your device. See [Pictures and drawing](/build/pictures-and-drawing). |
+
+Pick a tool, then click or tap on the board, or drag to give the new item a size. You can start typing right away. On touch screens, **Select all** and **Paste** sit at the bottom of the tools.
+
+## The bar for what you selected
+
+Select something and a bar appears at the top, with what that selection can do. Depending on what you selected:
+
+- **colors** for the fill and for lines and text, with more colors when you hover over them, or tap **+** after them;
+- **A−** and **A+** for the text size;
+- **Arrange**, to align, distribute and size several items;
+- the arrow's style and arrowheads;
+- **Change the shape**, **See-through** and **Mono** (a fixed-width font);
+- **Lock**, **Group** and **Ungroup**;
+- **Front** and **Back**, **Duplicate** and **Delete**.
+
+On touch screens, the bar also has **Edit**, **Select several** and **Copy**.
+
+## Bottom right
+
+- **−**, the zoom level, and **+**. Click the zoom level to go back to 100%.
+- **Fit** shows everything on the board.
+- **Frames** opens the list of the board's frames. See [Frames](/build/frames).
+
+## Help in the app
+
+- Hover over a button to see what it does and its keyboard shortcut.
+- **?** › **Keyboard shortcuts** (Ctrl/⌘ /) lists every shortcut and touch gesture. They are also in this guide: [Keyboard shortcuts and gestures](/help/shortcuts).
+- An empty board shows a short hint to get you started.

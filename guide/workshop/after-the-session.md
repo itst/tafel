@@ -7,6 +7,8 @@ Export the board to keep it: **Boards** › **Export this board**.
 - **JSON (Tafel board)** is a copy you can import again later, on any device, with **Import board…**.
 - **SVG image**, **PNG image** and **PDF** are pictures of the whole board, to send around or print.
 
+More in [Export and import](/files/export-and-import).
+
 Every participant's browser also keeps its own copy of the board. That copy is not a backup: browsers can clear stored data.
 
 ## How long the board stays on the server

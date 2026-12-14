@@ -25,7 +25,7 @@ You are on the board. It opens where the person running the session wants you to
 
 You see who else is on the board, where their cursors are and what they change, as it happens.
 
-All shortcuts and touch gestures are on [Keyboard shortcuts and gestures](/help/shortcuts).
+More in [Find your way around](/start/find-your-way) and [Move around](/start/move-around). All shortcuts and touch gestures are on [Keyboard shortcuts and gestures](/help/shortcuts).
 
 ## If your connection drops
 

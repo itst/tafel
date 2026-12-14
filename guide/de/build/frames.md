@@ -1,0 +1,23 @@
+# Rahmen
+
+Ein **Rahmen** ist ein Bereich des Boards, der Dinge zusammenhält: ein Abschnitt, ein Schritt eines Workshops, eine Bahn in einem Diagramm. Verschiebst du einen Rahmen, bewegt sich alles darin mit.
+
+## Einen Rahmen hinzufügen
+
+Wähle **Rahmen** (F) und ziehe auf dem Board. Für einen Titel doppelklicke oder doppeltippe auf den schmalen Streifen direkt über dem Rahmen und schreib los.
+
+Ein Doppelklick oder Doppeltipp in einen Rahmen setzt eine Haftnotiz hinein.
+
+## Rahmen verschachteln
+
+Rahmen können in anderen Rahmen liegen, so tief du willst, etwa ein Team in einer Abteilung in einem Unternehmen.
+
+## Durchscheinende Rahmen
+
+Mit **Durchscheinend** wird die Füllung eines Rahmens transparent, sodass ein Bild oder Raster darunter durchscheint.
+
+## Die Rahmenliste
+
+**Rahmen** (unten rechts, oder Umschalt F) listet die Rahmen des Boards auf, wie ein Inhaltsverzeichnis. Ein Klick oder Tipp bringt dich hin.
+
+Auf einem geteilten Board legt die Moderation in derselben Liste fest, wo die Leute ankommen, und verbirgt Rahmen, bis sie an der Reihe sind. Siehe [Die Gruppe anleiten](/de/workshop/guide-the-room).

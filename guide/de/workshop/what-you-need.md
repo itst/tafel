@@ -17,4 +17,4 @@ Manche Server fragen beim Teilen nach einem **Zugangstoken des Servers**, damit 
 
 ## Ohne Server
 
-Tafel funktioniert auch ohne Server, als einzelne Datei auf deinem Computer. Die Boards bleiben dann in deinem Browser und lassen sich nicht live teilen. Zum Vorbereiten eines Boards reicht das: Du kannst es später exportieren und auf einem Server importieren.
+Tafel funktioniert auch ohne Server, [als einzelne Datei auf deinem Computer](/de/start/open-tafel#als-einzelne-datei-auf-deinem-computer). Die Boards bleiben dann in deinem Browser und lassen sich nicht live teilen. Zum Vorbereiten eines Boards reicht das: Du kannst es später exportieren und auf einem Server importieren.

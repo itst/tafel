@@ -1,0 +1,27 @@
+# Your boards
+
+The **Boards** menu, at the top left, holds everything about your boards.
+
+## Switch boards
+
+The menu lists all boards in this browser. Click or tap one to open it.
+
+## Start a new board
+
+**New board…** offers a blank board, **Welcome to Tafel**, or one of the workshop templates. See [Prepare the board](/workshop/prepare) for the templates.
+
+A new blank board asks for a name right away.
+
+## Rename a board
+
+**Rename board…** changes the name of the board you are on. On a shared board, the new name is shared too; the server never sees it.
+
+## Delete a board
+
+**Delete board…** removes the board you are on from this browser, after asking. This cannot be undone, so export the board first if you might need it again.
+
+On a shared board, this deletes only your copy. The board stays on the server for everyone else. To cut everyone off, see [Change the password](/privacy/change-password).
+
+## Several tabs
+
+You can open the same board in several tabs or windows of the same browser. They stay in step with each other.

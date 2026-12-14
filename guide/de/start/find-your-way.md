@@ -1,0 +1,56 @@
+# Sich zurechtfinden
+
+## Die obere Leiste
+
+Von links nach rechts:
+
+- **Boards** öffnet das Menü für deine Boards: zu einem anderen Board wechseln, ein **Neues Board…** beginnen, umbenennen, löschen, importieren und exportieren. Siehe [Deine Boards](/de/files/your-boards).
+- Der **Name** des Boards, auf dem du gerade bist.
+- Die **Leute** auf dem Board, wenn es geteilt ist.
+- **Moderieren**, **Anleiten** und **Timer** auf geteilten Boards. Siehe [Die Gruppe anleiten](/de/workshop/guide-the-room).
+- **Teilen**, um gemeinsam am Board zu arbeiten. Siehe [Teilen und einladen](/de/workshop/share).
+- **Rückgängig** und **Wiederholen**.
+- **?** öffnet die **Tastenkürzel** und **Was ist Tafel?**, eine kurze Erklärung von Tafel mit der Einstellung für die Sprache.
+
+Auf dem Smartphone werden manche davon zu Symbolen, und **Moderieren**, der Timer und **Anleiten** wandern ins Moderationsmenü (die Fahne).
+
+## Die Werkzeuge links
+
+| Werkzeug | Was es tut |
+| --- | --- |
+| **Auswählen** (V) | Dinge auswählen, verschieben und in der Größe ändern. Nachdem du eine Notiz, einen Text, eine Form oder einen Rahmen hinzugefügt hast, kehrt Tafel zu diesem Werkzeug zurück. |
+| **Haftnotiz** (N) | Klicke oder tippe, um eine Haftnotiz zu setzen. |
+| **Text** (T) | Text ohne Hintergrund. |
+| **Formen** (R, O) | Neun Formen, vom Rechteck bis zur Wolke. Siehe [Formen und Symbole](/de/build/shapes-and-icons). |
+| **Rahmen** (F) | Ein Bereich, der Dinge zusammenhält. Siehe [Rahmen](/de/build/frames). |
+| **Stift** (P) | Von Hand zeichnen. Siehe [Bilder und Zeichnen](/de/build/pictures-and-drawing). |
+| **Verbinder** (C) | Von einem Element zu einem anderen ziehen, um sie mit einem Pfeil zu verbinden. Siehe [Pfeile](/de/build/arrows). |
+| **Bild einfügen** | Ein Bild von deinem Gerät hinzufügen. Siehe [Bilder und Zeichnen](/de/build/pictures-and-drawing). |
+
+Wähle ein Werkzeug und klicke oder tippe dann auf das Board, oder ziehe, um dem neuen Element gleich eine Größe zu geben. Du kannst sofort lostippen. Auf Touchscreens findest du **Alles auswählen** und **Einfügen** unten bei den Werkzeugen.
+
+## Die Leiste für deine Auswahl
+
+Wählst du etwas aus, erscheint oben eine Leiste mit allem, was sich mit dieser Auswahl machen lässt. Je nach Auswahl sind das:
+
+- **Farben** für die Füllung und für Linien und Text, mit weiteren Farben, wenn du mit der Maus darauf zeigst oder auf das **+** dahinter tippst;
+- **A−** und **A+** für die Textgröße;
+- **Anordnen**, um mehrere Elemente auszurichten, zu verteilen und in der Größe anzugleichen;
+- Form und Spitzen eines Pfeils;
+- **Form ändern**, **Durchscheinend** und **Mono** (eine Schrift mit fester Zeichenbreite);
+- **Sperren**, **Gruppieren** und **Gruppe auflösen**;
+- **Nach vorn** und **Nach hinten**, **Duplizieren** und **Löschen**.
+
+Auf Touchscreens enthält die Leiste außerdem **Bearbeiten**, **Mehrere auswählen** und **Kopieren**.
+
+## Unten rechts
+
+- **−**, die Zoomstufe und **+**. Ein Klick auf die Zoomstufe führt zurück zu 100 %.
+- **Einpassen** zeigt alles, was auf dem Board ist.
+- **Rahmen** öffnet die Liste der Rahmen des Boards. Siehe [Rahmen](/de/build/frames).
+
+## Hilfe in der App
+
+- Zeigst du mit der Maus auf eine Schaltfläche, erscheint, was sie tut, und ihr Tastenkürzel.
+- **?** › **Tastenkürzel** (Strg/⌘ /) listet alle Tastenkürzel und Touch-Gesten auf. Du findest sie auch in dieser Anleitung: [Tastenkürzel und Gesten](/de/help/shortcuts).
+- Ein leeres Board zeigt einen kurzen Hinweis für den Anfang.

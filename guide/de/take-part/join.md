@@ -26,7 +26,7 @@ Jetzt bist du auf dem Board. Es öffnet sich an der Stelle, an der die Moderatio
 
 Du siehst sofort, wer noch auf dem Board ist, wo die anderen gerade sind und was sie ändern.
 
-Alle Tastenkürzel und Touch-Gesten findest du unter [Tastenkürzel und Gesten](/de/help/shortcuts).
+Mehr dazu unter [Sich zurechtfinden](/de/start/find-your-way) und [Sich auf dem Board bewegen](/de/start/move-around). Alle Tastenkürzel und Touch-Gesten findest du unter [Tastenkürzel und Gesten](/de/help/shortcuts).
 
 ## Wenn die Verbindung abbricht
 

@@ -1,0 +1,25 @@
+# Notizen und Text
+
+## Haftnotizen
+
+- **Hinzufügen:** Doppelklick oder Doppeltipp auf eine leere Stelle, dann losschreiben. Oder wähle **Haftnotiz** (N) und klicke, tippe oder ziehe auf dem Board.
+- **Bearbeiten:** Doppelklick oder Doppeltipp auf die Notiz, oder auswählen und die Eingabetaste drücken. Mit Esc oder Strg/⌘ Eingabe bist du fertig.
+- **Farbe:** Wähle die Notiz aus und dann eine Farbe in der Leiste oben.
+
+Ein Doppelklick in einen Rahmen setzt die Notiz in diesen Rahmen.
+
+## Text
+
+**Text** (T) fügt Text ohne Hintergrund hinzu, für Überschriften und Erklärungen. Du bearbeitest ihn wie eine Notiz.
+
+## Text, der passt
+
+Text, der nicht in seine Notiz oder Form passt, wird kleiner, bis er passt. **A−** und **A+** in der Leiste oben (oder Strg/⌘ Umschalt , und Strg/⌘ Umschalt .) legen fest, mit welcher Größe er beginnt.
+
+## Schrift mit fester Zeichenbreite
+
+**Mono** in der Leiste oben setzt den Text in eine Schrift mit fester Zeichenbreite, für Code, Tabellen aus Zeichen und Textgrafik.
+
+## Text einfügen
+
+Fügst du Text aus einer anderen App ein, wird daraus eine Haftnotiz. Kopierst du umgekehrt Notizen aus Tafel und fügst sie in einer anderen App ein, erhältst du ihren Text, eine Notiz pro Absatz.

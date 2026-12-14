@@ -27,7 +27,7 @@ The [user guide](https://itst.github.io/tafel/) explains all of it in depth, in 
 1. Download `tafel.html` from the [latest release](../../releases/latest).
 2. Open it in a current browser: double-click it, or drag it into a browser window.
 
-Boards are saved in your browser and work offline. Export them from the **Boards** menu to keep a copy or move them to another browser. Sharing needs a server.
+Boards are saved in your browser and work offline. Export them from the **Boards** menu to keep a copy or move them to another browser. Sharing needs a server. See [Get started](https://itst.github.io/tafel/start/open-tafel) and [Build a board](https://itst.github.io/tafel/build/notes-and-text).
 
 ## Join a board
 

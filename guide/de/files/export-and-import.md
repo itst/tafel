@@ -1,0 +1,31 @@
+# Exportieren und importieren
+
+## Exportieren
+
+**Boards** › **Dieses Board exportieren** speichert das ganze Board als Datei:
+
+| Format | Wofür |
+| --- | --- |
+| **JSON (Tafel-Board)** | Eine Kopie, die du auf jedem Gerät wieder importieren kannst. Die Datei endet auf `.tafel.json`. |
+| **SVG-Bild** | Ein Vektorbild: in jeder Größe scharf, für Dokumente und Folien. |
+| **PNG-Bild** | Ein Bild zum Verschicken oder für eine Website. |
+| **PDF** | Eine Seite in der Größe des Boards, zum Verschicken oder Drucken. |
+
+Gut zu wissen:
+
+- Exporte entstehen in deinem Browser. Sie funktionieren offline, und nichts wird irgendwohin geschickt.
+- PNG und PDF werden in doppelter Größe des Boards gezeichnet, bei sehr großen Boards kleiner. Das PDF enthält ein Bild des Boards; sein Text lässt sich daher nicht markieren.
+- SVG, PNG und PDF zeigen die Abstimmungsergebnisse, die du nicht ausgeblendet hast. JSON-Dateien enthalten keine Ergebnisse.
+- In den Exporten der Teilnehmenden fehlen Rahmen, die die Moderation verborgen hat.
+- Schlägt ein Bildexport fehl, etwa weil das Board sehr groß ist, versuche es mit **SVG-Bild**.
+
+## Importieren
+
+**Boards** › **Board importieren…** öffnet eine Datei als neues Board. Du kannst mehrere Dateien auf einmal wählen.
+
+Tafel importiert:
+
+- **Tafel-Boards** (`.tafel.json`), aus jeder Tafel exportiert;
+- **Conceptboard-Boards**, aus der JSON-Datei, die Conceptboard als Download eines Boards anbietet. Tafel übernimmt, was es kann, als eigene Notizen, Texte, Formen, Linien und Bilder.
+
+Alles in einer importierten Datei wird geprüft, wie alles, was von anderen kommt. Elemente, die Tafel nicht verwenden kann, bleiben draußen, und Tafel sagt, wie viele. Eine Datei, die mehr enthält, als ein Board fasst (5.000 Elemente oder 50 MB), wird nicht importiert.

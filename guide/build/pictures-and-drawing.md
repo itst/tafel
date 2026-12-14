@@ -16,7 +16,7 @@ Every picture is re-encoded before it goes on the board:
 
 - It is made at most 2048 pixels wide or tall.
 - Hidden metadata is removed, such as the place where a photo was taken.
-- Photos become JPEG; pictures with transparency become PNG. Animated GIFs become still pictures.
+- Photos (JPEG, WebP, AVIF) become JPEG. Other pictures become PNG, or JPEG if a PNG would be too large. Animated GIFs become still pictures.
 
 A file may be up to 25 MB, so photos straight from a phone work. After re-encoding, it must be smaller than 4 MB, which photos are.
 

@@ -15,7 +15,7 @@ Gut zu wissen:
 
 - Exporte entstehen in deinem Browser. Sie funktionieren offline, und nichts wird irgendwohin geschickt.
 - PNG und PDF werden in doppelter Größe des Boards gezeichnet, bei sehr großen Boards kleiner. Das PDF enthält ein Bild des Boards; sein Text lässt sich daher nicht markieren.
-- SVG, PNG und PDF zeigen die Abstimmungsergebnisse, die du nicht ausgeblendet hast. JSON-Dateien enthalten keine Ergebnisse.
+- SVG, PNG und PDF enthalten die Abstimmungsergebnisse, die auf dem Board zu sehen sind. JSON-Dateien enthalten keine Ergebnisse.
 - In den Exporten der Teilnehmenden fehlen Rahmen, die die Moderation verborgen hat.
 - Schlägt ein Bildexport fehl, etwa weil das Board sehr groß ist, versuche es mit **SVG-Bild**.
 

@@ -16,7 +16,7 @@ Jedes Bild wird neu codiert, bevor es aufs Board kommt:
 
 - Es wird höchstens 2048 Pixel breit oder hoch.
 - Versteckte Metadaten werden entfernt, etwa der Ort, an dem ein Foto aufgenommen wurde.
-- Fotos werden zu JPEG, Bilder mit Transparenz zu PNG. Animierte GIFs werden zu Standbildern.
+- Fotos (JPEG, WebP, AVIF) werden zu JPEG. Andere Bilder werden zu PNG, oder zu JPEG, wenn ein PNG zu groß wäre. Animierte GIFs werden zu Standbildern.
 
 Eine Datei darf bis zu 25 MB groß sein, damit auch Fotos direkt vom Smartphone funktionieren. Nach dem Neucodieren muss sie kleiner als 4 MB sein, was Fotos dann sind.
 

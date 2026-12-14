@@ -10,7 +10,7 @@ Optionen anhand von Kriterien vergleichen und die Zustimmung prüfen. Etwa 45 Mi
 2. **Optionen (10 min).** Listet die Optionen auf. Auch „nichts tun“ gehört dazu.
 3. **Kriterien (5 min).** Was macht eine Option gut? Nennt 3 bis 5 Kriterien.
 4. **Vergleichen (15 min).** Ein Raster mit den Kriterien oben quer und den Optionen an der Seite. Bewertet jede Zelle: ++, +, 0, −.
-5. **Fist of Five (3 min).** Eine Skala von „0 · Veto“ bis „5 · Volle Zustimmung“ mit einer Reihe von Punkten. Alle setzen einen Punkt auf ihre Zustimmung zur führenden Option. Liegt jemand unter 3, hört zuerst die Bedenken an.
+5. **Fist of Five (3 min).** Eine Skala von „0 · Veto“ bis „5 · Volle Zustimmung“ mit einer Reihe von Punkten. Alle setzen einen Punkt auf ihre Zustimmung zur führenden Option. Liegt jemand unter 3, hört euch zuerst die Bedenken an.
 
 ## Tipps
 

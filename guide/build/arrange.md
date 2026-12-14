@@ -15,7 +15,7 @@
 
 ## Snapping
 
-While you drag, items snap to each other's edges and centres and to equal spacing, and guides show what lines up. Hold Alt to place something freely, without snapping.
+While you drag, items snap to each other's edges and centers and to equal spacing, and guides show what lines up. Hold Alt to place something freely, without snapping.
 
 ## Align, distribute and size
 

@@ -19,7 +19,7 @@ Benennt die drei Rahmen aus Schritt 2 für ein anderes Retrospektiven-Format um:
 - **Mad / Sad / Glad**;
 - **Wind / Anker / Felsen** (Segelboot).
 
-Doppelklicke den Titel eines Rahmens, um ihn umzubenennen.
+Doppelklicke auf den Titel eines Rahmens, um ihn umzubenennen.
 
 ## Auf einem geteilten Board
 

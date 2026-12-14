@@ -47,7 +47,7 @@ Siehe [Exportieren und importieren](/de/files/export-and-import).
 | Stimmen pro Person | 1 bis 20 |
 | Abstimmungsergebnisse auf einem Board | die letzten 50 |
 | Geteiltes Board ohne Änderungen | wird nach 7 Tagen gelöscht, sofern der Server nicht anders eingestellt ist; **Was ist Tafel?** zeigt die Einstellung |
-| Falsche Passwörter | nach 10 innerhalb von 10 Minuten lässt der Server dein Netzwerk warten |
+| Falsche Passwörter | nach 10 Fehlversuchen innerhalb von 10 Minuten lässt der Server dein Netzwerk warten |
 
 Die Zahl der Leute auf einem Board ist nicht fest begrenzt.
 

@@ -15,11 +15,11 @@ Ein Rahmen **Ideen** für die Liste und ein Raster aus vier Feldern: Die Wirkung
 
 ## Die Schritte
 
-0. Fügt die Ideen zum Sortieren unter **Ideen** ein oder schreibt sie auf, eine pro Haftnotiz. Text, den du aus einer anderen App einfügst, wird zur Haftnotiz.
+0. Fügt die Ideen zum Sortieren unter **Ideen** ein oder schreibt sie auf, eine pro Haftnotiz. Text, der aus einer anderen App eingefügt wird, wird zur Haftnotiz.
 1. **Einordnen (15 min).** Ordnet jede Idee im Verhältnis zu den anderen ein, nicht auf einer absoluten Skala.
 2. **Entscheiden (10 min).** Beginnt mit den Quick Wins und besprecht dann die Großen Würfe.
 
 ## Tipps
 
-- Ideen aus einem Brainstorming könnt ihr direkt übernehmen: Wähle sie auf dem anderen Board aus, kopiere sie und füge sie hier ein.
+- Ideen aus einem Brainstorming lassen sich direkt übernehmen: Wähle sie auf dem anderen Board aus, kopiere sie und füge sie hier ein.
 - Schreibt unter **Entscheidungen**, was ihr beschließt, und unter **Maßnahmen**, wer was tut.

@@ -62,5 +62,5 @@ location = /oauth2/auth {
 Either way, this decides who can load the page and connect, and so who can share and join boards on your server.
 
 - It does not replace the board password: everyone let through still needs it for each board, and the server still cannot read any board.
-- The sign-in applies to guests too, so sharing a board with someone outside your organisation means letting them through.
+- The sign-in applies to guests too, so sharing a board with someone outside your organization means letting them through.
 - Nothing here tells Tafel who a person is. Display names stay whatever people type.

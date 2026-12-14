@@ -32,7 +32,7 @@ Zooms so that everything on the board is in view. Shift 1.
 
 ## Frame
 
-An area that holds things together and takes them along when it moves. Frames can nest. See [Frames](/build/frames).
+An area that holds items together and takes them along when it moves. Frames can nest. See [Frames](/build/frames).
 
 ## Group
 
@@ -60,7 +60,7 @@ Someone on a shared board who is not moderating.
 
 ## Private writing
 
-A timer during which everyone's new notes are hidden from the others until the time is up. See [Timer and private writing](/workshop/timer-and-private-writing).
+A timer during which everyone's new notes stay hidden from the others. See [Timer and private writing](/workshop/timer-and-private-writing).
 
 ## Relay, server
 

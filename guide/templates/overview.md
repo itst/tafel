@@ -44,4 +44,4 @@ The timeboxes are suggestions. Change them to suit your group.
 
 ## Without a server
 
-Templates work on boards that are not shared, too. Where a step uses the timer, private writing or voting, which need a shared board, the instructions say what to do instead, for example mark your favourites with a small circle (O).
+Templates work on boards that are not shared, too. Where a step uses the timer, private writing or voting, which need a shared board, the instructions say what to do instead, for example mark your favorites with a small circle (O).

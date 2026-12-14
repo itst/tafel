@@ -3,7 +3,7 @@
 To run a workshop with Tafel, you need:
 
 - **A Tafel server.** People can only work on a board together through a server. You can use:
-  - one your organisation runs: ask your IT department for its address;
+  - one your organization runs: ask your IT department for its address;
   - the public server at [tafel.itst.org](https://tafel.itst.org), which keeps a shared board for 30 days after its last change;
   - your own: see [Run your own server](/hosting/requirements).
 - **A current browser** on a computer or tablet. Moderating works on a phone too, but a larger screen is easier.

@@ -56,7 +56,7 @@ Eine Linie von einem Element zu einem anderen, gezogen mit dem Werkzeug **Verbin
 
 ## Privates Schreiben
 
-Ein Timer, während dessen die neuen Notizen aller vor den anderen verborgen bleiben, bis die Zeit um ist. Siehe [Timer und privates Schreiben](/de/workshop/timer-and-private-writing).
+Ein Timer, bei dem die neuen Notizen aller vor den anderen verborgen bleiben, bis die Zeit um ist. Siehe [Timer und privates Schreiben](/de/workshop/timer-and-private-writing).
 
 ## Punktabstimmung
 
@@ -64,7 +64,7 @@ Eine Runde, in der alle eine Anzahl Stimmen an Elemente auf dem Board vergeben. 
 
 ## Rahmen
 
-Ein Bereich, der Dinge zusammenhält und sie mitnimmt, wenn er verschoben wird. Rahmen lassen sich verschachteln. Siehe [Rahmen](/de/build/frames).
+Ein Bereich, der Elemente zusammenhält und sie mitnimmt, wenn er verschoben wird. Rahmen lassen sich verschachteln. Siehe [Rahmen](/de/build/frames).
 
 ## Relay, Server
 

@@ -23,7 +23,7 @@ Wähle **Verbinder** (C) und ziehe von einem Element zum nächsten. Wähle dann 
 - **Gerade** für wenige Pfeile mit viel Platz;
 - **Gewinkelt** oder **Abgerundet** für dichte Diagramme: Sie führen um Elemente im Weg herum und passen sich an, wenn du etwas verschiebst.
 
-Doppelklicke einen Pfeil, um ihn zu beschriften, etwa mit „ja“ und „nein“ nach einer Entscheidung, und zieh die Beschriftung an die Stelle, an der sie sich am besten liest. **Keine Pfeilspitzen** ergibt einfache Linien, etwa für ein Organigramm oder einen Schaltplan. Siehe [Pfeile](/de/build/arrows).
+Doppelklicke auf einen Pfeil, um ihn zu beschriften, etwa mit „ja“ und „nein“ nach einer Entscheidung, und zieh die Beschriftung an die Stelle, an der sie sich am besten liest. **Keine Pfeilspitzen** ergibt einfache Linien, etwa für ein Organigramm oder einen Schaltplan. Siehe [Pfeile](/de/build/arrows).
 
 ## 4. Mit Rahmen gliedern
 
@@ -45,7 +45,7 @@ Exportiere das Diagramm als **SVG-Bild** für Dokumente und Folien, als **PNG-Bi
 - **Venn-Diagramme:** Nimm Ellipsen mit **Durchscheinend**; wo sie sich überlappen, mischen sich ihre Farben.
 - **Code und ASCII-Grafik:** Setze den Text in **Mono**, die Schrift mit fester Zeichenbreite, damit die Spalten untereinander stehen.
 - **Skizzen:** Zeichne mit dem **Stift** (P) und verbinde Gezeichnetes wie jedes andere Element.
-- **Text in anderen Schriften:** Arabisch, Hebräisch, Chinesisch, Russisch und Emoji funktionieren; Schriften, die von rechts nach links laufen, tun das auch hier.
+- **Andere Schriftsysteme:** Arabisch, Hebräisch, Chinesisch, Russisch und Emoji funktionieren; was von rechts nach links geschrieben wird, läuft auch hier von rechts nach links.
 - **Symbole:** Füge einfarbige SVG-Symbole hinzu und färbe sie wie Text um.
 
 Fertige Diagramme, die so entstanden sind, zeigen die [Beispiele](./examples).

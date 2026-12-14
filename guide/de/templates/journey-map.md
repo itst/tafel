@@ -15,5 +15,5 @@ Den Weg einer Nutzerin oder eines Nutzers abbilden und in Releases schneiden. 60
 
 ## Tipps
 
-- Ihr braucht mehr Schritte? Wähle einen Schritt und seinen Pfeil aus, **dupliziere** beides und verbinde den neuen Schritt mit dem **Verbinder** (C).
+- Mehr Schritte nötig? Wähle einen Schritt und seinen Pfeil aus, **dupliziere** beides und verbinde den neuen Schritt mit dem **Verbinder** (C).
 - Haltet die Details in einer Spalte unter ihrem Schritt, dann lesen sich auch die Schnitte noch als Weg.

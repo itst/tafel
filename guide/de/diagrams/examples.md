@@ -4,9 +4,9 @@ import { withBase } from 'vitepress'
 
 # Beispiele
 
-Diese Diagramme sind in Tafel entstanden, mit den Werkzeugen aus dieser Anleitung. Lade ein Board herunter und importiere es über **Boards** › **Board importieren…**, um zu sehen, wie es gemacht ist: Wähle Dinge aus, sieh dir ihre Einstellungen an und ändere sie.
+Diese Diagramme sind in Tafel entstanden, mit den Werkzeugen aus dieser Anleitung. Lade ein Board herunter und importiere es über **Boards** › **Board importieren…**, um zu sehen, wie es gemacht ist: Wähle Elemente aus, sieh dir ihre Einstellungen an und ändere sie.
 
-Die Boards zeigen bekannte Diagramme, jeweils mit ihrer Quelle auf dem Board. Ihre Texte sind englisch, und die Bilder zeigen die englische Oberfläche.
+Die Boards zeigen bekannte Diagramme, jeweils mit ihrer Quelle auf dem Board. Ihre Texte sind auf Englisch, und die Bilder zeigen die englische Oberfläche.
 
 ## Prozesse und Protokolle
 
@@ -106,7 +106,7 @@ Darwins berühmte Skizze eines Stammbaums des Lebens, mit dem Stift gezeichnet.
 
 ![Hauptorgane der Vereinten Nationen in sechs Sprachen](/showcase/25-un-six-languages.jpg)
 
-Die Organe der Vereinten Nationen in ihren sechs Amtssprachen; Arabisch läuft von rechts nach links, neben Chinesisch und Russisch. Eine Notiz auf Hebräisch, Emoji und Buchstaben mit Akzenten ergänzen es.
+Die Organe der Vereinten Nationen in ihren sechs Amtssprachen; Arabisch läuft von rechts nach links, neben Chinesisch und Russisch. Eine Notiz auf Hebräisch, Emoji und Buchstaben mit Akzenten ergänzen das Board.
 
 <a :href="withBase('/boards/25-un-six-languages.tafel.json')" download>Board herunterladen</a>
 

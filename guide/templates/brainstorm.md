@@ -20,4 +20,4 @@ Collect many ideas, group them, and pick the best. About 40 minutes.
 
 ## On your own
 
-Mark your three favourites with a small circle (O).
+Mark your three favorites with a small circle (O).

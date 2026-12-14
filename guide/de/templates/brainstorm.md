@@ -14,7 +14,7 @@ Viele Ideen sammeln, gruppieren und die besten auswählen. Etwa 40 Minuten.
 
 ## Auf einem geteilten Board
 
-- **Stilles Schreiben:** Starte den Timer mit **Privates Schreiben**. Die Notizen aller bleiben für die anderen verborgen, bis die Zeit um ist, sodass sich niemand an der ersten Idee festhält. Siehe [Timer und privates Schreiben](/de/workshop/timer-and-private-writing).
+- **Stilles Schreiben:** Starte den Timer mit **Privates Schreiben**. Die Notizen aller bleiben für die anderen verborgen, bis die Zeit um ist, sodass niemand an der ersten Idee hängen bleibt. Siehe [Timer und privates Schreiben](/de/workshop/timer-and-private-writing).
 - Nach dem privaten Schreiben legt **Anleiten** › **Notizen verteilen** die Notizen im Rahmen als Raster aus, bereit zum Clustern.
 - **Abstimmen:** Wähle **Abstimmung starten…** mit 3 Stimmen pro Person, über den Rahmen **Clustern**. Am Ende der Runde erscheinen die Summen. Siehe [Punktabstimmung und Ergebnisse](/de/workshop/voting).
 

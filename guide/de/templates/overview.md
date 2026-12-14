@@ -11,13 +11,13 @@ Tafel bringt elf Workshop-Vorlagen mit. Jede ist ein Board, das für ein gängig
 
 Aus der Vorlage wird ein neues, eigenes Board. Ändere darauf, was du willst: Die Vorlage selbst bleibt fürs nächste Mal, wie sie war.
 
-Die Vorlagen sind in der Sprache, auf die Tafel eingestellt ist, Deutsch oder Englisch.
+Die Vorlagen erscheinen in der Sprache, auf die Tafel eingestellt ist: Deutsch oder Englisch.
 
 ## Was jede Vorlage hat
 
 - Einen **Titel** und eine Zeile dazu, wofür das Format gedacht ist und wie lange es dauert.
 - **Nummerierte Rahmen**, einen pro Schritt, mit einer Zeitvorgabe im Titel, zum Beispiel „1 · Stilles Schreiben (8 min)“. Kurze Anleitungen in jedem Rahmen sagen, was zu tun ist.
-- Drei Rahmen am Ende: **Entscheidungen**, **Maßnahmen: wer / was / bis wann** und einen **Themenspeicher** für gute Themen, die nicht hierher gehören.
+- Drei Rahmen am Ende: **Entscheidungen**, **Maßnahmen: wer / was / bis wann** und einen **Themenspeicher** für gute Themen, die nicht hierhergehören.
 
 Die Zeitvorgaben sind Vorschläge. Passe sie an deine Gruppe an.
 
@@ -33,7 +33,7 @@ Die Zeitvorgaben sind Vorschläge. Passe sie an deine Gruppe an.
 | [Jetzt / Als Nächstes / Später](./now-next-later) | Eine Roadmap ohne Termine | etwa 45 min |
 | [Journey / Story Map](./journey-map) | Den Weg einer Nutzerin oder eines Nutzers abbilden und in Releases schneiden | 60 bis 90 min |
 | [Ursachenanalyse](./root-cause) | Herausfinden, warum ein Problem auftritt | etwa 45 min |
-| [Pre-Mortem & Risiken](./pre-mortem) | Sich um die Gründe kümmern, an denen ein Projekt scheitern könnte | etwa 45 min |
+| [Pre-Mortem & Risiken](./pre-mortem) | Die Gründe angehen, aus denen ein Projekt scheitern könnte | etwa 45 min |
 | [Entscheidungsboard](./decision) | Optionen vergleichen und die Zustimmung prüfen | etwa 45 min |
 | [Stakeholder-Map](./stakeholder-map) | Herausfinden, wen ihr einbezieht, und wie | etwa 45 min |
 
@@ -44,4 +44,4 @@ Die Zeitvorgaben sind Vorschläge. Passe sie an deine Gruppe an.
 
 ## Ohne Server
 
-Die Vorlagen funktionieren auch auf Boards, die nicht geteilt sind. Wo ein Schritt eine Abstimmung vorsieht, die ein geteiltes Board braucht, steht in der Anleitung, was du stattdessen tust, zum Beispiel deine Favoriten mit einem kleinen Kreis (O) markieren.
+Die Vorlagen funktionieren auch auf Boards, die nicht geteilt sind. Wo ein Schritt den Timer, privates Schreiben oder eine Abstimmung vorsieht, die ein geteiltes Board brauchen, steht in der Anleitung, was du stattdessen tust, zum Beispiel deine Favoriten mit einem kleinen Kreis (O) markieren.

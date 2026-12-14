@@ -24,4 +24,4 @@ Select headings, instructions and frames, and choose **Lock** (Ctrl/⌘ Shift L)
 
 ## Rename the board
 
-Give the board a name everyone recognises: **Boards** › **Rename board…**.
+Give the board a name everyone recognizes: **Boards** › **Rename board…**.

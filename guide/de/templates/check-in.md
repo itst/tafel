@@ -1,6 +1,6 @@
 # Check-in & Arbeitsvereinbarungen
 
-Beginnt jede Sitzung mit Energie, Erwartungen und Spielregeln. Etwa 20 Minuten.
+Jede Sitzung mit Energie, Erwartungen und Spielregeln beginnen. Etwa 20 Minuten.
 
 [![Ein neues Board aus dieser Vorlage](/shots/de/template-check-in.jpg)](/shots/de/template-check-in.jpg)
 

@@ -47,7 +47,7 @@ See [Export and import](/files/export-and-import).
 | Votes per person | 1 to 20 |
 | Vote results kept on a board | the last 50 |
 | Shared board without changes | deleted after 7 days, unless the server is set otherwise; **What is Tafel?** shows the setting |
-| Wrong passwords | after 10 within 10 minutes, the server makes your network wait |
+| Wrong passwords | after 10 failed tries within 10 minutes, the server makes your network wait |
 
 There is no fixed limit on the number of people on a board.
 

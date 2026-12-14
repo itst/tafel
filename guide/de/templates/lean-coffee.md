@@ -9,7 +9,7 @@ Eine strukturierte Diskussion ohne vorbereitete Agenda. 45 bis 60 Minuten.
 1. **Themen (5 min).** Alle ergänzen Themen, über die sie sprechen möchten, eines pro Haftnotiz.
 2. **Abstimmen (3 min).** Alle haben zwei Stimmen für die Themen, die sie am liebsten besprechen möchten.
 3. **Zu besprechen.** Ordnet die Themen nach Stimmen, die meisten zuerst. Schiebt das oberste nach **Im Gespräch**.
-4. **Im Gespräch.** 8 Minuten pro Thema. Ist die Zeit um, stimmt per Daumen ab: hoch heißt 4 weitere Minuten, sonst geht es weiter.
+4. **Im Gespräch.** 8 Minuten pro Thema. Ist die Zeit um, zeigen alle den Daumen: Hoch heißt 4 weitere Minuten, sonst kommt das nächste Thema dran.
 5. **Besprochen.** Legt neben jedes Thema eine Haftnotiz mit der wichtigsten Erkenntnis.
 
 ## Auf einem geteilten Board

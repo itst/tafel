@@ -13,7 +13,7 @@ You do not need an account and you do not install anything. A current browser on
 2. Under **Your name**, type the name the others should see. It appears next to your cursor.
 3. Type the **Password** and choose **Join**.
 
-You are on the board. It opens where the person running the session wants you to start, zoomed so that notes are easy to read, also on a phone.
+You are on the board. It opens where the person running the session wants you to start, zoomed so that notes are easy to read, even on a phone.
 
 ## Find your way around
 
@@ -23,7 +23,7 @@ You are on the board. It opens where the person running the session wants you to
 - **Move something:** drag it.
 - **Undo** takes back only your own changes, never someone else's.
 
-You see who else is on the board, their cursors and what they change, as it happens.
+You see who else is on the board, where their cursors are and what they change, as it happens.
 
 All shortcuts and touch gestures are on [Keyboard shortcuts and gestures](/help/shortcuts).
 

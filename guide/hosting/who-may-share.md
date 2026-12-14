@@ -4,7 +4,7 @@ Anyone who can open Tafel on your server can **join** a board, if they have its 
 
 ## With a token (recommended)
 
-Set `CREATE_TOKEN` in `/etc/tafel.env`, and restart. Whoever shares a board must then enter that token as the **Server access token** in the **Share** dialog. Participants never need it.
+Set `CREATE_TOKEN` in `/etc/tafel.env` and restart the relay. Whoever shares a board must then enter that token as the **Server access token** in the **Share** dialog. Participants never need it.
 
 ```sh
 CREATE_TOKEN=put-a-long-random-text-here
@@ -20,7 +20,7 @@ With `CREATE_TOKENS`, you hand out several tokens, each with a name:
 CREATE_TOKENS=anna:long-random-text,team-b:other-random-text
 ```
 
-Any of them allows sharing a new board, and the log says which one did, for example `Created board <id> (token "anna")`. To withdraw a token, remove it and restart.
+Any of them allows sharing a new board, and the log says which one did, for example `Created board <id> (token "anna")`. To withdraw a token, remove it and restart the relay.
 
 - Names: letters, digits, `_` and `-`, at most 32 characters.
 - Tokens: no comma, at most 256 characters.

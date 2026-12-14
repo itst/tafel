@@ -1,7 +1,7 @@
 # Update to a new release
 
 1. Download the new `tafel-server-<version>.tar.gz` from the [latest release](https://github.com/itst/tafel/releases/latest).
-2. Unpack it over the old one:
+2. Unpack it over the old installation:
 
    ```sh
    sudo tar -xzf tafel-server-v1.2.0.tar.gz -C /opt

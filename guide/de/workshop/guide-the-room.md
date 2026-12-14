@@ -1,6 +1,6 @@
 # Die Gruppe anleiten
 
-Auf einem geteilten Board kann jede Person **Moderieren** einschalten. Alle sehen, wer moderiert. Auf dem Smartphone steckt **Moderieren** im Moderationsmenü, der Fahne in der oberen Leiste. Wer das Board verlässt, beendet damit auch das Moderieren.
+Auf einem geteilten Board kann jede Person **Moderieren** einschalten. Alle sehen, wer moderiert. Auf dem Smartphone findest du **Moderieren** im Moderationsmenü (die Fahne in der oberen Leiste). Wer das Board verlässt, beendet damit auch das Moderieren.
 
 Während du moderierst, kannst du die Gruppe über das Menü **Anleiten** und das Panel **Rahmen** führen. Was du dort einstellst, gilt für die **Teilnehmenden**: alle auf dem Board, die nicht moderieren.
 
@@ -20,11 +20,11 @@ Wähle im Panel **Rahmen** neben einem Rahmen **Start**. Das Board öffnet sich 
 
 ## Rahmen verbergen, bis sie dran sind
 
-Wähle im Panel **Rahmen** neben einem Rahmen **Verbergen**. Die Teilnehmenden sehen den Rahmen dann verdeckt, und nichts, was ganz darin liegt, auch keine Pfeile zu diesen Elementen. Sie können den Rahmen nicht auswählen und nichts darin hinzufügen, und auch ihre SVG-, PNG- und PDF-Exporte lassen ihn aus.
+Wähle im Panel **Rahmen** neben einem Rahmen **Verbergen**. Die Teilnehmenden sehen den Rahmen dann nur noch verdeckt. Was ganz darin liegt, sehen sie nicht, auch keine Pfeile dorthin. Sie können den Rahmen nicht auswählen und nichts darin hinzufügen, und auch ihre SVG-, PNG- und PDF-Exporte lassen ihn aus.
 
 - **Zeigen** deckt den Rahmen auf, **Alle zeigen** alle verborgenen Rahmen.
 - Ein verborgener Rahmen bleibt verborgen, auch wenn alle gehen, bis jemand aus der Moderation ihn zeigt.
-- Auf verborgenen Elementen gibt es für Teilnehmende keine Abstimmungsknöpfe.
+- Bei verborgenen Elementen sehen Teilnehmende kein **+** zum Abstimmen.
 
 Verbergen hilft der Gruppe, beim Thema zu bleiben; geheim hält es nichts. Siehe [Was Moderation nicht schützt](/de/privacy/moderation-limits).
 
@@ -36,4 +36,4 @@ Mit **Layout sperren** können Teilnehmende gesperrte Elemente nicht entsperren.
 
 Wähle unter **Werkzeuge der Teilnehmenden** **Alle**, **Nur Notizen** oder **Notizen, Text und Pfeile**. Die übrigen Werkzeuge verschwinden aus der Werkzeugleiste der Teilnehmenden, und ein Hinweis sagt ihnen, warum. Einfügen und der Doppelklick für eine neue Notiz funktionieren weiter.
 
-Die Auswahl gilt nur, solange jemand moderiert. Hört die letzte moderierende Person auf oder verlässt das Board, bekommen die Teilnehmenden alle Werkzeuge zurück; kommt wieder jemand in die Moderation, gilt die Auswahl erneut.
+Die Auswahl gilt nur, solange jemand moderiert. Hört die letzte moderierende Person auf oder verlässt das Board, bekommen die Teilnehmenden alle Werkzeuge zurück; moderiert wieder jemand, gilt die Auswahl erneut.

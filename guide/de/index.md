@@ -24,6 +24,6 @@ features:
     details: Was verschlüsselt ist, was der Server sieht und was Moderation nicht schützt.
     link: /de/privacy/how-sharing-works
   - title: Ich betreibe einen Server
-    details: Richte Tafel für dein Team auf deinem eigenen Server ein, pflege und aktualisiere es.
+    details: Richte Tafel auf deinem eigenen Server für dein Team ein, pflege es und halte es aktuell.
     link: /de/hosting/requirements
 ---

@@ -34,7 +34,7 @@ The copies of boards in your browser are not encrypted. Anyone who uses the same
 
 ## Pictures you add
 
-Images you add are re-encoded before they go on the board. This removes hidden metadata, such as the place where a photo was taken. Tafel stores only PNG and JPEG images, inside the board, and never loads pictures from other sites.
+Images you add are re-encoded before they go on the board. This removes hidden metadata, such as the place where a photo was taken. Tafel stores images only as PNG or JPEG, inside the board itself, and never loads pictures from other sites.
 
 ## Protection against guessing
 

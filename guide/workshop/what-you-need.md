@@ -9,7 +9,7 @@ To run a workshop with Tafel, you need:
 - **A current browser** on a computer or tablet. Moderating works on a phone too, but a larger screen is easier.
 - **A second channel** to send the password, separately from the link: chat, phone, or the chat of a video call.
 
-Participants need only a browser and the link and password you send them. They do not need an account and install nothing.
+Participants need only a browser and the link and password you send them. They need no account and install nothing.
 
 ## A server token
 

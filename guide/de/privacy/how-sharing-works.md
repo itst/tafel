@@ -2,17 +2,17 @@
 
 ## Boards bleiben auf deinem Gerät
 
-Deine Boards werden in deinem Browser gespeichert. Solange du ein Board nicht teilst, verlässt es dein Gerät nie. Tafel hat keine Konten, keine Werbung, keine Statistik und keine Tracker, und es lädt nichts von anderen Websites.
+Deine Boards werden in deinem Browser gespeichert. Solange du ein Board nicht teilst, verlässt es dein Gerät nie. Tafel hat keine Konten, keine Werbung, keine Nutzungsstatistik und keine Tracker und lädt nichts von anderen Websites.
 
 ## Ein Link und ein Passwort
 
-**Teilen** erstellt einen Link, geschützt durch ein Passwort, das du wählst. Alle, die beides haben, können das Board sehen und ändern, gemeinsam und live. Verschicke beides getrennt, damit niemand, der eines sieht, auch das andere hat.
+**Teilen** erstellt einen Link, geschützt durch ein Passwort, das du wählst. Alle, die beides haben, können das Board sehen und ändern, gemeinsam und live. Verschick beides auf getrennten Wegen, damit niemand, der das eine mitliest, auch das andere hat.
 
 Das Passwort ist das einzige Geheimnis, das ein geteiltes Board schützt. Deshalb verlangt Tafel mindestens 12 Zeichen. Länger ist besser.
 
-## Verschlüsselt, bevor es geht
+## Verschlüsselt, bevor es deinen Browser verlässt
 
-Bevor ein geteiltes Board deinen Browser verlässt, verschlüsselt dein Browser es mit dem Passwort. Der Server speichert das verschlüsselte Board nur und gibt es weiter. Er erfährt das Passwort nie und kann das Board deshalb nicht lesen. Das können nur Browser, die das Passwort kennen.
+Bevor ein geteiltes Board deinen Browser verlässt, verschlüsselt der Browser es mit dem Passwort. Der Server speichert das verschlüsselte Board nur und reicht es weiter. Er erfährt das Passwort nie und kann das Board deshalb nicht lesen. Das können nur Browser, die das Passwort kennen.
 
 Für alle, die es genau wissen wollen: Verschlüsselt wird mit AES-256-GCM, mit einem Schlüssel, der per PBKDF2-SHA256 mit 600.000 Iterationen aus dem Passwort abgeleitet wird.
 
@@ -26,7 +26,7 @@ Der Server sieht:
 - Größe und Zeitpunkt von Änderungen;
 - die IP-Adressen der Browser, die sich verbinden.
 
-Den Inhalt, den Namen des Boards und die Namen der Leute sieht er nicht.
+Den Inhalt, den Namen des Boards und die Namen, die die Leute eingeben, sieht er nicht.
 
 ## Was unverschlüsselt bleibt
 
@@ -34,7 +34,7 @@ Die Kopien der Boards in deinem Browser sind nicht verschlüsselt. Alle, die den
 
 ## Bilder, die du hinzufügst
 
-Bilder, die du hinzufügst, werden neu kodiert, bevor sie aufs Board kommen. Das entfernt versteckte Metadaten, etwa den Ort, an dem ein Foto aufgenommen wurde. Tafel speichert nur PNG- und JPEG-Bilder, im Board selbst, und lädt nie Bilder von anderen Websites.
+Bilder, die du hinzufügst, werden neu codiert, bevor sie aufs Board kommen. Das entfernt versteckte Metadaten, etwa den Ort, an dem ein Foto aufgenommen wurde. Tafel speichert Bilder nur als PNG oder JPEG im Board selbst und lädt nie Bilder von anderen Websites.
 
 ## Schutz gegen Raten
 

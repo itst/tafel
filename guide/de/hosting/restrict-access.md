@@ -2,7 +2,7 @@
 
 Das Passwort schützt jedes Board. Wenn du außerdem einschränken willst, wer Tafel überhaupt öffnen kann, tu das im Reverse Proxy: Tafel hat keine Benutzerkonten.
 
-Beide Beispiele erweitern den Block `location /tafel/` aus [Hinter nginx](./nginx). Alle seine Zeilen bleiben, auch die Zeilen `Host` und `Upgrade`.
+Beide Beispiele erweitern den Block `location /tafel/` aus [Hinter nginx](./nginx). Alle Zeilen von dort bleiben erhalten, auch `Host` und `Upgrade`.
 
 ## Nur bestimmte Netze
 
@@ -24,9 +24,9 @@ location /tafel/ {
 }
 ```
 
-## Nur Leute, die über dein Single Sign-on angemeldet sind
+## Nur mit Anmeldung über Single Sign-on
 
-Das geht über einen identitätsbewussten Proxy, der auf nginx' `auth_request` antwortet; oauth2-proxy und Authelia können das. Die Pfade unten sind die von oauth2-proxy, auf Port 4180:
+Das geht über einen Identity-Aware Proxy, der auf `auth_request` von nginx antwortet; oauth2-proxy und Authelia können das. Die Pfade unten gelten für oauth2-proxy auf Port 4180:
 
 ```nginx
 location /tafel/ {
@@ -59,8 +59,8 @@ location = /oauth2/auth {
 
 ## Was das bewirkt und was nicht
 
-So oder so entscheidet das, wer die Seite laden und sich verbinden kann, und damit, wer auf deinem Server Boards teilen und ihnen beitreten kann.
+In beiden Fällen legst du fest, wer die Seite laden und sich verbinden kann, und damit auch, wer auf deinem Server Boards teilen und ihnen beitreten kann.
 
-- Das Passwort des Boards ersetzt es nicht: Alle, die durchgelassen werden, brauchen es trotzdem für jedes Board, und der Server kann weiterhin kein Board lesen.
-- Die Anmeldung gilt auch für Gäste. Ein Board mit jemandem außerhalb deiner Organisation zu teilen, heißt, diese Person durchzulassen.
+- Das ersetzt nicht das Passwort des Boards: Alle, die durchgelassen werden, brauchen es trotzdem für jedes Board, und der Server kann weiterhin kein Board lesen.
+- Die Anmeldung gilt auch für Gäste. Willst du ein Board mit jemandem außerhalb deiner Organisation teilen, musst du diese Person also durchlassen.
 - Nichts davon sagt Tafel, wer jemand ist. Die angezeigten Namen bleiben, was die Leute eintippen.

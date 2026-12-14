@@ -8,14 +8,14 @@
 4. If your server asks for a **Server access token**, enter it.
 5. Choose **Create link**.
 
-The dialog shows the link, and the frame at which people will arrive. To choose another frame, see [Start frame](./guide-the-room#start-frame).
+The dialog shows the link and the frame at which people will arrive. To choose another frame, see [Start frame](./guide-the-room#start-frame).
 
 ## Send link and password separately
 
 Send the link one way and the password another, for example the link by email and the password in the video call's chat. Anyone with both can view and change the board.
 
 ::: warning Passwords cannot be recovered
-Tafel encrypts the board in your browser, with the password. The server cannot read the board, so nobody can recover a lost password. Keep it until the session is over.
+Tafel encrypts the board in your browser with the password. The server cannot read the board, so nobody can recover a lost password. Keep it until the session is over.
 :::
 
 ## What participants do

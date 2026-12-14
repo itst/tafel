@@ -11,7 +11,7 @@ Both need [moderation](./guide-the-room) switched on. On a phone, **Start timerâ
 ## The timer
 
 1. Choose **Start timerâ€¦**.
-2. Pick 1, 3, 5 or 10 minutes, or type the minutes (up to 99).
+2. Pick 1, 3, 5 or 10 minutes, or type any number up to 99.
 3. Choose **Start**.
 
 Everyone on the board sees the same countdown. The last minute is highlighted, and zero gives a visual signal. A beep is optional: each person switches on **Sound** for themselves.

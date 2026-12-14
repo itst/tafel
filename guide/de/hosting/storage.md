@@ -8,7 +8,7 @@ Das Relay löscht geteilte Boards, die 7 Tage lang niemand geändert hat. Mit `M
 
 - Das Relay prüft stündlich, zum ersten Mal eine Stunde nach dem Start.
 - Ein Board zu öffnen oder anzusehen ist keine Änderung, aber solange jemand ein Board offen hat, wird es nie gelöscht.
-- Wer auf einem Board ist, sieht in dessen letzten zwei Tagen eine Warnung mit dem Datum, bei einem kürzeren Zeitraum in dessen zweiter Hälfte.
+- Wer auf einem Board ist, sieht in den letzten zwei Tagen vor dem Löschen eine Warnung mit dem Datum, bei einem kürzeren Zeitraum in dessen zweiter Hälfte.
 - Jede Löschung wird protokolliert.
 
 ## Der Papierkorb
@@ -20,8 +20,8 @@ Ein entferntes Board ist nicht sofort weg. Seine zwei Dateien wandern nach `DATA
 
 ## Was die Leute auf dem Board sehen
 
-Ein Board zu entfernen nimmt es nur vom Server. Die Teilnehmenden behalten ihre lokale Kopie, und ein roter Balken sagt ihnen, dass das Board nicht mehr auf dem Server ist. Alle können es mit **Neu teilen** unter einem neuen Link und Passwort zurückbringen.
+Entfernen nimmt ein Board nur vom Server. Die Teilnehmenden behalten ihre lokale Kopie, und ein roter Balken weist sie darauf hin, dass das Board nicht mehr auf dem Server ist. Alle können es mit **Neu teilen** wieder auf den Server stellen, mit neuem Link und neuem Passwort.
 
 ## Wenn die Platte voll wird
 
-Hat die Platte mit `DATA_DIR` weniger freien Platz als `MIN_FREE_BYTES` (anfangs 1 GB), speichert das Relay keine Änderungen mehr, legt keine Boards an und schreibt das ins Protokoll. Die Leute können ihre Boards weiter öffnen und erfahren, dass der Server voll ist; ihre Änderungen bleiben in ihren Browsern, bis wieder Platz ist.
+Hat die Platte mit `DATA_DIR` weniger freien Platz als `MIN_FREE_BYTES` (standardmäßig 1 GB), speichert das Relay keine Änderungen mehr, legt keine Boards an und schreibt das ins Protokoll. Die Leute können ihre Boards weiter öffnen und erfahren, dass der Server voll ist; ihre Änderungen bleiben in ihren Browsern, bis wieder Platz ist.

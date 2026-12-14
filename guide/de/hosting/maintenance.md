@@ -2,17 +2,17 @@
 
 ## Das Protokoll
 
-Das Relay schreibt auf die Standardausgabe, die systemd sammelt:
+Das Relay schreibt sein Protokoll auf die Standardausgabe; systemd sammelt es:
 
 ```sh
 journalctl -u tafel
 ```
 
-Es protokolliert neue Boards (mit dem Namen des Tokens, das sie angelegt hat), Löschungen, Entfernungen und Wiederherstellungen, Probleme mit seinen Einstellungen und wenn die Platte zu voll wird. Außerdem warnt es einmal, wenn Anfragen über einen Proxy kommen, während `TRUST_PROXY` auf `0` steht.
+Es protokolliert neue Boards (mit dem Namen des Tokens, das sie angelegt hat), Löschungen, Entfernungen und Wiederherstellungen, Probleme mit seinen Einstellungen und knappen Speicherplatz. Außerdem warnt es einmal, wenn Anfragen über einen Proxy kommen, während `TRUST_PROXY` auf `0` steht.
 
 ## Boards auflisten, entfernen und wiederherstellen
 
-Setze `ADMIN_TOKEN`, um Boards aufzulisten, zu entfernen und wiederherzustellen, ohne Dateien anzufassen. Es muss mindestens 20 Zeichen lang sein; `openssl rand -hex 24` erzeugt eines. Ohne es gibt es diese Adressen nicht.
+Setze `ADMIN_TOKEN`, um Boards aufzulisten, zu entfernen und wiederherzustellen, ohne Dateien anzufassen. Es muss mindestens 20 Zeichen lang sein; `openssl rand -hex 24` erzeugt eines. Ohne dieses Token gibt es die folgenden Adressen nicht.
 
 Die Beispiele gehen von Tafel unter `https://example.com/tafel/` aus:
 
@@ -28,6 +28,6 @@ curl -X DELETE -H "Authorization: Bearer $ADMIN_TOKEN" https://example.com/tafel
 curl -X POST -H "Authorization: Bearer $ADMIN_TOKEN" https://example.com/tafel/admin/boards/<id>/restore
 ```
 
-Die Liste enthält für jedes Board die Kennung, die Größe in Bytes, den Zeitpunkt der letzten Änderung, die Zahl der Verbundenen und ob es im Papierkorb liegt. Mehr weiß der Server nicht: Er hat keine Namen, Titel oder Inhalte. Die Kennung ist die aus dem Link des Boards; wer ein Board entfernt haben möchte, kann dir also den Link schicken.
+Die Liste enthält für jedes Board die Kennung, die Größe in Bytes, den Zeitpunkt der letzten Änderung, die Zahl der verbundenen Personen und ob es im Papierkorb liegt. Mehr weiß der Server nicht: Er hat keine Namen, Titel oder Inhalte. Die Kennung ist die aus dem Link des Boards; wer ein Board entfernt haben möchte, kann dir also den Link schicken.
 
-Falsche Admin-Tokens sind begrenzt: Nach 10 von einer Adresse muss diese Adresse 10 Minuten warten. Sie werden getrennt von falschen Board-Passwörtern gezählt, damit eine teilnehmende Person, die sich beim Passwort vertippt, dich nicht aussperrt, und umgekehrt. Entfernungen und Wiederherstellungen werden protokolliert.
+Fehlversuche mit dem Admin-Token sind begrenzt: Nach 10 falschen Versuchen von einer Adresse muss diese 10 Minuten warten. Sie werden getrennt von falschen Board-Passwörtern gezählt, damit eine teilnehmende Person, die sich beim Passwort vertippt, dich nicht aussperrt, und umgekehrt. Entfernungen und Wiederherstellungen werden protokolliert.

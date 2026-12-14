@@ -1,11 +1,11 @@
 # Punktabstimmung und Ergebnisse
 
-Abstimmen braucht eingeschaltete [Moderation](./guide-the-room).
+Um abstimmen zu lassen, musst du [moderieren](./guide-the-room).
 
 ## Eine Runde starten
 
 1. Wähle **Abstimmung starten…**.
-2. Lege die **Stimmen pro Person** fest: 1 bis 20, anfangs 3.
+2. Lege die **Stimmen pro Person** fest: 1 bis 20, voreingestellt sind 3.
 3. Hat jede Person mehr als eine Stimme, entscheide, ob du **Mehrere Stimmen für ein Element erlauben** willst.
 4. Wähle unter **Abstimmen über** das ganze Board oder einen Rahmen. Vorausgewählt ist der Rahmen, den du gerade siehst.
 5. Wähle **Abstimmung starten**.
@@ -18,12 +18,12 @@ Die Teilnehmenden klicken oder tippen auf **+** unter einem Element, um abzustim
 
 ## Die Runde beenden
 
-Nur die Moderation kann die Runde beenden, mit **Abstimmung beenden**. Dann zeigt jedes Element seine Summe, und eine Rangliste erscheint.
+Nur die Moderation kann die Runde beenden, mit **Abstimmung beenden**. Dann zeigt jedes Element seine Stimmenzahl, und eine Rangliste erscheint.
 
 ## Ergebnisse
 
 Die letzten 50 Ergebnisse bleiben auf dem Board.
 
 - **Auf dem Board ausblenden** blendet die Zahlen eines Ergebnisses nur für dich aus; **Auf dem Board zeigen** holt sie zurück.
-- Nur die Moderation kann ein Ergebnis **Löschen**, für alle.
+- Ein Ergebnis **Löschen** kann nur die Moderation; es verschwindet dann für alle.
 - SVG-, PNG- und PDF-Exporte zeigen die Zahlen des neuesten Ergebnisses, das du nicht ausgeblendet hast. Exporte als JSON (Tafel-Board) enthalten keine Ergebnisse.

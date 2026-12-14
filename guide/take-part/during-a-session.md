@@ -6,7 +6,7 @@ The person running a session is a **moderator**. Moderators can start a timer an
 
 Everyone sees who is moderating. On a phone, a moderator shows as an "M" badge.
 
-## You are moved somewhere else
+## Your view moves somewhere else
 
 When a moderator chooses **Bring everyone here**, your view moves to what they see. This happens once; afterwards you can move around freely again. If you are typing at that moment, you are not interrupted.
 

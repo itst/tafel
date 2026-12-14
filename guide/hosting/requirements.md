@@ -8,11 +8,11 @@ To run one, you need:
 - **Node.js 22.18 or newer.**
 - **A reverse proxy that provides HTTPS**, such as Caddy or nginx.
 
-The server package holds everything else: the page, the relay that passes changes between browsers, with its one dependency bundled, and the license notices. No database, no build step.
+The server package holds everything else: the page, the relay that passes changes between browsers (its one dependency is bundled), and the license notices. No database, no build step.
 
 ## Why HTTPS is required
 
-Browsers provide the encryption that Tafel needs only on HTTPS pages, and on `localhost`. Opened via `http://<ip>:<port>`, Tafel works for boards on that computer, but **Share** and **Join** are disabled, with a hint.
+Browsers provide the encryption Tafel needs only on HTTPS pages and on `localhost`. Opened via `http://<ip>:<port>`, Tafel works for boards on that computer, but **Share** and **Join** are disabled, and a hint says why.
 
 ## How much it needs
 

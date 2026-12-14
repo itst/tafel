@@ -4,12 +4,12 @@ Moderation hilft einer Gruppe, sich zu konzentrieren. Vor Leuten, die das Passwo
 
 ## Mit dem Passwort geht alles
 
-- **Alle können Moderieren einschalten.** Moderation ist ein Modus, kein Recht. Alle sehen, wer moderiert.
+- **Alle können Moderieren einschalten.** Moderieren ist ein Modus, keine Berechtigung. Alle sehen, wer moderiert.
 - **Wer das Passwort hat, kann das ganze Board lesen und ändern**, auch was die Moderation verborgen oder gesperrt hat, und es durch Neu-Teilen sogar vom Server löschen.
 
 ## Verborgene Rahmen sind nur in der Oberfläche verborgen
 
-Der Inhalt eines verborgenen Rahmens steckt im Board wie alles andere. Die Oberfläche zeigt ihn den Teilnehmenden nicht, aber wer das Passwort hat, kann ihn mit den Entwicklerwerkzeugen des Browsers lesen, durch Einschalten von **Moderieren** oder mit einer älteren Version der Seite. Lege nichts in einen verborgenen Rahmen, was Teilnehmende nicht sehen dürfen.
+Der Inhalt eines verborgenen Rahmens steckt im Board wie alles andere. Die Oberfläche zeigt ihn den Teilnehmenden nicht, aber wer das Passwort hat, kann ihn trotzdem lesen: mit den Entwicklerwerkzeugen des Browsers, durch Einschalten von **Moderieren** oder mit einer älteren Version der Seite. Lege nichts in einen verborgenen Rahmen, was Teilnehmende nicht sehen dürfen.
 
 ## Stimmen sind nur in der Oberfläche verdeckt
 
@@ -17,7 +17,7 @@ Bis eine Runde endet, sieht jede Person nur ihre eigenen Stimmen. Stimmzettel tr
 
 ## Privates Schreiben hängt an jedem Browser
 
-Beim privaten Schreiben bleiben die Änderungen der Teilnehmenden in ihren eigenen Browsern, die anderen bekommen sie also wirklich nicht. Aber nichts zwingt einen Browser, sie zurückzuhalten: Wer **Moderieren** einschaltet, eine ältere Version der Seite nutzt oder einen veränderten Browser, schickt sie sofort.
+Beim privaten Schreiben bleiben die Änderungen der Teilnehmenden in ihren eigenen Browsern, die anderen bekommen sie also wirklich nicht. Aber nichts zwingt einen Browser, sie zurückzuhalten: Wer **Moderieren** einschaltet, eine ältere Version der Seite nutzt oder einen veränderten Browser verwendet, schickt sie sofort ab.
 
 ## Einschränkungen und Sperren
 

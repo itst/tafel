@@ -20,5 +20,5 @@ Export boards you want to keep: **Boards** › **Export this board** › **JSON 
 
 Browsers do clear stored data:
 
-- **Safari** deletes a site's data after 7 days of use without a visit to that site. On iPad and iPhone, add Tafel to your Home Screen (Share › Add to Home Screen) and open it from there to keep your boards. The Home Screen app keeps its own boards, separate from Safari's; move them with export and import.
+- **Safari** deletes a site's data once you have used Safari for 7 days without visiting that site. On iPad and iPhone, add Tafel to your Home Screen (Share › Add to Home Screen) and open it from there to keep your boards. The Home Screen app keeps its own boards, separate from Safari's; move them with export and import.
 - **On Android**, the browser may delete stored data when the device runs out of space. Installing Tafel (Chrome menu › Add to Home screen, or Install app) makes that much less likely. The installed app shares its boards with Chrome.

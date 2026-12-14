@@ -2,7 +2,7 @@
 
 To change the password, or to shut someone out:
 
-1. Click **Shared** (the **Share** button of a shared board).
+1. Click **Shared**. That is what the **Share** button says once a board is shared.
 2. Choose **Share again with a new password…**.
 3. Enter the new password and confirm.
 

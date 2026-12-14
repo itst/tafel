@@ -8,7 +8,7 @@
 4. Fragt dein Server nach einem **Zugangstoken des Servers**, gib es ein.
 5. Wähle **Link erstellen**.
 
-Der Dialog zeigt den Link und den Rahmen, bei dem die Leute ankommen. Wie du einen anderen Rahmen wählst, steht unter [Startrahmen](./guide-the-room#startrahmen).
+Der Dialog zeigt den Link und den Rahmen, an dem die Leute ankommen. Wie du einen anderen Rahmen wählst, steht unter [Startrahmen](./guide-the-room#startrahmen).
 
 ## Link und Passwort getrennt verschicken
 
@@ -24,7 +24,7 @@ Sie öffnen den Link, geben einen Namen und das Passwort ein und sind auf dem Bo
 
 ## Ist das Board live?
 
-Der Punkt neben **Teilen** ist grün, solange das Board live ist. Ist er es nicht, sagt ein roter Balken unten, warum. Siehe [Wenn etwas nicht klappt](/de/help/troubleshooting).
+Der Punkt neben **Teilen** ist grün, solange das Board live ist. Wenn nicht, erklärt ein roter Balken am unteren Rand, woran es liegt. Siehe [Wenn etwas nicht klappt](/de/help/troubleshooting).
 
 ## Jemanden ausschließen oder das Passwort ändern
 

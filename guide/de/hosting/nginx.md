@@ -1,6 +1,6 @@
 # Hinter nginx
 
-nginx braucht ein Zertifikat von anderswo, zum Beispiel von Let's Encrypt mit `certbot --nginx`.
+nginx besorgt sich kein Zertifikat selbst. Eines bekommst du zum Beispiel von Let's Encrypt, mit `certbot --nginx`.
 
 Dieses Beispiel stellt Tafel unter `https://example.com/tafel/` bereit. Es gehört in den `server`-Block, der HTTPS bedient:
 
@@ -17,8 +17,8 @@ location /tafel/ {
 ```
 
 - Die Zeilen `Upgrade` und `Connection` lassen die Live-Verbindungen der Browser (WebSockets) durch.
-- Die Zeile `Host` ist nötig: Das Relay nimmt Verbindungen nur von Seiten seines eigenen Hosts an, ohne sie scheitert das Teilen mit 403. Hat die Adresse einen Port, wie `https://example.com:8443`, nimm `$http_host` statt `$host`.
-- `X-Forwarded-For` gibt die Adresse der Besuchenden weiter, damit die Grenzen für falsche Passwörter pro Person zählen. Setze dafür `TRUST_PROXY=1`; siehe [Alle Einstellungen](./settings).
-- `proxy_read_timeout 1h` hält ruhige Verbindungen während einer langen Sitzung offen.
+- Die Zeile `Host` ist nötig: Das Relay nimmt Verbindungen nur von Seiten seines eigenen Hosts an; ohne diese Zeile scheitert das Teilen mit dem Fehler 403. Hat die Adresse einen Port, wie `https://example.com:8443`, nimm `$http_host` statt `$host`.
+- `X-Forwarded-For` gibt die Adresse der Besuchenden weiter, damit die Sperre nach falschen Passwörtern für jede Adresse einzeln gilt. Setze dafür `TRUST_PROXY=1`; siehe [Alle Einstellungen](./settings).
+- `proxy_read_timeout 1h` hält Verbindungen auch dann offen, wenn in einer langen Sitzung eine Weile nichts passiert.
 
-Tafel funktioniert unter einem Pfad wie `/tafel/` ebenso wie an der Wurzel einer Domain.
+Tafel funktioniert unter einem Pfad wie `/tafel/` ebenso wie direkt unter einer Domain.

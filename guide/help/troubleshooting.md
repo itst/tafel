@@ -68,4 +68,4 @@ Boards are stored in your browser. They are not there in another browser, on ano
 
 ### This board will be deleted from the server on …
 
-The board has not been changed for a while and will be deleted from the server on that date. Any change keeps it. Export it to keep a copy; see [When a shared board is deleted](/privacy/deletion).
+The board has not been changed for a while and will be deleted from the server on that date. Any change keeps it on the server. Export it to keep a copy; see [When a shared board is deleted](/privacy/deletion).

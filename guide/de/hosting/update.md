@@ -1,7 +1,7 @@
 # Auf eine neue Version aktualisieren
 
-1. Lade das neue `tafel-server-<version>.tar.gz` von der [neuesten Version](https://github.com/itst/tafel/releases/latest) herunter.
-2. Entpacke es über das alte:
+1. Lade das neue `tafel-server-<version>.tar.gz` aus dem [neuesten Release](https://github.com/itst/tafel/releases/latest) herunter.
+2. Entpacke es über die bisherige Installation:
 
    ```sh
    sudo tar -xzf tafel-server-v1.2.0.tar.gz -C /opt

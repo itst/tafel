@@ -1,6 +1,6 @@
 # Tastenkürzel und Gesten
 
-Dieselbe Liste gibt es in der App: **Tastenkürzel** unter dem **?** oben rechts, oder Strg/⌘ + /. Mit der Maus zeigt ein Knopf sein Tastenkürzel, wenn du darauf zeigst.
+Dieselbe Liste findest du in der App: unter dem **?** oben rechts bei **Tastenkürzel**, oder mit Strg/⌘ + /. Wenn du mit der Maus auf eine Schaltfläche zeigst, erscheint ihr Tastenkürzel.
 
 Tastenkürzel pausieren, während du tippst oder ein Dialog offen ist.
 

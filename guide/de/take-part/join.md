@@ -1,9 +1,9 @@
 # Einem Board beitreten
 
-Jemand hat dich zu einem Tafel-Board eingeladen. Dafür brauchst du zwei Dinge:
+Jemand hat dich zu einem Tafel-Board eingeladen. Um mitzumachen, brauchst du zwei Dinge:
 
 - **den Link** zum Board und
-- **das Passwort**, das meist getrennt kommt, zum Beispiel per Chat oder Telefon.
+- **das Passwort**, das du meist auf einem anderen Weg bekommst, zum Beispiel per Chat oder Telefon.
 
 Du brauchst kein Konto und installierst nichts. Ein aktueller Browser auf Computer, Tablet oder Smartphone genügt.
 
@@ -13,23 +13,24 @@ Du brauchst kein Konto und installierst nichts. Ein aktueller Browser auf Comput
 2. Gib unter **Dein Name** den Namen ein, den die anderen sehen sollen. Er erscheint neben deinem Mauszeiger.
 3. Gib das **Passwort** ein und wähle **Beitreten**.
 
-Jetzt bist du auf dem Board. Es öffnet sich dort, wo die Moderation dich empfangen möchte, und so vergrößert, dass Notizen gut lesbar sind, auch auf dem Smartphone.
+Jetzt bist du auf dem Board. Es öffnet sich an der Stelle, an der die Moderation dich empfangen möchte, und zwar so groß, dass du die Notizen gut lesen kannst, auch auf dem Smartphone.
 
 ## Zurechtfinden
 
-- **Bewegen:** Ziehe an einer leeren Stelle, oder scrolle mit der Maus. **Zoomen:** mit zwei Fingern auseinander- oder zusammenziehen, oder mit Strg/⌘ und dem Mausrad.
-- **Haftnotiz hinzufügen:** Doppelklick oder Doppeltipp auf eine leere Stelle, dann tippen.
+- **Bewegen:** Zieh an einer leeren Stelle oder scrolle mit der Maus.
+- **Zoomen:** Zieh zwei Finger auseinander oder zusammen, oder dreh mit gedrückter Strg/⌘-Taste am Mausrad.
+- **Haftnotiz hinzufügen:** Doppelklick oder Doppeltipp auf eine leere Stelle, dann losschreiben.
 - **Text bearbeiten:** Doppelklick oder Doppeltipp auf eine Notiz.
-- **Etwas verschieben:** ziehen.
+- **Etwas verschieben:** einfach ziehen.
 - **Rückgängig** nimmt nur deine eigenen Änderungen zurück, nie die von anderen.
 
-Du siehst, wer noch auf dem Board ist, die Mauszeiger der anderen und ihre Änderungen, sofort.
+Du siehst sofort, wer noch auf dem Board ist, wo die anderen gerade sind und was sie ändern.
 
 Alle Tastenkürzel und Touch-Gesten findest du unter [Tastenkürzel und Gesten](/de/help/shortcuts).
 
 ## Wenn die Verbindung abbricht
 
-Arbeite einfach weiter. Deine Änderungen bleiben in deinem Browser und werden gesendet, sobald die Verbindung wieder steht. Ist das Board länger als ein paar Sekunden nicht erreichbar, sagt ein roter Balken unten, warum und was zu tun ist. Siehe [Wenn etwas nicht klappt](/de/help/troubleshooting).
+Arbeite einfach weiter. Deine Änderungen bleiben in deinem Browser und werden gesendet, sobald die Verbindung wieder steht. Ist das Board länger als ein paar Sekunden nicht erreichbar, erklärt ein roter Balken am unteren Rand, woran es liegt und was du tun kannst. Siehe [Wenn etwas nicht klappt](/de/help/troubleshooting).
 
 ## Wie geht es weiter?
 

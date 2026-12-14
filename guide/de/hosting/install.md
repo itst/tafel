@@ -4,13 +4,13 @@ Diese Schritte richten Tafel unter `https://tafel.example.com` mit systemd und C
 
 ## 1. Herunterladen und entpacken
 
-Lade `tafel-server-<version>.tar.gz` von der [neuesten Version](https://github.com/itst/tafel/releases/latest) herunter und entpacke es nach `/opt`:
+Lade `tafel-server-<version>.tar.gz` aus dem [neuesten Release](https://github.com/itst/tafel/releases/latest) herunter und entpacke es nach `/opt`:
 
 ```sh
 sudo tar -xzf tafel-server-v1.1.0.tar.gz -C /opt      # legt /opt/tafel/ an
 ```
 
-Zu jeder Version gehört eine Datei `SHA256SUMS`, mit der du den Download prüfen kannst.
+Zu jedem Release gehört eine Datei `SHA256SUMS`, mit der du den Download prüfen kannst.
 
 ## 2. Einen Benutzer und einen Datenordner anlegen
 
@@ -22,13 +22,13 @@ sudo chown tafel: /var/lib/tafel
 
 ## 3. Die Einstellungen schreiben
 
-Schreibe die Einstellungen nach `/etc/tafel.env`, nur für root lesbar, da sie ein Geheimnis enthält:
+Die Einstellungen kommen in die Datei `/etc/tafel.env`. Weil sie ein Geheimnis enthält, soll nur root sie lesen können. Lege sie so an:
 
 ```sh
 sudo install -m 600 /dev/null /etc/tafel.env
 ```
 
-Dann bearbeite sie:
+Trag dann Folgendes ein:
 
 ```sh
 DATA_DIR=/var/lib/tafel
@@ -36,14 +36,14 @@ TRUST_PROXY=1
 CREATE_TOKEN=hier-ein-langer-zufaelliger-text
 ```
 
-- `CREATE_TOKEN` ist der Text, den man eingeben muss, um ein neues Board zu teilen, damit Fremde keine Daten auf deinem Server speichern können. `openssl rand -hex 16` erzeugt einen. Lass die Zeile weg, wenn alle, die den Server erreichen, Boards teilen dürfen; siehe [Wer Boards teilen darf](./who-may-share).
-- `TRUST_PROXY=1` sagt dem Relay, dass ein Reverse Proxy davor sitzt.
+- `CREATE_TOKEN` ist der Text, den man zum Teilen eines neuen Boards eingeben muss. So können Fremde keine Daten auf deinem Server speichern. `openssl rand -hex 16` erzeugt ein passendes Token. Lass die Zeile weg, wenn alle, die den Server erreichen, Boards teilen dürfen; siehe [Wer Boards teilen darf](./who-may-share).
+- `TRUST_PROXY=1` teilt dem Relay mit, dass ein Reverse Proxy davorsitzt.
 
-Alle Einstellungen stehen unter [Alle Einstellungen](./settings).
+Eine Übersicht über alle Einstellungen findest du unter [Alle Einstellungen](./settings).
 
 ## 4. Den Dienst anlegen
 
-Speichere dies als `/etc/systemd/system/tafel.service`:
+Speichere Folgendes als `/etc/systemd/system/tafel.service`:
 
 ```ini
 [Unit]
@@ -63,16 +63,16 @@ WantedBy=multi-user.target
 
 ## 5. Starten
 
-Starte ihn, jetzt und bei jedem Hochfahren, und prüfe, ob er antwortet:
+Starte den Dienst sofort und bei jedem Systemstart, und prüfe, ob er antwortet:
 
 ```sh
 sudo systemctl enable --now tafel
 curl http://127.0.0.1:8787/config
 ```
 
-Die Antwort ist eine Zeile wie `{"createTokenRequired":true,"boardRetentionDays":7,"build":"…"}`. Kommt keine, zeigt `journalctl -u tafel` den Grund: Das Relay startet nicht mit einer Einstellung, die es nicht verwenden kann, und nennt sie.
+Die Antwort ist eine Zeile wie `{"createTokenRequired":true,"boardRetentionDays":7,"build":"…"}`. Kommt keine Antwort, zeigt `journalctl -u tafel` den Grund: Mit einer Einstellung, die es nicht verwenden kann, startet das Relay nicht, und es nennt sie im Protokoll.
 
-## 6. HTTPS davorsetzen
+## 6. HTTPS davorschalten
 
 [Caddy](https://caddyserver.com) holt und erneuert das Zertifikat selbst. Die ganze Konfiguration, in `/etc/caddy/Caddyfile`, lautet:
 
@@ -90,9 +90,9 @@ sudo systemctl reload caddy
 
 ## 7. Testen
 
-Öffne `https://tafel.example.com`, klicke auf einem Board auf **Teilen** und gib das Token ein. Öffnet sich der Link in einem zweiten Browser mit dem Passwort, bist du fertig.
+Öffne `https://tafel.example.com`, klicke auf einem Board auf **Teilen** und gib das Token ein. Lässt sich der Link in einem zweiten Browser mit dem Passwort öffnen, bist du fertig.
 
-Das Relay lauscht nur auf `127.0.0.1:8787`; es ist also über den Proxy erreichbar und nicht direkt.
+Das Relay lauscht nur auf `127.0.0.1:8787`; von außen ist es also nur über den Proxy erreichbar.
 
 ## Nur ausprobieren
 

@@ -23,7 +23,7 @@ While you drag, items snap to each other's edges and centers and to equal spacin
 
 Select several items and open **Arrange** in the bar at the top:
 
-- **Align** left, right, top, bottom, or by their centres or middles;
+- **Align** left, right, top, bottom, or by their centers or middles;
 - **Distribute** horizontally or vertically, for equal gaps;
 - **Arrange as grid**;
 - **Make same size**.

@@ -10,7 +10,7 @@ The shape button in the tools opens a picker with nine shapes in three rows:
 | --- | --- |
 | Basic | **Rectangle** (R): steps, boxes, components · **Ellipse** (O): start and end, states, clusters · **Triangle**: pyramids, levels, warnings |
 | Diagram | **Diamond**: decisions, gateways, relationships · **Cylinder**: databases and storage · **Chevron**: process steps and phases |
-| Workshop | **Speech bubble**: quotes, voices, personas · **Cloud**: ideas, thoughts, the parking lot · **Star**: highlights and favourites |
+| Workshop | **Speech bubble**: quotes, voices, personas · **Cloud**: ideas, thoughts, the parking lot · **Star**: highlights and favorites |
 
 The shape button remembers the last shape you used, so you can place several of the same kind quickly.
 

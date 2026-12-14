@@ -52,7 +52,7 @@ Shortcuts are paused while you type or while a dialog is open.
 | --- | --- |
 | Align left / right | <kbd>Alt</kbd> + <kbd>A</kbd> / <kbd>D</kbd> |
 | Align top / bottom | <kbd>Alt</kbd> + <kbd>W</kbd> / <kbd>S</kbd> |
-| Align centres horizontally | <kbd>Alt</kbd> + <kbd>H</kbd> |
+| Align centers horizontally | <kbd>Alt</kbd> + <kbd>H</kbd> |
 | Align middles vertically | <kbd>Alt</kbd> + <kbd>V</kbd> |
 | Distribute horizontally | <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>H</kbd> |
 | Distribute vertically | <kbd>Alt</kbd> + <kbd>Shift</kbd> + <kbd>V</kbd> |

@@ -23,7 +23,7 @@ export const SHAPE_TITLES: Record<ShapeKind, string> = {
   chevron: t("Chevron: process steps and phases"),
   speech: t("Speech bubble: quotes, voices, personas"),
   cloud: t("Cloud: ideas, thoughts, the parking lot"),
-  star: t("Star: highlights and favourites"),
+  star: t("Star: highlights and favorites"),
 };
 
 /** The picker's rows: three shapes each. */

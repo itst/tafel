@@ -5,3 +5,4 @@ data
 .DS_Store
 docs/superpowers
 e2e/results
+guide/.vitepress/cache

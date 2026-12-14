@@ -4,6 +4,8 @@ Voting needs [moderation](./guide-the-room) switched on.
 
 ## Start a round
 
+[![The Start voting dialog](/shots/en/start-voting.jpg)](/shots/en/start-voting.jpg)
+
 1. Choose **Start voting…**.
 2. Set the **Votes per person**: 1 to 20, 3 by default.
 3. If each person has more than one vote, decide whether to **Allow several votes on one item**.
@@ -21,6 +23,8 @@ Participants click or tap **+** below an item to vote, and **−** or Shift-clic
 Only a moderator can end the round, with **End voting**. Then every item shows its total, and a ranked list appears.
 
 ## Results
+
+[![Vote totals on the notes and the result in the Voting panel](/shots/en/voting-results.jpg)](/shots/en/voting-results.jpg)
 
 The last 50 results are kept on the board.
 

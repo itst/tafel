@@ -19,6 +19,8 @@ Beim Ziehen rasten Elemente an den Kanten und Mitten anderer Elemente und an gle
 
 ## Ausrichten, verteilen, angleichen
 
+[![Drei ausgewählte Notizen und das geöffnete Menü Anordnen](/shots/de/arrange.jpg)](/shots/de/arrange.jpg)
+
 Wähle mehrere Elemente aus und öffne **Anordnen** in der Leiste oben:
 
 - **Ausrichten** links, rechts, oben, unten oder an der Mitte;

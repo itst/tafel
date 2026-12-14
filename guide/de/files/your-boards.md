@@ -1,5 +1,7 @@
 # Deine Boards
 
+[![Das Menü Boards mit der Liste der Boards, Befehlen für das Board, Import und Export](/shots/de/boards-menu.jpg)](/shots/de/boards-menu.jpg)
+
 Das Menü **Boards** oben links enthält alles rund um deine Boards.
 
 ## Zwischen Boards wechseln
@@ -7,6 +9,8 @@ Das Menü **Boards** oben links enthält alles rund um deine Boards.
 Das Menü listet alle Boards in diesem Browser auf. Ein Klick oder Tipp öffnet eines.
 
 ## Ein neues Board beginnen
+
+[![Der Dialog Neues Board mit leerem Board und den Vorlagen](/shots/de/new-board.jpg)](/shots/de/new-board.jpg)
 
 **Neues Board…** bietet ein leeres Board, **Willkommen bei Tafel** oder eine der Workshop-Vorlagen. Die Vorlagen stellt [Das Board vorbereiten](/de/workshop/prepare) vor.
 

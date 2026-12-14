@@ -1,5 +1,7 @@
 # Find your way around
 
+[![Tafel with a board open: the top bar, the tools on the left, the bar for a selected note, and the zoom controls at the bottom right](/shots/en/overview.jpg)](/shots/en/overview.jpg)
+
 ## The top bar
 
 From left to right:
@@ -50,6 +52,8 @@ On touch screens, the bar also has **Edit**, **Select several** and **Copy**.
 - **Frames** opens the list of the board's frames. See [Frames](/build/frames).
 
 ## Help in the app
+
+[![The ? menu with Keyboard shortcuts, What is Tafel? and User guide](/shots/en/help-menu.jpg)](/shots/en/help-menu.jpg)
 
 - Hover over a button to see what it does and its keyboard shortcut.
 - **?** › **Keyboard shortcuts** (Ctrl/⌘ /) lists every shortcut and touch gesture. They are also in this guide: [Keyboard shortcuts and gestures](/help/shortcuts).

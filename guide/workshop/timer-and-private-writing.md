@@ -10,6 +10,8 @@ Both need [moderation](./guide-the-room) switched on. On a phone, **Start timerâ
 
 ## The timer
 
+[![The Start timer dialog with private writing switched on](/shots/en/timer.jpg)](/shots/en/timer.jpg)
+
 1. Choose **Start timerâ€¦**.
 2. Pick 1, 3, 5 or 10 minutes, or type any number up to 99.
 3. Choose **Start**.

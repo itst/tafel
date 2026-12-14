@@ -2,6 +2,8 @@
 
 Collect many ideas, group them, and pick the best. About 40 minutes.
 
+[![A new board from this template](/shots/en/template-brainstorm.jpg)](/shots/en/template-brainstorm.jpg)
+
 ## The steps
 
 0. **Question.** Write the question you want ideas for on the sticky note at the top, for example "How might we …?".

@@ -2,6 +2,8 @@
 
 Find out why a problem happens before fixing it. About 45 minutes.
 
+[![A new board from this template](/shots/en/template-root-cause.jpg)](/shots/en/template-root-cause.jpg)
+
 ## The steps
 
 1. **Fishbone (20 min).** Write the problem in the pink box. Add possible causes as sticky notes next to each category: People, Process, Tools and Environment.

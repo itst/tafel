@@ -18,6 +18,8 @@ Mit **Durchscheinend** wird die Füllung eines Rahmens transparent, sodass ein B
 
 ## Die Rahmenliste
 
+[![Die Rahmenliste rechts, neben zwei Rahmen](/shots/de/frames.jpg)](/shots/de/frames.jpg)
+
 **Rahmen** (unten rechts, oder Umschalt F) listet die Rahmen des Boards auf, wie ein Inhaltsverzeichnis. Ein Klick oder Tipp bringt dich hin.
 
 Auf einem geteilten Board legt die Moderation in derselben Liste fest, wo die Leute ankommen, und verbirgt Rahmen, bis sie an der Reihe sind. Siehe [Die Gruppe anleiten](/de/workshop/guide-the-room).

@@ -2,6 +2,8 @@
 
 Eine Roadmap ohne Termine. Etwa 45 Minuten.
 
+[![Ein neues Board aus dieser Vorlage](/shots/de/template-now-next-later.jpg)](/shots/de/template-now-next-later.jpg)
+
 ## Das Board
 
 Vier Rahmen, von links nach rechts:

@@ -2,6 +2,8 @@
 
 ## Neun Formen
 
+[![Die Formenauswahl neben den Werkzeugen, mit neun Formen in drei Reihen](/shots/de/shapes.jpg)](/shots/de/shapes.jpg)
+
 Die Formen-Schaltfläche bei den Werkzeugen öffnet eine Auswahl mit neun Formen in drei Reihen:
 
 | Reihe | Formen |

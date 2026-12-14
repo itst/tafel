@@ -19,6 +19,8 @@ While you drag, items snap to each other's edges and centres and to equal spacin
 
 ## Align, distribute and size
 
+[![Three selected notes and the open Arrange menu](/shots/en/arrange.jpg)](/shots/en/arrange.jpg)
+
 Select several items and open **Arrange** in the bar at the top:
 
 - **Align** left, right, top, bottom, or by their centres or middles;

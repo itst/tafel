@@ -2,6 +2,8 @@
 
 Herausfinden, wen ihr einbezieht, und wie. Etwa 45 Minuten.
 
+[![Ein neues Board aus dieser Vorlage](/shots/de/template-stakeholder-map.jpg)](/shots/de/template-stakeholder-map.jpg)
+
 ## Die Schritte
 
 1. **Stakeholder (10 min).** Wen betrifft diese Arbeit, oder wer kann sie beeinflussen? Eine Person oder Gruppe pro Haftnotiz.

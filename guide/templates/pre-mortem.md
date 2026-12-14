@@ -2,6 +2,8 @@
 
 Imagine the project failed, then deal with the reasons now. About 45 minutes.
 
+[![A new board from this template](/shots/en/template-pre-mortem.jpg)](/shots/en/template-pre-mortem.jpg)
+
 ## The steps
 
 1. **Imagine failure (10 min).** It's six months from now and the project has failed. Why? One reason per sticky note, no discussion yet.

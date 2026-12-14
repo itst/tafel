@@ -1,5 +1,7 @@
 # Your boards
 
+[![The Boards menu with the list of boards, board commands, import and export](/shots/en/boards-menu.jpg)](/shots/en/boards-menu.jpg)
+
 The **Boards** menu, at the top left, holds everything about your boards.
 
 ## Switch boards
@@ -7,6 +9,8 @@ The **Boards** menu, at the top left, holds everything about your boards.
 The menu lists all boards in this browser. Click or tap one to open it.
 
 ## Start a new board
+
+[![The New board dialog with a blank board and the templates](/shots/en/new-board.jpg)](/shots/en/new-board.jpg)
 
 **New board…** offers a blank board, **Welcome to Tafel**, or one of the workshop templates. See [Prepare the board](/workshop/prepare) for the templates.
 

@@ -1,5 +1,7 @@
 # Sich zurechtfinden
 
+[![Tafel mit einem offenen Board: die obere Leiste, die Werkzeuge links, die Leiste für eine ausgewählte Notiz und die Zoom-Steuerung unten rechts](/shots/de/overview.jpg)](/shots/de/overview.jpg)
+
 ## Die obere Leiste
 
 Von links nach rechts:
@@ -50,6 +52,8 @@ Auf Touchscreens enthält die Leiste außerdem **Bearbeiten**, **Mehrere auswäh
 - **Rahmen** öffnet die Liste der Rahmen des Boards. Siehe [Rahmen](/de/build/frames).
 
 ## Hilfe in der App
+
+[![Das Menü ? mit Tastenkürzel, Was ist Tafel? und Anleitung](/shots/de/help-menu.jpg)](/shots/de/help-menu.jpg)
 
 - Zeigst du mit der Maus auf eine Schaltfläche, erscheint, was sie tut, und ihr Tastenkürzel.
 - **?** › **Tastenkürzel** (Strg/⌘ /) listet alle Tastenkürzel und Touch-Gesten auf. Du findest sie auch in dieser Anleitung: [Tastenkürzel und Gesten](/de/help/shortcuts).

@@ -2,6 +2,8 @@
 
 ## Create the link
 
+[![The Share dialog with a name and a password filled in](/shots/en/share.jpg)](/shots/en/share.jpg)
+
 1. Open the board and click **Share**.
 2. Under **Your name**, enter the name the others will see.
 3. Enter a **Password** of at least 12 characters. Longer is better.

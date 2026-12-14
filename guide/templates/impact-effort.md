@@ -2,6 +2,8 @@
 
 Sort a list of ideas into what to do first. About 30 minutes.
 
+[![A new board from this template](/shots/en/template-impact-effort.jpg)](/shots/en/template-impact-effort.jpg)
+
 ## The board
 
 An **Ideas** frame for the list, and a two-by-two grid: impact goes up, effort goes to the right.

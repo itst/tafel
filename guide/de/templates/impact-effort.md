@@ -2,6 +2,8 @@
 
 Eine Liste von Ideen danach sortieren, was zuerst dran ist. Etwa 30 Minuten.
 
+[![Ein neues Board aus dieser Vorlage](/shots/de/template-impact-effort.jpg)](/shots/de/template-impact-effort.jpg)
+
 ## Das Board
 
 Ein Rahmen **Ideen** für die Liste und ein Raster aus vier Feldern: Die Wirkung steigt nach oben, der Aufwand nach rechts.

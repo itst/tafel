@@ -9,6 +9,8 @@ Du brauchst kein Konto und installierst nichts. Ein aktueller Browser auf Comput
 
 ## Schritt für Schritt
 
+[![Der Dialog zum Beitreten, mit Name und Passwort ausgefüllt](/shots/de/join.jpg)](/shots/de/join.jpg)
+
 1. Öffne den Link.
 2. Gib unter **Dein Name** den Namen ein, den die anderen sehen sollen. Er erscheint neben deinem Mauszeiger.
 3. Gib das **Passwort** ein und wähle **Beitreten**.

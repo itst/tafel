@@ -2,6 +2,8 @@
 
 Find out who to involve, and how. About 45 minutes.
 
+[![A new board from this template](/shots/en/template-stakeholder-map.jpg)](/shots/en/template-stakeholder-map.jpg)
+
 ## The steps
 
 1. **Stakeholders (10 min).** Who is affected by this work, or can influence it? One person or group per sticky note.

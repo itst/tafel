@@ -2,6 +2,8 @@
 
 Beginnt jede Sitzung mit Energie, Erwartungen und Spielregeln. Etwa 20 Minuten.
 
+[![Ein neues Board aus dieser Vorlage](/shots/de/template-check-in.jpg)](/shots/de/template-check-in.jpg)
+
 ## Die Schritte
 
 1. **Energie-Check (3 min).** Eine Skala von „1 · Völlig leer“ bis „5 · Voller Energie“ mit einer Reihe von Punkten. Alle ziehen einen Punkt auf die Skala, um zu zeigen, wie viel Energie sie heute mitbringen.

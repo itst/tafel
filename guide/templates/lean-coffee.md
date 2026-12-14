@@ -2,6 +2,8 @@
 
 A structured discussion without a prepared agenda. 45 to 60 minutes.
 
+[![A new board from this template](/shots/en/template-lean-coffee.jpg)](/shots/en/template-lean-coffee.jpg)
+
 ## The steps
 
 1. **Topics (5 min).** Everyone adds topics they would like to talk about, one per sticky note.

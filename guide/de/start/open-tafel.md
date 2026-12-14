@@ -15,6 +15,8 @@ Das ist alles: kein Server, keine Internetverbindung nötig. Die Boards bleiben 
 
 ## Dein erstes Board
 
+[![Das Board Willkommen bei Tafel](/shots/de/welcome.jpg)](/shots/de/welcome.jpg)
+
 Wenn du Tafel zum ersten Mal in einem Browser öffnest, beginnt es mit **Willkommen bei Tafel**: einem Board, das Tafel erklärt, indem du es ausprobierst. Du kannst es jederzeit wieder öffnen: **Boards** › **Neues Board…** › **Willkommen bei Tafel**.
 
 ## Wo deine Boards liegen

@@ -9,6 +9,8 @@ You do not need an account and you do not install anything. A current browser on
 
 ## Step by step
 
+[![The Join dialog with a name and the password filled in](/shots/en/join.jpg)](/shots/en/join.jpg)
+
 1. Open the link.
 2. Under **Your name**, type the name the others should see. It appears next to your cursor.
 3. Type the **Password** and choose **Join**.

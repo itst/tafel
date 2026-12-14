@@ -15,6 +15,8 @@ That is all: no server, no internet connection needed. Boards stay in your brows
 
 ## Your first board
 
+[![The board Welcome to Tafel](/shots/en/welcome.jpg)](/shots/en/welcome.jpg)
+
 The first time you open Tafel in a browser, it starts with **Welcome to Tafel**: a board that explains Tafel by letting you try it. You can open it again at any time: **Boards** › **New board…** › **Welcome to Tafel**.
 
 ## Where your boards are kept

@@ -2,6 +2,8 @@
 
 Look back at the last iteration and agree on what to try next. About 60 minutes.
 
+[![A new board from this template](/shots/en/template-retrospective.jpg)](/shots/en/template-retrospective.jpg)
+
 ## The steps
 
 1. **Set the stage (5 min).** In one word: how was this iteration for you? One sticky note each.

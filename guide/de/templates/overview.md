@@ -4,6 +4,8 @@ Tafel bringt elf Workshop-Vorlagen mit. Jede ist ein Board, das für ein gängig
 
 ## Mit einer Vorlage beginnen
 
+[![Der Dialog Neues Board mit leerem Board und den Vorlagen](/shots/de/new-board.jpg)](/shots/de/new-board.jpg)
+
 1. Öffne **Boards** und wähle **Neues Board…**.
 2. Wähle eine Vorlage.
 

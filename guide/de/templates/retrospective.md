@@ -2,6 +2,8 @@
 
 Auf die letzte Iteration zurückblicken und vereinbaren, was ihr als Nächstes ausprobiert. Etwa 60 Minuten.
 
+[![Ein neues Board aus dieser Vorlage](/shots/de/template-retrospective.jpg)](/shots/de/template-retrospective.jpg)
+
 ## Die Schritte
 
 1. **Ankommen (5 min).** In einem Wort: Wie war diese Iteration für dich? Eine Haftnotiz pro Person.

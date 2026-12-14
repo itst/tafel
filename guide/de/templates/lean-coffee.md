@@ -2,6 +2,8 @@
 
 Eine strukturierte Diskussion ohne vorbereitete Agenda. 45 bis 60 Minuten.
 
+[![Ein neues Board aus dieser Vorlage](/shots/de/template-lean-coffee.jpg)](/shots/de/template-lean-coffee.jpg)
+
 ## Die Schritte
 
 1. **Themen (5 min).** Alle ergänzen Themen, über die sie sprechen möchten, eines pro Haftnotiz.

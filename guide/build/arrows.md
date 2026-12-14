@@ -9,6 +9,8 @@ The arrow ends on the outline of each item, and follows when you move them.
 
 ## Three styles
 
+[![A selected arrow, with the arrow styles and arrowheads in the bar at the top](/shots/en/arrows.jpg)](/shots/en/arrows.jpg)
+
 Select an arrow and choose its style in the bar at the top:
 
 - **Straight arrow:** the direct line.

@@ -10,6 +10,8 @@ Für beides musst du [moderieren](./guide-the-room). Auf dem Smartphone findest 
 
 ## Der Timer
 
+[![Der Dialog Timer starten mit eingeschaltetem privaten Schreiben](/shots/de/timer.jpg)](/shots/de/timer.jpg)
+
 1. Wähle **Timer starten…**.
 2. Wähle 1, 3, 5 oder 10 Minuten oder gib eine eigene Zahl bis 99 ein.
 3. Wähle **Start**.

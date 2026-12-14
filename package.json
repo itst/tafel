@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p server && tsc --noEmit -p test && tsc -p tsconfig.node.json",
     "test": "vitest run --exclude src/speed.test.ts && vitest run src/speed.test.ts",
     "test:e2e": "npm run bundle && playwright test",
+    "screenshots": "npm run bundle && playwright test -c playwright.guide.config.ts",
     "check": "bash scripts/check.sh"
   },
   "devDependencies": {

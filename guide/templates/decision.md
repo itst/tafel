@@ -2,6 +2,8 @@
 
 Compare options against criteria and test support. About 45 minutes.
 
+[![A new board from this template](/shots/en/template-decision.jpg)](/shots/en/template-decision.jpg)
+
 ## The steps
 
 1. **Question (2 min).** What are you deciding, and by when? Write it on the sticky note.

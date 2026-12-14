@@ -2,6 +2,8 @@
 
 Den Weg einer Nutzerin oder eines Nutzers abbilden und in Releases schneiden. 60 bis 90 Minuten.
 
+[![Ein neues Board aus dieser Vorlage](/shots/de/template-journey-map.jpg)](/shots/de/template-journey-map.jpg)
+
 ## Die Schritte
 
 1. **Rückgrat (15 min).** Wer nutzt das Produkt? Schreibt den Weg als Schritte von links nach rechts auf, zum Beispiel Finden, Vergleichen, Kaufen. Fünf Kästen, durch Pfeile verbunden, stehen für den Anfang bereit.

@@ -2,6 +2,8 @@
 
 Start any session with energy, expectations and ground rules. About 20 minutes.
 
+[![A new board from this template](/shots/en/template-check-in.jpg)](/shots/en/template-check-in.jpg)
+
 ## The steps
 
 1. **Energy check (3 min).** A scale from "1 · Running on empty" to "5 · Full of energy", with a row of dots. Everyone drags one dot onto the scale to show how much energy they bring today.

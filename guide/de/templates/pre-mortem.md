@@ -2,6 +2,8 @@
 
 Stellt euch vor, das Projekt ist gescheitert, und kümmert euch jetzt um die Gründe. Etwa 45 Minuten.
 
+[![Ein neues Board aus dieser Vorlage](/shots/de/template-pre-mortem.jpg)](/shots/de/template-pre-mortem.jpg)
+
 ## Die Schritte
 
 1. **Das Scheitern vorstellen (10 min).** Es ist sechs Monate später, und das Projekt ist gescheitert. Warum? Ein Grund pro Haftnotiz, noch keine Diskussion.

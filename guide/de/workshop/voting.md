@@ -4,6 +4,8 @@ Um abstimmen zu lassen, musst du [moderieren](./guide-the-room).
 
 ## Eine Runde starten
 
+[![Der Dialog Abstimmung starten](/shots/de/start-voting.jpg)](/shots/de/start-voting.jpg)
+
 1. Wähle **Abstimmung starten…**.
 2. Lege die **Stimmen pro Person** fest: 1 bis 20, voreingestellt sind 3.
 3. Hat jede Person mehr als eine Stimme, entscheide, ob du **Mehrere Stimmen für ein Element erlauben** willst.
@@ -21,6 +23,8 @@ Die Teilnehmenden klicken oder tippen auf **+** unter einem Element, um abzustim
 Nur die Moderation kann die Runde beenden, mit **Abstimmung beenden**. Dann zeigt jedes Element seine Stimmenzahl, und eine Rangliste erscheint.
 
 ## Ergebnisse
+
+[![Stimmensummen an den Notizen und das Ergebnis im Panel Abstimmung](/shots/de/voting-results.jpg)](/shots/de/voting-results.jpg)
 
 Die letzten 50 Ergebnisse bleiben auf dem Board.
 

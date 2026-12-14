@@ -4,6 +4,8 @@ Tafel comes with eleven workshop templates. Each one is a board laid out for a c
 
 ## Start from a template
 
+[![The New board dialog with a blank board and the templates](/shots/en/new-board.jpg)](/shots/en/new-board.jpg)
+
 1. Open **Boards** and choose **New board…**.
 2. Pick a template.
 

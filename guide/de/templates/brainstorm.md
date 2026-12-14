@@ -2,6 +2,8 @@
 
 Viele Ideen sammeln, gruppieren und die besten auswählen. Etwa 40 Minuten.
 
+[![Ein neues Board aus dieser Vorlage](/shots/de/template-brainstorm.jpg)](/shots/de/template-brainstorm.jpg)
+
 ## Die Schritte
 
 0. **Frage.** Schreib die Frage, zu der ihr Ideen sucht, auf die Haftnotiz oben, zum Beispiel „Wie könnten wir …?“.

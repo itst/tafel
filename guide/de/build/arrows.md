@@ -9,6 +9,8 @@ Der Pfeil endet jeweils am Umriss der Elemente und geht mit, wenn du sie verschi
 
 ## Drei Pfeilformen
 
+[![Ein ausgewählter Pfeil, mit Pfeilformen und Pfeilspitzen in der Leiste oben](/shots/de/arrows.jpg)](/shots/de/arrows.jpg)
+
 Wähle einen Pfeil aus und dann seine Form in der Leiste oben:
 
 - **Gerader Pfeil:** die direkte Linie.

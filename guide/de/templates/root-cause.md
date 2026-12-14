@@ -2,6 +2,8 @@
 
 Herausfinden, warum ein Problem auftritt, bevor man es behebt. Etwa 45 Minuten.
 
+[![Ein neues Board aus dieser Vorlage](/shots/de/template-root-cause.jpg)](/shots/de/template-root-cause.jpg)
+
 ## Die Schritte
 
 1. **Fischgräte (20 min).** Schreibt das Problem in den rosa Kasten. Ergänzt mögliche Ursachen als Haftnotizen neben jeder Kategorie: Menschen, Prozess, Werkzeuge und Umfeld.

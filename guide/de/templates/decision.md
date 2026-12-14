@@ -2,6 +2,8 @@
 
 Optionen anhand von Kriterien vergleichen und die Zustimmung prüfen. Etwa 45 Minuten.
 
+[![Ein neues Board aus dieser Vorlage](/shots/de/template-decision.jpg)](/shots/de/template-decision.jpg)
+
 ## Die Schritte
 
 1. **Frage (2 min).** Was entscheidet ihr, und bis wann? Schreibt es auf die Haftnotiz.

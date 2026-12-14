@@ -2,6 +2,8 @@
 
 A roadmap without dates. About 45 minutes.
 
+[![A new board from this template](/shots/en/template-now-next-later.jpg)](/shots/en/template-now-next-later.jpg)
+
 ## The board
 
 Four frames, from left to right:

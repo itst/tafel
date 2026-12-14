@@ -2,6 +2,8 @@
 
 ## Den Link erstellen
 
+[![Der Dialog zum Teilen, mit Name und Passwort ausgefüllt](/shots/de/share.jpg)](/shots/de/share.jpg)
+
 1. Öffne das Board und klicke auf **Teilen**.
 2. Gib unter **Dein Name** den Namen ein, den die anderen sehen.
 3. Gib ein **Passwort** mit mindestens 12 Zeichen ein. Länger ist besser.

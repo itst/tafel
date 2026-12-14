@@ -2,6 +2,8 @@
 
 ## Nine shapes
 
+[![The shape picker next to the tools, with nine shapes in three rows](/shots/en/shapes.jpg)](/shots/en/shapes.jpg)
+
 The shape button in the tools opens a picker with nine shapes in three rows:
 
 | Row | Shapes |

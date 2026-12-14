@@ -10,7 +10,7 @@ From left to right:
 - **Moderate**, **Guide** and **Timer**, on shared boards. See [Guide the room](/workshop/guide-the-room).
 - **Share**, to work on the board together. See [Share and invite](/workshop/share).
 - **Undo** and **Redo**.
-- **?** opens **Keyboard shortcuts** and **What is Tafel?**, a short explanation of Tafel and the settings for your language.
+- **?** opens **Keyboard shortcuts**, **What is Tafel?**, a short explanation of Tafel and the settings for your language, and **User guide**, which opens this guide in a new tab.
 
 On a phone, some of these become icons, and **Moderate**, the timer and **Guide** move into the moderation menu, the flag.
 

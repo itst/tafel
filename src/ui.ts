@@ -33,6 +33,7 @@ import { createToast, type ShowToast } from "./toast";
 import type { Workspace } from "./workspace";
 import { language, LANGUAGES, rememberLanguage, t, tn, type Language } from "./i18n";
 import { saveThenReload } from "./updateBar";
+import { userGuideUrl } from "./userGuide";
 
 const MORE_COLORS_HOVER_MS = 500;
 const MORE_COLORS_LEAVE_MS = 250;
@@ -148,6 +149,7 @@ function setupActions(workspace: Workspace, controller: Controller, renderer: Re
     "zoom-reset": () => controller.resetZoom(),
     fit: () => controller.fitToContent(),
     help: () => helpDialog.showModal(),
+    "user-guide": () => void window.open(userGuideUrl(language), "_blank", "noopener"),
     shortcuts: () => {
       helpDialog.close();
       shortcutsDialog.showModal();

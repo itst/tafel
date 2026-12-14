@@ -45,6 +45,8 @@ export const de: Dictionary = {
   "Import board…": "Board importieren…",
   "Keyboard shortcuts": "Tastenkürzel",
   "What is Tafel?": "Was ist Tafel?",
+  "User guide": "Anleitung",
+  "The full guide to Tafel, in a new tab": "Die ausführliche Anleitung zu Tafel, in einem neuen Tab",
   "New board, blank or from a template": "Neues Board, leer oder aus einer Vorlage",
   "Delete this board": "Dieses Board löschen",
   "End private writing: everyone's notes appear for everyone": "Privates Schreiben beenden: Alle sehen die Notizen aller",

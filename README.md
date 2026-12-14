@@ -42,7 +42,7 @@ On a Tafel server, open **Boards** › **New board…** and pick a template, the
 You need a Linux server that a domain name points to, Node.js 22.18 or newer, and a reverse proxy that provides HTTPS. To try it first:
 
 ```sh
-tar -xzf tafel-server-v1.2.0.tar.gz        # from the latest release; creates tafel/
+tar -xzf tafel-server-v1.2.1.tar.gz        # from the latest release; creates tafel/
 DATA_DIR=/tmp/tafel-data node tafel/server.js
 ```
 
@@ -76,8 +76,8 @@ The templates live in `templates/`. A template is an ordinary exported board. To
 Set `version` in `package.json` and commit, then tag and push:
 
 ```sh
-git tag v1.2.0
-git push origin v1.2.0
+git tag v1.2.1
+git push origin v1.2.1
 ```
 
 The release workflow (`.github/workflows/release.yml`) checks that the tag matches `package.json`, builds, runs the tests and publishes a GitHub release with `tafel.html`, `tafel-server-<version>.tar.gz` and `SHA256SUMS`, made by `scripts/package-release.sh`.

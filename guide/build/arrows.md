@@ -27,3 +27,5 @@ Choose **Arrowhead at the end**, **Arrowheads at both ends**, or **No arrowheads
 
 - **Add a label:** double-click or double-tap the arrow, or select it and press Enter. Then type.
 - **Move a label:** drag it along the arrow to where it reads best.
+
+To build a whole diagram, see [From sketch to diagram](/diagrams/sketch-to-diagram).

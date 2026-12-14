@@ -48,4 +48,4 @@ Um ein Element zu entsperren, klicke oder tippe es an und wähle **Entsperren**.
 
 ## Wie viel ein Board fasst
 
-Ein Board fasst höchstens 5.000 Elemente und 50 MB. Ist ein Board voll, sagt Tafel Bescheid: Entferne etwas oder beginne ein neues Board.
+Ein Board fasst höchstens 5.000 Elemente und 50 MB. Ist ein Board voll, sagt Tafel Bescheid: Entferne etwas oder beginne ein neues Board. Alle Grenzen stehen unter [Grenzen](/de/help/limits).

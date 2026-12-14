@@ -48,4 +48,4 @@ To unlock an item, click or tap it to select it, then choose **Unlock**.
 
 ## How much a board holds
 
-A board holds at most 5,000 items and 50 MB. When a board is full, Tafel says so: remove something, or start a new board.
+A board holds at most 5,000 items and 50 MB. When a board is full, Tafel says so: remove something, or start a new board. All limits are on [Limits](/help/limits).

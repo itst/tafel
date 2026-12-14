@@ -5,7 +5,7 @@
 1. Öffne das Menü **Boards** und wähle **Neues Board…**.
 2. Wähle eine Vorlage, oder **Leeres Board**, wenn du selbst gestalten möchtest.
 
-Die Workshop-Vorlagen sind: Check-in & Arbeitsvereinbarungen, Brainstorming → Clustern → Abstimmen, Retrospektive, Lean Coffee, Wirkung / Aufwand, Jetzt / Als Nächstes / Später, Journey / Story Map, Ursachenanalyse, Pre-Mortem & Risiken, Entscheidungsboard und Stakeholder-Map. Jede legt nummerierte Schritte mit Zeitvorgaben an und endet mit Bereichen für Entscheidungen, Maßnahmen und einen Themenspeicher.
+Die Workshop-Vorlagen sind: Check-in & Arbeitsvereinbarungen, Brainstorming → Clustern → Abstimmen, Retrospektive, Lean Coffee, Wirkung / Aufwand, Jetzt / Als Nächstes / Später, Journey / Story Map, Ursachenanalyse, Pre-Mortem & Risiken, Entscheidungsboard und Stakeholder-Map. Jede legt nummerierte Schritte mit Zeitvorgaben an und endet mit Bereichen für Entscheidungen, Maßnahmen und einen Themenspeicher. [Alle Vorlagen](/de/templates/overview) stellt jede einzeln vor.
 
 **Willkommen bei Tafel** ist ein Board, das Tafel erklärt, indem man es ausprobiert. Für eine Gruppe, die Tafel noch nie benutzt hat, ist es ein guter Einstieg.
 

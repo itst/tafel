@@ -27,3 +27,5 @@ Wähle **Pfeilspitze am Ende**, **Pfeilspitzen an beiden Enden** oder **Keine Pf
 
 - **Beschriften:** Doppelklick oder Doppeltipp auf den Pfeil, oder auswählen und die Eingabetaste drücken. Dann losschreiben.
 - **Beschriftung verschieben:** Zieh sie am Pfeil entlang an die Stelle, an der sie sich am besten liest.
+
+Wie daraus ein ganzes Diagramm wird, zeigt [Von der Skizze zum Diagramm](/de/diagrams/sketch-to-diagram).

@@ -5,7 +5,7 @@
 1. Open the **Boards** menu and choose **New board…**.
 2. Pick a template, or **Blank board** to build your own.
 
-The workshop templates are: check-in, brainstorm, retrospective, Lean Coffee, impact/effort, now/next/later, journey map, root cause, pre-mortem, decision board and stakeholder map. Each lays out numbered steps with timeboxes, and ends with places for decisions, actions and a parking lot.
+The workshop templates are: check-in, brainstorm, retrospective, Lean Coffee, impact/effort, now/next/later, journey map, root cause, pre-mortem, decision board and stakeholder map. Each lays out numbered steps with timeboxes, and ends with places for decisions, actions and a parking lot. [All templates](/templates/overview) describes each one.
 
 **Welcome to Tafel** is a board that explains Tafel by letting people try it. It is a good warm-up for a group that has never used Tafel.
 

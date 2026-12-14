@@ -18,7 +18,7 @@ features:
     details: Öffne ihn, gib deinen Namen und das Passwort ein, und du bist auf dem Board. Kein Konto, keine Installation, ein Smartphone reicht.
     link: /de/take-part/join
   - title: Ich arbeite für mich
-    details: Öffne Tafel im Browser oder als einzelne Datei und gestalte Boards mit Notizen, Formen, Pfeilen und Rahmen.
+    details: Öffne Tafel im Browser oder als einzelne Datei und gestalte Boards und Diagramme mit Notizen, Formen, Pfeilen und Rahmen.
     link: /de/start/open-tafel
   - title: Ich leite einen Workshop
     details: Teile ein Board, führe die Gruppe von Rahmen zu Rahmen, nutze Timer, privates Schreiben und Punktabstimmung.

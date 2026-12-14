@@ -1,0 +1,21 @@
+# Brainstorming → Clustern → Abstimmen
+
+Viele Ideen sammeln, gruppieren und die besten auswählen. Etwa 40 Minuten.
+
+## Die Schritte
+
+0. **Frage.** Schreib die Frage, zu der ihr Ideen sucht, auf die Haftnotiz oben, zum Beispiel „Wie könnten wir …?“.
+1. **Stilles Schreiben (8 min).** Alle schreiben für sich, eine Idee pro Haftnotiz. Menge vor Qualität, noch keine Diskussion.
+2. **Clustern (10 min).** Schiebt ähnliche Ideen nebeneinander. Benennt jedes Cluster mit einer blauen Haftnotiz.
+3. **Abstimmen (5 min).** Alle haben drei Stimmen für die Ideen oder Cluster, die sie verfolgen würden.
+4. **Top 3 (10 min).** Schiebt die drei Ideen mit den meisten Stimmen in diesen Rahmen und einigt euch für jede auf einen nächsten Schritt.
+
+## Auf einem geteilten Board
+
+- **Stilles Schreiben:** Starte den Timer mit **Privates Schreiben**. Die Notizen aller bleiben für die anderen verborgen, bis die Zeit um ist, sodass sich niemand an der ersten Idee festhält. Siehe [Timer und privates Schreiben](/de/workshop/timer-and-private-writing).
+- Nach dem privaten Schreiben legt **Anleiten** › **Notizen verteilen** die Notizen im Rahmen als Raster aus, bereit zum Clustern.
+- **Abstimmen:** Wähle **Abstimmung starten…** mit 3 Stimmen pro Person, über den Rahmen **Clustern**. Am Ende der Runde erscheinen die Summen. Siehe [Punktabstimmung und Ergebnisse](/de/workshop/voting).
+
+## Für dich allein
+
+Markiere deine drei Favoriten mit einem kleinen Kreis (O).

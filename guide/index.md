@@ -18,7 +18,7 @@ features:
     details: Open it, type your name and the password, and you are on the board. No account, nothing to install, a phone works.
     link: /take-part/join
   - title: I work on my own
-    details: Open Tafel in your browser or as a single file, and build boards with notes, shapes, arrows and frames.
+    details: Open Tafel in your browser or as a single file, and build boards and diagrams with notes, shapes, arrows and frames.
     link: /start/open-tafel
   - title: I run a workshop
     details: Share a board, guide people from frame to frame, run a timer, private writing and dot voting.

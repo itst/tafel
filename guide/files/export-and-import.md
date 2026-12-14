@@ -15,7 +15,7 @@ Good to know:
 
 - Exports are made in your browser. They work offline, and nothing is sent anywhere.
 - PNG and PDF are drawn at twice the board's size, or less for very large boards. The PDF holds a picture of the board, so its text cannot be selected.
-- SVG, PNG and PDF include the vote results shown on the board. JSON files carry no vote results.
+- SVG, PNG and PDF show the newest vote result you have not hidden. JSON files carry no vote results.
 - Participants' exports leave out frames that a moderator has hidden.
 - If an image export fails, for example because the board is very large, try **SVG image**.
 

@@ -1,0 +1,27 @@
+# Das Board vorbereiten
+
+## Mit einer Vorlage beginnen
+
+1. Öffne das Menü **Boards** und wähle **Neues Board…**.
+2. Wähle eine Vorlage, oder **Leeres Board**, um selbst zu gestalten.
+
+Die Workshop-Vorlagen sind: Check-in & Arbeitsvereinbarungen, Brainstorming → Clustern → Abstimmen, Retrospektive, Lean Coffee, Wirkung / Aufwand, Jetzt / Als Nächstes / Später, Journey / Story Map, Ursachenanalyse, Pre-Mortem & Risiken, Entscheidungsboard und Stakeholder-Map. Jede legt nummerierte Schritte mit Zeitvorgaben an und endet mit Platz für Entscheidungen, Aufgaben und einen Themenspeicher.
+
+**Willkommen bei Tafel** ist ein Board, das Tafel erklärt, indem man es ausprobiert. Für eine Gruppe, die Tafel noch nie benutzt hat, ist es ein guter Einstieg.
+
+## Rahmen als Ablauf
+
+Ein **Rahmen** ist ein Bereich des Boards, der Dinge zusammenhält: Verschiebst du einen Rahmen, bewegt sich alles darin mit. In einem Workshop bewährt sich ein Rahmen pro Schritt.
+
+- Das Panel **Rahmen** (unten rechts, oder Umschalt F) listet alle Rahmen wie ein Inhaltsverzeichnis. Ein Klick bringt dich hin.
+- Rahmen lassen sich ineinander verschachteln und können durchscheinend gefüllt sein.
+
+Während der Sitzung führst du die Gruppe dann durch die Rahmen: Du kannst die Rahmen späterer Schritte verbergen, festlegen, wo die Leute ankommen, und Abstimmung oder privates Schreiben auf einen Rahmen beschränken.
+
+## Sperren, was bleiben soll
+
+Wähle Überschriften, Anleitungen und Rahmen aus und dann **Sperren** (Strg/⌘ Umschalt L). Gesperrte Elemente lassen sich nicht versehentlich verschieben und sind von Abstimmungen ausgenommen. Mit **Layout sperren** können auch die Teilnehmenden sie nicht entsperren.
+
+## Das Board benennen
+
+Gib dem Board einen Namen, den alle wiedererkennen: **Boards** › **Board umbenennen…**.

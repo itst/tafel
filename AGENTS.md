@@ -13,6 +13,7 @@ Local-first whiteboard (Mural-like) in the browser, with optional end-to-end enc
 - `npm run typecheck` – client, server, integration tests and build config
 - `npm run check` – typecheck and tests; on success remembers the working tree's git tree hash (`.git/tafel-checked-tree`), so a deploy can skip checks for files that already passed, also after committing or merging them
 - `scripts/package-release.sh <version> <out-dir>` – after a build, makes the release downloads: `tafel.html`, `tafel-server-<version>.tar.gz` (`dist/` plus `LICENSE` in a `tafel/` folder) and `SHA256SUMS`; run by `.github/workflows/release.yml` on a `v*` tag matching `package.json`
+- `guide/` – the user guide (VitePress, own `package.json`; `npm run dev` / `npm run build` inside it), published to GitHub Pages by `.github/workflows/guide.yml`. Self-contained: it explains everything itself, links out only to the release downloads, and keeps its media in `guide/public/`. Every page exists in English (`guide/`) and German (`guide/de/`) under the same path, using the app's own labels in each language. When a change alters what people see or do, update both; the README only summarises each scenario and links to the guide
 
 ## Architecture
 

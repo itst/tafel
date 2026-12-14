@@ -1,0 +1,27 @@
+# Prepare the board
+
+## Start from a template
+
+1. Open the **Boards** menu and choose **New board…**.
+2. Pick a template, or **Blank board** to build your own.
+
+The workshop templates are: check-in, brainstorm, retrospective, Lean Coffee, impact/effort, now/next/later, journey map, root cause, pre-mortem, decision board and stakeholder map. Each lays out numbered steps with timeboxes, and ends with places for decisions, actions and a parking lot.
+
+**Welcome to Tafel** is a board that explains Tafel by letting people try it. It is a good warm-up for a group that has never used Tafel.
+
+## Use frames as your agenda
+
+A **frame** is an area of the board that holds things together: moving a frame moves everything inside it. In a workshop, one frame per step works well.
+
+- The **Frames** panel (bottom right, or Shift F) lists all frames like a table of contents. Click one to go there.
+- Frames can be nested and can have a see-through fill.
+
+Later, during the session, frames are what you guide people through: you can hide the frames of later steps, set the frame people arrive at, and limit voting or private writing to one frame.
+
+## Lock what should stay put
+
+Select headings, instructions and frames, and choose **Lock** (Ctrl/⌘ Shift L). Locked items cannot be moved by accident and are left out of votes. With **Lock layout**, participants cannot unlock them either.
+
+## Rename the board
+
+Give the board a name everyone recognises: **Boards** › **Rename board…**.

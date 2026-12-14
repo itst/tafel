@@ -1,0 +1,41 @@
+# How sharing works
+
+## Boards stay on your device
+
+Your boards are stored in your browser. Unless you share a board, it never leaves your device. Tafel has no accounts, no ads, no analytics and no trackers, and it loads nothing from other sites.
+
+## A link and a password
+
+**Share** creates a link, protected by a password you choose. Everyone with both can view and change the board, together and live. Send the two separately, so that someone who sees one does not have both.
+
+The password is the only secret that protects a shared board. That is why Tafel requires at least 12 characters. Longer is better.
+
+## Encrypted before it leaves
+
+Before a shared board leaves your browser, your browser encrypts it with the password. The server only stores and passes on the encrypted board. It never learns the password, so it cannot read the board. Only browsers that know the password can.
+
+For those who want the details: the encryption is AES-256-GCM, with a key derived from the password by PBKDF2-SHA256 with 600,000 iterations.
+
+Because the server never has the password, **nobody can recover a lost password**: not you, not the people who run the server.
+
+## What the server can see
+
+The server sees:
+
+- the board's id, which is part of the link;
+- the size and timing of changes;
+- the IP addresses of the browsers that connect.
+
+It cannot see the content, the board's name or anyone's display name.
+
+## What stays unencrypted
+
+The copies of boards in your browser are not encrypted. Anyone who uses the same browser on the same device can open them. On a shared computer, delete your boards when you are done (**Boards** › **Delete board…**).
+
+## Pictures you add
+
+Images you add are re-encoded before they go on the board. This removes hidden metadata, such as the place where a photo was taken. Tafel stores only PNG and JPEG images, inside the board, and never loads pictures from other sites.
+
+## Protection against guessing
+
+After 10 wrong passwords for one board within 10 minutes, the address they came from has to wait 10 minutes before it can try that board again. Other boards stay open to it, so one person's typing mistakes do not lock a whole room out.

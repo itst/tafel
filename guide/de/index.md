@@ -8,16 +8,22 @@ hero:
   actions:
     - theme: brand
       text: Einem Board beitreten
-      link: /de/join
+      link: /de/take-part/join
     - theme: alt
-      text: Eine Sitzung leiten
-      link: /de/run-a-session
+      text: Einen Workshop leiten
+      link: /de/workshop/what-you-need
 
 features:
-  - title: Du hast einen Link bekommen
+  - title: Ich habe einen Link bekommen
     details: Öffne ihn, gib deinen Namen und das Passwort ein, und du bist auf dem Board. Kein Konto, keine Installation, ein Smartphone reicht.
-    link: /de/join
-  - title: Du leitest die Sitzung
-    details: Teile ein Board, führe die Gruppe von Rahmen zu Rahmen, nutze Timer, privates Schreiben und Punktabfragen.
-    link: /de/run-a-session
+    link: /de/take-part/join
+  - title: Ich leite einen Workshop
+    details: Teile ein Board, führe die Gruppe von Rahmen zu Rahmen, nutze Timer, privates Schreiben und Punktabstimmung.
+    link: /de/workshop/what-you-need
+  - title: Ich will wissen, was privat bleibt
+    details: Was verschlüsselt ist, was der Server sieht und was Moderation nicht schützt.
+    link: /de/privacy/how-sharing-works
+  - title: Ich betreibe einen Server
+    details: Richte Tafel für dein Team auf deinem eigenen Server ein, pflege und aktualisiere es.
+    link: /de/hosting/requirements
 ---

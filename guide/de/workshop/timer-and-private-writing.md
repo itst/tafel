@@ -1,0 +1,44 @@
+# Timer und privates Schreiben
+
+Beides braucht eingeschaltete [Moderation](./guide-the-room). Auf dem Smartphone steckt **Timer starten…** im Moderationsmenü, der Fahne in der oberen Leiste.
+
+<video controls playsinline preload="none" width="1920" height="1080" poster="/video/moderation-timer-voting.jpg" aria-label="Video: Timer und Abstimmung auf einem Tafel-Board">
+  <source src="/video/moderation-timer-voting.mp4" type="video/mp4">
+</video>
+
+*Der Bildschirm einer moderierenden Person neben dem einer teilnehmenden: ein Timer, privates Schreiben, eine Punktabstimmung und ihr Ergebnis (1:22, mit Hintergrundmusik, Oberfläche auf Englisch).*
+
+## Der Timer
+
+1. Wähle **Timer starten…**.
+2. Wähle 1, 3, 5 oder 10 Minuten, oder gib die Minuten ein (bis 99).
+3. Wähle **Start**.
+
+Alle auf dem Board sehen denselben Countdown. Die letzte Minute wird hervorgehoben, und bei null gibt es ein sichtbares Signal. Ein Signalton ist möglich: Jede Person schaltet **Ton** für sich selbst ein.
+
+- Alle Moderierenden können den Timer anhalten (**Pause**), fortsetzen (**Weiter**), eine Minute hinzufügen (**+1 min**) oder beenden (**Stopp**), und ihn übernehmen.
+- Es gibt einen Timer pro Board. Er wird nicht im Board gespeichert: Er verschwindet, wenn er abläuft, beendet wird oder seine moderierende Person das Board verlässt. Neu laden übersteht er.
+
+## Privates Schreiben
+
+Beim privaten Schreiben schreiben alle ihre eigenen Notizen, ohne die der anderen zu sehen. Niemand hängt sich an die erste Idee, und niemand wartet ab, was die anderen sagen.
+
+1. Setze im Timer-Dialog den Haken bei **Privates Schreiben**.
+2. Wähle unter **Schreiben in** den Rahmen, in dem geschrieben wird (vorausgewählt ist der, den du gerade siehst), oder das ganze Board. Die Teilnehmenden werden zu diesem Rahmen gebracht.
+3. Starte den Timer.
+
+Bis die Phase endet, behält der Browser jeder teilnehmenden Person alle ihre Änderungen für sich. Die Teilnehmenden sehen ihre eigenen Notizen und alles, was die Moderation ändert.
+
+Die Phase endet, wenn der Timer abläuft, oder früher, wenn du **Notizen jetzt zeigen** wählst. Dann erscheinen die Notizen aller auf einmal.
+
+### Danach aufräumen
+
+Notizen, die ohne Blick auf die anderen entstehen, liegen oft übereinander. **Anleiten** › **Notizen verteilen** legt die Notizen im Rahmen, den du gerade siehst, in Reihen so breit wie der Rahmen aus. Überschriften und gesperrte Notizen bleiben, wo sie sind. Was nicht passt, geht unterhalb des Rahmens weiter.
+
+### Gut zu wissen
+
+- Zurückgehalten wird alles, was eine teilnehmende Person ändert, nicht nur neue Notizen. Bitte die Leute zu schreiben, nicht umzuräumen.
+- Während des privaten Schreibens kann keine Abstimmung beginnen, und während einer Abstimmung kein privates Schreiben.
+- Zurückgehaltene Notizen sind nur im Browser der jeweiligen Person. Wer den Tab schließt und nicht wiederkommt, nimmt die eigenen Notizen mit; neu laden behält sie.
+- Schaltet eine teilnehmende Person **Moderieren** ein, schickt ihr Browser ihre Notizen sofort. Ebenso, wenn sie eine ältere Version der Seite offen hat oder das Board in einem zweiten Tab, der moderiert.
+- Beendet niemand die Phase, beendet jeder Browser sie 99 Minuten nach dem Start von selbst.

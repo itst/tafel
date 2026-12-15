@@ -7,7 +7,7 @@ These steps set up Tafel at `https://tafel.example.com` with systemd and Caddy. 
 Download `tafel-server-<version>.tar.gz` from the [latest release](https://github.com/itst/tafel/releases/latest) and unpack it to `/opt`:
 
 ```sh
-sudo tar -xzf tafel-server-v1.3.0.tar.gz -C /opt      # creates /opt/tafel/
+sudo tar -xzf tafel-server-v1.4.0.tar.gz -C /opt      # creates /opt/tafel/
 ```
 
 The release also lists a `SHA256SUMS` file to check the download against.

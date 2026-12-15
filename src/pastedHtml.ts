@@ -116,7 +116,11 @@ function tagEnd(html: string, from: number): number {
   return -1;
 }
 
-type Letter = { letter: string; formats: Around };
+/** A character that is no space, its formats, and those that all space just before it has; undefined without space there. */
+type Letter = { letter: string; formats: Around; space?: Around };
+
+/** The formats that are on in both. */
+const shared = (a: Around, b: Around): Around => Object.fromEntries(FORMATS.map((format) => [format, a[format] === true && b[format] === true]));
 
 /** Every character of the HTML's text that is no space, with its formats; undefined if the HTML breaks off in a tag or nests too deep. */
 function lettersOf(html: string): Letter[] | undefined {
@@ -124,8 +128,15 @@ function lettersOf(html: string): Letter[] | undefined {
   const styles: ClassStyles = new Map();
   const open: { tag: string; around: Around }[] = [];
   let formats: Around = {};
+  let space: Around | undefined;
   const add = (text: string): void => {
-    for (const letter of decoded(text)) if (letter.trim() !== "") letters.push({ letter, formats });
+    for (const letter of decoded(text)) {
+      if (letter.trim() === "") space = space === formats ? space : shared(space ?? formats, formats);
+      else {
+        letters.push({ letter, formats, space });
+        space = undefined;
+      }
+    }
   };
   let at = 0;
   while (at < html.length) {
@@ -180,12 +191,12 @@ const MAX_SKIP = 300;
 const MAX_COMPARED = 500_000;
 
 /**
- * For each of `letters`, its formats in `formatted`. The two may differ in places, e.g. where browsers write an image's
+ * For each of `letters`, the same letter in `formatted`. The two may differ in places, e.g. where browsers write an image's
  * description or a list's bullets into the plain text only; letters that `formatted` lacks get no formats. Undefined if
  * a part that differs is longer than `MAX_SKIP`, or if finding the parts takes too long.
  */
-function matchedFormats(letters: string[], formatted: Letter[]): Around[] | undefined {
-  const formats: Around[] = letters.map(() => ({}));
+function matchedLetters(letters: string[], formatted: Letter[]): Letter[] | undefined {
+  const matched: Letter[] = letters.map((letter) => ({ letter, formats: {} }));
   const goOnTogether = (i: number, j: number): boolean => {
     if (i + SURE_MATCH > letters.length || j + SURE_MATCH > formatted.length) return false;
     for (let k = 0; k < SURE_MATCH; k++) if (letters[i + k] !== formatted[j + k].letter) return false;
@@ -203,33 +214,38 @@ function matchedFormats(letters: string[], formatted: Letter[]): Around[] | unde
   let j = 0;
   while (i < letters.length && j < formatted.length) {
     if (letters[i] === formatted[j].letter) {
-      formats[i++] = formatted[j++].formats;
+      matched[i++] = formatted[j++];
       continue;
     }
     const next = nextMatch(i, j);
     if (!next) return undefined;
     [i, j] = next;
   }
-  return formats;
+  return matched;
 }
 
 /**
  * `text` with the formats `html` gives it. The plain text decides letters, spaces and lines; the HTML is only asked how
- * each letter is formatted, and space has a format only between two letters that both have it. Undefined if the two
- * differ too much, or if the HTML has more formats than a browser could apply in reasonable time.
+ * each is formatted. Space has a format only between two letters that both have it, and only if the space in the HTML
+ * has it too; that is not asked for line breaks, nor where it would make too many runs. Undefined if the two differ too
+ * much, or if the HTML has more formats than a browser could apply in reasonable time.
  */
 export function pastedRuns(text: string, html: string): Run[] | undefined {
   const formatted = lettersOf(html);
   if (!formatted) return undefined;
   const characters = [...text];
-  const formats = matchedFormats(characters.filter((character) => character.trim() !== ""), formatted);
-  if (!formats) return undefined;
-  let index = 0;
-  const runs = characters.map((insert): LooseRun => {
-    if (insert.trim() !== "") return { insert, attributes: formats[index++] };
-    const [before, after] = [formats[index - 1], formats[index]];
-    return { insert, attributes: Object.fromEntries(FORMATS.map((format) => [format, before?.[format] === true && after?.[format] === true])) };
-  });
-  const normalized = normalizeRuns(runs);
-  return normalized.length <= MAX_RUNS ? normalized : undefined;
+  const letters = matchedLetters(characters.filter((character) => character.trim() !== ""), formatted);
+  if (!letters) return undefined;
+  const runs = (askSpace: boolean): Run[] => {
+    let index = 0;
+    return normalizeRuns(
+      characters.map((insert): LooseRun => {
+        if (insert.trim() !== "") return { insert, attributes: letters[index++].formats };
+        const after = letters[index];
+        const around = shared(letters[index - 1]?.formats ?? {}, after?.formats ?? {});
+        return { insert, attributes: askSpace && after?.space && !/[\r\n]/.test(insert) ? shared(around, after.space) : around };
+      }),
+    );
+  };
+  return [runs(true), runs(false)].find((some) => some.length <= MAX_RUNS);
 }

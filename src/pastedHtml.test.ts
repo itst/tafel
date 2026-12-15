@@ -12,9 +12,11 @@ it.each<[string, string, Run[] | undefined]>([
   ["a\n\nb", "<p>a</p><p><b>b</b></p>", [T("a\n\n"), B("b")]],
   ["Doc text", "<b style='font-weight:normal'><span style='font-weight:700'>Doc</span> text</b>", [B("Doc"), T(" text")]],
   ["two words", "<b>two words</b>", [B("two words")]],
-  ["a b", "<b>a</b> <b>b</b>", [B("a b")]],
+  ["a b", "<b>a</b> <b>b</b>", [B("a"), T(" "), B("b")]],
+  ["a b c", "<b>a</b><b> b</b>&nbsp;<b>c</b>", [B("a b"), T(" "), B("c")]],
+  ["a\nb", "<p><b>a</b></p>\n<p><b>b</b></p>", [B("a\nb")]],
   ["x y", '<span style="FONT-WEIGHT: 400; font-style: italic !important">x</span> <SPAN STYLE="text-decoration: line-through solid">y</SPAN>', [I("x"), T(" "), X("y")]],
-  ["a b c", "<del>a</del> <s>b</s> <strike>c</strike>", [X("a b c")]],
+  ["a b c", "<del>a</del> <s>b</s> <strike>c</strike>", [X("a"), T(" "), X("b"), T(" "), X("c")]],
   ["x", "<html><head><style>x { }</style><title>x</title></head><body><!--StartFragment-->x<!-- <b>y</b> --></body></html>", [T("x")]],
   ["x", "<script>if (a < b) '</b>'</script>x", [T("x")]],
   ['<b>x</b> & "y"', "&lt;b&gt;x&lt;/b&gt; &amp;&nbsp;&quot;<i>y</i>&#34;", [T('<b>x</b> & "'), I("y"), T('"')]],
@@ -48,7 +50,24 @@ const COCOA = `<html><head><title></title><style type="text/css">
 
 it("reads the line through text that Pages and other Mac apps put in a style sheet", () => {
   const both: Run = { insert: "both", attributes: { bold: true, strike: true } };
-  expect(pastedRuns("plain struck bold both under", COCOA)).toEqual([T("plain "), X("struck"), T(" "), B("bold "), both, T(" under")]);
+  expect(pastedRuns("plain struck bold both under", COCOA)).toEqual([T("plain "), X("struck"), T(" "), B("bold"), T(" "), both, T(" under")]);
+});
+
+it("leaves the space between two struck words plain where the source does", () => {
+  const html = `<style>span.s1 {text-decoration: line-through}</style><p><span class="s1"><b>Das</b></span> <span class="s1"><i>ist</i></span> ein <span class="s1"><b><i>Test</i></b></span>.</p>`;
+  expect(pastedRuns("Das ist ein Test.", html)).toEqual([
+    { insert: "Das", attributes: { bold: true, strike: true } },
+    T(" "),
+    { insert: "ist", attributes: { italic: true, strike: true } },
+    T(" ein "),
+    { insert: "Test", attributes: { bold: true, italic: true, strike: true } },
+    T("."),
+  ]);
+});
+
+it("formats the spaces between many words that are bold one by one, rather than none of the text", () => {
+  const words = Array.from({ length: 80 }, () => "word");
+  expect(pastedRuns(words.join(" "), words.map((word) => `<b>${word}</b>`).join(" "))).toEqual([B(words.join(" "))]);
 });
 
 it.each<[string, string, Run[]]>([

@@ -29,3 +29,12 @@ Tafel importiert:
 - **Conceptboard-Boards**, aus der JSON-Datei, die Conceptboard als Download eines Boards anbietet. Tafel übernimmt, was es kann, als eigene Notizen, Texte, Formen, Linien und Bilder. In Conceptboard gedrehte Elemente kommen gerade an.
 
 Alles in einer importierten Datei wird geprüft, wie alles, was von anderen kommt. Elemente, die Tafel nicht verwenden kann, bleiben draußen, und Tafel sagt, wie viele. Eine Datei, die mehr enthält, als ein Board fasst (5.000 Elemente oder 50 MB), wird nicht importiert.
+
+## Wenn Tafel umgezogen ist
+
+Hat dein Server eine neue Adresse, zeigt die alte einen Hinweis. Deine Boards ziehen nicht von selbst mit, weil Browser sie für jede Adresse getrennt speichern:
+
+1. Wähle unter der alten Adresse im Hinweis **Alle Boards exportieren**. Du bekommst eine Datei mit allen Boards.
+2. Öffne die neue Adresse und wähle **Boards** › **Board importieren…**, dann die Datei. Jedes Board kommt als eigenes Board zurück.
+
+Geteilte Boards aus der Datei kommen als deine eigenen, nicht geteilten Kopien an. Um mit anderen an einem geteilten Board weiterzuarbeiten, öffne seinen Link unter der neuen Adresse und tritt mit dem Passwort bei.

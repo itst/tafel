@@ -1,3 +1,4 @@
+import { request } from "node:http";
 import { cp, mkdir, mkdtemp, readdir, readFile, rm, stat, symlink, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -450,6 +451,41 @@ describe("the operator's notice", () => {
 
   it("refuses to start with a notice longer than 300 characters", async () => {
     await expect(startRelay({ env: { NOTICE: "x".repeat(301) } })).rejects.toThrow("NOTICE must be at most 300 characters");
+  });
+});
+
+describe("a relay that moved", () => {
+  const movedTo = "https://new.example/app/";
+  const configAt = async (port: number, host: string): Promise<Record<string, unknown>> =>
+    new Promise((resolve, reject) => {
+      request({ host: "127.0.0.1", port, path: "/config", headers: { host } }, (response) => {
+        let body = "";
+        response.on("data", (chunk: Buffer) => (body += chunk.toString()));
+        response.on("end", () => resolve(JSON.parse(body) as Record<string, unknown>));
+      })
+        .on("error", reject)
+        .end();
+    });
+
+  it("reports MOVED_TO to those who come by another address, not to those already at the new one", async () => {
+    const moved = await startRelay({ env: { MOVED_TO: movedTo } });
+    try {
+      expect(await configAt(moved.port, "old.example")).toMatchObject({ movedTo });
+      expect(await configAt(moved.port, "new.example")).not.toHaveProperty("movedTo");
+      expect(await configAt(moved.port, "New.Example")).not.toHaveProperty("movedTo");
+    } finally {
+      await moved.stop();
+    }
+  });
+
+  it("has no movedTo field without MOVED_TO", async () => {
+    expect(await configOf(relay.port)).not.toHaveProperty("movedTo");
+  });
+
+  it("refuses to start when MOVED_TO is not a web address", async () => {
+    for (const value of ["new.example", "javascript:alert(1)"]) {
+      await expect(startRelay({ env: { MOVED_TO: value } })).rejects.toThrow("MOVED_TO must be");
+    }
   });
 });
 

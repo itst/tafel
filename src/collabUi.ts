@@ -11,6 +11,7 @@ import { expiryMessage, expiryWarning } from "./expiry";
 import { offerRelayFonts } from "./relayFonts";
 import { serverConfig, servedByServer, syncAvailable, type ServerConfig, type SyncStatus } from "./sync";
 import { MIN_PASSWORD_LENGTH } from "./crypto";
+import { showMovedBar } from "./movedBar";
 import { AWAY_NOTICE_MS, awaySince, sharedAgainOnly, statusNotice, type Away } from "./syncStatus";
 import { SyncError, WeakPasswordError, type Workspace } from "./workspace";
 import { locale, t, tn } from "./i18n";
@@ -131,7 +132,8 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
     (answer) => {
       config = answer;
       offerRelayFonts(answer.fonts ?? [], answer.handwriting);
-      const { createTokenRequired, boardRetentionDays, label, notice } = answer;
+      const { createTokenRequired, boardRetentionDays, label, notice, movedTo } = answer;
+      if (movedTo) showMovedBar(workspace, movedTo);
       for (const paragraph of document.querySelectorAll<HTMLElement>(".operator-notice")) {
         setText(paragraph, notice ?? "");
         setHidden(paragraph, !notice);

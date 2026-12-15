@@ -70,3 +70,10 @@ export type ServedFont = { name: string; regular: string } & Partial<Record<Font
 export const HANDWRITING = "Tafel Handwriting";
 /** What a served font file is called: a hash of its content and its format. */
 export const FONT_FILE = /^[0-9a-f]{16}\.(woff2|woff|ttf|otf)$/;
+
+/** `value` as a full http(s) address, or undefined when it is anything else. */
+export function webAddress(value: unknown): string | undefined {
+  if (typeof value !== "string" || !URL.canParse(value)) return undefined;
+  const url = new URL(value);
+  return url.protocol === "https:" || url.protocol === "http:" ? url.href : undefined;
+}

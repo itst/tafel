@@ -4,7 +4,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { WebSocketServer, type RawData, type WebSocket } from "ws";
-import { BOARD_ID, MAX_MESSAGE_BYTES, MAX_NOTICE, parseVersion, type ClientMessage, type Entry, type ServerMessage, type Version } from "../shared/protocol.ts";
+import { BOARD_ID, MAX_MESSAGE_BYTES, MAX_NOTICE, parseVersion, webAddress, type ClientMessage, type Entry, type ServerMessage, type Version } from "../shared/protocol.ts";
 import { findFonts, findHandwriting, type Fonts } from "./fonts.ts";
 
 const PORT = Number(process.env.PORT ?? 8787);
@@ -126,6 +126,11 @@ const EVICT_GRACE_MS = 1000;
 const NOTICE = (process.env.NOTICE ?? "").trim();
 if (NOTICE.length > MAX_NOTICE) {
   throw new Error(`NOTICE must be at most ${MAX_NOTICE} characters, got ${NOTICE.length}`);
+}
+/** Where this relay's app lives now; those who open it at another host are told to take their boards there. */
+const MOVED_TO = webAddress(process.env.MOVED_TO);
+if (process.env.MOVED_TO && !MOVED_TO) {
+  throw new Error(`MOVED_TO must be a full address such as https://example.org/app/, got "${process.env.MOVED_TO}"`);
 }
 /** Fonts of whoever runs this relay, for the font menu; see `findFonts`. */
 const FONTS: Fonts = process.env.FONTS_DIR ? await findFonts(resolve(process.env.FONTS_DIR), console.log) : { offered: [], files: new Map() };
@@ -951,6 +956,7 @@ async function respond(request: IncomingMessage, response: ServerResponse): Prom
         createTokenRequired: CREATE_TOKENS.size > 0,
         boardRetentionDays: BOARD_RETENTION_DAYS,
         ...(NOTICE ? { notice: NOTICE } : {}),
+        ...(MOVED_TO && new URL(MOVED_TO).host !== safeHost(request).toLowerCase() ? { movedTo: MOVED_TO } : {}),
         ...(FONTS.offered.length > 0 ? { fonts: FONTS.offered } : {}),
         ...(HANDWRITING_FONT ? { handwriting: HANDWRITING_FONT } : {}),
         ...(await liveVersion()),

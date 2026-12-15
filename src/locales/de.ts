@@ -292,6 +292,13 @@ export const de: Dictionary = {
   "Double-click or double-tap anywhere to add a sticky note, or open <0>Boards</0> and choose <1>New board…</1> to start from a template.":
     "Doppelklicke oder doppeltippe irgendwo, um eine Haftnotiz anzulegen, oder öffne <0>Boards</0> und wähle <1>Neues Board…</1>, um mit einer Vorlage zu beginnen.",
   "Share again…": "Neu teilen…",
+  "Tafel has moved to {address}. The boards in this browser do not move along: export them here, then import the file at the new address.":
+    "Tafel ist nach {address} umgezogen. Die Boards in diesem Browser ziehen nicht mit: Exportiere sie hier und importiere die Datei dann unter der neuen Adresse.",
+  "Export all boards": "Alle Boards exportieren",
+  "Open the new address": "Neue Adresse öffnen",
+  "{count} boards could not be exported.": { one: "1 Board konnte nicht exportiert werden.", other: "{count} Boards konnten nicht exportiert werden." },
+  "The boards could not be exported. Open each one and export it from the Boards menu.":
+    "Die Boards konnten nicht exportiert werden. Öffne jedes einzeln und exportiere es über das Menü Boards.",
   "Tafel was updated. Reload to get the latest version.": "Tafel wurde aktualisiert. Lade neu, um die neueste Version zu erhalten.",
   "Reload": "Neu laden",
   "Later": "Später",

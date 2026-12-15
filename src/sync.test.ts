@@ -41,6 +41,11 @@ describe("parseServerConfig", () => {
     expect(parseServerConfig({ notice: "   " })).not.toHaveProperty("notice");
   });
 
+  it("keeps the new address of a relay that moved only if it is a web address", () => {
+    expect(parseServerConfig({ movedTo: "https://new.example/app/" }).movedTo).toBe("https://new.example/app/");
+    for (const movedTo of ["javascript:alert(1)", "new.example", 5, null]) expect(parseServerConfig({ movedTo })).not.toHaveProperty("movedTo");
+  });
+
   it("keeps fonts with a name and files named as the relay names them", () => {
     const file = "0123456789abcdef.woff2";
     const good = { name: 'A "b"', regular: file, bold: "fedcba9876543210.ttf" };

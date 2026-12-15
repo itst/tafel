@@ -284,10 +284,20 @@
       <p id="server-notice-text" hidden></p>
       <p id="server-expiry" hidden></p>
     </div>
-    <div id="update-bar" role="status" hidden>
-      <span>Tafel was updated. Reload to get the latest version.</span>
-      <button type="button" data-update="reload" class="primary">Reload</button>
-      <button type="button" data-update="later">Later</button>
+    <div id="top-notices">
+      <div id="moved-bar" role="note" hidden>
+        <span id="moved-text"></span>
+        <div class="bar-actions">
+          <button type="button" id="moved-export" class="primary">Export all boards</button>
+          <a id="moved-link" target="_blank" rel="noopener">Open the new address</a>
+          <button type="button" id="moved-later">Later</button>
+        </div>
+      </div>
+      <div id="update-bar" role="status" hidden>
+        <span>Tafel was updated. Reload to get the latest version.</span>
+        <button type="button" data-update="reload" class="primary">Reload</button>
+        <button type="button" data-update="later">Later</button>
+      </div>
     </div>
 
     <dialog id="help-dialog">

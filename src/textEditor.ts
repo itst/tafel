@@ -1,6 +1,6 @@
 import { createBoxItem, DEFAULT_SIZES, hasText, isLocked, newId, type BoxItem, type Format, type Item, type Point, type StickyItem } from "./model";
 import { keyCommand } from "./keys";
-import { insertPasted, readLabel, readRuns } from "./labelDom";
+import { charactersBefore, command, FORMAT_COMMANDS, insertPasted, isOn, readLabel } from "./labelDom";
 import { Listeners } from "./listeners";
 import { removeItems, updateItems } from "./ops";
 import type { Renderer } from "./render";
@@ -14,13 +14,8 @@ const EDIT_MARGIN = 16;
 /** Screen px from the canvas edges that a connector's label keeps when editing starts, so no toolbar covers it. */
 const LABEL_MARGIN = 80;
 
-/** The browser's command for each format. Deprecated, but nothing else formats text and keeps the browser's undo. */
-const FORMAT_COMMANDS: Record<Format, string> = { bold: "bold", italic: "italic", strike: "strikeThrough" };
 /** Input that would add what a label cannot hold, e.g. from a browser's menu or a keyboard's own shortcuts. */
 const FOREIGN_INPUT = /^(format(?!(Bold|Italic|StrikeThrough)$)|insert(OrderedList|UnorderedList|HorizontalRule|Link)$)/;
-
-/** Runs an editing command on the selection; false if the browser does not know it. */
-const command = (name: string, value?: string): boolean => typeof document.execCommand === "function" && document.execCommand(name, false, value);
 
 /** What was typed into the label of `item`, without the line break browsers add at the end. */
 function typedContent(item: Item, label: HTMLElement | null): LabelContent {
@@ -70,10 +65,7 @@ export function keptCopy(item: Item, content: LabelContent, at: Point): BoxItem 
 function cursorIn(label: HTMLElement): number {
   const selection = window.getSelection();
   if (!selection?.focusNode || !label.contains(selection.focusNode)) return Infinity;
-  const before = document.createRange();
-  before.selectNodeContents(label);
-  before.setEnd(selection.focusNode, selection.focusOffset);
-  return contentOf(readRuns(before.cloneContents())).text.length;
+  return charactersBefore(label, selection.focusNode, selection.focusOffset);
 }
 
 /** Puts the cursor after `offset` characters of a label as `drawLabel` draws it. */
@@ -123,7 +115,6 @@ export class TextEditor {
   /** Which formats the selected text has, or the text typed next; undefined unless a label is edited that can have any. */
   get formats(): Record<Format, boolean> | undefined {
     if (!this.editing || !isFormattable(this.editing.item)) return undefined;
-    const isOn = (format: Format): boolean => typeof document.queryCommandState === "function" && document.queryCommandState(FORMAT_COMMANDS[format]);
     return { bold: isOn("bold"), italic: isOn("italic"), strike: isOn("strike") };
   }
 
@@ -180,7 +171,11 @@ export class TextEditor {
     window.visualViewport?.addEventListener("scroll", this.keepVisible, { signal });
   }
 
-  /** Lets the browser format the text of `label`, and keeps out what a label cannot hold: other formats, blocks and foreign HTML. */
+  /**
+   * Lets the browser format the text of `label`, and keeps out what a label cannot hold: other formats, blocks and foreign
+   * HTML. Dropped files are left to the board, which turns them into items, and the label's own text cannot be dragged,
+   * since it would be dropped as a copy of itself.
+   */
   private startFormatting(label: HTMLElement, signal: AbortSignal): void {
     command("styleWithCSS", "false");
     const changed = (): void => this.formatChanges.emit();
@@ -220,7 +215,6 @@ export class TextEditor {
     label.addEventListener(
       "drop",
       (e) => {
-        // Files are for the board, which turns them into items.
         if (!e.dataTransfer || e.dataTransfer.files.length > 0 || e.dataTransfer.getData("text/plain") === "") return;
         e.preventDefault();
         e.stopPropagation();
@@ -229,7 +223,6 @@ export class TextEditor {
       },
       { signal },
     );
-    // Text dragged within the label would be dropped as a copy of itself.
     label.addEventListener("dragstart", (e) => e.preventDefault(), { signal });
   }
 

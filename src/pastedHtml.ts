@@ -1,0 +1,137 @@
+import type { Format, Run } from "./model";
+import { FORMATS, normalizeRuns, type LooseRun } from "./runs";
+
+/**
+ * Which formats pasted HTML gives its text. It is read as text: the page's policy (`trusted-types 'none'`) lets no
+ * string become HTML, and what another app put on the clipboard has no business in the document anyway.
+ */
+
+/** Formats set or taken off by the elements around some text. */
+export type Around = Partial<Record<Format, boolean>>;
+/** The inline styles that matter; empty where an element does not set them. */
+export type FormatStyle = { fontWeight: string; fontStyle: string; textDecoration: string };
+
+/** The formats inside an element, given those `around` it. A line through text cannot be taken off by an element inside. */
+export function formatsIn(tagName: string, { fontWeight, fontStyle, textDecoration }: FormatStyle, around: Around): Around {
+  const tag = tagName.toUpperCase();
+  return {
+    bold: fontWeight ? fontWeight === "bold" || fontWeight === "bolder" || Number(fontWeight) >= 600 : tag === "B" || tag === "STRONG" || around.bold,
+    italic: fontStyle ? fontStyle !== "normal" : tag === "I" || tag === "EM" || around.italic,
+    strike: around.strike || tag === "S" || tag === "STRIKE" || tag === "DEL" || textDecoration.includes("line-through"),
+  };
+}
+
+const VOID = /^(area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/;
+/** Elements whose content is no text of the page. */
+const RAW = /^(script|style|title|textarea|template|noscript)$/;
+const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
+
+/** Text with its character references resolved; browsers write only a few by name, and others are left as they are. */
+const decoded = (text: string): string =>
+  text.replace(/&(?:#x([0-9a-f]{1,6})|#([0-9]{1,7})|([a-z]{1,8}));/gi, (reference, hex?: string, decimal?: string, name?: string) => {
+    if (name) return Object.hasOwn(ENTITIES, name) ? ENTITIES[name] : reference;
+    const code = hex ? parseInt(hex, 16) : Number(decimal);
+    return code <= 0x10ffff ? String.fromCodePoint(code) : reference;
+  });
+
+function styleIn(attributes: string): FormatStyle {
+  const match = /(?:^|[\s"'])style\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(attributes);
+  const declarations = new Map(
+    decoded(match?.[1] ?? match?.[2] ?? "")
+      .toLowerCase()
+      .split(";")
+      .map((declaration) => {
+        const colon = declaration.indexOf(":");
+        return [declaration.slice(0, colon).trim(), declaration.slice(colon + 1).replace("!important", "").trim()] as const;
+      }),
+  );
+  const value = (name: string): string => declarations.get(name) ?? "";
+  return { fontWeight: value("font-weight"), fontStyle: value("font-style"), textDecoration: `${value("text-decoration")} ${value("text-decoration-line")}` };
+}
+
+/** Where the tag that starts before `from` ends: at the first `>` outside quotes, or -1. */
+function tagEnd(html: string, from: number): number {
+  let quote = "";
+  for (let i = from; i < html.length; i++) {
+    const char = html[i];
+    if (quote) {
+      if (char === quote) quote = "";
+    } else if (char === ">") return i;
+    else if (char === '"' || char === "'") quote = char;
+  }
+  return -1;
+}
+
+type Letter = { letter: string; formats: Around };
+
+/** Every character of the HTML's text that is no space, with its formats; undefined if the HTML breaks off in a tag. */
+function lettersOf(html: string): Letter[] | undefined {
+  const letters: Letter[] = [];
+  const open: { tag: string; around: Around }[] = [];
+  let formats: Around = {};
+  const add = (text: string): void => {
+    for (const letter of decoded(text)) if (letter.trim() !== "") letters.push({ letter, formats });
+  };
+  let at = 0;
+  while (at < html.length) {
+    const next = html.indexOf("<", at);
+    if (next < 0) {
+      add(html.slice(at));
+      break;
+    }
+    add(html.slice(at, next));
+    if (html.startsWith("<!--", next)) {
+      const end = html.indexOf("-->", next + 4);
+      if (end < 0) break;
+      at = end + 3;
+      continue;
+    }
+    const name = /^<(\/?)([a-z][^\s/>]*)/i.exec(html.slice(next, next + 64));
+    if (!name && !/[!?/]/.test(html[next + 1] ?? "")) {
+      add("<");
+      at = next + 1;
+      continue;
+    }
+    const end = tagEnd(html, next + (name?.[0].length ?? 1));
+    if (end < 0) return undefined;
+    at = end + 1;
+    if (!name) continue;
+    const tag = name[2].toLowerCase();
+    if (name[1]) {
+      const index = open.map((element) => element.tag).lastIndexOf(tag);
+      if (index >= 0) {
+        formats = open[index].around;
+        open.length = index;
+      }
+    } else if (RAW.test(tag)) {
+      const close = html.slice(at).search(new RegExp(`</${tag}[\\s/>]`, "i"));
+      if (close < 0) break;
+      at += close;
+    } else if (!VOID.test(tag)) {
+      open.push({ tag, around: formats });
+      formats = formatsIn(tag, styleIn(html.slice(next + name[0].length, end)), formats);
+    }
+  }
+  return letters;
+}
+
+/**
+ * `text` with the formats `html` gives it. The plain text decides letters, spaces and lines; the HTML is only asked how
+ * each letter is formatted, and space has a format only between two letters that both have it. Undefined if the two do not hold the same letters.
+ */
+export function pastedRuns(text: string, html: string): Run[] | undefined {
+  const letters = lettersOf(html);
+  if (!letters) return undefined;
+  const runs: LooseRun[] = [];
+  let index = 0;
+  for (const char of text) {
+    if (char.trim() !== "") {
+      if (letters[index]?.letter !== char) return undefined;
+      runs.push({ insert: char, attributes: letters[index++].formats });
+      continue;
+    }
+    const [before, after] = [letters[index - 1]?.formats, letters[index]?.formats];
+    runs.push({ insert: char, attributes: Object.fromEntries(FORMATS.map((format) => [format, before?.[format] === true && after?.[format] === true])) });
+  }
+  return index === letters.length ? normalizeRuns(runs) : undefined;
+}

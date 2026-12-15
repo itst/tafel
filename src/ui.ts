@@ -427,14 +427,14 @@ function setupRouteButtons(store: Store, controller: Controller): () => boolean 
 }
 
 /**
- * Bold, italic and strikethrough, for the text selected while a label is edited, else for whole labels. Returns a
+ * Bold, italic and strikethrough, for the text selected while a label is edited, else for whole labels. A press does
+ * not take the focus from the label being edited, which would end the edit. Returns a
  * render function that says whether they are hidden.
  */
 function setupFormatButtons(controller: Controller): () => boolean {
   const group = $<HTMLElement>(".text-formats");
   const buttons = [...group.querySelectorAll<HTMLButtonElement>("[data-format]")].map((button) => ({ button, format: button.dataset.format as Format }));
   for (const { button, format } of buttons) {
-    // A press must not take the focus from the label being edited, which would end the edit.
     for (const press of ["pointerdown", "mousedown"]) button.addEventListener(press, (e) => e.preventDefault());
     button.addEventListener("click", () => controller.toggleFormat(format));
   }

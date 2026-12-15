@@ -1,14 +1,12 @@
 import type { Format, Run } from "./model";
-import { contentOf, FORMATS, normalizeRuns, type LabelContent, type LooseRun } from "./runs";
-
-type Around = Partial<Record<Format, boolean>>;
+import { formatsIn, pastedRuns, type Around } from "./pastedHtml";
+import { contentOf, FORMATS, normalizeRuns, type LabelContent } from "./runs";
 
 /** The tag each format is drawn with. Tags, not classes, so text copied out of a label takes its formats along. */
 export const FORMAT_TAGS: Record<Format, "b" | "i" | "s"> = { bold: "b", italic: "i", strike: "s" };
 
 /** Elements that start on a line of their own. */
 const BLOCK = /^(DIV|P|LI|UL|OL|H[1-6]|BLOCKQUOTE|PRE)$/;
-const NOT_SHOWN = /^(STYLE|SCRIPT|TITLE)$/;
 
 /**
  * `runs` as nodes, built from text nodes only. Browsers show an empty last line only if a `<br>` follows the line
@@ -30,40 +28,62 @@ export function labelNodes(runs: Run[]): Node[] {
 
 export const drawLabel = (label: HTMLElement, runs: Run[]): void => label.replaceChildren(...labelNodes(runs));
 
-/**
- * The formats inside `element`, given those `around` it, from its tag and inline styles: browsers use both, and so do
- * the pages text is copied from. A line through text cannot be taken off by an element inside.
- */
-function formatsIn(element: HTMLElement, around: Around): Around {
-  const { fontWeight, fontStyle, textDecoration, textDecorationLine } = element.style;
-  const tag = element.tagName;
-  const bold = fontWeight ? fontWeight === "bold" || fontWeight === "bolder" || Number(fontWeight) >= 600 : /^(B|STRONG)$/.test(tag) || around.bold;
-  const italic = fontStyle ? fontStyle !== "normal" : /^(I|EM)$/.test(tag) || around.italic;
-  const strike = around.strike || /^(S|STRIKE|DEL)$/.test(tag) || /line-through/.test(`${textDecoration} ${textDecorationLine}`);
-  return { bold, italic, strike };
-}
+/** A piece of a label: the text of `node`, or a line break, which has none. */
+type Piece = { insert: string; attributes: Around; node?: Text };
 
-/** The text in `node` with its formats, every line break included. */
-export function readRuns(node: Node): Run[] {
-  const runs: LooseRun[] = [];
-  let last = "";
-  const add = (insert: string, attributes: Around): void => {
-    if (insert === "") return;
-    runs.push({ insert, attributes });
-    last = insert;
-  };
+/**
+ * The pieces `node` consists of, whatever a browser made of it while it was edited. Formats come from tags and inline
+ * styles, since browsers use both.
+ */
+function piecesOf(node: Node): Piece[] {
+  const pieces: Piece[] = [];
+  /** Line breaks that only the start of a block makes. They are in no element, so the text around them says their formats. */
+  const between: number[] = [];
   const walk = (parent: Node, around: Around): void => {
     for (const child of parent.childNodes) {
-      if (child instanceof Text) add(child.data, around);
-      else if (child instanceof HTMLBRElement) add("\n", around);
+      if (child instanceof Text) {
+        if (child.data !== "") pieces.push({ insert: child.data, attributes: around, node: child });
+      } else if (child instanceof HTMLBRElement) pieces.push({ insert: "\n", attributes: around });
       else if (child instanceof HTMLElement) {
-        if (BLOCK.test(child.tagName) && last !== "" && !last.endsWith("\n")) add("\n", around);
-        walk(child, formatsIn(child, around));
+        const last = pieces.at(-1);
+        if (BLOCK.test(child.tagName) && last && !last.insert.endsWith("\n")) {
+          pieces.push({ insert: "\n", attributes: around });
+          between.push(pieces.length - 1);
+        }
+        const { fontWeight, fontStyle, textDecoration, textDecorationLine } = child.style;
+        walk(child, formatsIn(child.tagName, { fontWeight, fontStyle, textDecoration: `${textDecoration} ${textDecorationLine}` }, around));
       }
     }
   };
   walk(node, {});
-  return normalizeRuns(runs);
+  for (const index of between) {
+    const [before, after] = [pieces[index - 1].attributes, pieces[index + 1]?.attributes];
+    pieces[index].attributes = Object.fromEntries(FORMATS.map((format) => [format, before[format] === true && after?.[format] === true]));
+  }
+  return pieces;
+}
+
+/** The text in `node` with its formats, every line break included. */
+export const readRuns = (node: Node): Run[] => normalizeRuns(piecesOf(node));
+
+/** The characters `from` to `to` of a label, counted as `readRuns` does and both letters; undefined if it has no such. */
+export function textRange(label: HTMLElement, from: number, to: number): Range | undefined {
+  const range = document.createRange();
+  let at = 0;
+  let started = false;
+  for (const { insert, node } of piecesOf(label)) {
+    const end = at + insert.length;
+    if (node && !started && from < end) {
+      range.setStart(node, Math.max(0, from - at));
+      started = true;
+    }
+    if (node && started && to <= end) {
+      range.setEnd(node, Math.max(0, to - at));
+      return range;
+    }
+    at = end;
+  }
+  return undefined;
 }
 
 /** The content of a label, without the line break browsers add at the end to show an empty last line. */
@@ -73,67 +93,74 @@ export function readLabel(label: HTMLElement): LabelContent {
   return contentOf(last?.insert.endsWith("\n") ? normalizeRuns([...runs.slice(0, -1), { ...last, insert: last.insert.slice(0, -1) }]) : runs);
 }
 
-/**
- * `text` with the formats `html` gives it. The plain text decides letters, spaces and lines. The HTML, which nothing
- * loads or runs, is only asked how each letter is formatted; undefined if the two do not hold the same letters.
- */
-export function pastedRuns(text: string, html: string): Run[] | undefined {
-  const letters: { letter: string; formats: Around }[] = [];
-  const walk = (parent: Node, around: Around): void => {
-    for (const child of parent.childNodes) {
-      if (child.nodeType === Node.TEXT_NODE) {
-        for (const letter of (child as Text).data) if (letter.trim() !== "") letters.push({ letter, formats: around });
-      } else if (child.nodeType === Node.ELEMENT_NODE && !NOT_SHOWN.test((child as HTMLElement).tagName)) {
-        const element = child as HTMLElement;
-        walk(element, element.style ? formatsIn(element, around) : around);
-      }
-    }
-  };
-  walk(new DOMParser().parseFromString(html, "text/html").body, {});
-  const runs: LooseRun[] = [];
-  let index = 0;
-  for (const char of text) {
-    if (char.trim() !== "") {
-      if (letters[index]?.letter !== char) return undefined;
-      runs.push({ insert: char, attributes: letters[index++].formats });
-      continue;
-    }
-    // Space has a format only between two letters that both have it.
-    const [before, after] = [letters[index - 1]?.formats, letters[index]?.formats];
-    runs.push({ insert: char, attributes: Object.fromEntries(FORMATS.map((format) => [format, before?.[format] === true && after?.[format] === true])) });
-  }
-  return index === letters.length ? normalizeRuns(runs) : undefined;
-}
-
 export const escapeHtml = (text: string): string =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
+/** The browser's command for each format. Deprecated, but nothing else formats text and keeps the browser's undo. */
+export const FORMAT_COMMANDS: Record<Format, string> = { bold: "bold", italic: "italic", strike: "strikeThrough" };
+
+/** Runs an editing command on the selection; false if the browser does not know it. */
+export const command = (name: string, value?: string): boolean => typeof document.execCommand === "function" && document.execCommand(name, false, value);
+/** Whether the selected text has `format`, or the text typed next. */
+export const isOn = (format: Format): boolean => typeof document.queryCommandState === "function" && document.queryCommandState(FORMAT_COMMANDS[format]);
+
+/** How many characters of `label`, line breaks included, are before `offset` in `node`. */
+export function charactersBefore(label: HTMLElement, node: Node, offset: number): number {
+  const before = document.createRange();
+  before.selectNodeContents(label);
+  before.setEnd(node, offset);
+  return readRuns(before.cloneContents()).reduce((sum, run) => sum + run.insert.length, 0);
+}
+
+/** For each character of `runs`, whether it has `format`. */
+const formatByCharacter = (runs: Run[], format: Format): boolean[] =>
+  runs.flatMap((run) => Array.from({ length: run.insert.length }, () => run.attributes?.[format] === true));
+
+/** The stretches of `text` whose letters have `shown` unlike `wanted`; line breaks between two such letters belong to them. */
+function wrongStretches(text: string, shown: boolean[], wanted: boolean[]): [number, number][] {
+  const stretches: [number, number][] = [];
+  let isWrong = false;
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === "\n") continue;
+    const wrong = shown[i] !== wanted[i];
+    if (wrong && isWrong && shown[stretches.at(-1)![1] - 1] === shown[i]) stretches.at(-1)![1] = i + 1;
+    else if (wrong) stretches.push([i, i + 1]);
+    isWrong = wrong;
+  }
+  return stretches;
+}
+
 /**
- * Inserts pasted text at the cursor of `label`, which is being edited, as one step of the browser's undo. Text copied
- * with formatting keeps its own formats, whatever surrounds it; other text takes those at the cursor, as typing does.
+ * Inserts pasted text at the cursor of `label`, which is being edited. Text copied with formatting keeps its own formats, whatever surrounds it; other text takes those at the
+ * cursor, as typing does. The first format is set before inserting, which costs no step of the browser's undo. It is inserted as plain text and then formatted, since the page's policy allows no HTML, so undoing it can take more than one step while the label is still edited.
  */
 export function insertPasted(label: HTMLElement, pasted: string, html: string): void {
   const text = pasted.replace(/\r\n?/g, "\n");
   const selection = window.getSelection();
   if (text === "" || !selection || selection.rangeCount === 0) return;
-  if (html === "" && !text.includes("\n")) {
-    document.execCommand("insertText", false, text);
-    return;
+  const here: Run = { insert: text, attributes: Object.fromEntries(FORMATS.filter(isOn).map((format) => [format, true])) };
+  const runs = html === "" ? [here] : (pastedRuns(text, html) ?? [{ insert: text }]);
+  if (selection.isCollapsed) {
+    for (const format of FORMATS) if (isOn(format) !== (runs[0].attributes?.[format] === true)) command(FORMAT_COMMANDS[format]);
   }
-  const here = { bold: document.queryCommandState("bold"), italic: document.queryCommandState("italic"), strike: document.queryCommandState("strikeThrough") };
-  const runs: LooseRun[] = html === "" ? [{ insert: text, attributes: here }] : (pastedRuns(text, html) ?? [{ insert: text }]);
-  const range = selection.getRangeAt(0);
-  const rest = document.createRange();
-  rest.selectNodeContents(label);
-  rest.setStart(range.endContainer, range.endOffset);
-  const atEnd = rest.toString() === "";
-  // Both styles are always given, or the text would take on the formats around it.
-  const markup = runs.map(({ insert, attributes }) => {
-    const lines = escapeHtml(insert).replace(/\n/g, "<br>");
-    const style = `font-weight:${attributes?.bold ? 700 : 400};font-style:${attributes?.italic ? "italic" : "normal"}`;
-    return `<span style="${style}">${attributes?.strike ? `<s>${lines}</s>` : lines}</span>`;
-  });
-  document.execCommand("insertHTML", false, markup.join(""));
-  // Firefox adds the <br> that shows an empty last line itself, other browsers do not.
-  if (atEnd && text.endsWith("\n") && !readLabel(label).text.endsWith(text)) label.append(document.createElement("br"));
+  const { startContainer, startOffset } = selection.getRangeAt(0);
+  const start = charactersBefore(label, startContainer, startOffset);
+  command("insertText", text);
+  let reselected = false;
+  for (const format of FORMATS) {
+    const shown = formatByCharacter(readRuns(label), format).slice(start, start + text.length);
+    for (const [from, to] of wrongStretches(text, shown, formatByCharacter(runs, format))) {
+      const range = textRange(label, start + from, start + to);
+      if (!range) continue;
+      selection.removeAllRanges();
+      selection.addRange(range);
+      command(FORMAT_COMMANDS[format]);
+      reselected = true;
+    }
+  }
+  if (reselected) {
+    const last = text.endsWith("\n") ? undefined : textRange(label, start, start + text.length);
+    if (last) selection.collapse(last.endContainer, last.endOffset);
+    else selection.collapseToEnd();
+  }
 }

@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import { expandGroups } from "./groups";
 import { createBoxItem, type Box, type BoxItem, type Point } from "./model";
 import { routeOrthogonal } from "./route";
+import { pastedRuns } from "./pastedHtml";
 
 const b = (x: number, y: number, w: number, h: number): Box => ({ x, y, w, h });
 const segments = (points: Point[]): [Point, Point][] => points.slice(1).map((q, i) => [points[i], q]);
@@ -42,4 +43,11 @@ it("expands a 5000-member group in under 50 ms", () => {
   const started = performance.now();
   expect(expandGroups(items, ["n0"]).size).toBe(5000);
   expect(performance.now() - started).toBeLessThan(50);
+});
+
+it("reads large broken HTML from the clipboard quickly", () => {
+  const html = "<p a='".repeat(100_000) + "<".repeat(100_000);
+  const start = performance.now();
+  expect(pastedRuns("x", html)).toBeUndefined();
+  expect(performance.now() - start).toBeLessThan(1000);
 });

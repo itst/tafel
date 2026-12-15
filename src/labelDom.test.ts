@@ -1,6 +1,6 @@
 /** @vitest-environment happy-dom */
 import { describe, expect, it } from "vitest";
-import { drawLabel, labelNodes, pastedRuns, readLabel, readRuns } from "./labelDom";
+import { drawLabel, labelNodes, readLabel, readRuns, textRange } from "./labelDom";
 import type { Run } from "./model";
 import { contentOf } from "./runs";
 
@@ -66,19 +66,25 @@ describe("reading what browsers make of a label", () => {
   });
 });
 
-describe("pastedRuns", () => {
-  it.each<[string, string, Run[] | undefined]>([
-    ["one two", "<p style='color:red'>one <em>two</em></p>", [T("one "), I("two")]],
-    ["a\n\nb", "<p>a</p><p><b>b</b></p>", [T("a\n\n"), B("b")]],
-    ["Doc text", "<b style='font-weight:normal'><span style='font-weight:700'>Doc</span> text</b>", [B("Doc"), T(" text")]],
-    ["two words", "<b>two words</b>", [B("two words")]],
-    ["a b", "<b>a</b> <b>b</b>", [B("a b")]],
-    ["x", "<style>x</style><title>x</title>x", [T("x")]],
-    ["<b>x</b>", "&lt;b&gt;x&lt;/b&gt;", [T("<b>x</b>")]],
-    ["😀 a", "<b>😀</b> a", [B("😀"), T(" a")]],
-    ["1. x", "<ol><li>x</li></ol>", undefined],
-    ["x", "x and more", undefined],
-  ])("takes the letters from %j and the formats from %s", (text, html, runs) => {
-    expect(pastedRuns(text, html)).toEqual(runs);
+describe("line breaks made of blocks", () => {
+  it("have a format only if the text on both sides has it", () => {
+    expect(readRuns(label("<b>a</b><div><b><br></b></div><div><b>b</b></div>"))).toEqual([{ insert: "a\n\nb", attributes: { bold: true } }]);
+    expect(readRuns(label("<b>a</b><div>b</div>"))).toEqual([{ insert: "a", attributes: { bold: true } }, { insert: "\nb" }]);
+  });
+});
+
+describe("textRange", () => {
+  it.each<[string, number, number, string]>([
+    ["a<b>bc</b>d", 1, 3, "bc"],
+    ["a<br>b", 2, 3, "b"],
+    ["a<div>b</div><div><br></div><div>cd</div>", 2, 3, "b"],
+    ["a<div>b</div><div><br></div><div>cd</div>", 6, 7, "d"],
+    ["a\nb", 0, 3, "a\nb"],
+  ])("finds characters of %s as readRuns counts them, %i to %i", (html, from, to, text) => {
+    expect(textRange(label(html), from, to)?.toString()).toBe(text);
+  });
+
+  it("finds nothing past the end", () => {
+    expect(textRange(label("a"), 1, 2)).toBeUndefined();
   });
 });

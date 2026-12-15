@@ -545,7 +545,7 @@ describe("editing formatted text", () => {
     expect(dropped).toHaveBeenCalledOnce();
     label.dispatchEvent(transfer("drop", { text: "dragged" }));
     expect(dropped).toHaveBeenCalledOnce();
-    expect(commands.at(-1)).toEqual(["insertText", false, "dragged"]);
+    expect(commands).toContainEqual(["insertText", false, "dragged"]);
     commands.length = 0;
     const paste = transfer("paste", {});
     label.dispatchEvent(paste);

@@ -13,6 +13,17 @@
 - Zieh an den kleinen Quadraten an Ecken und Kanten, um die Größe zu ändern.
 - Wähle mehrere Elemente aus und zieh an einem Griff der Auswahl, um alle gemeinsam zu vergrößern oder zu verkleinern.
 
+## Drehen
+
+Wähle ein Element aus und zieh am runden Griff darüber. Es rastet alle 45° ein, und eine kleine Anzeige nennt den Winkel.
+
+- Halte Alt gedrückt, um frei zu drehen, oder Umschalt, um in 15°-Schritten zu drehen.
+- Für einen genauen Winkel öffne **Drehen** in der Leiste oben und gib ihn ein, zum Beispiel 47 oder -10. Die Pfeile daneben drehen zum nächsten 45°-Schritt.
+
+Notizen, Texte, Formen, Bilder, Symbole und Zeichnungen lassen sich drehen, Rahmen und gesperrte Elemente nicht. Elemente drehst du einzeln. Änderst du die Größe mehrerer Elemente gemeinsam, behalten gedrehte ihre Proportionen.
+
+Auf einem geteilten Board sehen andere den neuen Winkel, sobald du loslässt. Wer ein älteres Tafel ohne diese Funktion offen hat, sieht das Element gerade, macht den Winkel mit seinen Änderungen aber nicht rückgängig.
+
 ## Einrasten
 
 Beim Ziehen rasten Elemente an den Kanten und Mitten anderer Elemente und an gleichen Abständen ein, und Hilfslinien zeigen, was auf einer Linie liegt. Halte Alt gedrückt, um etwas frei zu platzieren, ohne Einrasten.

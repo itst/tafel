@@ -26,6 +26,6 @@ Gut zu wissen:
 Tafel importiert:
 
 - **Tafel-Boards** (`.tafel.json`), aus jeder Tafel exportiert;
-- **Conceptboard-Boards**, aus der JSON-Datei, die Conceptboard als Download eines Boards anbietet. Tafel übernimmt, was es kann, als eigene Notizen, Texte, Formen, Linien und Bilder.
+- **Conceptboard-Boards**, aus der JSON-Datei, die Conceptboard als Download eines Boards anbietet. Tafel übernimmt, was es kann, als eigene Notizen, Texte, Formen, Linien und Bilder. In Conceptboard gedrehte Elemente kommen gerade an.
 
 Alles in einer importierten Datei wird geprüft, wie alles, was von anderen kommt. Elemente, die Tafel nicht verwenden kann, bleiben draußen, und Tafel sagt, wie viele. Eine Datei, die mehr enthält, als ein Board fasst (5.000 Elemente oder 50 MB), wird nicht importiert.

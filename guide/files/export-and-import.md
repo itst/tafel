@@ -26,6 +26,6 @@ Good to know:
 Tafel imports:
 
 - **Tafel boards** (`.tafel.json`), exported from any Tafel;
-- **Conceptboard boards**, from the JSON file Conceptboard offers as a board download. Tafel converts what it can into its own notes, text, shapes, lines and pictures.
+- **Conceptboard boards**, from the JSON file Conceptboard offers as a board download. Tafel converts what it can into its own notes, text, shapes, lines and pictures. Items turned in Conceptboard arrive upright.
 
 Everything in an imported file is checked, like anything that comes from someone else. Items Tafel cannot use are left out, and it says how many. A file larger than a board can hold (5,000 items or 50 MB) is not imported.

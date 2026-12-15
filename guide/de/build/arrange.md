@@ -15,6 +15,8 @@
 
 ## Drehen
 
+[![Eine gedrehte Notiz mit dem runden Griff darüber, und das Menü Drehen mit 15°](/shots/de/rotate.jpg)](/shots/de/rotate.jpg)
+
 Wähle ein Element aus und zieh am runden Griff darüber. Es rastet alle 45° ein, und eine kleine Anzeige nennt den Winkel.
 
 - Halte Alt gedrückt, um frei zu drehen, oder Umschalt, um in 15°-Schritten zu drehen.

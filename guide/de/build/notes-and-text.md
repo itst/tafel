@@ -27,6 +27,8 @@ Text, den du beim Bearbeiten in eine Notiz einfügst, behält Fett, Kursiv und D
 
 ## Schrift
 
+[![Das geöffnete Menü Schrift über vier Notizen, in Standard, Serif, Handschrift und Mono](/shots/de/fonts.jpg)](/shots/de/fonts.jpg)
+
 Wähle eine oder mehrere Notizen, Texte oder Formen aus und dann in der Leiste oben eine **Schrift**. Sie gilt für den ganzen Text darin.
 
 - **Standard**, **Serif** und **Handschrift** bestimmen den Ton.

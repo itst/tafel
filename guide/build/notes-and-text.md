@@ -27,6 +27,8 @@ Text you paste into a note while editing keeps its bold, italic and strikethroug
 
 ## Font
 
+[![The open Font menu above four notes, in Standard, Serif, Handwriting and Mono](/shots/en/fonts.jpg)](/shots/en/fonts.jpg)
+
 Select one or more notes, texts or shapes and choose a **Font** in the bar at the top. It applies to all the text in them.
 
 - **Standard**, **Serif** and **Handwriting** set the tone.

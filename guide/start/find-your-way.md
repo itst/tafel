@@ -37,8 +37,10 @@ Select something and a bar appears at the top, with what that selection can do. 
 
 - **colors** for the fill and for lines and text, with more colors when you hover over them, or tap **+** after them;
 - **A−** and **A+** for the text size, and **Font**;
+- **B**, *I* and ~~S~~ for bold, italic and strikethrough;
 - **Arrange**, to align, distribute and size several items;
 - **Outline**, the line around shapes and frames;
+- **Rotate**, for an exact angle;
 - the arrow's style and arrowheads;
 - **Change the shape** and **See-through**;
 - **Lock**, **Group** and **Ungroup**;

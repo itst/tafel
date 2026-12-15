@@ -15,6 +15,8 @@
 
 ## Rotate
 
+[![A turned note with the round handle above it, and the Rotate menu showing 15°](/shots/en/rotate.jpg)](/shots/en/rotate.jpg)
+
 Select one item and drag the round handle above it. It snaps into place at every 45°, and a small label shows the angle.
 
 - Hold Alt to turn freely, or Shift to turn in 15° steps.

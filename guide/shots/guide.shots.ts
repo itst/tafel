@@ -43,6 +43,9 @@ const WORDS = {
     done: "Done",
     yes: "yes",
     no: "no",
+    turned: "Walk and talk",
+    fonts: ["Standard", "Serif", "Handwriting", "Mono"],
+    outlines: ["Thick", "Dashed", "None"],
     host: "Fay",
     guest: "Pat",
   },
@@ -59,6 +62,9 @@ const WORDS = {
     done: "Fertig",
     yes: "ja",
     no: "nein",
+    turned: "Gehen und reden",
+    fonts: ["Standard", "Serif", "Handschrift", "Mono"],
+    outlines: ["Dick", "Gestrichelt", "Keine"],
     host: "Fay",
     guest: "Pat",
   },
@@ -94,6 +100,33 @@ function demoBoard(language: Language): object {
       arrow("a5", "vote", "done"),
     ],
   };
+}
+
+/** A board of a few items for a picture of one panel of the bar, small enough to be shown at full size below it. */
+const smallBoard = (name: string, items: object[]): object => ({ format: "tafel", version: 1, name, items });
+
+/** One note that is turned a little. */
+const turnedBoard = (language: Language): object =>
+  smallBoard("Turned", [{ id: "turned", kind: "sticky", x: 0, y: 0, w: 160, h: 160, text: WORDS[language].turned, color: "#90caf9", fontSize: 20, angle: 15 }]);
+
+/** Four notes, each in the font its text names. */
+function fontsBoard(language: Language): object {
+  const looks = [{}, { typeface: "serif" }, { typeface: "hand" }, { font: "mono" }];
+  const colors = ["#fff176", "#90caf9", "#a5d6a7", "#f48fb1"];
+  return smallBoard(
+    "Fonts",
+    looks.map((look, i) => ({ id: `font-${i}`, kind: "sticky", x: (i % 2) * 180, y: Math.floor(i / 2) * 120, w: 160, h: 100, text: WORDS[language].fonts[i], color: colors[i], fontSize: 22, ...look })),
+  );
+}
+
+/** Three shapes: a thick outline in a color, a dashed one, and none. */
+function outlinesBoard(language: Language): object {
+  const looks = [{ lineWidth: 6, lineColor: "#1565c0" }, { lineWidth: 3, lineStyle: "dashed", lineColor: "#c62828" }, { lineWidth: 0 }];
+  const colors = ["#90caf9", "#ffcc80", "#a5d6a7"];
+  return smallBoard(
+    "Outlines",
+    looks.map((look, i) => ({ id: `outline-${i}`, kind: "shape", shape: ["rect", "ellipse", "rect"][i], x: i * 170, y: 0, w: 150, h: 90, text: WORDS[language].outlines[i], color: colors[i], fontSize: 18, ...look })),
+  );
 }
 
 let relay: Relay;
@@ -136,6 +169,15 @@ async function shoot(page: Page, language: Language, name: string, around?: Loca
   await page.screenshot({ path, type: "jpeg", quality: 82, animations: "disabled", clip: { x: left, y: top, width: right - left, height: bottom - top } });
 }
 
+/** Scrolls the board until `items` start a little below `panel`. */
+async function panBelow(page: Page, panel: Locator, items: Locator[]): Promise<void> {
+  const tops = await Promise.all(items.map(async (locator) => (await locator.boundingBox())!.y));
+  const { y, height } = (await panel.boundingBox())!;
+  await page.mouse.move(VIEWPORT.width - 100, VIEWPORT.height / 2);
+  await page.mouse.wheel(0, Math.min(...tops) - (y + height + 24));
+  await page.waitForTimeout(200);
+}
+
 const item = (page: Page, id: string): Locator => page.locator(`svg.canvas g.item[data-id="${id}"]`).first();
 
 /** Clicks a point on a connector's line, where a click selects it. */
@@ -162,6 +204,26 @@ async function closeMenus(page: Page): Promise<void> {
 }
 
 for (const language of ["en", "de"] as const) {
+  test(`screenshots of the bar's panels in ${language}`, async ({ browser }) => {
+    await mkdir(`${OUT}/${language}`, { recursive: true });
+    const page = await newPage(browser, language);
+    for (const { name, board, selected, toggle, panel } of [
+      { name: "rotate", board: turnedBoard(language), selected: "turned", toggle: "#rotate-toggle", panel: ".rotate-panel" },
+      { name: "fonts", board: fontsBoard(language), selected: "font-2", toggle: "#font-toggle", panel: ".font-panel" },
+      { name: "outline", board: outlinesBoard(language), selected: "outline-1", toggle: "#outline-toggle", panel: ".outline-panel" },
+    ]) {
+      await importBoard(page, board, `${name}.tafel.json`);
+      await item(page, selected).click();
+      await page.locator("#zoom-label").click();
+      await page.locator(toggle).click();
+      await expect(page.locator(panel)).toBeVisible();
+      const items = [...(await page.locator("svg.canvas g.item").all()), page.locator('circle[data-handle="rotate"]').last()];
+      await panBelow(page, page.locator(panel), items);
+      await shoot(page, language, name, [page.locator(toggle), page.locator(panel), ...items]);
+    }
+    await page.context().close();
+  });
+
   test(`screenshots in ${language}`, async ({ browser }) => {
     await mkdir(`${OUT}/${language}`, { recursive: true });
     const w = WORDS[language];

@@ -238,6 +238,7 @@ export class Controller {
     });
     const svg = renderer.svg;
     svg.addEventListener("pointerdown", this.onPointerDown);
+    svg.addEventListener("mousedown", this.onMouseDown);
     svg.addEventListener("dblclick", this.onDoubleClick);
     svg.addEventListener("contextmenu", this.onContextMenu);
     svg.addEventListener("wheel", this.onWheel, { passive: false });
@@ -245,6 +246,8 @@ export class Controller {
     svg.addEventListener("drop", this.onDrop);
     window.addEventListener("pointermove", this.onPointerMove);
     window.addEventListener("pointerup", this.onPointerUp);
+    for (const type of ["touchstart", "touchend", "touchcancel"] as const)
+      window.addEventListener(type, this.forgetLostTouches, { capture: true, passive: true });
     window.addEventListener("pointercancel", this.onPointerCancel);
     svg.addEventListener("gesturestart", this.onGestureStart);
     svg.addEventListener("gesturechange", this.onGestureChange);
@@ -556,10 +559,13 @@ export class Controller {
   /**
    * A second finger turns whatever the first one started into a pinch (pan and zoom), undoing it first; further
    * fingers are ignored. While one pointer drives a gesture, presses of others (a palm during a Pencil stroke) are
-   * ignored too.
+   * ignored too. A touch on the text being edited is the browser's: iPadOS never reports its end, so counted as a
+   * finger on the board it would turn the next one into a pinch that never ends.
    */
   private onPointerDown = (e: PointerEvent): void => {
     this.lastPressType = e.pointerType;
+    const target = e.target as Element;
+    if (this.text.editingId && !this.gesture && target.closest("[contenteditable]")) return;
     if (e.pointerType === "touch") this.touches.set(e.pointerId, { clientX: e.clientX, clientY: e.clientY });
     if (this.gesture?.type === "pinch" || this.touches.size > 2) return;
     if (e.pointerType === "touch" && this.touches.size === 2) {
@@ -567,11 +573,7 @@ export class Controller {
       return;
     }
     if (this.gesture) return;
-    const target = e.target as Element;
-    if (this.text.editingId) {
-      if (target.closest("[contenteditable]")) return;
-      this.finishEditing();
-    }
+    this.finishEditing();
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     this.pointerMoves.cancel();
     this.gesturePointer = e.pointerId;
@@ -883,6 +885,18 @@ export class Controller {
     if (e.pointerId === this.gesturePointer) this.abortGesture();
   };
 
+  /**
+   * iPadOS may never report the end of a pointer, for example of a pinch begun while text is edited. Touch events still
+   * tell how many fingers are down: if that is fewer than counted here, none of the count can be trusted.
+   */
+  private forgetLostTouches = (e: TouchEvent): void => {
+    if (this.touches.size <= e.touches.length) return;
+    const byTouch = this.gesturePointer !== undefined && this.touches.has(this.gesturePointer);
+    this.touches.clear();
+    if (this.gesture?.type === "pinch") this.endGesture();
+    else if (byTouch) this.abortGesture();
+  };
+
   /** Ends the current gesture; a drag keeps its last position. */
   private endGesture(): void {
     if (this.gesture?.type === "label") this.renderer.endLabelPreview();
@@ -1062,16 +1076,29 @@ export class Controller {
     if (this.lastPressType !== "mouse") e.preventDefault();
   };
 
+  /**
+   * Safari follows a tap with a simulated mouse press. After a double tap that started an edit it may land beside the
+   * text and would take the focus, ending the edit at once. Real presses there have already ended it on `pointerdown`.
+   */
+  private onMouseDown = (e: MouseEvent): void => {
+    if (this.text.editingId && !(e.target as Element).closest("[contenteditable]")) e.preventDefault();
+  };
+
   /** Ignored right after a double tap, in case the browser also turns that into a `dblclick`. */
   private onDoubleClick = (e: MouseEvent): void => {
     if (e.timeStamp - this.lastDoubleTapAt < DOUBLE_TAP_ECHO_MS) return;
     this.doubleClickAt(e.target, e);
   };
 
-  /** Edits the text or label under the pointer, or adds a sticky note on empty canvas or a frame's body. */
+  /**
+   * Edits the text or label under the pointer, or adds a sticky note on empty canvas or a frame's body. A handle
+   * stands for the selected item: the first tap of two selects a small item, whose handles then cover most of it.
+   */
   private doubleClickAt(target: EventTarget | null, at: { clientX: number; clientY: number }): void {
     if (this.tool !== "select") return;
-    const item = this.itemAt(target);
+    const onHandle = target instanceof Element && target.closest("[data-handle]") !== null;
+    if (onHandle && this.store.selection.size !== 1) return;
+    const item = onHandle ? this.store.find([...this.store.selection][0]) : this.itemAt(target);
     const onFrameBody = item?.kind === "frame" && target instanceof Element && !target.closest("foreignObject");
     if (!item || onFrameBody) {
       const point = this.toWorld(at);

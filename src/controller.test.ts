@@ -569,3 +569,93 @@ describe("editing formatted text", () => {
     expect(store.items).toBe(before);
   });
 });
+
+describe("touching the text being edited", () => {
+  const touch = (type: string, target: EventTarget, pointerId: number): void => {
+    target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId, pointerType: "touch", button: 0, clientX: 520, clientY: 150 }));
+  };
+
+  it("does not count as a finger on the board, since iPadOS never says when it is lifted", () => {
+    const { mine, theirs, store, renderer, controller } = setup();
+    store.select([mine.id]);
+    controller.editSelection();
+    const label = renderer.labelOf(mine.id)!;
+    touch("pointerdown", label, 1);
+    touch("pointerdown", label, 2);
+    expect(controller.isEditingText()).toBe(true);
+    touch("pointerdown", renderer.labelOf(theirs.id)!, 3);
+    touch("pointerup", window, 3);
+    expect(controller.isEditingText()).toBe(false);
+    expect([...store.selection]).toEqual([theirs.id]);
+  });
+});
+
+describe("double-tapping a selected item on one of its handles", () => {
+  const doubleTap = (renderer: Renderer): void => {
+    for (const pointerId of [1, 2]) {
+      const handle = renderer.svg.querySelector('[data-handle="s"]')!;
+      for (const [type, target] of [["pointerdown", handle], ["pointerup", window]] as const)
+        target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId, pointerType: "touch", button: 0, clientX: 180, clientY: 260 }));
+      vi.advanceTimersByTime(20);
+    }
+  };
+
+  it("edits the item, since a small item is mostly covered by its handles", () => {
+    const { mine, store, renderer, controller } = setup();
+    store.select([mine.id]);
+    vi.advanceTimersByTime(20);
+    doubleTap(renderer);
+    expect(store.items).toHaveLength(2);
+    expect(controller.isEditingText()).toBe(true);
+    expect([...store.selection]).toEqual([mine.id]);
+  });
+
+  it("keeps the text focused when Safari then simulates a mouse press beside it", () => {
+    const { mine, store, renderer } = setup();
+    store.select([mine.id]);
+    vi.advanceTimersByTime(20);
+    doubleTap(renderer);
+    const press = (target: Element): boolean => target.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+    expect(press(renderer.svg.querySelector('[data-handle="s"]')!)).toBe(false);
+    expect(press(renderer.labelOf(mine.id)!)).toBe(true);
+  });
+
+  it("does nothing when several items are selected", () => {
+    const { mine, theirs, store, renderer, controller } = setup();
+    store.select([mine.id, theirs.id]);
+    vi.advanceTimersByTime(20);
+    doubleTap(renderer);
+    expect(store.items).toHaveLength(2);
+    expect(controller.isEditingText()).toBe(false);
+  });
+});
+
+describe("fingers whose end iPadOS never reports", () => {
+  const touch = (type: string, target: EventTarget, pointerId: number, pointerType = "touch"): void => {
+    target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId, pointerType, button: 0, clientX: 520, clientY: 150 }));
+  };
+  const reportFingers = (type: string, down: number): void => {
+    window.dispatchEvent(Object.assign(new Event(type), { touches: Array.from({ length: down }) }));
+  };
+
+  it("are forgotten once fewer fingers are down, so a pinch cannot block the board", () => {
+    const { theirs, store, renderer } = setup();
+    touch("pointerdown", renderer.svg, 1);
+    touch("pointerdown", renderer.svg, 2);
+    reportFingers("touchend", 1);
+    touch("pointerdown", renderer.labelOf(theirs.id)!, 3);
+    reportFingers("touchstart", 1);
+    touch("pointerup", window, 3);
+    expect([...store.selection]).toEqual([theirs.id]);
+  });
+
+  it("do not interrupt a Pencil stroke", () => {
+    const { store, renderer, controller } = setup();
+    controller.setTool("pen");
+    touch("pointerdown", renderer.svg, 1, "pen");
+    touch("pointerdown", renderer.svg, 2);
+    reportFingers("touchend", 0);
+    touch("pointerup", window, 1, "pen");
+    expect(store.items.some((item) => item.kind === "ink")).toBe(true);
+  });
+});

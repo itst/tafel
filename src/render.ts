@@ -2,7 +2,6 @@ import { arrangeUnits } from "./arrange";
 import { groupBounds } from "./groups";
 import {
   boundsOf,
-  connectorEndpoints,
   containsBox,
   DEFAULT_LINE_WIDTH,
   fillOpacityOf,
@@ -22,6 +21,7 @@ import {
   type IconItem,
   type InkItem,
   type Item,
+  type Placed,
   type Point,
   type ShapeItem,
   type TextBearingItem,
@@ -32,11 +32,12 @@ import { lineJumps } from "./jumps";
 import { nudgeLines } from "./nudge";
 import { shapeGeometry } from "./shapes";
 import { iconPaths } from "./svgIcon";
-import { ARROW_LENGTH, connectorGeometry, connectorLanes, LABEL_GAP, labelObstacles, labelSpot, type Lane, NO_LANE, pathData, pointAtFraction, ROUTE_PADDING, routeShapers } from "./route";
-import { RESIZE_HANDLES, type Guide, type ResizeHandle, type Spacing } from "./snap";
+import { ARROW_LENGTH, connectorGeometry, connectorLanes, LABEL_GAP, labelObstacles, labelSpot, type Lane, NO_LANE, outlineToward, pathData, pointAtFraction, ROUTE_PADDING, routeShapers } from "./route";
+import { RESIZE_HANDLES, type Guide, type ResizeEdges, type ResizeHandle, type Spacing } from "./snap";
 import type { Peer, Store } from "./store";
 import { familyOf } from "./relayFonts";
 import { ITEM_STYLES, STANDARD_FAMILY } from "./itemStyles";
+import { outerBox } from "./rotation";
 import { whenChanged } from "./memo";
 import { fitFontSizes, sameFitInput } from "./textFit";
 import type { VoteResult } from "./voting";
@@ -81,13 +82,16 @@ export type VoteView = {
 
 export type VoteBadge = { id: string; x: number; y: number; text: string };
 
-/** One badge per existing box item with a positive total, anchored at its top-right corner. */
+/** One badge per existing box item with a positive total, anchored at the top right of the box around it. */
 export function voteBadges(items: Item[], result: VoteResult): VoteBadge[] {
   const badges: VoteBadge[] = [];
   for (const item of items) {
     if (!isBoxItem(item) || !Object.hasOwn(result.totals, item.id)) continue;
     const total = result.totals[item.id];
-    if (total > 0) badges.push({ id: item.id, x: item.x + item.w, y: item.y, text: String(total) });
+    if (total > 0) {
+      const { x, y, w } = outerBox(item);
+      badges.push({ id: item.id, x: x + w, y, text: String(total) });
+    }
   }
   return badges;
 }
@@ -101,6 +105,24 @@ export type Overlay = {
   guides?: Guide[];
   spacings?: Spacing[];
 };
+
+/** The attributes that turn something drawn at the box of `placed` the way the item is turned. */
+const turnOf = ({ x, y, w, h, angle }: Placed): Attrs => (angle ? { transform: `rotate(${angle} ${x + w / 2} ${y + h / 2})` } : {});
+
+/** The attributes of a rectangle lying exactly on `placed`. */
+const rectOf = (placed: Placed): Attrs => ({ x: placed.x, y: placed.y, width: placed.w, height: placed.h, ...turnOf(placed) });
+
+/** Moves and turns the content of an item, which is drawn with its top left at 0,0. */
+const placement = ({ x, y, w, h, angle }: Placed): string => `translate(${x} ${y})${angle ? ` rotate(${angle} ${w / 2} ${h / 2})` : ""}`;
+
+const CURSORS = ["ns", "nesw", "ew", "nwse"];
+
+/** The resize pointer that runs along the drag of the handle at `edges` when its item is turned by `angle`. */
+function resizeCursor(edges: ResizeEdges, angle = 0): string {
+  const [dx, dy] = [edges.x, edges.y].map((edge) => (edge === "start" ? -1 : edge === "end" ? 1 : 0));
+  const degrees = (Math.atan2(dx, -dy) * 180) / Math.PI + angle;
+  return CURSORS[((Math.round(degrees / 45) % 4) + 4) % 4];
+}
 
 export function svgElement<K extends keyof SVGElementTagNameMap>(
   tag: K,
@@ -500,7 +522,7 @@ export class Renderer {
   private automaticSpot(id: string, node: RenderedNode, points: Point[], size: LabelSize): Point {
     const reach = padded(boundsOf(points.map((p) => ({ ...p, w: 0, h: 0 })))!, Math.max(size.w, size.h) + LABEL_GAP);
     const [from, to] = node.deps;
-    const obstacles = labelObstacles(this.items, from, to).filter((item) => intersects(item, reach));
+    const obstacles = labelObstacles(this.items, from, to).map(outerBox).filter((box) => intersects(box, reach));
     const labels: Box[] = [];
     for (const [other, { box, byHand }] of this.placedLabels) {
       if (other !== id && (byHand || other < id) && intersects(box, reach)) labels.push(box);
@@ -561,10 +583,10 @@ export class Renderer {
     for (const item of items) {
       const previous = this.nodes.get(item.id)?.item;
       if (previous === item) continue;
-      if (isBoxItem(item)) boxes.push(item);
-      if (previous && isBoxItem(previous)) boxes.push(previous);
+      if (isBoxItem(item)) boxes.push(outerBox(item));
+      if (previous && isBoxItem(previous)) boxes.push(outerBox(previous));
     }
-    for (const [id, node] of this.nodes) if (!byId.has(id) && isBoxItem(node.item)) boxes.push(node.item);
+    for (const [id, node] of this.nodes) if (!byId.has(id) && isBoxItem(node.item)) boxes.push(outerBox(node.item));
     return boxes;
   }
 
@@ -617,7 +639,7 @@ export class Renderer {
   }
 
   private build(item: Exclude<Item, ConnectorItem>): SVGGElement {
-    const g = svgElement("g", { "data-id": item.id, class: `item ${item.kind}`, transform: `translate(${item.x} ${item.y})` });
+    const g = svgElement("g", { "data-id": item.id, class: `item ${item.kind}`, transform: placement(item) });
     const size = { width: item.w, height: item.h };
     switch (item.kind) {
       case "sticky":
@@ -715,7 +737,7 @@ export class Renderer {
    * Edge handles first so corners stay on top; edge handles are left out on sides too short on screen. With a
    * coarse primary pointer (a finger), each handle also gets a larger invisible hit area.
    */
-  private resizeHandles(box: Box, coarse: boolean): SVGElement[] {
+  private resizeHandles(box: Placed, coarse: boolean): SVGElement[] {
     const size = HANDLE_SIZE / this.zoom;
     const touchSize = TOUCH_HANDLE_SIZE / this.zoom;
     const wide = box.w * this.zoom >= MIN_SIDE_FOR_EDGE_HANDLE;
@@ -735,6 +757,8 @@ export class Renderer {
         height: side,
         class: className,
         "data-handle": handle,
+        "data-cursor": resizeCursor(edges, box.angle),
+        ...turnOf(box),
       });
     };
     const hits = coarse ? shown.map((handle) => rect(handle, touchSize, "handle handle-hit")) : [];
@@ -751,7 +775,7 @@ export class Renderer {
     this.shaperLayer.replaceChildren(
       ...shapers
         .filter(({ id }) => !concealed.has(id))
-        .map(({ x, y, w, h }) => svgElement("rect", { x, y, width: w, height: h, class: "route-shaper" })),
+        .map((item) => svgElement("rect", { ...rectOf(item), class: "route-shaper" })),
     );
   }
 
@@ -760,7 +784,7 @@ export class Renderer {
     const selected = items.filter((item) => selection.has(item.id));
     for (const item of selected) {
       if (isBoxItem(item)) {
-        children.push(svgElement("rect", { x: item.x, y: item.y, width: item.w, height: item.h, class: "selection-box" }));
+        children.push(svgElement("rect", { ...rectOf(item), class: "selection-box" }));
         if (isLocked(item)) children.push(lockBadge(item, this.zoom));
         continue;
       }
@@ -779,11 +803,8 @@ export class Renderer {
     if (bounds && units.length > 1) {
       children.push(svgElement("rect", { x: bounds.x, y: bounds.y, width: bounds.w, height: bounds.h, class: "selection-bounds" }));
     }
-    if (bounds) children.push(...this.resizeHandles(bounds, coarse));
-    if (overlay.highlight) {
-      const { x, y, w, h } = overlay.highlight;
-      children.push(svgElement("rect", { x, y, width: w, height: h, class: "highlight-box" }));
-    }
+    if (bounds) children.push(...this.resizeHandles(units.length === 1 ? units[0] : bounds, coarse));
+    if (overlay.highlight) children.push(svgElement("rect", { ...rectOf(overlay.highlight), class: "highlight-box" }));
     for (const guide of overlay.guides ?? []) {
       const [x1, y1, x2, y2] =
         guide.axis === "x" ? [guide.at, guide.from, guide.at, guide.to] : [guide.from, guide.at, guide.to, guide.at];
@@ -808,7 +829,7 @@ export class Renderer {
     }
     if (overlay.draftConnector) {
       const { from, to } = overlay.draftConnector;
-      const [start] = connectorEndpoints(from, { ...to, w: 0, h: 0 });
+      const start = outlineToward(from, to);
       children.push(svgElement("path", { d: `M${start.x} ${start.y}L${to.x} ${to.y}`, class: "draft-line" }));
     }
     this.overlayLayer.replaceChildren(...children);
@@ -884,19 +905,21 @@ function voteControl(item: BoxItem, own: number, canAdd: boolean, zoom: number):
       svgElement("circle", { cx, cy: 0, r: 13, fill: enabled ? VOTE_RED : "#9e9e9e", stroke: "#ffffff", "stroke-width": 2 }),
       voteText(glyph, cx, 0, 18, "#ffffff"),
     );
+  const box = outerBox(item);
   const parts: SVGElement[] = [button(own > 0 ? 30 : 0, "+", { class: "vote-add", "data-vote-add": item.id }, canAdd)];
   if (own > 0) {
     parts.unshift(button(-30, "\u2212", { class: "vote-remove", "data-vote-remove": item.id }, true), voteText(String(own), 0, 0, 14, "#212121"));
   }
   return svgElement(
     "g",
-    { transform: `translate(${item.x + item.w / 2} ${item.y + item.h}) scale(${1 / zoom}) translate(0 20)`, class: "vote-control", "data-vote-item": item.id },
+    { transform: `translate(${box.x + box.w / 2} ${box.y + box.h}) scale(${1 / zoom}) translate(0 20)`, class: "vote-control", "data-vote-item": item.id },
     ...(own > 0 ? [svgElement("rect", { x: -48, y: -16, width: 96, height: 32, rx: 16, fill: "#ffffff", stroke: VOTE_RED, "stroke-width": 1.5 })] : []),
     ...parts,
   );
 }
 
-function lockBadge(box: Box, zoom: number): SVGGElement {
+function lockBadge(item: Placed, zoom: number): SVGGElement {
+  const box = outerBox(item);
   const size = LOCK_BADGE_SIZE;
   return svgElement(
     "g",

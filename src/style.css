@@ -818,18 +818,15 @@ button.danger {
   stroke: none;
 }
 
-.handle[data-handle="ne"],
-.handle[data-handle="sw"] {
+.handle[data-cursor="nesw"] {
   cursor: nesw-resize;
 }
 
-.handle[data-handle="n"],
-.handle[data-handle="s"] {
+.handle[data-cursor="ns"] {
   cursor: ns-resize;
 }
 
-.handle[data-handle="e"],
-.handle[data-handle="w"] {
+.handle[data-cursor="ew"] {
   cursor: ew-resize;
 }
 

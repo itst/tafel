@@ -10,9 +10,11 @@ import {
   type ConnectorItem,
   type ConnectorRoute,
   type Item,
+  type Placed,
   type Point,
 } from "./model";
 import { JUMP_RADIUS, type Jump } from "./jumps";
+import { outerBox, rotatePoint } from "./rotation";
 import { type ConnectorOutline, insidePolygon, polygonExit, shapeGeometry } from "./shapes";
 
 export const ROUTE_PADDING = 16;
@@ -58,7 +60,11 @@ function portsOf(box: Box, stub = ROUTE_STUB): Port[] {
   }));
 }
 
-const padded = (box: Box, p: number): Box => ({ x: box.x - p, y: box.y - p, w: box.w + 2 * p, h: box.h + 2 * p });
+/** The box around `placed`, grown by `p` on every side. */
+function padded(placed: Placed, p: number): Box {
+  const box = outerBox(placed);
+  return { x: box.x - p, y: box.y - p, w: box.w + 2 * p, h: box.h + 2 * p };
+}
 
 const unionOf = (boxes: Box[]): Box => {
   const x = Math.min(...boxes.map((box) => box.x));
@@ -349,8 +355,10 @@ export type Route = {
   blocked?: true;
 };
 
-/** Orthogonal route from `from`'s border to `to`'s border that keeps `ROUTE_PADDING` (in tight spots `TIGHT_PADDING`) clear of `obstacles`; cost is length plus `BEND_PENALTY` per bend. */
-export function routeConnector(from: Box, to: Box, obstacles: Box[], roomAtStart = false): Route {
+/** Orthogonal route from the border of the box around `start` to that around `end` that keeps `ROUTE_PADDING` (in tight spots `TIGHT_PADDING`) clear of the boxes around `inTheWay`; cost is length plus `BEND_PENALTY` per bend. */
+export function routeConnector(start: Placed, end: Placed, inTheWay: Placed[], roomAtStart = false): Route {
+  const [from, to] = [outerBox(start), outerBox(end)];
+  const obstacles = inTheWay.map(outerBox);
   const area = searchArea(from, to);
   if (containsBox(to, from)) return { points: nestedPath(from, to), area };
   if (containsBox(from, to)) return { points: nestedPath(to, from).reverse(), area };
@@ -504,8 +512,9 @@ export function connectorLanes(items: Item[]): Map<string, Lane> {
   return lanes;
 }
 
-/** An orthogonal loop out of the top of `box`, over its top-right corner and back into its right side; loop `index` n encloses loops 0…n−1. */
-export function selfLoop(box: Box, index = 0): Point[] {
+/** An orthogonal loop out of the top of the box around `placed`, over its top-right corner and back into its right side; loop `index` n encloses loops 0…n−1. */
+export function selfLoop(placed: Placed, index = 0): Point[] {
+  const box = outerBox(placed);
   const reach = SELF_LOOP_REACH + index * LANE_GAP;
   const inset = Math.min(box.w / 4 + index * LANE_GAP, box.w);
   const drop = Math.min(box.h / 4 + index * LANE_GAP, box.h);
@@ -535,9 +544,35 @@ export function offsetPath(points: Point[], distance: number): Point[] {
   });
 }
 
-/** The outline a connector ends on (see `shapeGeometry`): notes, text, frames, ink and images end on their box. */
-const outlineOf = (item: BoxItem): ConnectorOutline =>
-  item.kind === "shape" && item.w > 0 && item.h > 0 ? shapeGeometry(item.shape, item.w, item.h).outline : "box";
+/** Corners of the polygon that stands for a turned ellipse; its sides stay within a quarter of a percent of the curve. */
+const ELLIPSE_CORNERS = 48;
+
+/** The outline of `item` before turning, as a polygon in its own coordinates. */
+function polygonOf({ w, h }: Box, outline: ConnectorOutline): Point[] {
+  if (Array.isArray(outline)) return outline;
+  if (outline === "box") return [{ x: 0, y: 0 }, { x: w, y: 0 }, { x: w, y: h }, { x: 0, y: h }];
+  if (outline === "diamond") return [{ x: w / 2, y: 0 }, { x: w, y: h / 2 }, { x: w / 2, y: h }, { x: 0, y: h / 2 }];
+  return Array.from({ length: ELLIPSE_CORNERS }, (_, i) => {
+    const angle = (2 * Math.PI * i) / ELLIPSE_CORNERS;
+    return { x: (w / 2) * (1 + Math.cos(angle)), y: (h / 2) * (1 + Math.sin(angle)) };
+  });
+}
+
+/**
+ * The outline a connector ends on (see `shapeGeometry`): notes, text, frames, ink and images end on their box. That of
+ * a turned item is a polygon. Either lies in the box around the item, its `outerBox`.
+ */
+function outlineOf(item: BoxItem): ConnectorOutline {
+  const outline = item.kind === "shape" && item.w > 0 && item.h > 0 ? shapeGeometry(item.shape, item.w, item.h).outline : "box";
+  if (!item.angle) return outline;
+  const outer = outerBox(item);
+  const middle = { x: item.w / 2, y: item.h / 2 };
+  const [dx, dy] = [(outer.w - item.w) / 2, (outer.h - item.h) / 2];
+  return polygonOf(item, outline).map((p) => {
+    const turned = rotatePoint(p, middle, item.angle!);
+    return { x: turned.x + dx, y: turned.y + dy };
+  });
+}
 
 /** Where the ray from `origin` (inside `box`) toward `target` leaves the box. */
 function exitBox(box: Box, origin: Point, target: Point): Point {
@@ -571,26 +606,28 @@ function exitParameter(shape: "ellipse" | "diamond", u: number, v: number, a: nu
 
 /** True when `p` lies on or inside the item's outline. */
 function insideOutline(item: BoxItem, p: Point): boolean {
-  if (p.x < item.x || p.x > item.x + item.w || p.y < item.y || p.y > item.y + item.h) return false;
+  const box = outerBox(item);
+  if (p.x < box.x || p.x > box.x + box.w || p.y < box.y || p.y > box.y + box.h) return false;
   const shape = outlineOf(item);
   if (shape === "box") return true;
-  if (Array.isArray(shape)) return insidePolygon(shape, { x: p.x - item.x, y: p.y - item.y });
-  const u = Math.abs((p.x - item.x - item.w / 2) / (item.w / 2));
-  const v = Math.abs((p.y - item.y - item.h / 2) / (item.h / 2));
+  if (Array.isArray(shape)) return insidePolygon(shape, { x: p.x - box.x, y: p.y - box.y });
+  const u = Math.abs((p.x - box.x - box.w / 2) / (box.w / 2));
+  const v = Math.abs((p.y - box.y - box.h / 2) / (box.h / 2));
   return shape === "ellipse" ? u * u + v * v <= 1 + 1e-9 : u + v <= 1 + 1e-9;
 }
 
 /** Where the ray from `origin` (inside the item) toward `target` leaves the item's outline: its box, ellipse, diamond or polygon. */
 function exitPoint(item: BoxItem, origin: Point, target: Point): Point {
+  const box = outerBox(item);
   const shape = outlineOf(item);
-  if (shape === "box") return exitBox(item, origin, target);
+  if (shape === "box") return exitBox(box, origin, target);
   if (Array.isArray(shape)) {
-    const t = polygonExit(shape, { x: origin.x - item.x, y: origin.y - item.y }, { x: target.x - origin.x, y: target.y - origin.y });
-    return t === undefined ? exitBox(item, origin, target) : { x: origin.x + (target.x - origin.x) * t, y: origin.y + (target.y - origin.y) * t };
+    const t = polygonExit(shape, { x: origin.x - box.x, y: origin.y - box.y }, { x: target.x - origin.x, y: target.y - origin.y });
+    return t === undefined ? exitBox(box, origin, target) : { x: origin.x + (target.x - origin.x) * t, y: origin.y + (target.y - origin.y) * t };
   }
-  const rx = item.w / 2;
-  const ry = item.h / 2;
-  const t = exitParameter(shape, (origin.x - item.x - rx) / rx, (origin.y - item.y - ry) / ry, (target.x - origin.x) / rx, (target.y - origin.y) / ry);
+  const rx = box.w / 2;
+  const ry = box.h / 2;
+  const t = exitParameter(shape, (origin.x - box.x - rx) / rx, (origin.y - box.y - ry) / ry, (target.x - origin.x) / rx, (target.y - origin.y) / ry);
   return t === undefined ? origin : { x: origin.x + (target.x - origin.x) * t, y: origin.y + (target.y - origin.y) * t };
 }
 
@@ -600,6 +637,19 @@ export function outlineEnd(item: BoxItem, p: Point, next: Point): Point {
   const middle = center(item);
   const inside = p.x === next.x ? { x: p.x, y: middle.y } : { x: middle.x, y: p.y };
   return insideOutline(item, inside) ? exitPoint(item, inside, next) : p;
+}
+
+/** Where a line from the middle of `item` toward `target` leaves its outline. */
+export const outlineToward = (item: BoxItem, target: Point): Point => exitPoint(item, center(item), target);
+
+/** `points`, which end on the boxes around `from` and `to`, with ends on their outlines where those are turned. */
+function endingOnTurned(points: Point[], from: BoxItem, to: BoxItem): Point[] {
+  const ending = (item: BoxItem, p: Point, next: Point): Point =>
+    !item.angle ? p : insideOutline(item, next) ? exitPoint(item, next, p) : outlineEnd(item, p, next);
+  if ((!from.angle && !to.angle) || points.length < 2) return points;
+  const last = points.length - 1;
+  const ends = [ending(from, points[0], points[1]), ending(to, points[last], points[last - 1])];
+  return points.map((p, i) => (i === 0 ? ends[0] : i === last ? ends[1] : p));
 }
 
 /** The ends of a straight connector between the centres: on the box for boxes (as `connectorEndpoints`), on the outline for other shapes. */
@@ -654,7 +704,7 @@ export function connectorGeometry(
   ends: ConnectorEnds = "end",
 ): ConnectorGeometry {
   if (from.id === to.id) {
-    const points = selfLoop(from, lane.loop);
+    const points = endingOnTurned(selfLoop(from, lane.loop), from, to);
     return { points, label: pointAtFraction(points, lane.at) };
   }
   const nested = containsBox(from, to) || containsBox(to, from);
@@ -665,7 +715,7 @@ export function connectorGeometry(
         ? sharedRoute(from, to, items, lane.spread)
         : routeConnector(from, to, routeObstacles(items, from, to), ends === "both")
       : undefined;
-  const points = routed ? offsetPath(routed.points, lane.offset) : straightLane(from, to, lane.offset);
+  const points = routed ? endingOnTurned(offsetPath(routed.points, lane.offset), from, to) : straightLane(from, to, lane.offset);
   return { points, label: pointAtFraction(points, lane.at), area: routed?.area, ...(routed?.blocked ? { blocked: true as const } : {}) };
 }
 

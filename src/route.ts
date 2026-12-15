@@ -631,12 +631,21 @@ function exitPoint(item: BoxItem, origin: Point, target: Point): Point {
   return t === undefined ? origin : { x: origin.x + (target.x - origin.x) * t, y: origin.y + (target.y - origin.y) * t };
 }
 
-/** Where a line from inside `item` at `p` toward `next` leaves its outline, for an end moved along a side; `p` itself on boxes. */
+/**
+ * Where a line from inside `item` at `p` toward `next` leaves its outline, for an end moved along a side; `p` itself
+ * on boxes. The middle line of a thin turned item runs mostly outside it, so there the line is followed from `next`.
+ */
 export function outlineEnd(item: BoxItem, p: Point, next: Point): Point {
   if (outlineOf(item) === "box") return p;
   const middle = center(item);
   const inside = p.x === next.x ? { x: p.x, y: middle.y } : { x: middle.x, y: p.y };
-  return insideOutline(item, inside) ? exitPoint(item, inside, next) : p;
+  if (insideOutline(item, inside)) return exitPoint(item, inside, next);
+  const outline = outlineOf(item);
+  if (!item.angle || !Array.isArray(outline) || insideOutline(item, next)) return p;
+  const box = outerBox(item);
+  const direction = { x: p.x - next.x, y: p.y - next.y };
+  const t = polygonExit(outline, { x: next.x - box.x, y: next.y - box.y }, direction);
+  return t === undefined ? p : { x: next.x + direction.x * t, y: next.y + direction.y * t };
 }
 
 /** Where a line from the middle of `item` toward `target` leaves its outline. */

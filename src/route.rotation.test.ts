@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createBoxItem, createConnector, intersects, type BoxItem, type Point } from "./model";
 import { nudgeLines } from "./nudge";
 import { outerBox, rotatePoint } from "./rotation";
-import { connectorGeometry, outlineEndpoints, outlineToward, routeShapers } from "./route";
+import { connectorGeometry, NO_LANE, outlineEndpoints, outlineToward, routeShapers } from "./route";
 
 const item = (kind: "sticky" | "ellipse" | "diamond" | "triangle", id: string, x: number, y: number, w: number, h: number, angle?: number): BoxItem => ({
   ...createBoxItem(kind, { x, y, w, h }),
@@ -45,6 +45,30 @@ describe("routed connectors at turned items", () => {
       expect(offBorder(to, points[points.length - 1])).toBeLessThan(0.01);
       for (const [i, p] of points.slice(1).entries()) expect(upright(p, points[i])).toBe(true);
     }
+  });
+
+  it("reach a thin turned item in every one of several parallel lanes", () => {
+    for (const angle of [10, 30, 45, 120, 150, 200, 330]) {
+      for (const thin of [item("sticky", "a", 0, 0, 300, 24, angle), item("sticky", "a", 0, 0, 24, 300, angle)]) {
+        for (const to of [item("sticky", "b", 600, 40, 160, 160), item("sticky", "b", 40, 600, 160, 160), item("sticky", "b", -600, -300, 160, 160)]) {
+          for (const offset of [-32, -16, 0, 16, 32]) {
+            const { points } = connectorGeometry("angled", thin, to, [thin, to], { ...NO_LANE, offset, spread: 32 });
+            expect(offBorder(thin, points[0])).toBeLessThan(0.01);
+            for (const [i, p] of points.slice(1).entries()) expect(upright(p, points[i])).toBe(true);
+          }
+        }
+      }
+    }
+  });
+
+  it("reach a thin turned item after four lines that share a side are moved apart", () => {
+    const bar = item("sticky", "a", 0, 0, 300, 40, 20);
+    const targets = [-300, -100, 100, 300].map((y, i) => item("sticky", `t${i}`, 600, y, 100, 60));
+    const boxes = [bar, ...targets];
+    const lines = targets.map((to) => ({ id: to.id, points: connectorGeometry("angled", bar, to, boxes).points, from: bar, to, ends: "end" as const, routed: true }));
+    const moved = nudgeLines(lines, boxes);
+    expect(moved.some((points, i) => points !== lines[i].points)).toBe(true);
+    for (const points of moved) expect(offBorder(bar, points[0])).toBeLessThan(0.01);
   });
 
   it("stay clear of the box around a turned item in the way", () => {

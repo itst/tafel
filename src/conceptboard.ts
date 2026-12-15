@@ -328,7 +328,7 @@ function convertBox(item: Fields, id: string, images: Map<string, Fields>, pendi
  * documents…, drawn as rectangles) are lost, and so are tables. Sections (see `sectionTitle`) become frames
  * named after them, see-through borderless shapes become text in their text color, and icons (`hs_svg`) become
  * images. Image items come back with an empty `src`, to be filled from `images` once decoded; nothing here is
- * validated yet. Groups are not items and are left out of `total`.
+ * validated yet. Groups and settings are not items and are left out of `total`.
  */
 export function convertConceptboard(data: unknown): ConvertedBoard {
   const root = data as { BOARD_NAME?: unknown; ITEMS: { changes: unknown[] }; SNAPS?: unknown };
@@ -356,7 +356,7 @@ export function convertConceptboard(data: unknown): ConvertedBoard {
       item.type === "line" ? convertLine(item, ids) : item.type === "freeLine" ? convertFreeLine(item) : boxes.get(item);
     return converted ? [converted] : [];
   });
-  const total = root.ITEMS.changes.filter((item) => !isPlainObject(item) || item.type !== "group").length;
+  const total = root.ITEMS.changes.filter((item) => !isPlainObject(item) || (item.type !== "group" && item.type !== "setting")).length;
   return { name: root.BOARD_NAME, items: withBackdropsAsFrames(items), images: pending, total };
 }
 

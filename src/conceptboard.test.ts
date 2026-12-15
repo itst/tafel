@@ -287,3 +287,8 @@ describe("outlines", () => {
     expect(convert(backdrop, shape("inside", 200, {}))[0]).toMatchObject({ kind: "frame", lineWidth: 21, lineColor: "#e4261b" });
   });
 });
+
+it("does not count groups and settings as items that could not be imported", () => {
+  const setting = { id: "s", del: null, ids: [], type: "setting", settings: null };
+  expect(convertConceptboard(board([setting, { id: "g", type: "group" }, triangle, { id: "t", type: "table" }])).total).toBe(2);
+});

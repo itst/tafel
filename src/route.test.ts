@@ -373,3 +373,25 @@ describe("nearestFraction", () => {
 it("routes around icons", () => {
   expect(isObstacle({ id: "i", kind: "icon", x: 0, y: 0, w: 200, h: 100, path: "M0 0h20v10z", evenOddPath: "", vx: 5, vy: 6, vw: 20, vh: 10, color: "#000000" })).toBe(true);
 });
+
+describe("text in the way", () => {
+  const text = (content: string, box: Box): BoxItem => ({ ...createBoxItem("text", box, content), id: "text", fontSize: 36 }) as BoxItem;
+  const note = item("sticky", "note", 800, 100, 160, 160);
+  const store = item("rect", "store", 780, -315, 158, 165);
+  const title = b(0, -150, 1200, 50);
+  const distant = item("rect", "distant", 1540, 150, 180, 90);
+  const route = (content: string): Point[] => connectorGeometry("rounded", note, store, [text(content, title), note, store, distant]).points;
+
+  it("lets connectors through the empty part of a wide text box", () => {
+    const points = route("Welcome to Tafel");
+    expect(points[0]).toEqual({ x: 880, y: 100 });
+    expect(points.at(-1)).toEqual({ x: 859, y: -150 });
+    expect(points.length).toBe(4);
+  });
+
+  it("still goes around the words, at whichever side they start", () => {
+    for (const content of ["Welcome to Tafel, the whiteboard for ideas, planning and workshops", "ברוכים הבאים ללוח הזה"]) {
+      expect(segments(route(content)).some((s) => crosses(s, b(850, -150, 350, 50)))).toBe(false);
+    }
+  });
+});

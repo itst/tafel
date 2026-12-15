@@ -14,6 +14,7 @@ import {
 } from "./model";
 import { JUMP_RADIUS, type Jump } from "./jumps";
 import { type ConnectorOutline, insidePolygon, polygonExit, shapeGeometry } from "./shapes";
+import { visibleBox } from "./textExtent";
 
 export const ROUTE_PADDING = 16;
 export const ROUTE_STUB = 16;
@@ -66,9 +67,13 @@ const unionOf = (boxes: Box[]): Box => {
   return { x, y, w: Math.max(...boxes.map((box) => box.x + box.w)) - x, h: Math.max(...boxes.map((box) => box.y + box.h)) - y };
 };
 
+/** The items routes avoid at all, text only as wide as its words (see `visibleBox`). */
+export const obstaclesIn = (items: Item[]): BoxItem[] =>
+  items.filter(isObstacle).map((item) => (item.kind === "text" ? { ...item, ...visibleBox(item) } : item));
+
 /** Items a route between `from` and `to` must avoid: notes, text, shapes and images other than the endpoints and anything containing them. */
 export function routeObstacles(items: Item[], from: BoxItem, to: BoxItem): BoxItem[] {
-  return items.filter((item): item is BoxItem => isObstacle(item) && blocksRoute(item, from, to));
+  return obstaclesIn(items).filter((item) => blocksRoute(item, from, to));
 }
 
 /** Whether routes avoid `item` at all: notes, text, shapes, images and icons. */

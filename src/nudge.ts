@@ -1,6 +1,6 @@
 import { type Box, type BoxItem, type ConnectorEnds, type Item, type Point } from "./model";
 import { BoxGrid } from "./boxGrid";
-import { ARROW_LENGTH, blocksRoute, isObstacle, LANE_GAP, outlineEnd, TIGHT_PADDING } from "./route";
+import { ARROW_LENGTH, blocksRoute, LANE_GAP, obstaclesIn, outlineEnd, TIGHT_PADDING } from "./route";
 
 /** Segments closer than this count as running on top of each other; lanes half a `LANE_GAP` apart do not. */
 const SHARED = LANE_GAP / 2 - 0.1;
@@ -167,7 +167,7 @@ export function nudgeLines(lines: NudgeLine[], items: Item[]): Point[][] {
   const sorted = order.map((index) => lines[index]);
   const points = sorted.map((line) => line.points);
   const moved = new Set<number>();
-  const grid = new BoxGrid(items.filter(isObstacle));
+  const grid = new BoxGrid(obstaclesIn(items));
   /** What `segment` must stay clear of when it moves by up to `reach`. */
   const obstaclesOf = ({ line, across, at, start, end }: Segment, reach: number): Box[] => {
     const { from, to, routed } = sorted[line];

@@ -41,10 +41,15 @@ const decoded = (text: string): string =>
     return code <= 0x10ffff ? String.fromCodePoint(code) : reference;
   });
 
-function styleIn(attributes: string): FormatStyle {
-  const match = /(?:^|[\s"'])style\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(attributes);
+/** The value of an element's attribute, or "". */
+const attributeIn = (attributes: string, name: "class" | "style"): string => {
+  const match = new RegExp(`(?:^|[\\s"'])${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'>]+))`, "i").exec(attributes);
+  return decoded(match?.[1] ?? match?.[2] ?? match?.[3] ?? "");
+};
+
+function styleOf(css: string): FormatStyle {
   const declarations = new Map(
-    decoded(match?.[1] ?? match?.[2] ?? "")
+    css
       .toLowerCase()
       .split(";")
       .map((declaration) => {
@@ -53,7 +58,49 @@ function styleIn(attributes: string): FormatStyle {
       }),
   );
   const value = (name: string): string => declarations.get(name) ?? "";
-  return { fontWeight: value("font-weight"), fontStyle: value("font-style"), textDecoration: `${value("text-decoration")} ${value("text-decoration-line")}` };
+  return { fontWeight: value("font-weight"), fontStyle: value("font-style"), textDecoration: `${value("text-decoration")} ${value("text-decoration-line")}`.trim() };
+}
+
+/** `style` with what `over` sets in its place. */
+const styledOver = (style: FormatStyle, over: FormatStyle): FormatStyle => ({
+  fontWeight: over.fontWeight || style.fontWeight,
+  fontStyle: over.fontStyle || style.fontStyle,
+  textDecoration: over.textDecoration || style.textDecoration,
+});
+
+const NO_STYLE: FormatStyle = { fontWeight: "", fontStyle: "", textDecoration: "" };
+/** Styles by the selector that gives them, "span.s1" or ".s1". */
+type ClassStyles = Map<string, FormatStyle>;
+
+/**
+ * Adds the rules of a style sheet that select by one class. Mac apps such as Pages write a line through text only like
+ * this, as `span.s1 {text-decoration: line-through}`. Any other selector is left out.
+ */
+function addClassStyles(css: string, styles: ClassStyles): void {
+  const [first, ...commented] = css.split("/*");
+  const plain = [first, ...commented.map((part) => (part.includes("*/") ? part.slice(part.indexOf("*/") + 2) : ""))].join(" ").replace(/<!--|-->/g, " ");
+  for (const rule of plain.split("}").slice(0, -1)) {
+    const brace = rule.indexOf("{");
+    if (brace < 0) continue;
+    const style = styleOf(rule.slice(brace + 1));
+    if (!style.fontWeight && !style.fontStyle && !style.textDecoration) continue;
+    for (const selector of rule.slice(0, brace).split(",")) {
+      const match = /^([a-z][a-z0-9]*)?\.([\w-]+)$/i.exec(selector.trim());
+      if (!match) continue;
+      const key = `${(match[1] ?? "").toLowerCase()}.${match[2]}`;
+      styles.set(key, styledOver(styles.get(key) ?? NO_STYLE, style));
+    }
+  }
+}
+
+/** The style of an element: its own over that of its classes, and "span.s1" over ".s1". */
+function styleIn(tag: string, attributes: string, styles: ClassStyles): FormatStyle {
+  let style = NO_STYLE;
+  if (styles.size > 0) {
+    const classes = attributeIn(attributes, "class").split(/\s+/);
+    for (const prefix of ["", tag]) for (const name of classes) style = styledOver(style, styles.get(`${prefix}.${name}`) ?? NO_STYLE);
+  }
+  return styledOver(style, styleOf(attributeIn(attributes, "style")));
 }
 
 /** Where the tag that starts before `from` ends: at the first `>` outside quotes, or -1. */
@@ -74,6 +121,7 @@ type Letter = { letter: string; formats: Around };
 /** Every character of the HTML's text that is no space, with its formats; undefined if the HTML breaks off in a tag or nests too deep. */
 function lettersOf(html: string): Letter[] | undefined {
   const letters: Letter[] = [];
+  const styles: ClassStyles = new Map();
   const open: { tag: string; around: Around }[] = [];
   let formats: Around = {};
   const add = (text: string): void => {
@@ -113,11 +161,12 @@ function lettersOf(html: string): Letter[] | undefined {
     } else if (RAW.test(tag)) {
       const close = html.slice(at).search(new RegExp(`</${tag}[\\s/>]`, "i"));
       if (close < 0) break;
+      if (tag === "style") addClassStyles(html.slice(at, at + close), styles);
       at += close;
     } else if (!VOID.test(tag)) {
       if (open.length === MAX_DEPTH) return undefined;
       open.push({ tag, around: formats });
-      formats = formatsIn(tag, styleIn(html.slice(next + name[0].length, end)), formats);
+      formats = formatsIn(tag, styleIn(tag, html.slice(next + name[0].length, end), styles), formats);
     }
   }
   return letters;

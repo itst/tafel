@@ -39,6 +39,28 @@ it.each<[string, string, Run[] | undefined]>([
   expect(pastedRuns(text, html)).toEqual(runs);
 });
 
+const COCOA = `<html><head><title></title><style type="text/css">
+    p.p1 {margin: 0.0px 0.0px 0.0px 0.0px; font: 12.0px Helvetica}
+    span.s1 {text-decoration: line-through}
+    span.s2 {text-decoration: underline}
+  </style></head><body>
+<p class="p1">plain <span class="s1">struck</span> <b>bold</b> <span class="s1"><b>both</b></span> <span class="s2">under</span></p></body></html>`;
+
+it("reads the line through text that Pages and other Mac apps put in a style sheet", () => {
+  const both: Run = { insert: "both", attributes: { bold: true, strike: true } };
+  expect(pastedRuns("plain struck bold both under", COCOA)).toEqual([T("plain "), X("struck"), T(" "), B("bold "), both, T(" under")]);
+});
+
+it.each<[string, string, Run[]]>([
+  ["<!-- /* .a {x} */ p.a, LI.b\n{FONT-WEIGHT:bold} -->", "<li class=b>x</li>", [B("x")]],
+  [".a {font-style: italic} .b {font-weight: 700}", "<span class='b  a'>x</span>", [{ insert: "x", attributes: { bold: true, italic: true } }]],
+  [".a {font-weight: bold}", "<span class=a style='font-weight: normal'>x</span>", [T("x")]],
+  ["p.a {font-weight: bold} .b .c {font-weight: bold} .d:hover {font-weight: bold}", "<span class='a b c d'>x</span>", [T("x")]],
+  [".constructor {} .a {font-weight", "<span class='constructor __proto__ a'>x</span>", [T("x")]],
+])("applies the class rules of the style sheet %j to %s", (css, html, runs) => {
+  expect(pastedRuns("x", `<style>${css}</style>${html}`)).toEqual(runs);
+});
+
 it("never adds or changes letters, whatever the HTML holds", () => {
   const letters = "aab <b>&";
   let seed = 7;

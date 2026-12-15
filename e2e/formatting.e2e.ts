@@ -206,6 +206,19 @@ test("text copied from a web page keeps its formats around an image", async ({ p
   await expect(label(page).locator("b")).toHaveText("sunny");
 });
 
+test("text from Pages keeps its line through, on the board and in a note", async ({ page }) => {
+  const html = '<style type="text/css">span.s1 {text-decoration: line-through}</style><p class="p1">one <span class="s1">two</span></p>';
+  await openNote(page);
+  await select(page, 0, 10);
+  await paste(page, "one two", html);
+  await expectStored(page, "one <s>two</s> Friday");
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await paste(page, "one two", html);
+  await expect(page.locator(".sticky .label")).toHaveCount(2);
+  expect(await label(page).innerHTML()).toBe("one <s>two</s>");
+});
+
 test("text pasted onto the board becomes a note with its formats, by key and by button", async ({ page }) => {
   await openNote(page);
   await page.keyboard.press("Escape");

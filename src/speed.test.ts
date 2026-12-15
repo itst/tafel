@@ -64,3 +64,10 @@ it("gives up quickly on HTML made to be hard to match with its plain text", () =
   for (const [text, html] of hostile) pastedRuns(text, html);
   expect(performance.now() - start).toBeLessThan(500);
 });
+
+it("reads large style sheets made to be slow in under 500 ms", () => {
+  const sheets = ["/*".repeat(100_000), "{".repeat(200_000), ".a,".repeat(60_000) + "{font-weight:bold}", ".a{font-weight:bold}".repeat(10_000), `.${"a".repeat(200_000)}`, " ".repeat(200_000)];
+  const start = performance.now();
+  for (const sheet of sheets) pastedRuns("x", `<style>${sheet}</style><b class="${"a ".repeat(50_000)}">x</b>`);
+  expect(performance.now() - start).toBeLessThan(500);
+});

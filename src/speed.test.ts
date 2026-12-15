@@ -52,3 +52,15 @@ it("reads large broken HTML from the clipboard quickly", () => {
   expect(pastedRuns("x", `${"<a>".repeat(20_000)}x${"</i>".repeat(20_000)}`)).toBeUndefined();
   expect(performance.now() - start).toBeLessThan(1000);
 });
+
+it("gives up quickly on HTML made to be hard to match with its plain text", () => {
+  const hostile: [string, string][] = [
+    ["aaab".repeat(5000), "aaac".repeat(5000)],
+    ["a".repeat(20_000), `${"a".repeat(3)}b`.repeat(5000)],
+    [`abcd${"x".repeat(150)}`.repeat(130), `abcd${"y".repeat(150)}`.repeat(130)],
+    ["ab".repeat(10_000), `<b>${"ba".repeat(100_000)}</b>`],
+  ];
+  const start = performance.now();
+  for (const [text, html] of hostile) pastedRuns(text, html);
+  expect(performance.now() - start).toBeLessThan(500);
+});

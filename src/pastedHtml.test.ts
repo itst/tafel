@@ -26,8 +26,27 @@ it.each<[string, string, Run[] | undefined]>([
   ["abc", "<b><span style='font-weight: inherit'>a</span><span style='font-weight: lighter'>b</span></b><i style='font-style: oblique 10deg'>c</i>", [B("a"), T("b"), I("c")]],
   ["x", `${"<b>".repeat(1000)}x`, undefined],
   ["1. x", "<ol><li>x</li></ol>", undefined],
-  ["x", "x and more", undefined],
+  ["x", "x and more", [T("x")]],
+  ["A red kite Sunny days", "<b>Sunny</b> days", [T("A red kite "), B("Sunny"), T(" days")]],
+  ["Sunny days A red kite", "<b>Sunny</b> days", [B("Sunny"), T(" days A red kite")]],
+  ["\t•\tFirst point\n\t•\tSecond point", "<ul><li><b>First</b> point</li><li><i>Second</i> point</li></ul>", [T("\t•\t"), B("First"), T(" point\n\t•\t"), I("Second"), T(" point")]],
+  ["Sunny days ahead", "<b>Sunny</b><span style='display:none'><i>secret</i></span> days ahead", [B("Sunny"), T(" days ahead")]],
+  ["bold plain bold", "<b>bold</b><b>bold</b>", [B("bold"), T(" plain "), B("bold")]],
+  ["nothing in common.", "<b>Quite another text.</b>", undefined],
+  [`${"x".repeat(1000)} Sunny days`, "<b>Sunny</b> days", undefined],
   ["x", "x<b", undefined],
 ])("takes the letters from %j and the formats from %s", (text, html, runs) => {
   expect(pastedRuns(text, html)).toEqual(runs);
+});
+
+it("never adds or changes letters, whatever the HTML holds", () => {
+  const letters = "aab <b>&";
+  let seed = 7;
+  const random = (below: number): number => (seed = (seed * 48271) % 2147483647) % below;
+  const word = (): string => Array.from({ length: random(30) }, () => letters[random(letters.length)]).join("");
+  for (let i = 0; i < 2000; i++) {
+    const text = word();
+    const runs = pastedRuns(text, `<i>${word()}</i>${text}<b>${word()}</b>`);
+    if (runs) expect(runs.map((run) => run.insert).join("")).toBe(text);
+  }
 });

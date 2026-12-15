@@ -123,26 +123,64 @@ function lettersOf(html: string): Letter[] | undefined {
   return letters;
 }
 
+/** How many letters in a row must be the same for the two texts to go on together after a part that differs. */
+const SURE_MATCH = 4;
+/** The most letters such a part can have, in both texts together. */
+const MAX_SKIP = 300;
+/** Places compared for one paste, so that text made to be hard to match cannot hold up the page. */
+const MAX_COMPARED = 500_000;
+
 /**
- * `text` with the formats `html` gives it. The plain text decides letters, spaces and lines; the HTML is only asked how
- * each letter is formatted, and space has a format only between two letters that both have it. Undefined if the two do not hold
- * the same letters, or if the HTML has more formats than a browser could apply in reasonable time.
+ * For each of `letters`, its formats in `formatted`. The two may differ in places, e.g. where browsers write an image's
+ * description or a list's bullets into the plain text only; letters that `formatted` lacks get no formats. Undefined if
+ * a part that differs is longer than `MAX_SKIP`, or if finding the parts takes too long.
  */
-export function pastedRuns(text: string, html: string): Run[] | undefined {
-  const letters = lettersOf(html);
-  if (!letters) return undefined;
-  const runs: LooseRun[] = [];
-  let index = 0;
-  for (const char of text) {
-    if (char.trim() !== "") {
-      if (letters[index]?.letter !== char) return undefined;
-      runs.push({ insert: char, attributes: letters[index++].formats });
+function matchedFormats(letters: string[], formatted: Letter[]): Around[] | undefined {
+  const formats: Around[] = letters.map(() => ({}));
+  const goOnTogether = (i: number, j: number): boolean => {
+    if (i + SURE_MATCH > letters.length || j + SURE_MATCH > formatted.length) return false;
+    for (let k = 0; k < SURE_MATCH; k++) if (letters[i + k] !== formatted[j + k].letter) return false;
+    return true;
+  };
+  let compared = 0;
+  const nextMatch = (i: number, j: number): [number, number] | undefined => {
+    for (let skipped = 1; skipped <= MAX_SKIP && compared < MAX_COMPARED; skipped++) {
+      compared += skipped + 1;
+      for (let a = 0; a <= skipped; a++) if (goOnTogether(i + a, j + skipped - a)) return [i + a, j + skipped - a];
+    }
+    return undefined;
+  };
+  let i = 0;
+  let j = 0;
+  while (i < letters.length && j < formatted.length) {
+    if (letters[i] === formatted[j].letter) {
+      formats[i++] = formatted[j++].formats;
       continue;
     }
-    const [before, after] = [letters[index - 1]?.formats, letters[index]?.formats];
-    runs.push({ insert: char, attributes: Object.fromEntries(FORMATS.map((format) => [format, before?.[format] === true && after?.[format] === true])) });
+    const next = nextMatch(i, j);
+    if (!next) return undefined;
+    [i, j] = next;
   }
-  if (index !== letters.length) return undefined;
+  return formats;
+}
+
+/**
+ * `text` with the formats `html` gives it. The plain text decides letters, spaces and lines; the HTML is only asked how
+ * each letter is formatted, and space has a format only between two letters that both have it. Undefined if the two
+ * differ too much, or if the HTML has more formats than a browser could apply in reasonable time.
+ */
+export function pastedRuns(text: string, html: string): Run[] | undefined {
+  const formatted = lettersOf(html);
+  if (!formatted) return undefined;
+  const characters = [...text];
+  const formats = matchedFormats(characters.filter((character) => character.trim() !== ""), formatted);
+  if (!formats) return undefined;
+  let index = 0;
+  const runs = characters.map((insert): LooseRun => {
+    if (insert.trim() !== "") return { insert, attributes: formats[index++] };
+    const [before, after] = [formats[index - 1], formats[index]];
+    return { insert, attributes: Object.fromEntries(FORMATS.map((format) => [format, before?.[format] === true && after?.[format] === true])) };
+  });
   const normalized = normalizeRuns(runs);
   return normalized.length <= MAX_RUNS ? normalized : undefined;
 }

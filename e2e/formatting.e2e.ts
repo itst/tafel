@@ -192,6 +192,20 @@ test("text copied from a note and pasted into it keeps its formats", async ({ pa
   await expectStored(page, "on <b>Fri</b>Ship it on <b>Friday</b>");
 });
 
+test("text copied from a web page keeps its formats around an image", async ({ page, context, browserName }) => {
+  test.skip(browserName !== "chromium", "only headless Chromium has a clipboard of its own");
+  const source = await context.newPage();
+  await source.setContent("<h2>Kites</h2><p>Some <img alt='A red kite' src='data:image/gif;base64,R0lGODlhAQABAAAAACw='> <b>sunny</b> days</p>");
+  await source.keyboard.press(`${MOD}+a`);
+  await source.keyboard.press(`${MOD}+c`);
+  await openNote(page);
+  await page.keyboard.press(`${MOD}+a`);
+  await page.keyboard.press(`${MOD}+v`);
+  await page.keyboard.press("Escape");
+  await expect(label(page)).toContainText("A red kite");
+  await expect(label(page).locator("b")).toHaveText("sunny");
+});
+
 test("text pasted onto the board becomes a note with its formats, by key and by button", async ({ page }) => {
   await openNote(page);
   await page.keyboard.press("Escape");

@@ -659,3 +659,22 @@ describe("fingers whose end iPadOS never reports", () => {
     expect(store.items.some((item) => item.kind === "ink")).toBe(true);
   });
 });
+
+describe("zooming with the wheel or a trackpad pinch outside the board", () => {
+  const scroll = (target: Element, keys: { ctrlKey?: boolean; metaKey?: boolean } = {}): boolean => {
+    const event = new WheelEvent("wheel", { bubbles: true, cancelable: true, deltaY: 10 });
+    for (const [key, value] of Object.entries(keys)) Object.defineProperty(event, key, { value });
+    return target.dispatchEvent(event);
+  };
+
+  it("does not zoom the page, while plain scrolling still works", () => {
+    const { store } = setup();
+    const toolbar = document.body.appendChild(document.createElement("div"));
+    toolbar.addEventListener("wheel", (e) => e.stopPropagation());
+    const { view } = store;
+    expect(scroll(toolbar, { ctrlKey: true })).toBe(false);
+    expect(scroll(toolbar, { metaKey: true })).toBe(false);
+    expect(scroll(toolbar)).toBe(true);
+    expect(store.view).toEqual(view);
+  });
+});

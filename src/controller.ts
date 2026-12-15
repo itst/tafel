@@ -253,6 +253,7 @@ export class Controller {
     svg.addEventListener("gesturechange", this.onGestureChange);
     svg.addEventListener("gestureend", this.onGestureEnd);
     document.addEventListener("gesturestart", (e) => e.preventDefault());
+    document.addEventListener("wheel", this.keepPageZoom, { capture: true, passive: false });
     window.addEventListener("keydown", this.onKeyDown);
     window.addEventListener("keyup", this.onKeyUp);
     window.addEventListener("blur", this.releaseSpace);
@@ -1148,6 +1149,11 @@ export class Controller {
   private onGestureEnd = (e: Event): void => {
     e.preventDefault();
     this.trackpadPinch = undefined;
+  };
+
+  /** Trackpad pinches and Ctrl/⌘ + scroll zoom the board; over toolbars and dialogs the browser would zoom the page. */
+  private keepPageZoom = (e: WheelEvent): void => {
+    if (e.ctrlKey || e.metaKey) e.preventDefault();
   };
 
   private onWheel = (e: WheelEvent): void => {

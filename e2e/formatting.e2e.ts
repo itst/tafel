@@ -155,8 +155,26 @@ test("text pasted without formats takes those at the cursor", async ({ page }) =
   await expectStored(page, "Ship it on <b>Fri&lt;i&gt;1&lt;/i&gt;\n2day</b>");
 });
 
+test("typing goes on after a pasted line break", async ({ page }) => {
+  await openNote(page, true);
+  await select(page, 14);
+  await paste(page, "a\nb\n", "<p><i>a</i></p><p>b</p>");
+  await page.keyboard.type("!");
+  await page.keyboard.press("Escape");
+  expect(await label(page).evaluate((element) => element.textContent)).toBe("Ship it on Fria\nb\n!day");
+});
+
+test("text with very many formats is pasted plain, and quickly", async ({ page }) => {
+  await openNote(page);
+  await select(page, 17);
+  const started = Date.now();
+  await paste(page, "ab".repeat(1000), "<b>a</b>b".repeat(1000));
+  expect(Date.now() - started).toBeLessThan(3000);
+  await expectStored(page, `Ship it on Friday${"ab".repeat(1000)}`);
+});
+
 test("one undo removes pasted text", async ({ page, browserName }) => {
-  test.skip(browserName === "webkit", "WebKit counts inserted text as more typing, so undo also takes back what was typed just before");
+  test.skip(browserName === "webkit", "Playwright's WebKit undoes separate edits as one");
   await openNote(page, true);
   await select(page, 14);
   await paste(page, "1\n2");

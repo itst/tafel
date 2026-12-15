@@ -28,8 +28,8 @@ export function labelNodes(runs: Run[]): Node[] {
 
 export const drawLabel = (label: HTMLElement, runs: Run[]): void => label.replaceChildren(...labelNodes(runs));
 
-/** A piece of a label: the text of `node`, or a line break, which has none. */
-type Piece = { insert: string; attributes: Around; node?: Text };
+/** A piece of a label: the text of `node`, the line break of a `<br>`, or one that only the start of a block makes. */
+type Piece = { insert: string; attributes: Around; node?: Text | HTMLBRElement };
 
 /**
  * The pieces `node` consists of, whatever a browser made of it while it was edited. Formats come from tags and inline
@@ -43,7 +43,7 @@ function piecesOf(node: Node): Piece[] {
     for (const child of parent.childNodes) {
       if (child instanceof Text) {
         if (child.data !== "") pieces.push({ insert: child.data, attributes: around, node: child });
-      } else if (child instanceof HTMLBRElement) pieces.push({ insert: "\n", attributes: around });
+      } else if (child instanceof HTMLBRElement) pieces.push({ insert: "\n", attributes: around, node: child });
       else if (child instanceof HTMLElement) {
         const last = pieces.at(-1);
         if (BLOCK.test(child.tagName) && last && !last.insert.endsWith("\n")) {
@@ -73,11 +73,11 @@ export function textRange(label: HTMLElement, from: number, to: number): Range |
   let started = false;
   for (const { insert, node } of piecesOf(label)) {
     const end = at + insert.length;
-    if (node && !started && from < end) {
+    if (node instanceof Text && !started && from < end) {
       range.setStart(node, Math.max(0, from - at));
       started = true;
     }
-    if (node && started && to <= end) {
+    if (node instanceof Text && started && to <= end) {
       range.setEnd(node, Math.max(0, to - at));
       return range;
     }
@@ -130,9 +130,30 @@ function wrongStretches(text: string, shown: boolean[], wanted: boolean[]): [num
   return stretches;
 }
 
+/** Puts the cursor after `offset` characters of `label`, counted as `readRuns` does. */
+function placeCursor(label: HTMLElement, offset: number): void {
+  const selection = window.getSelection();
+  let at = 0;
+  for (const { insert, node } of piecesOf(label)) {
+    if (node instanceof Text && offset <= at + insert.length) {
+      selection?.collapse(node, Math.max(0, offset - at));
+      return;
+    }
+    if (node instanceof HTMLBRElement && offset === at) {
+      selection?.collapse(node.parentNode, [...node.parentNode!.childNodes].indexOf(node));
+      return;
+    }
+    at += insert.length;
+  }
+  selection?.selectAllChildren(label);
+  selection?.collapseToEnd();
+}
+
 /**
- * Inserts pasted text at the cursor of `label`, which is being edited. Text copied with formatting keeps its own formats, whatever surrounds it; other text takes those at the
- * cursor, as typing does. The first format is set before inserting, which costs no step of the browser's undo. It is inserted as plain text and then formatted, since the page's policy allows no HTML, so undoing it can take more than one step while the label is still edited.
+ * Inserts pasted text at the cursor of `label`, which is being edited. Text copied with formatting keeps its own
+ * formats, whatever surrounds it; other text takes those at the cursor, as typing does. It is inserted as plain text and
+ * then formatted, since the page's policy allows no HTML, so undoing it can take more than one step while the label is
+ * still edited. The first format is set before inserting, which costs no step.
  */
 export function insertPasted(label: HTMLElement, pasted: string, html: string): void {
   const text = pasted.replace(/\r\n?/g, "\n");
@@ -159,8 +180,6 @@ export function insertPasted(label: HTMLElement, pasted: string, html: string): 
     }
   }
   if (reselected) {
-    const last = text.endsWith("\n") ? undefined : textRange(label, start, start + text.length);
-    if (last) selection.collapse(last.endContainer, last.endOffset);
-    else selection.collapseToEnd();
+    placeCursor(label, start + text.length);
   }
 }

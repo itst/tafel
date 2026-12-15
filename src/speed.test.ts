@@ -49,5 +49,6 @@ it("reads large broken HTML from the clipboard quickly", () => {
   const html = "<p a='".repeat(100_000) + "<".repeat(100_000);
   const start = performance.now();
   expect(pastedRuns("x", html)).toBeUndefined();
+  expect(pastedRuns("x", `${"<a>".repeat(20_000)}x${"</i>".repeat(20_000)}`)).toBeUndefined();
   expect(performance.now() - start).toBeLessThan(1000);
 });

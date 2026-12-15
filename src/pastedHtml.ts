@@ -11,17 +11,24 @@ export type Around = Partial<Record<Format, boolean>>;
 /** The inline styles that matter; empty where an element does not set them. */
 export type FormatStyle = { fontWeight: string; fontStyle: string; textDecoration: string };
 
+/** What a style that is set says: true for `on`, false for `off`, else undefined, e.g. for "inherit". */
+const says = (value: string, on: RegExp, off: RegExp): boolean | undefined => (on.test(value) ? true : off.test(value) ? false : undefined);
+
 /** The formats inside an element, given those `around` it. A line through text cannot be taken off by an element inside. */
 export function formatsIn(tagName: string, { fontWeight, fontStyle, textDecoration }: FormatStyle, around: Around): Around {
   const tag = tagName.toUpperCase();
   return {
-    bold: fontWeight ? fontWeight === "bold" || fontWeight === "bolder" || Number(fontWeight) >= 600 : tag === "B" || tag === "STRONG" || around.bold,
-    italic: fontStyle ? fontStyle !== "normal" : tag === "I" || tag === "EM" || around.italic,
+    bold: says(fontWeight, /^(bold|bolder|[6-9]\d\d|1000)$/, /^(normal|lighter|initial|\d+)$/) ?? ((fontWeight === "" && /^(B|STRONG)$/.test(tag)) || around.bold),
+    italic: says(fontStyle, /^(italic|oblique)/, /^(normal|initial)$/) ?? ((fontStyle === "" && /^(I|EM)$/.test(tag)) || around.italic),
     strike: around.strike || tag === "S" || tag === "STRIKE" || tag === "DEL" || textDecoration.includes("line-through"),
   };
 }
 
 const VOID = /^(area|base|br|col|embed|hr|img|input|link|meta|source|track|wbr)$/;
+/** Elements open at once, far beyond what any real page has; reading takes time for each of them. */
+const MAX_DEPTH = 256;
+/** Runs a pasted text can have. The browser formats them one by one, which takes it seconds for a few hundred. */
+const MAX_RUNS = 100;
 /** Elements whose content is no text of the page. */
 const RAW = /^(script|style|title|textarea|template|noscript)$/;
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
@@ -64,7 +71,7 @@ function tagEnd(html: string, from: number): number {
 
 type Letter = { letter: string; formats: Around };
 
-/** Every character of the HTML's text that is no space, with its formats; undefined if the HTML breaks off in a tag. */
+/** Every character of the HTML's text that is no space, with its formats; undefined if the HTML breaks off in a tag or nests too deep. */
 function lettersOf(html: string): Letter[] | undefined {
   const letters: Letter[] = [];
   const open: { tag: string; around: Around }[] = [];
@@ -108,6 +115,7 @@ function lettersOf(html: string): Letter[] | undefined {
       if (close < 0) break;
       at += close;
     } else if (!VOID.test(tag)) {
+      if (open.length === MAX_DEPTH) return undefined;
       open.push({ tag, around: formats });
       formats = formatsIn(tag, styleIn(html.slice(next + name[0].length, end)), formats);
     }
@@ -117,7 +125,8 @@ function lettersOf(html: string): Letter[] | undefined {
 
 /**
  * `text` with the formats `html` gives it. The plain text decides letters, spaces and lines; the HTML is only asked how
- * each letter is formatted, and space has a format only between two letters that both have it. Undefined if the two do not hold the same letters.
+ * each letter is formatted, and space has a format only between two letters that both have it. Undefined if the two do not hold
+ * the same letters, or if the HTML has more formats than a browser could apply in reasonable time.
  */
 export function pastedRuns(text: string, html: string): Run[] | undefined {
   const letters = lettersOf(html);
@@ -133,5 +142,7 @@ export function pastedRuns(text: string, html: string): Run[] | undefined {
     const [before, after] = [letters[index - 1]?.formats, letters[index]?.formats];
     runs.push({ insert: char, attributes: Object.fromEntries(FORMATS.map((format) => [format, before?.[format] === true && after?.[format] === true])) });
   }
-  return index === letters.length ? normalizeRuns(runs) : undefined;
+  if (index !== letters.length) return undefined;
+  const normalized = normalizeRuns(runs);
+  return normalized.length <= MAX_RUNS ? normalized : undefined;
 }

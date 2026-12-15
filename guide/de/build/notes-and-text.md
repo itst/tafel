@@ -23,7 +23,7 @@ Text, der nicht in seine Notiz oder Form passt, wird kleiner, bis er passt. **A�
 
 Das geht in Notizen, Text, Formen und den Beschriftungen von Pfeilen. Rahmentitel haben keine Formate.
 
-Text, den du beim Bearbeiten in eine Notiz einfügst, bleibt fett, kursiv und durchgestrichen. Farben, Größen und Links fallen weg.
+Text, den du beim Bearbeiten in eine Notiz einfügst, behält Fett, Kursiv und Durchstreichung. Farben, Größen und Links fallen weg.
 
 ## Schrift mit fester Zeichenbreite
 

@@ -13,6 +13,7 @@ import {
   isShapeKind,
   type Box,
   type BoxItem,
+  type ConnectorEnds,
   type ConnectorItem,
   type CreatableKind,
   type FrameItem,
@@ -396,10 +397,11 @@ export class Renderer {
       if (samePoints(points, node.points!)) return [];
       node.points = points;
       node.jumping = false;
-      const d = pathData(points, item.route ?? "straight");
+      const line = drawnLine(points, item.ends ?? "end", node.deps[0], node.deps[1]);
+      const d = pathData(line, item.route ?? "straight");
       node.el.querySelector(".connector-hit")!.setAttribute("d", d);
       node.el.querySelector(".connector-line")!.setAttribute("d", d);
-      node.el.querySelector(".connector-arrows")!.setAttribute("d", arrowHeads(points, item.ends ?? "end"));
+      node.el.querySelector(".connector-arrows")!.setAttribute("d", arrowHeads(line, item.ends ?? "end"));
       return [item.id];
     });
   }
@@ -413,12 +415,13 @@ export class Renderer {
     const lines = connectors.map(({ points }) => points);
     if (lines.length === this.jumpedLines.length && lines.every((points, index) => points === this.jumpedLines[index])) return;
     this.jumpedLines = lines;
-    const jumps = lineJumps(connectors.map(({ item, points }) => ({ points, rounded: item.route === "rounded", ends: item.ends ?? "end" })));
-    connectors.forEach(({ item, node, points }, index) => {
+    const drawn = connectors.map(({ item, node, points }) => drawnLine(points, item.ends ?? "end", node.deps[0], node.deps[1]));
+    const jumps = lineJumps(connectors.map(({ item }, index) => ({ points: drawn[index], rounded: item.route === "rounded", ends: item.ends ?? "end" })));
+    connectors.forEach(({ item, node }, index) => {
       if (jumps[index].length === 0 && !node.jumping) return;
       node.jumping = jumps[index].length > 0;
       const line = node.el.querySelector(".connector-line")!;
-      const d = pathData(points, item.route ?? "straight", jumps[index]);
+      const d = pathData(drawn[index], item.route ?? "straight", jumps[index]);
       if (line.getAttribute("d") !== d) line.setAttribute("d", d);
     });
   }
@@ -661,7 +664,8 @@ export class Renderer {
     const route = item.route ?? "straight";
     const ends = item.ends ?? "end";
     const { points, label: middle, area, blocked } = connectorGeometry(route, from, to, items, lane, ends);
-    const d = pathData(points, route);
+    const line = drawnLine(points, ends, from, to);
+    const d = pathData(line, route);
     const label = document.createElement("div");
     label.className = "label connector-label";
     label.dir = "auto";
@@ -679,7 +683,7 @@ export class Renderer {
       { "data-id": item.id, class: "item connector" },
       svgElement("path", { d, class: "connector-hit" }),
       svgElement("path", { d, class: "connector-line", stroke: item.color }),
-      svgElement("path", { d: arrowHeads(points, ends), class: "connector-arrows", fill: item.color }),
+      svgElement("path", { d: arrowHeads(line, ends), class: "connector-arrows", fill: item.color }),
     );
     const labelEl = svgElement("g", { "data-id": item.id, class: "item connector" }, box);
     const nudges = !blocked && !containsBox(from, to) && !containsBox(to, from);
@@ -950,6 +954,27 @@ function shapeBody(item: ShapeItem): SVGElement[] {
   const { path, detail } = shapeGeometry(item.shape, item.w, item.h);
   const attrs: Attrs = { class: "shape-body", fill: item.color, ...(item.fillOpacity === undefined ? {} : { "fill-opacity": item.fillOpacity }), ...lineAttrs(item) };
   return [svgElement("path", { d: path, ...attrs }), ...(detail ? [svgElement("path", { d: detail, class: "shape-detail", ...lineAttrs(item) })] : [])];
+}
+
+/** How far an outline thicker than usual reaches out of `item`. */
+const outlineReach = (item: BoxItem): number =>
+  (item.kind === "shape" || item.kind === "frame") && (item.lineWidth ?? 0) > DEFAULT_LINE_WIDTH ? item.lineWidth! / 2 : 0;
+
+/** `end` moved toward `start` by `distance`, at most half the way. */
+function pulledBack(end: Point, start: Point, distance: number): Point {
+  const length = Math.hypot(start.x - end.x, start.y - end.y);
+  if (length === 0) return end;
+  const share = Math.min(distance / length, 0.5);
+  return { x: end.x + (start.x - end.x) * share, y: end.y + (start.y - end.y) * share };
+}
+
+/** The line drawn for a connector along `points`: ends with an arrowhead stop at the outer edge of a thick outline, which would cover the tip. */
+function drawnLine(points: Point[], ends: ConnectorEnds, from: BoxItem, to: BoxItem): Point[] {
+  const atStart = ends === "both" ? outlineReach(from) : 0;
+  const atEnd = ends === "none" ? 0 : outlineReach(to);
+  if (points.length < 2 || (atStart === 0 && atEnd === 0)) return points;
+  const last = points.length - 1;
+  return points.map((p, i) => (i === 0 && atStart > 0 ? pulledBack(p, points[1], atStart) : i === last && atEnd > 0 ? pulledBack(p, points[last - 1], atEnd) : p));
 }
 
 /** Path data of a connector's arrowheads: at the end, at both ends, or none. */

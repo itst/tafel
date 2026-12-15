@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BoardDoc } from "./boardDoc";
 import { Controller } from "./controller";
 import * as images from "./images";
-import { createBoxItem, createConnector, type BoxItem, type ConnectorItem, type IconItem, type Item } from "./model";
+import { createBoxItem, createConnector, textOf, type BoxItem, type ConnectorItem, type IconItem, type Item } from "./model";
 import { Renderer } from "./render";
 import { Store } from "./store";
 
@@ -452,5 +452,36 @@ describe("hidden frames", () => {
     body.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, clientX: 1200, clientY: 1200 }));
     expect(store.items).toHaveLength(3);
     expect(notices).toEqual(["That area is hidden for now"]);
+  });
+});
+
+describe("formatting whole labels", () => {
+  it("formats every label that can be, in one undo step", () => {
+    const { mine, theirs, store, controller } = setup();
+    const box = { x: 0, y: 400, w: 100, h: 100 };
+    const others: Item[] = [
+      createBoxItem("frame", box, "Frame"),
+      { ...createBoxItem("sticky", box, "locked"), locked: true },
+      createBoxItem("sticky", box, ""),
+      { ...createConnector(mine.id, theirs.id), label: "arrow" },
+    ];
+    store.commit([mine, ...others]);
+    const before = store.items;
+    store.select(before.map((item) => item.id));
+    expect(controller.formatState()).toEqual({ bold: false, italic: false, strike: false });
+    controller.toggleFormat("bold");
+    expect(store.items.filter((item) => "runs" in item).map(textOf)).toEqual(["mine", "arrow"]);
+    expect(controller.formatState()?.bold).toBe(true);
+    store.undo();
+    expect(store.items).toEqual(before);
+  });
+
+  it("does nothing without text to format", () => {
+    const { store, controller } = setup();
+    store.select([]);
+    const before = store.items;
+    expect(controller.formatState()).toBeUndefined();
+    controller.toggleFormat("bold");
+    expect(store.items).toBe(before);
   });
 });

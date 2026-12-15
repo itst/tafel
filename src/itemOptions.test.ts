@@ -66,3 +66,33 @@ describe("optionsState", () => {
     expect(optionsState([frame]).shape).toBeUndefined();
   });
 });
+
+describe("formats", () => {
+  const bold = { format: "bold", on: true } as const;
+  const labelled = { ...connector, label: "yes" };
+
+  it("sets and takes off a format on a whole label", () => {
+    for (const item of [shape, labelled]) {
+      const formatted = applyOption(item, bold);
+      expect(formatted).toMatchObject({ runs: [{ attributes: { bold: true } }] });
+      expect(isValidItem(formatted)).toBe(true);
+      expect(applyOption(formatted, bold)).toBe(formatted);
+      expect(applyOption(formatted, { format: "bold", on: false })).toEqual(item);
+    }
+  });
+
+  it("leaves alone what has no text to format", () => {
+    const image: Item = { id: "i", kind: "image", x: 0, y: 0, w: 1, h: 1, src: "" };
+    for (const item of [frame, image, connector, { ...shape, text: "" }, { ...shape, locked: true as const }]) {
+      expect(applyOption(item, bold)).toBe(item);
+      expect(optionsState([item]).formats).toBeUndefined();
+    }
+  });
+
+  it("shows a format as on only when all text has it", () => {
+    const formatted = applyOption(shape, bold);
+    expect(optionsState([formatted]).formats).toEqual({ bold: true, italic: false, strike: false });
+    expect(optionsState([formatted, labelled]).formats).toEqual({ bold: false, italic: false, strike: false });
+    expect(optionsState([formatted, frame, connector]).formats?.bold).toBe(true);
+  });
+});

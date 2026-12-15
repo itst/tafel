@@ -77,6 +77,15 @@ describe("keyCommand", () => {
     expect(keyCommand(press("["))).toEqual({ type: "back" });
   });
 
+  it("formats text, leaving cut and similar keys alone", () => {
+    expect(keyCommand(press("b", { mod: true }))).toEqual({ type: "format", format: "bold" });
+    expect(keyCommand(press("i", { mod: true }))).toEqual({ type: "format", format: "italic" });
+    expect(keyCommand(press("X", { mod: true, shift: true }))).toEqual({ type: "format", format: "strike" });
+    for (const other of [press("B", { mod: true, shift: true }), press("x", { mod: true }), press("b"), press("b", { mod: true, alt: true })]) {
+      expect(keyCommand(other)).toBeUndefined();
+    }
+  });
+
   it("ignores other keys", () => {
     expect(keyCommand(press("x"))).toBeUndefined();
     expect(keyCommand(press("Tab"))).toBeUndefined();

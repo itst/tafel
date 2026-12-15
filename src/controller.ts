@@ -23,6 +23,7 @@ import {
   type ConnectorEnds,
   type ConnectorRoute,
   type CreatableKind,
+  type Format,
   type InkItem,
   type Item,
   type Point,
@@ -82,7 +83,7 @@ import { classifyImageFiles, placeImages, reencodeNotices } from "./imageImport"
 import { isTypingTarget, keyCommand, type KeyCommand } from "./keys";
 import { pressGesture, pressItem } from "./press";
 import { TextEditor } from "./textEditor";
-import { applyOption, type ItemOption } from "./itemOptions";
+import { applyOption, optionsState, type ItemOption } from "./itemOptions";
 import { t } from "./i18n";
 
 export type ColorTarget = "fill" | "stroke";
@@ -374,6 +375,17 @@ export class Controller {
     const next = updateItems(store.items, this.editableSelection(), (item) => applyOption(item, option));
     store.commit(next);
     this.toolChanges.emit(this.tool);
+  }
+
+  /** Which formats the text of the selected items has throughout; undefined if they have none that can be formatted. */
+  formatState(): Record<Format, boolean> | undefined {
+    return optionsState(this.store.items.filter((item) => this.store.selection.has(item.id))).formats;
+  }
+
+  /** Sets `format` on all the text of the selected items, or takes it off if all of it has it. */
+  toggleFormat(format: Format): void {
+    const state = this.formatState();
+    if (state) this.setItemOption({ format, on: !state[format] });
   }
 
   /** Steps the font size of every selected note, text and shape one size up or down, as one undo step. */
@@ -1164,6 +1176,8 @@ export class Controller {
         return this.fitToContent();
       case "fontSize":
         return this.stepSelectionFontSize(command.step);
+      case "format":
+        return this.toggleFormat(command.format);
       case "delete":
         return this.deleteSelection();
       case "cancel":

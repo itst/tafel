@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { clipboardContent, itemsFromHtml, itemsFromJson } from "./clipboard";
-import { createBoxItem, type Item } from "./model";
+import { createBoxItem, type Item, type Run } from "./model";
 
 const note = (text: string): Item => createBoxItem("sticky", { x: 0, y: 0, w: 100, h: 100 }, text);
 const connector: Item = { id: "c", kind: "connector", from: "a", to: "b", color: "#000000" };
@@ -19,6 +19,15 @@ describe("clipboardContent / itemsFromHtml", () => {
 
   it("escapes the visible text", () => {
     expect(clipboardContent([note(`<a href="x">&`)]).html).toContain("&lt;a href=&quot;x&quot;&gt;&amp;");
+  });
+
+  it("gives other apps the formats as tags, and Tafel the items as they are", () => {
+    const runs: Run[] = [{ insert: "a<", attributes: { bold: true } }, { insert: "b\nc", attributes: { italic: true, strike: true } }];
+    const item = { ...note("a<b\nc"), runs } as Item;
+    const { html, text } = clipboardContent([item]);
+    expect(html).toContain("<p><b>a&lt;</b><i><s>b<br>c</s></i></p>");
+    expect(text).toBe("a<b\nc");
+    expect(itemsFromJson(itemsFromHtml(html)!)).toEqual([item]);
   });
 
   it("finds the marker inside HTML a browser wrapped around it", () => {

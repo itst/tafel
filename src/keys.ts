@@ -1,5 +1,5 @@
 import type { ArrangeAction } from "./arrange";
-import type { Tool } from "./model";
+import type { Format, Tool } from "./model";
 
 /** Whether `target` takes typed text, so key presses there are typing, not shortcuts. */
 export const isTypingTarget = (target: EventTarget | null): boolean =>
@@ -38,6 +38,7 @@ export type KeyCommand =
     }
   | { type: "zoom"; factor: number }
   | { type: "fontSize"; step: 1 | -1 }
+  | { type: "format"; format: Format }
   | { type: "nudge"; dx: number; dy: number }
   | { type: "arrange"; action: ArrangeAction }
   | { type: "tool"; tool: Tool };
@@ -92,6 +93,9 @@ export function keyCommand(press: KeyPress): KeyCommand | undefined {
   if (mod && key === "a") return { type: "selectAll" };
   if (mod && key === "l" && shift) return { type: "toggleLock" };
   if (mod && key === "g") return { type: shift ? "ungroup" : "group" };
+  if (mod && !alt && key === "b" && !shift) return { type: "format", format: "bold" };
+  if (mod && !alt && key === "i" && !shift) return { type: "format", format: "italic" };
+  if (mod && !alt && key === "x" && shift) return { type: "format", format: "strike" };
   if (mod && key === "d") return { type: "duplicate" };
   if (mod && (key === "=" || key === "+")) return { type: "zoom", factor: ZOOM_STEP };
   if (mod && key === "-") return { type: "zoom", factor: 1 / ZOOM_STEP };

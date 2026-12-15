@@ -63,6 +63,12 @@ describe("sameFitInput", () => {
     expect(sameFitInput(note, { ...note, h: 200 })).toBe(false);
     expect(sameFitInput(note, { ...note, fontSize: 24 })).toBe(false);
   });
+  it("notices formats, since bold text is wider, but only those that are shown", () => {
+    const bold = (insert: string): StickyItem => ({ ...note, runs: [{ insert, attributes: { bold: true } }] });
+    expect(sameFitInput(note, bold("hello"))).toBe(false);
+    expect(sameFitInput(bold("hello"), bold("hello"))).toBe(true);
+    expect(sameFitInput(note, bold("stale"))).toBe(true);
+  });
   it("notices a change of kind or shape", () => {
     const rect = createBoxItem("rect", { x: 0, y: 0, w: 160, h: 160 }, "hello") as ShapeItem;
     expect(sameFitInput(rect, { ...rect, shape: "ellipse" })).toBe(false);

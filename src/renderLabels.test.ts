@@ -1,6 +1,6 @@
 /** @vitest-environment happy-dom */
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { createBoxItem, type ConnectorItem, type Item } from "./model";
+import { createBoxItem, type ConnectorItem, type Item, type Run } from "./model";
 import { Renderer } from "./render";
 import type { Store } from "./store";
 
@@ -186,4 +186,46 @@ it("places labels the same whether a board changed step by step or is drawn at o
     once.draw(items);
     for (const { id, label } of links) if (label) expect([round, id, step.at(id)]).toEqual([round, id, once.at(id)]);
   }
+});
+
+const bold = (insert: string): Run => ({ insert, attributes: { bold: true } });
+const note = (text: string, runs?: Run[]): Item => ({ ...createBoxItem("sticky", { x: 600, y: 0, w: 100, h: 100 }, text), id: "note", ...(runs ? { runs } : {}) }) as Item;
+
+it("draws formatted notes and labels, and exports them with their styles", () => {
+  const { renderer, draw } = setup();
+  draw([from, to, { ...connector, runs: [bold("Label")] }, note("a b", [{ insert: "a " }, bold("b")])]);
+  expect(renderer.labelOf("note")!.innerHTML).toBe("a <b>b</b>");
+  expect(renderer.labelOf("line")!.innerHTML).toBe("<b>Label</b>");
+  const svg = renderer.exportSvg({ x: 0, y: 0, w: 100, h: 100 });
+  expect(svg).toContain("a <b>b</b>");
+  expect(svg).toContain(".label b {");
+});
+
+it("shows an empty last line, but not in a frame's title, which has one line and no formats", () => {
+  const { renderer, draw } = setup();
+  const frame = { ...createBoxItem("frame", { x: 0, y: 0, w: 100, h: 100 }, "a\n"), id: "frame", runs: [bold("a\n")] } as Item;
+  draw([note("a\n"), frame]);
+  expect(renderer.labelOf("note")!.innerHTML).toBe("a\n<br>");
+  expect(renderer.labelOf("frame")!.innerHTML).toBe("a\n");
+});
+
+it("measures a label again when only its formats changed", () => {
+  const { renderer, draw } = setup();
+  const width = vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(100);
+  draw([from, to, connector]);
+  const measured = width.mock.calls.length;
+  draw([from, to, { ...connector, color: "#ff0000" }]);
+  expect(width.mock.calls.length).toBe(measured);
+  draw([from, to, { ...connector, runs: [bold("Label")] }]);
+  expect(width.mock.calls.length).toBeGreaterThan(measured);
+  expect(renderer.labelOf("line")!.textContent).toBe("Label");
+});
+
+it("puts back the item's formats after an edit that changed nothing", () => {
+  const { renderer, draw } = setup();
+  draw([note("ab", [bold("ab")])]);
+  const label = renderer.labelOf("note")!;
+  label.innerHTML = "ab";
+  renderer.refreshLabel("note");
+  expect(label.innerHTML).toBe("<b>ab</b>");
 });

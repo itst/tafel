@@ -3,6 +3,9 @@ export const ITEM_STYLES = `
 .label { width: 100%; max-height: 100%; text-align: center; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.25; color: #212121; outline: none; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 .text .cell { align-items: flex-start; padding: 2px 4px; overflow: visible; }
 .text .label { text-align: start; max-height: none; }
+.label b { font-weight: 700; }
+.label i { font-style: italic; }
+.label s { text-decoration: line-through; }
 .label.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
 .frame .cell { align-items: flex-end; padding: 0 2px 6px; }
 .frame .label { text-align: start; font-size: 15px; font-weight: 600; color: #455a64; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

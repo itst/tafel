@@ -10,7 +10,6 @@ import {
   isBoxItem,
   isLocked,
   isShapeKind,
-  textOf,
   type Box,
   type BoxItem,
   type ConnectorItem,
@@ -22,6 +21,8 @@ import {
   type ShapeItem,
   type TextBearingItem,
 } from "./model";
+import { drawLabel } from "./labelDom";
+import { runsOf } from "./runs";
 import { lineJumps } from "./jumps";
 import { nudgeLines } from "./nudge";
 import { shapeGeometry } from "./shapes";
@@ -58,8 +59,8 @@ type Layer = "frames" | "connectors" | "items" | "labels";
 type RenderedNode = { el: SVGGElement; labelEl?: SVGGElement; item: Item; deps: BoxItem[]; area?: Box; lane?: Lane; base?: Point[]; nudges?: boolean; points?: Point[]; jumping?: boolean; labelSize?: LabelSize };
 /** A connector label to place; `byHand` if someone put it somewhere. */
 type LabelTarget = { id: string; node: RenderedNode; points: Point[]; size: LabelSize; byHand: boolean };
-/** The size the label of a connector has with `text`; it depends on nothing else, so it is measured once per text. */
-type LabelSize = { text: string; w: number; h: number };
+/** The size the label of a connector has with `html`, its text and formats; it depends on nothing else, so it is measured once for each. */
+type LabelSize = { html: string; w: number; h: number };
 
 const LABEL_BOX = { w: 200, h: 60 };
 const labelBoxAt = (middle: Point): Point => ({ x: middle.x - LABEL_BOX.w / 2, y: middle.y - LABEL_BOX.h / 2 });
@@ -522,11 +523,11 @@ export class Renderer {
     this.enlarged!.setAttribute("transform", `translate(${x} ${y}) scale(${1 / this.zoom}) translate(${-x} ${-y})`);
   }
 
-  /** Measures a connector's label unless its size with this text is known. */
+  /** Measures a connector's label unless its size with this content is known. */
   private labelSize(node: RenderedNode, label: HTMLElement): LabelSize {
-    const text = label.textContent ?? "";
-    if (node.labelSize?.text !== text) {
-      const size = { text, w: label.offsetWidth, h: label.offsetHeight };
+    const html = label.innerHTML;
+    if (node.labelSize?.html !== html) {
+      const size = { html, w: label.offsetWidth, h: label.offsetHeight };
       if (size.w === 0) return size;
       node.labelSize = size;
     }
@@ -546,15 +547,16 @@ export class Renderer {
     return boxes;
   }
 
-  /** Shows the item's own text after an edit that changed nothing: someone else may have changed it during the edit. */
+  /** Shows the item's own text and formats after an edit that changed nothing: someone else may have changed it during the edit. */
   refreshLabel(id: string): void {
     this.enlargeEditedLabel();
     const item = this.nodes.get(id)?.item;
     const label = this.labelOf(id);
     if (!item || !label) return;
-    const text = textOf(item);
-    if (label.textContent === text) return;
-    label.textContent = text;
+    const shown = document.createElement("div");
+    fillLabel(shown, item);
+    if (label.innerHTML === shown.innerHTML) return;
+    fillLabel(label, item);
     this.fitLabel(id);
   }
 
@@ -639,7 +641,7 @@ export class Renderer {
     const label = document.createElement("div");
     label.className = "label";
     label.dir = "auto";
-    label.textContent = item.text;
+    fillLabel(label, item);
     if (item.kind !== "frame") {
       label.style.fontSize = `${item.fontSize}px`;
       if (item.font === "mono") label.classList.add("mono");
@@ -661,7 +663,7 @@ export class Renderer {
     const label = document.createElement("div");
     label.className = "label connector-label";
     label.dir = "auto";
-    label.textContent = item.label ?? "";
+    fillLabel(label, item);
     const cell = document.createElement("div");
     cell.className = "cell";
     cell.append(label);
@@ -880,6 +882,12 @@ function spacingMarker(spacing: Spacing, zoom: number): SVGGElement {
     line(along(spacing.to, -tick), along(spacing.to, tick)),
     svgElement("g", { transform: `translate(${middle.x} ${middle.y}) scale(${1 / zoom})` }, label),
   );
+}
+
+/** Puts the text of `item` into its label; a frame's title has one line and no formats. */
+function fillLabel(label: HTMLElement, item: Item): void {
+  if (item.kind === "frame") label.textContent = item.text;
+  else drawLabel(label, runsOf(item));
 }
 
 function copyAttributes(target: Element, source: Element): void {

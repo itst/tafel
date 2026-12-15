@@ -316,10 +316,76 @@ describe("/config", () => {
   });
 });
 
-describe("the operator's notice", () => {
-  const configOf = async (port: number): Promise<Record<string, unknown>> =>
-    (await fetch(`http://127.0.0.1:${port}/config`)).json() as Promise<Record<string, unknown>>;
+const configOf = async (port: number): Promise<Record<string, unknown>> =>
+  (await fetch(`http://127.0.0.1:${port}/config`)).json() as Promise<Record<string, unknown>>;
 
+describe("the operator's fonts", () => {
+  let dir: string;
+  beforeEach(async () => {
+    dir = await mkdtemp(join(tmpdir(), "tafel fonts "));
+  });
+  afterEach(() => rm(dir, { recursive: true, force: true }));
+  const add = async (font: string, ...files: string[]): Promise<void> => {
+    await mkdir(join(dir, font));
+    for (const file of files) await writeFile(join(dir, font, file), `${font} ${file}`);
+  };
+  type Fonts = { fonts?: Record<string, string>[] };
+
+  it("offers each folder as a font, whatever its name, and serves its files under addresses without names", async () => {
+    await add("Company Sans", "regular.woff2", "bold.woff2", "italic.ttf", "bold-italic.otf", "LICENSE.txt", ".DS_Store");
+    await add("Größe & \"Co\"; x", "Regular.WOFF2");
+    const withFonts = await startRelay({ env: { FONTS_DIR: dir } });
+    try {
+      const { fonts } = (await configOf(withFonts.port)) as Fonts;
+      expect(fonts!.map((font) => font.name)).toEqual(["Company Sans", "Größe & \"Co\"; x"]);
+      expect(Object.keys(fonts![0])).toEqual(["name", "regular", "bold", "italic", "bold-italic"]);
+      expect(Object.keys(fonts![1])).toEqual(["name", "regular"]);
+      expect(fonts![0].bold).toMatch(/^[0-9a-f]{16}\.woff2$/);
+      const response = await fetch(`http://127.0.0.1:${withFonts.port}/tafel/fonts/${fonts![0].bold}`);
+      expect(response.headers.get("content-type")).toBe("font/woff2");
+      expect(response.headers.get("cache-control")).toContain("immutable");
+      expect(await response.text()).toBe("Company Sans bold.woff2");
+      const page = await fetch(`http://127.0.0.1:${withFonts.port}/`);
+      expect(page.headers.get("content-security-policy")).toContain("font-src 'self'");
+      expect(withFonts.output()).toContain('ignored "LICENSE.txt"');
+      expect(withFonts.output()).not.toContain("DS_Store");
+    } finally {
+      await withFonts.stop();
+    }
+  });
+
+  it("serves nothing but the fonts it found", async () => {
+    await add("A", "regular.woff2", "notes.txt");
+    const withFonts = await startRelay({ env: { FONTS_DIR: dir } });
+    try {
+      for (const path of ["A/regular.woff2", "A/notes.txt", "0123456789abcdef.woff2", "..%2fA%2fregular.woff2", "constructor"])
+        expect((await fetch(`http://127.0.0.1:${withFonts.port}/fonts/${path}`)).status).toBe(404);
+    } finally {
+      await withFonts.stop();
+    }
+  });
+
+  it("leaves out fonts named like a built-in one or without a regular style, and says so", async () => {
+    for (const name of ["Standard", "serif", "Handwriting", "MONO"]) await add(name, "regular.woff2");
+    await add("Only Bold", "bold.woff2");
+    await add("Good", "regular.woff2");
+    const withFonts = await startRelay({ env: { FONTS_DIR: dir } });
+    try {
+      expect(((await configOf(withFonts.port)) as Fonts).fonts!.map((font) => font.name)).toEqual(["Good"]);
+      for (const name of ["Standard", "serif", "Handwriting", "MONO", "Only Bold"]) expect(withFonts.output()).toContain(`font "${name}" left out`);
+    } finally {
+      await withFonts.stop();
+    }
+  });
+
+  it("says nothing of fonts without FONTS_DIR, and refuses to start if it cannot be read", async () => {
+    expect(await configOf(relay.port)).not.toHaveProperty("fonts");
+    expect((await fetch(`http://127.0.0.1:${relay.port}/`)).headers.get("content-security-policy")).not.toContain("font-src");
+    await expect(startRelay({ env: { FONTS_DIR: join(dir, "missing") } })).rejects.toThrow("FONTS_DIR");
+  });
+});
+
+describe("the operator's notice", () => {
   it("reports NOTICE, trimmed, in /config", async () => {
     const withNotice = await startRelay({ env: { NOTICE: "  Internal use only  " } });
     try {
@@ -512,9 +578,6 @@ describe("named create tokens", () => {
     }
   };
   const creating = (token: string): Record<string, unknown> => ({ board: boardId(), verifier: verifierOf("secret"), create: true, token });
-  const configOf = async (port: number): Promise<Record<string, unknown>> =>
-    (await fetch(`http://127.0.0.1:${port}/config`)).json() as Promise<Record<string, unknown>>;
-
   it("creates a board with either of two named tokens and not with a third", async () => {
     await withEnv({ CREATE_TOKENS: "anna:first-token, team_2:second-token" }, async ({ port }) => {
       expect(await answerTo(port, creating("first-token"))).toBe("welcome");

@@ -1,3 +1,4 @@
+import { embeddedFonts } from "./relayFonts";
 import { convertConceptboard, isConceptboardExport, type PendingImage, sniffImageType } from "./conceptboard";
 import { dataUrlToBlob, drawSvg, reencodeImage } from "./images";
 import { boundsOf, type Box, FRAME_TITLE_HEIGHT, isBoxItem, type ImageItem, type Item } from "./model";
@@ -139,15 +140,16 @@ export function rasterScale(width: number, height: number): number {
 /**
  * Draws the board's SVG export into a canvas. Works offline and from `file://`: the SVG contains only inline styles
  * and data-URL images, and is loaded as a data URL, since Chrome taints canvases drawn from blob-URL SVGs with
- * `foreignObject` (the item labels), so they could not be read back.
+ * `foreignObject` (the item labels), so they could not be read back. Fonts of the relay are put inside for the same
+ * reason; an SVG download only names them, since it would pass the font files on.
  */
-async function rasterize(renderer: Renderer, bounds: Box): Promise<HTMLCanvasElement> {
+async function rasterize(renderer: Renderer, bounds: Box, items: Item[]): Promise<HTMLCanvasElement> {
   const scale = rasterScale(bounds.w, bounds.h);
   const width = Math.max(1, Math.floor(bounds.w * scale));
   const height = Math.max(1, Math.floor(bounds.h * scale));
   if (Math.min(width, height) < MIN_RASTER_SIDE) throw new Error(`The board is too long and thin to export as an image (${width} × ${height} px).`);
   const image = new Image();
-  image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(renderer.exportSvg(bounds))}`;
+  image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(renderer.exportSvg(bounds, await embeddedFonts(items)))}`;
   await image.decode();
   const canvas = Object.assign(document.createElement("canvas"), { width, height });
   const context = canvas.getContext("2d");
@@ -167,7 +169,7 @@ const canvasBlob = (canvas: HTMLCanvasElement, type: string): Promise<Blob> =>
 export async function exportPng(name: string, items: Item[], renderer: Renderer): Promise<boolean> {
   const bounds = exportBounds(items);
   if (!bounds) return false;
-  const canvas = await rasterize(renderer, bounds);
+  const canvas = await rasterize(renderer, bounds, items);
   download(`${fileBaseName(name)}.png`, await canvasBlob(canvas, "image/png"));
   return true;
 }
@@ -180,7 +182,7 @@ export async function exportPng(name: string, items: Item[], renderer: Renderer)
 export async function exportPdf(name: string, items: Item[], renderer: Renderer): Promise<boolean> {
   const bounds = exportBounds(items);
   if (!bounds) return false;
-  const canvas = await rasterize(renderer, bounds);
+  const canvas = await rasterize(renderer, bounds, items);
   const pixels = canvas.getContext("2d")!.getImageData(0, 0, canvas.width, canvas.height).data;
   const data = await deflate(rgbOf(pixels));
   const pdf = buildPdf(name, pdfPageSize(bounds.w, bounds.h), { width: canvas.width, height: canvas.height, data });

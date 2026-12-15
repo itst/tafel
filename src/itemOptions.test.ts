@@ -47,7 +47,10 @@ describe("applyOption", () => {
     expect(applyOption(serif, { font: "serif" })).toBe(serif);
     expect(applyOption(serif, { font: "hand" })).toEqual({ ...shape, typeface: "hand" });
     expect(applyOption(serif, { font: "mono" })).toEqual(mono);
-    for (const item of [mono, serif]) expect(applyOption(item, { font: "standard" })).toEqual(shape);
+    const served = applyOption(mono, { font: "name:Company Sans" });
+    expect(served).toEqual({ ...shape, typeface: "name:Company Sans" });
+    expect(optionsState([served]).font).toBe("name:Company Sans");
+    for (const item of [mono, serif, served]) expect(applyOption(item, { font: "standard" })).toEqual(shape);
     expect(applyOption(shape, { font: "standard" })).toBe(shape);
     for (const item of [frame, connector]) expect(applyOption(item, { font: "serif" })).toBe(item);
     const locked: Item = { ...shape, locked: true };

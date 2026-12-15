@@ -7,6 +7,7 @@ import {
   DEFAULT_LINE_WIDTH,
   fillOpacityOf,
   fontOf,
+  servedFontOf,
   FRAME_TITLE_HEIGHT,
   intersects,
   isBoxItem,
@@ -34,7 +35,8 @@ import { iconPaths } from "./svgIcon";
 import { ARROW_LENGTH, connectorGeometry, connectorLanes, LABEL_GAP, labelObstacles, labelSpot, type Lane, NO_LANE, pathData, pointAtFraction, ROUTE_PADDING } from "./route";
 import { RESIZE_HANDLES, type Guide, type ResizeHandle, type Spacing } from "./snap";
 import type { Peer, Store } from "./store";
-import { ITEM_STYLES } from "./itemStyles";
+import { familyOf } from "./relayFonts";
+import { ITEM_STYLES, STANDARD_FAMILY } from "./itemStyles";
 import { whenChanged } from "./memo";
 import { fitFontSizes, sameFitInput } from "./textFit";
 import type { VoteResult } from "./voting";
@@ -281,9 +283,15 @@ export class Renderer {
     return (node?.labelEl ?? node?.el)?.querySelector<HTMLElement>(".label") ?? null;
   }
 
-  exportSvg(bounds: Box): string {
+  /** Fits the labels in a font of the relay again, once the browser has loaded one: until then they had another font. */
+  refitServedFonts(): void {
+    this.fitLabels([...this.nodes.values()].flatMap(({ item }) => (servedFontOf(item) === undefined ? [] : [item.id])));
+  }
+
+  /** `fonts` are `@font-face` rules to put into the image. */
+  exportSvg(bounds: Box, fonts = ""): string {
     const style = svgElement("style");
-    style.textContent = ITEM_STYLES;
+    style.textContent = fonts + ITEM_STYLES;
     const content = svgElement(
       "g",
       {},
@@ -650,8 +658,14 @@ export class Renderer {
     fillLabel(label, item);
     if (item.kind !== "frame") {
       label.style.fontSize = `${item.fontSize}px`;
-      const font = fontOf(item) ?? "standard";
-      if (font !== "standard") label.classList.add(font);
+      const named = servedFontOf(item);
+      if (named !== undefined) {
+        label.classList.add("named");
+        label.style.fontFamily = `${familyOf(named)}, ${STANDARD_FAMILY}`;
+      } else {
+        const font = fontOf(item) ?? "standard";
+        if (font !== "standard") label.classList.add(font);
+      }
       if (item.kind === "text") label.style.color = item.color;
     }
     const cell = document.createElement("div");

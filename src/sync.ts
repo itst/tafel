@@ -1,6 +1,6 @@
 import * as Y from "yjs";
 import { applyAwarenessUpdate, encodeAwarenessUpdate, removeAwarenessStates, type Awareness } from "y-protocols/awareness";
-import { MAX_MESSAGE_BYTES, MAX_NOTICE, parseVersion, type ClientMessage, type Entry, type ServerMessage, type Version } from "../shared/protocol";
+import { FONT_FILE, FONT_STYLES, MAX_MESSAGE_BYTES, MAX_NOTICE, parseVersion, type ClientMessage, type Entry, type ServedFont, type ServerMessage, type Version } from "../shared/protocol";
 import { fromBase64, toBase64 } from "./base64";
 import { decrypt, encrypt, type BoardKeys } from "./crypto";
 
@@ -25,14 +25,26 @@ export const servedByServer = (): boolean => location.protocol === "http:" || lo
 export const syncAvailable = (): boolean => servedByServer() && window.isSecureContext;
 
 /** What the relay reports about itself, including the live `Version`; a field is absent when the server does not say. */
-export type ServerConfig = Version & { createTokenRequired?: boolean; boardRetentionDays?: number; notice?: string };
+export type ServerConfig = Version & { createTokenRequired?: boolean; boardRetentionDays?: number; notice?: string; fonts?: ServedFont[] };
+
+/** `value` as a font with only its well-formed files, or nothing without a name or a regular style. */
+function parseFont(value: unknown): ServedFont[] {
+  if (typeof value !== "object" || value === null) return [];
+  const font = value as Record<string, unknown>;
+  if (typeof font.name !== "string" || font.name === "") return [];
+  const files = FONT_STYLES.filter((style) => typeof font[style] === "string" && FONT_FILE.test(font[style])).map((style) => [style, font[style]]);
+  const parsed = { name: font.name, ...Object.fromEntries(files) } as ServedFont;
+  return parsed.regular ? [parsed] : [];
+}
 
 /** Keeps only the well-formed fields of a `/config` answer. */
 export function parseServerConfig(value: unknown): ServerConfig {
   if (typeof value !== "object" || value === null) return {};
-  const { createTokenRequired, boardRetentionDays: days, notice } = value as Record<string, unknown>;
+  const { createTokenRequired, boardRetentionDays: days, notice, fonts } = value as Record<string, unknown>;
   const noticeText = typeof notice === "string" ? notice.trim().slice(0, MAX_NOTICE) : "";
+  const parsedFonts = Array.isArray(fonts) ? fonts.flatMap(parseFont) : [];
   return {
+    ...(parsedFonts.length > 0 ? { fonts: parsedFonts } : {}),
     ...(noticeText ? { notice: noticeText } : {}),
     ...(typeof createTokenRequired === "boolean" ? { createTokenRequired } : {}),
     ...(typeof days === "number" && Number.isInteger(days) && days > 0 ? { boardRetentionDays: days } : {}),

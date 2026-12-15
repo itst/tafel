@@ -10,6 +10,7 @@ import { exportJson, exportPdf, exportPng, exportSvg, importJson } from "./io";
 import {
   FILL_KINDS,
   type Font,
+  namedFont,
   FONT_SIZES,
   type FontSizedItem,
   hasFontSize,
@@ -35,6 +36,8 @@ import { createToast, type ShowToast } from "./toast";
 import type { Workspace } from "./workspace";
 import { language, LANGUAGES, rememberLanguage, t, tn, type Language } from "./i18n";
 import { saveThenReload } from "./updateBar";
+import { STANDARD_FAMILY } from "./itemStyles";
+import { familyOf, onRelayFonts, relayFonts } from "./relayFonts";
 import { userGuideUrl } from "./userGuide";
 
 const MORE_COLORS_HOVER_MS = 500;
@@ -382,22 +385,37 @@ function setupFontPanel(store: Store, controller: Controller): () => void {
   const panel = $<HTMLElement>(".font-panel");
   const toggle = $<HTMLButtonElement>("#font-toggle");
   const setOpen = setupPanel(group, toggle, panel);
-  const buttons = [...panel.querySelectorAll<HTMLButtonElement>("[data-font]")];
-  for (const button of buttons) {
+  const wire = (button: HTMLButtonElement): void =>
     button.addEventListener("click", () => {
       controller.setItemOption({ font: button.dataset.font as Font });
       setOpen(false);
       toggle.focus();
     });
-  }
+  const buttons = [...panel.querySelectorAll<HTMLButtonElement>("[data-font]")];
+  buttons.forEach(wire);
+  onRelayFonts(() => {
+    const added = relayFonts().map(({ name }) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.dataset.font = namedFont(name);
+      button.textContent = button.title = name;
+      button.style.fontFamily = `${familyOf(name)}, ${STANDARD_FAMILY}`;
+      wire(button);
+      return button;
+    });
+    panel.append(...added);
+    buttons.push(...added);
+    render();
+  });
   let lastSelection = store.selection;
-  return () => {
+  const render = (): void => {
     const { font } = optionsState(store.items.filter((item) => store.selection.has(item.id)));
     group.hidden = font === undefined;
     for (const button of buttons) button.setAttribute("aria-pressed", String(button.dataset.font === font));
     if (store.selection !== lastSelection || group.hidden) setOpen(false);
     lastSelection = store.selection;
   };
+  return render;
 }
 
 /** The Outline panel for selected shapes and frames; it closes when the selection changes. Returns the render function. */

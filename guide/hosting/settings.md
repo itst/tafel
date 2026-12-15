@@ -13,6 +13,7 @@ The relay reads its settings from environment variables; with systemd, from `/et
 | `TRASH_DAYS` | `7` | Days a removed board stays in `DATA_DIR/trash/` before it is deleted for good. `0` deletes at once. |
 | `ADMIN_TOKEN` | unset | If set (at least 20 characters), lets its holder list, remove and restore boards. See [Look after the server](./maintenance). |
 | `NOTICE` | unset | A line from you to everyone using the server, for example "For internal use, no client data". Shown on every shared board and in the **Share** and **Join** dialogs; it cannot be dismissed. Plain text, at most 300 characters. |
+| `FONTS_DIR` | unset | A folder with fonts to offer in the **Font** menu, one folder for each. See [Your own fonts](./fonts). |
 | `TRUST_PROXY` | `0` | Number of reverse proxies in front of the relay, usually `1`, so that the limits on wrong passwords and new boards count per real visitor. Each proxy must append the address it saw to `X-Forwarded-For`. Too low, and everyone shares one limit (the relay says so in its log); too high, and visitors can fake their address. |
 | `MIN_FREE_BYTES` | `1073741824` (1 GB) | When the disk holding `DATA_DIR` has less free space than this, the relay stores no more changes and creates no boards. People can still open their boards and are told the server is full. `0` never checks. |
 | `MAX_NEW_BOARDS_PER_HOUR` | `30` | How many boards one address may create per hour while no create token is set. `0` sets no limit. |

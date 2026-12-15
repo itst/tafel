@@ -5,6 +5,7 @@ import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { WebSocketServer, type RawData, type WebSocket } from "ws";
 import { BOARD_ID, MAX_MESSAGE_BYTES, MAX_NOTICE, parseVersion, type ClientMessage, type Entry, type ServerMessage, type Version } from "../shared/protocol.ts";
+import { findFonts, type Fonts } from "./fonts.ts";
 
 const PORT = Number(process.env.PORT ?? 8787);
 const HOST = process.env.HOST ?? "127.0.0.1";
@@ -126,6 +127,9 @@ const NOTICE = (process.env.NOTICE ?? "").trim();
 if (NOTICE.length > MAX_NOTICE) {
   throw new Error(`NOTICE must be at most ${MAX_NOTICE} characters, got ${NOTICE.length}`);
 }
+/** Fonts of whoever runs this relay, for the font menu; see `findFonts`. */
+const FONTS: Fonts = process.env.FONTS_DIR ? await findFonts(resolve(process.env.FONTS_DIR), console.log) : { offered: [], files: new Map() };
+const FONT_PATH = /\/fonts\/([^/]+)$/;
 const PRUNE_INTERVAL_MS = Number(process.env.PRUNE_INTERVAL_MS ?? 60 * 60 * 1000);
 
 type Room = {
@@ -833,6 +837,7 @@ function contentSecurityPolicy(html: string, host: string): string {
     `script-src ${scriptHashes.join(" ")}`,
     "style-src 'unsafe-inline'",
     "img-src 'self' data: blob:",
+    ...(FONTS.offered.length > 0 ? ["font-src 'self'"] : []),
     `connect-src 'self' wss://${host} ws://${host}`,
     "manifest-src 'self'",
     "base-uri 'none'",
@@ -931,6 +936,13 @@ async function respond(request: IncomingMessage, response: ServerResponse): Prom
     response.end(await readFile(join(DIST_DIR, asset.file)));
     return;
   }
+  const font = FONTS.files.get(FONT_PATH.exec(path)?.[1] ?? "");
+  if (reading && font) {
+    const data = await readFile(font.path);
+    response.writeHead(200, { ...BASE_HEADERS, "content-type": font.type, "cache-control": "public, max-age=31536000, immutable" });
+    response.end(data);
+    return;
+  }
   if (reading && path.endsWith("/config")) {
     response.writeHead(200, { ...BASE_HEADERS, "content-type": "application/json", "cache-control": "no-cache" });
     response.end(
@@ -938,6 +950,7 @@ async function respond(request: IncomingMessage, response: ServerResponse): Prom
         createTokenRequired: CREATE_TOKENS.size > 0,
         boardRetentionDays: BOARD_RETENTION_DAYS,
         ...(NOTICE ? { notice: NOTICE } : {}),
+        ...(FONTS.offered.length > 0 ? { fonts: FONTS.offered } : {}),
         ...(await liveVersion()),
       }),
     );

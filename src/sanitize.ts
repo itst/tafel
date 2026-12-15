@@ -18,7 +18,8 @@ const MAX_IMAGE_DATA_URL = "data:image/jpeg;base64,".length + Math.ceil(MAX_IMAG
 const ITEM_OVERHEAD_BYTES = 256;
 const RUN_OVERHEAD_BYTES = 32;
 const MAX_LINE_STYLE = 32;
-const MAX_TYPEFACE = 64;
+/** Room for the longest folder name, which is what a relay calls its fonts by. */
+const MAX_TYPEFACE = 300;
 const MAX_FORMATS = 8;
 const MAX_FORMAT_NAME = 32;
 const MAX_FORMAT_VALUE = 64;

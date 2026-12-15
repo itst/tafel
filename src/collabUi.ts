@@ -8,6 +8,7 @@ import { startFrame } from "./session";
 import type { Renderer } from "./render";
 import { BOARD_ID } from "../shared/protocol";
 import { expiryMessage, expiryWarning } from "./expiry";
+import { offerRelayFonts } from "./relayFonts";
 import { serverConfig, servedByServer, syncAvailable, type ServerConfig, type SyncStatus } from "./sync";
 import { MIN_PASSWORD_LENGTH } from "./crypto";
 import { AWAY_NOTICE_MS, awaySince, sharedAgainOnly, statusNotice, type Away } from "./syncStatus";
@@ -129,6 +130,7 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
   serverConfig().then(
     (answer) => {
       config = answer;
+      if (answer.fonts) offerRelayFonts(answer.fonts);
       const { createTokenRequired, boardRetentionDays, label, notice } = answer;
       for (const paragraph of document.querySelectorAll<HTMLElement>(".operator-notice")) {
         setText(paragraph, notice ?? "");

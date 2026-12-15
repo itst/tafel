@@ -41,6 +41,14 @@ describe("parseServerConfig", () => {
     expect(parseServerConfig({ notice: "   " })).not.toHaveProperty("notice");
   });
 
+  it("keeps fonts with a name and files named as the relay names them", () => {
+    const file = "0123456789abcdef.woff2";
+    const good = { name: 'A "b"', regular: file, bold: "fedcba9876543210.ttf" };
+    expect(parseServerConfig({ fonts: [good] }).fonts).toEqual([good]);
+    expect(parseServerConfig({ fonts: [{ ...good, italic: "../x.woff2", more: 1 }, { name: "B" }, { name: "", regular: file }, { name: 3, regular: file }, null] }).fonts).toEqual([good]);
+    for (const fonts of [undefined, "x", [], [null]]) expect(parseServerConfig({ fonts })).not.toHaveProperty("fonts");
+  });
+
   it("drops malformed build ids and labels", () => {
     const config = parseServerConfig({ build: "<script>", label: 3 });
     expect(config).not.toHaveProperty("build");

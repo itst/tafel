@@ -59,3 +59,12 @@ export function parseVersion(value: unknown): Version {
   const trimmed = typeof label === "string" ? label.trim().slice(0, MAX_LABEL) : "";
   return { ...(isBuildId(build) ? { build } : {}), ...(trimmed ? { label: trimmed } : {}) };
 }
+
+/** The fonts Tafel has without a relay, as the menu names them in lower case; a relay's font cannot have one of these names. */
+export const BUILT_IN_FONTS = ["standard", "serif", "handwriting", "mono"] as const;
+export const FONT_STYLES = ["regular", "bold", "italic", "bold-italic"] as const;
+export type FontStyle = (typeof FONT_STYLES)[number];
+/** A font the relay offers, with the file for each style as it is called under `fonts/`. */
+export type ServedFont = { name: string; regular: string } & Partial<Record<FontStyle, string>>;
+/** What a served font file is called: a hash of its content and its format. */
+export const FONT_FILE = /^[0-9a-f]{16}\.(woff2|woff|ttf|otf)$/;

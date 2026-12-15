@@ -53,8 +53,8 @@ describe("isValidItem: item options", () => {
     expect(isValidItem({ ...shape, shape: "hexagon" })).toBe(false);
     expect(isValidItem({ ...shape, shape: "__proto__" })).toBe(false);
     expect(isValidItem({ ...shape, font: "comic" })).toBe(false);
-    for (const typeface of ["serif", "hand", "from a later version"]) expect(isValidItem({ ...shape, typeface })).toBe(true);
-    for (const typeface of ["", "x".repeat(65), 3]) expect(isValidItem({ ...shape, typeface })).toBe(false);
+    for (const typeface of ["serif", "hand", "name:Company Sans", `name:${"x".repeat(255)}`, "from a later version"]) expect(isValidItem({ ...shape, typeface })).toBe(true);
+    for (const typeface of ["", "x".repeat(301), 3]) expect(isValidItem({ ...shape, typeface })).toBe(false);
     expect(isValidItem({ ...shape, fillOpacity: 0 })).toBe(false);
     expect(isValidItem({ ...shape, fillOpacity: "0.5" })).toBe(false);
     expect(isValidItem({ ...connector, ends: "end" })).toBe(false);

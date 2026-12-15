@@ -60,6 +60,7 @@ const en: Labels = {
   'hosting/install': 'Install',
   'hosting/nginx': 'Behind nginx',
   'hosting/who-may-share': 'Who may share boards',
+  'hosting/fonts': 'Your own fonts',
   'hosting/restrict-access': 'Restrict who reaches the server',
   'hosting/storage': 'Storage and deletion',
   'hosting/maintenance': 'Look after the server',
@@ -125,6 +126,7 @@ const de: Labels = {
   'hosting/install': 'Installieren',
   'hosting/nginx': 'Hinter nginx',
   'hosting/who-may-share': 'Wer Boards teilen darf',
+  'hosting/fonts': 'Eigene Schriften',
   'hosting/restrict-access': 'Den Zugang beschränken',
   'hosting/storage': 'Speicher und Löschen',
   'hosting/maintenance': 'Den Server pflegen',
@@ -144,7 +146,7 @@ const sections: [string, string[]][] = [
   ['templates', ['overview', 'check-in', 'brainstorm', 'retrospective', 'lean-coffee', 'impact-effort', 'now-next-later', 'journey-map', 'root-cause', 'pre-mortem', 'decision', 'stakeholder-map']],
   ['files', ['your-boards', 'export-and-import', 'other-devices']],
   ['privacy', ['how-sharing-works', 'moderation-limits', 'change-password', 'deletion']],
-  ['hosting', ['requirements', 'install', 'nginx', 'who-may-share', 'restrict-access', 'storage', 'maintenance', 'update', 'settings']],
+  ['hosting', ['requirements', 'install', 'nginx', 'who-may-share', 'restrict-access', 'fonts', 'storage', 'maintenance', 'update', 'settings']],
   ['help', ['shortcuts', 'troubleshooting', 'limits', 'glossary']],
 ]
 

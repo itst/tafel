@@ -31,6 +31,7 @@ setupFramesPanel(workspace, controller);
 setupCollaboration(workspace, controller, renderer);
 setupModeration(workspace, renderer, controller);
 setupUpdateBar(workspace);
+document.fonts.addEventListener("loadingdone", () => renderer.refitServedFonts());
 controller.draw();
 if (workspace.firstVisit) controller.fitToContent();
 void requestPersistentStorage();

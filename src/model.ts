@@ -5,9 +5,15 @@ export type View = { x: number; y: number; zoom: number };
 
 type Boxed = Box & { id: string; locked?: true; group?: string };
 
-/** The fonts an item's text can have; all come from the device (`itemStyles.ts`). `mono` is fixed-width, for ASCII art and code. */
-export type Font = "standard" | "serif" | "hand" | "mono";
-export const FONTS: readonly Font[] = ["standard", "serif", "hand", "mono"];
+const BUILT_IN = ["standard", "serif", "hand", "mono"] as const;
+const NAMED = "name:";
+/**
+ * The fonts an item's text can have. The first four come from the device (`itemStyles.ts`); `mono` is fixed-width, for
+ * ASCII art and code. One with a name is a font of the relay (`relayFonts.ts`), or else one installed on the device.
+ */
+export type Font = (typeof BUILT_IN)[number] | `${typeof NAMED}${string}`;
+const isNamed = (font: string): font is `${typeof NAMED}${string}` => font.startsWith(NAMED);
+export const namedFont = (name: string): Font => `${NAMED}${name}`;
 /** How a part of a label's text can be formatted. */
 export type Format = "bold" | "italic" | "strike";
 export type Formats = { [K in Format]?: true };
@@ -230,7 +236,14 @@ export const hasFontSize = (item: Item): item is FontSizedItem =>
 /** The font of `item`, or undefined for one that only a later version knows; it is shown in the standard font. */
 export function fontOf(item: FontSizedItem): Font | undefined {
   if (item.font === "mono") return "mono";
-  return item.typeface === undefined ? "standard" : FONTS.find((font) => font === item.typeface);
+  const { typeface = "standard" } = item;
+  return isNamed(typeface) ? typeface : BUILT_IN.find((font) => font === typeface);
+}
+
+/** The name of the font of the relay that `item` uses, if it does. */
+export function servedFontOf(item: Item): string | undefined {
+  const font = hasFontSize(item) ? fontOf(item) : undefined;
+  return font && isNamed(font) ? font.slice(NAMED.length) : undefined;
 }
 
 /** The next size in `FONT_SIZES` above (`step` 1) or below (`step` -1) `size`; stays put at either end. */

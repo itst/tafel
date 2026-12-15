@@ -66,5 +66,7 @@ export const FONT_STYLES = ["regular", "bold", "italic", "bold-italic"] as const
 export type FontStyle = (typeof FONT_STYLES)[number];
 /** A font the relay offers, with the file for each style as it is called under `fonts/`. */
 export type ServedFont = { name: string; regular: string } & Partial<Record<FontStyle, string>>;
+/** The family name of the handwriting font a relay brings along; pages without it use a handwriting font of the device. */
+export const HANDWRITING = "Tafel Handwriting";
 /** What a served font file is called: a hash of its content and its format. */
 export const FONT_FILE = /^[0-9a-f]{16}\.(woff2|woff|ttf|otf)$/;

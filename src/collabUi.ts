@@ -130,7 +130,7 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
   serverConfig().then(
     (answer) => {
       config = answer;
-      if (answer.fonts) offerRelayFonts(answer.fonts);
+      offerRelayFonts(answer.fonts ?? [], answer.handwriting);
       const { createTokenRequired, boardRetentionDays, label, notice } = answer;
       for (const paragraph of document.querySelectorAll<HTMLElement>(".operator-notice")) {
         setText(paragraph, notice ?? "");

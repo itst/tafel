@@ -50,7 +50,7 @@ Local-first whiteboard (Mural-like) in the browser, with optional end-to-end enc
 | `src/labelDom.ts` | Labels as DOM: `drawLabel`, `readLabel`/`readRuns` (what a browser made of a label while it was edited), `insertPasted`, the browser's formatting commands |
 | `src/pastedHtml.ts` | `pastedRuns`: which letters of a pasted text its HTML makes bold, italic or struck through, read as text |
 | `src/textEditor.ts` | `TextEditor`: in-place label editing and formatting; `applyEdit` (pure) decides what the edit changes |
-| `src/relayFonts.ts`, `server/fonts.ts` | The fonts of whoever runs the relay: found in `FONTS_DIR`, listed in `/config`, loaded by the page, put inside PNG and PDF exports |
+| `src/relayFonts.ts`, `server/fonts.ts` | The fonts of whoever runs the relay: found in `FONTS_DIR`, listed in `/config`, loaded by the page, put inside PNG and PDF exports. The same for `public/handwriting`, the font a relay uses for Handwriting (Kalam, regular and bold, reduced to Latin letters; its license must stay next to it) |
 | `src/itemStyles.ts` | CSS for item labels, shared by the canvas and SVG/PNG/PDF export |
 | `src/render.ts` | `Renderer`: SVG layers (frames → connectors → items → connector labels → vote results → overlay → cursors → vote controls; exports hold frames, connectors, items, labels and a badge group rebuilt at zoom 1), identity-based diffing, SVG export |
 | `src/controller.ts` | `Controller`: carries out what `keys.ts` and `press.ts` decide; pointer gestures, wheel and keyboard, selection commands. Delegates to `TextEditor` and `ClipboardCommands`. Keep new decisions out of it, as pure functions with tests |

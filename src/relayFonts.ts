@@ -1,4 +1,4 @@
-import { type ServedFont } from "../shared/protocol";
+import { HANDWRITING, type ServedFont } from "../shared/protocol";
 import { toBase64 } from "./base64";
 import { Listeners } from "./listeners";
 import { type Item, servedFontOf } from "./model";
@@ -11,6 +11,7 @@ const FACES = [
 ] as const;
 
 let offered: readonly ServedFont[] = [];
+let declared: readonly ServedFont[] = [];
 const changes = new Listeners();
 
 /** The fonts of the relay this page comes from; none in the local version, and none until the relay has answered. */
@@ -33,11 +34,15 @@ export const fontFaces = (font: ServedFont, address: (file: string) => string): 
 
 const addressOf = (file: string): string => new URL(`fonts/${file}`, location.href).href;
 
-/** Makes the relay's fonts known to the page. A browser loads a file only once some text on the page uses it. */
-export function offerRelayFonts(fonts: readonly ServedFont[]): void {
+/**
+ * Makes the relay's fonts known to the page: those for the menu, and the one it brings along for Handwriting. A browser loads a file only once some text on the page
+ * uses it.
+ */
+export function offerRelayFonts(fonts: readonly ServedFont[], handwriting?: ServedFont): void {
   offered = fonts;
+  declared = handwriting ? [...fonts, { ...handwriting, name: HANDWRITING }] : fonts;
   const style = document.createElement("style");
-  style.textContent = fonts.map((font) => fontFaces(font, addressOf)).join("\n");
+  style.textContent = declared.map((font) => fontFaces(font, addressOf)).join("\n");
   document.head.append(style);
   changes.emit();
 }
@@ -48,7 +53,7 @@ export function offerRelayFonts(fonts: readonly ServedFont[]): void {
  */
 export async function embeddedFonts(items: Item[]): Promise<string> {
   const used = new Set(items.map(servedFontOf));
-  const rules = offered
+  const rules = declared
     .filter((font) => used.has(font.name))
     .map(async (font) => {
       const data = new Map<string, string>();

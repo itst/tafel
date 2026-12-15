@@ -63,6 +63,7 @@ describe("relay bundle", () => {
     expect(await readdir(first!.dir)).toEqual(
       expect.arrayContaining(["index.html", "version.json", "server.js", "THIRD-PARTY-LICENSES.txt"]),
     );
+    expect((await readdir(join(first!.dir, "handwriting"))).sort()).toEqual(["OFL.txt", "bold.woff2", "regular.woff2"]);
   });
 
   it("writes a package.json that makes server.js an ES module", async () => {
@@ -106,7 +107,7 @@ describe("relay bundle", () => {
   });
 
   it("reports the build and retention in /config", async () => {
-    expect(await (await fetch(`http://127.0.0.1:${relay!.port}/config`)).json()).toEqual({
+    expect(await (await fetch(`http://127.0.0.1:${relay!.port}/config`)).json()).toMatchObject({
       createTokenRequired: false,
       boardRetentionDays: 7,
       build: buildId(),

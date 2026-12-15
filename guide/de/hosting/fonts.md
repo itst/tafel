@@ -2,6 +2,8 @@
 
 Das Menü **Schrift** bietet Standard, Serif, Handschrift und Mono. Du kannst weitere hinzufügen, zum Beispiel eure Hausschrift. Alle, die Tafel von deinem Server öffnen, finden sie dann im Menü und sehen sie auf jedem Gerät, ohne etwas zu installieren.
 
+Für Handschrift musst du nichts einrichten: Der Server bringt dafür eine Schrift mit, Kalam, unter der SIL Open Font License. Sie deckt west- und mitteleuropäische Sprachen ab; andere Buchstaben erscheinen in einer Schrift des Geräts.
+
 ## Eine Schrift hinzufügen
 
 Lege einen Ordner für deine Schriften an, mit einem eigenen Ordner für jede Schrift. Der Name dieses Ordners ist der Name im Menü:

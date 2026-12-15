@@ -1,3 +1,4 @@
+import { HANDWRITING } from "../shared/protocol";
 import { t } from "./i18n";
 export type Point = { x: number; y: number };
 export type Box = { x: number; y: number; w: number; h: number };
@@ -240,9 +241,10 @@ export function fontOf(item: FontSizedItem): Font | undefined {
   return isNamed(typeface) ? typeface : BUILT_IN.find((font) => font === typeface);
 }
 
-/** The name of the font of the relay that `item` uses, if it does. */
+/** The name of the font that `item` uses and a relay may have: one named in the menu, or the one for Handwriting. */
 export function servedFontOf(item: Item): string | undefined {
   const font = hasFontSize(item) ? fontOf(item) : undefined;
+  if (font === "hand") return HANDWRITING;
   return font && isNamed(font) ? font.slice(NAMED.length) : undefined;
 }
 

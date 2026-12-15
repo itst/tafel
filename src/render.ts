@@ -658,14 +658,12 @@ export class Renderer {
     fillLabel(label, item);
     if (item.kind !== "frame") {
       label.style.fontSize = `${item.fontSize}px`;
+      const font = fontOf(item) ?? "standard";
       const named = servedFontOf(item);
-      if (named !== undefined) {
+      if (named !== undefined && font !== "hand") {
         label.classList.add("named");
         label.style.fontFamily = `${familyOf(named)}, ${STANDARD_FAMILY}`;
-      } else {
-        const font = fontOf(item) ?? "standard";
-        if (font !== "standard") label.classList.add(font);
-      }
+      } else if (font !== "standard") label.classList.add(font);
       if (item.kind === "text") label.style.color = item.color;
     }
     const cell = document.createElement("div");

@@ -105,3 +105,20 @@ test("loads no font before one is used or the menu is opened", async ({ page }) 
   const cut = await page.locator(".font-panel button").evaluateAll((buttons) => buttons.filter((button) => button.scrollWidth > button.clientWidth).length);
   expect(cut).toBe(0);
 });
+
+test("shows Handwriting in the font Tafel brings along, also in a PNG, without listing it twice", async ({ page }) => {
+  await openText(page);
+  await page.locator("#font-toggle").click();
+  await expect(page.locator(".font-panel button")).toHaveCount(4 + NAMES.length);
+  await page.locator('[data-font="hand"]').click();
+  const faces = (): Promise<string[]> => page.evaluate(() => [...document.fonts].filter((face) => face.status === "loaded").map((face) => `${face.family.replaceAll('"', "")} ${face.weight}`));
+  await expect.poll(faces).toContain("Tafel Handwriting 400");
+  await page.locator('[data-format="bold"]').click();
+  await expect.poll(faces).toContain("Tafel Handwriting 700");
+  const fetched: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().includes("/fonts/")) fetched.push(request.url());
+  });
+  await exported(page, "png");
+  expect(fetched).toHaveLength(2);
+});

@@ -46,6 +46,8 @@ describe("parseServerConfig", () => {
     const good = { name: 'A "b"', regular: file, bold: "fedcba9876543210.ttf" };
     expect(parseServerConfig({ fonts: [good] }).fonts).toEqual([good]);
     expect(parseServerConfig({ fonts: [{ ...good, italic: "../x.woff2", more: 1 }, { name: "B" }, { name: "", regular: file }, { name: 3, regular: file }, null] }).fonts).toEqual([good]);
+    expect(parseServerConfig({ handwriting: good }).handwriting).toEqual(good);
+    for (const handwriting of [undefined, null, "x", { name: "B" }]) expect(parseServerConfig({ handwriting })).not.toHaveProperty("handwriting");
     for (const fonts of [undefined, "x", [], [null]]) expect(parseServerConfig({ fonts })).not.toHaveProperty("fonts");
   });
 

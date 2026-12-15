@@ -33,7 +33,7 @@ Wähle eine oder mehrere Notizen, Texte oder Formen aus und dann in der Leiste o
 - **Mono** ist eine Schrift mit fester Zeichenbreite, für Code, Tabellen aus Zeichen und Textgrafik.
 - Ein Server kann weitere Schriften anbieten; sie stehen im Menü am Ende. Siehe [Eigene Schriften](../hosting/fonts).
 
-Für diese vier nutzt Tafel die Schriften des jeweiligen Geräts. Dasselbe Board kann deshalb anderswo etwas anders aussehen, vor allem in **Handschrift**. Zeilen brechen dann womöglich an anderen Stellen um, und Text in Notizen und Formen wird kleiner, wo er sonst nicht passen würde.
+Standard, Serif und Mono sind Schriften des Geräts. Dasselbe Board kann deshalb anderswo etwas anders aussehen. **Handschrift** sieht für alle gleich aus, die Tafel von einem Server öffnen; die lokale Version nutzt die Handschrift des Geräts. Zeilen brechen dann womöglich an anderen Stellen um, und Text in Notizen und Formen wird kleiner, wo er sonst nicht passen würde.
 
 ## Text einfügen
 

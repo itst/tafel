@@ -2,6 +2,8 @@
 
 Tafel's **Font** menu offers Standard, Serif, Handwriting and Mono. You can add more, such as your company font. Everyone who opens Tafel from your server then finds them in the menu and sees them on every device, without installing anything.
 
+Handwriting needs no setup: the server brings a font for it along, Kalam, under the SIL Open Font License. It covers Western and Central European languages; other letters appear in a font of the device.
+
 ## Add a font
 
 Make a folder for your fonts, with one folder in it for each font. The name of that folder is the name in the menu:

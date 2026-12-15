@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, readdir, readFile, rm, stat, symlink, utimes, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readdir, readFile, rm, stat, symlink, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -319,6 +319,47 @@ describe("/config", () => {
 const configOf = async (port: number): Promise<Record<string, unknown>> =>
   (await fetch(`http://127.0.0.1:${port}/config`)).json() as Promise<Record<string, unknown>>;
 
+describe("the handwriting font", () => {
+  const shipped = join(import.meta.dirname, "../public/handwriting");
+
+  it("is served from the app's folder and reported apart from the operator's fonts", async () => {
+    const dist = await mkdtemp(join(tmpdir(), "tafel-dist-"));
+    await cp(shipped, join(dist, "handwriting"), { recursive: true });
+    await writeFile(join(dist, "index.html"), "<p>");
+    const withFont = await startRelay({ distDir: dist });
+    try {
+      const answer = await configOf(withFont.port);
+      expect(answer).not.toHaveProperty("fonts");
+      const font = answer.handwriting as Record<string, string>;
+      expect(Object.keys(font)).toEqual(["name", "regular", "bold"]);
+      const response = await fetch(`http://127.0.0.1:${withFont.port}/fonts/${font.bold}`);
+      expect(Buffer.from(await response.arrayBuffer())).toEqual(await readFile(join(shipped, "bold.woff2")));
+      expect((await fetch(`http://127.0.0.1:${withFont.port}/`)).headers.get("content-security-policy")).toContain("font-src 'self'");
+      expect(withFont.output()).not.toContain("font");
+    } finally {
+      await withFont.stop();
+      await rm(dist, { recursive: true, force: true });
+    }
+  });
+
+  it("comes with its license", async () => {
+    expect(await readFile(join(shipped, "OFL.txt"), "utf8")).toContain("SIL OPEN FONT LICENSE Version 1.1");
+  });
+
+  it("is not reported by a relay whose app folder has none", async () => {
+    const dist = await mkdtemp(join(tmpdir(), "tafel-dist-"));
+    await writeFile(join(dist, "index.html"), "<p>");
+    const without = await startRelay({ distDir: dist });
+    try {
+      expect(await configOf(without.port)).not.toHaveProperty("handwriting");
+      expect((await fetch(`http://127.0.0.1:${without.port}/`)).headers.get("content-security-policy")).not.toContain("font-src");
+    } finally {
+      await without.stop();
+      await rm(dist, { recursive: true, force: true });
+    }
+  });
+});
+
 describe("the operator's fonts", () => {
   let dir: string;
   beforeEach(async () => {
@@ -380,7 +421,6 @@ describe("the operator's fonts", () => {
 
   it("says nothing of fonts without FONTS_DIR, and refuses to start if it cannot be read", async () => {
     expect(await configOf(relay.port)).not.toHaveProperty("fonts");
-    expect((await fetch(`http://127.0.0.1:${relay.port}/`)).headers.get("content-security-policy")).not.toContain("font-src");
     await expect(startRelay({ env: { FONTS_DIR: join(dir, "missing") } })).rejects.toThrow("FONTS_DIR");
   });
 });

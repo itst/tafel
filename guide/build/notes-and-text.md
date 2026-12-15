@@ -33,7 +33,7 @@ Select one or more notes, texts or shapes and choose a **Font** in the bar at th
 - **Mono** is a fixed-width font, for code, tables made of characters and text art.
 - A server can offer more fonts; they come last in the menu. See [Your own fonts](../hosting/fonts).
 
-For these four, Tafel uses the fonts of each device, so the same board can look a little different elsewhere, above all in **Handwriting**. Lines may break in other places, and text in notes and shapes shrinks where it would not fit.
+Standard, Serif and Mono are fonts of the device, so the same board can look a little different elsewhere. **Handwriting** looks the same for everyone who opens Tafel from a server; the local version uses the handwriting font of the device. Lines may break in other places, and text in notes and shapes shrinks where it would not fit.
 
 ## Paste text
 

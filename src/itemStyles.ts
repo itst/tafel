@@ -1,7 +1,10 @@
+import { HANDWRITING } from "../shared/protocol";
+
 export const STANDARD_FAMILY = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
 
 /**
- * The fonts are those of the device, since the local version carries no font files. Georgia comes with Windows, macOS
+ * The fonts are those of the device, since the local version carries no font files; only for Handwriting a relay brings
+ * one along (`public/handwriting`). Georgia comes with Windows, macOS
  * and iOS, and Android shows its own serif for it. No handwriting font is on all of them; those named have a real bold.
  * Their letters are taller than the usual line, as those of a relay's fonts (`.named`) may be, so both keep the line
  * height of the font: else no size would seem to fit.
@@ -17,7 +20,7 @@ export const ITEM_STYLES = `
 .label s { text-decoration: line-through; }
 .label.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
 .label.serif { font-family: Georgia, "Noto Serif", "Times New Roman", serif; }
-.label.hand { font-family: "Segoe Print", Noteworthy, "Bradley Hand", cursive; }
+.label.hand { font-family: "${HANDWRITING}", "Segoe Print", Noteworthy, "Bradley Hand", cursive; }
 .label.hand, .label.named { line-height: normal; }
 .frame .cell { align-items: flex-end; padding: 0 2px 6px; }
 .frame .label { text-align: start; font-size: 15px; font-weight: 600; color: #455a64; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

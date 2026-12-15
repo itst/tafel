@@ -45,7 +45,7 @@ Local-first whiteboard (Mural-like) in the browser, with optional end-to-end enc
 | `src/clipboard.ts` | `clipboardContent`/`itemsFromHtml`/`itemsFromJson`: copied items in `text/html` (one paragraph per item for other apps) plus `text/plain` |
 | `src/clipboardCommands.ts` | `ClipboardCommands`: copy, cut and paste by keyboard and by button (async Clipboard API) |
 | `src/imageImport.ts` | Pure decisions for adding images: which files to accept, the notices for the rest, where the images go |
-| `src/itemOptions.ts` | `applyOption`/`optionsState`: arrowheads (`ends`), kind of shape (any of `SHAPE_KINDS`), outline of shapes and frames (`lineWidth`, `lineColor`, `lineStyle`; absent means the default look, width 0 no line), see-through fill (`fillOpacity`, shapes and frames; `fillOpacityOf` reads it) and font (`fontOf`: `font: "mono"` or else `typeface`, always a font of the device) for the context bar |
+| `src/itemOptions.ts` | `applyOption`/`optionsState`: arrowheads (`ends`), kind of shape (any of `SHAPE_KINDS`), outline of shapes and frames (`lineWidth`, `lineColor`, `lineStyle`; absent means the default look, width 0 no line), see-through fill (`fillOpacity`, shapes and frames; `fillOpacityOf` reads it) and font (`fontOf`: `font: "mono"` or else `typeface`: `serif`, `hand`, or `name:` and the name of a relay's font) for the context bar |
 | `src/runs.ts` | Pure rules for formatted text: `contentOf`/`withContent` (an item's text with its runs), `normalizeRuns`, `formatAll`, `allHave` |
 | `src/labelDom.ts` | Labels as DOM: `drawLabel`, `readLabel`/`readRuns` (what a browser made of a label while it was edited), `insertPasted`, the browser's formatting commands |
 | `src/pastedHtml.ts` | `pastedRuns`: which letters of a pasted text its HTML makes bold, italic or struck through, read as text |
@@ -141,7 +141,7 @@ One pointer drives a gesture; other presses are ignored meanwhile (palm rejectio
 - Backlog: broadcasts are encoded once and shared by all recipients. A client whose unsent data would exceed its welcome plus `MAX_BACKLOG_BYTES` (2 × `MAX_MESSAGE_BYTES`) receives more slowly than the board changes and is disconnected; it resyncs on reconnect.
 - A logged-in client can send `delete`: the relay takes the board down (`takeDown`) and deletes its files for good, not into the trash. `SyncClient.deleteBoard` resolves true on the `missing` that follows, false after 5 s (older relays ignore the message). `Workspace.reshare` uses it: delete the old board, copy the document under a new id, share the copy, drop the old local record; if sharing fails the copy stays as a local board.
 - `admin/boards` (only with `ADMIN_TOKEN`; `Authorization: Bearer`, compared in constant time, failures limited like wrong passwords but counted apart from them): `GET` lists ids, sizes, times, connections and trash state, `DELETE …/<id>` trashes a live board or purges a trashed one, `POST …/<id>/restore` restores. Matched by suffix like `/config`, answered `no-store`.
-- `GET /config` returns `createTokenRequired`, `boardRetentionDays` and the live `build`/`label`; open pages compare `build` with their own and offer a reload.
+- `GET /config` returns `createTokenRequired`, `boardRetentionDays`, the live `build`/`label`, and the relay's `fonts` and `handwriting` with their file names under `fonts/`; open pages compare `build` with their own and offer a reload.
 
 ## Conventions
 

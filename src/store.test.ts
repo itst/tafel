@@ -222,6 +222,71 @@ describe("Store drags", () => {
   });
 });
 
+describe("Store turns", () => {
+  beforeEach(() => {
+    vi.stubGlobal("requestAnimationFrame", () => 1);
+    vi.stubGlobal("cancelAnimationFrame", () => undefined);
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  const setup = (patch: Partial<Item> = {}) => {
+    const item = { ...note("a"), ...patch } as Item;
+    const board = BoardDoc.fromItems("Board", [item]);
+    const store = new Store("id", board, { x: 0, y: 0, zoom: 1 });
+    return { store, board, id: item.id, angle: () => (store.find(item.id) as { angle?: number }).angle };
+  };
+
+  it("shows every step at once, but writes only the end, as one undo step", () => {
+    const { store, board, id, angle } = setup({ angle: 10 });
+    const updates = vi.fn();
+    const drawn = vi.fn();
+    board.doc.on("update", updates);
+    store.subscribe(drawn);
+    for (const step of [20, 30, 45]) store.turnTo(id, step);
+    expect(angle()).toBe(45);
+    expect(drawn).toHaveBeenCalledTimes(3);
+    expect(updates).not.toHaveBeenCalled();
+    store.endDrag();
+    expect(updates).toHaveBeenCalledTimes(1);
+    expect(angle()).toBe(45);
+    store.undo();
+    expect(angle()).toBe(10);
+    store.redo();
+    expect(angle()).toBe(45);
+  });
+
+  it("keeps a text someone else writes into the item meanwhile", () => {
+    const { store, board, id, angle } = setup();
+    const peer = new BoardDoc(board.encode());
+    store.turnTo(id, 30);
+    peer.apply(peer.items.map((item) => ({ ...item, text: "theirs" }) as Item));
+    board.merge(peer.encode());
+    store.endDrag();
+    expect(store.find(id)).toMatchObject({ text: "theirs", angle: 30 });
+    expect(angle()).toBe(30);
+  });
+
+  it("leaves nothing behind when cancelled or turned back to the start", () => {
+    for (const end of [(store: Store) => store.cancelDrag(), (store: Store, id: string) => (store.turnTo(id, 0), store.endDrag())]) {
+      const { store, board, id, angle } = setup();
+      store.turnTo(id, 30);
+      end(store, id);
+      expect(angle()).toBeUndefined();
+      expect(board.undoManager.undoStack).toHaveLength(0);
+    }
+  });
+
+  it("does nothing to a locked or missing item", () => {
+    const { store, board, id, angle } = setup({ locked: true });
+    for (const target of [id, "gone"]) {
+      store.turnTo(target, 30);
+      expect(angle()).toBeUndefined();
+      store.endDrag();
+    }
+    expect(board.undoManager.undoStack).toHaveLength(0);
+  });
+});
+
 describe("Store concealment", () => {
   const frame = createBoxItem("frame", { x: 0, y: 0, w: 600, h: 400 }, "Step 2");
   const inside = createBoxItem("sticky", { x: 20, y: 20, w: 100, h: 100 }, "in");

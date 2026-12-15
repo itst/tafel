@@ -148,3 +148,16 @@ describe("formats", () => {
     expect(optionsState([formatted, frame, connector]).formats?.bold).toBe(true);
   });
 });
+
+describe("the angle", () => {
+  const note = createBoxItem("sticky", { x: 0, y: 0, w: 100, h: 100 });
+  const frame = createBoxItem("frame", { x: 0, y: 0, w: 100, h: 100 });
+
+  it("is shown for exactly one item that can turn", () => {
+    expect(optionsState([note]).angle).toBe(0);
+    expect(optionsState([{ ...note, angle: 47 }]).angle).toBe(47);
+    for (const selected of [[], [note, note], [note, frame], [frame], [{ ...note, locked: true as const }], [createConnector("a", "b")]]) {
+      expect(optionsState(selected).angle).toBeUndefined();
+    }
+  });
+});

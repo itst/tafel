@@ -13,6 +13,17 @@
 - Drag the small squares on the corners and edges to resize.
 - Select several items and drag a handle of the selection to resize them all together.
 
+## Rotate
+
+Select one item and drag the round handle above it. It snaps into place at every 45°, and a small label shows the angle.
+
+- Hold Alt to turn freely, or Shift to turn in 15° steps.
+- For an exact angle, open **Rotate** in the bar at the top and type it, such as 47 or -10. The arrows beside it turn to the next 45° step.
+
+Notes, text, shapes, pictures, icons and drawings can turn; frames and locked items cannot. Items turn one at a time. While several are selected and resized together, turned ones keep their proportions.
+
+On a shared board, others see the new angle when you let go. Someone whose Tafel is older than this feature sees the item upright, but their changes do not undo the angle.
+
 ## Snapping
 
 While you drag, items snap to each other's edges and centers and to equal spacing, and guides show what lines up. Hold Alt to place something freely, without snapping.

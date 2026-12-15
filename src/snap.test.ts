@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { MIN_SIZE } from "./model";
-import { isCorner, RESIZE_HANDLES, resizeBox, resizeKeepingAspect } from "./snap";
+import { MIN_SIZE, type Box, type Point } from "./model";
+import { rotatePoint } from "./rotation";
+import { isCorner, RESIZE_HANDLES, resizeBox, resizeKeepingAspect, resizeTurned } from "./snap";
 
 const box = { x: 100, y: 100, w: 200, h: 100 };
 
@@ -49,5 +50,29 @@ describe("isCorner", () => {
   it("is true only for corner handles", () => {
     expect(isCorner(RESIZE_HANDLES.ne)).toBe(true);
     expect(isCorner(RESIZE_HANDLES.n)).toBe(false);
+  });
+});
+
+describe("resizeTurned", () => {
+  const turned = { x: 0, y: 0, w: 200, h: 100, angle: 90 };
+
+  it("follows the item's own sides and keeps the opposite side in place", () => {
+    expect(resizeTurned(turned, RESIZE_HANDLES.e, 0, 50, false)).toEqual({ x: -25, y: 25, w: 250, h: 100 });
+    expect(resizeTurned(turned, RESIZE_HANDLES.e, 70, 0, false)).toEqual({ x: 0, y: 0, w: 200, h: 100 });
+  });
+
+  it("keeps the opposite corner in place at any angle", () => {
+    const item = { x: 10, y: 20, w: 200, h: 100, angle: 33 };
+    const corner = (box: Box): Point => rotatePoint({ x: box.x, y: box.y }, { x: box.x + box.w / 2, y: box.y + box.h / 2 }, 33);
+    for (const keepAspect of [false, true]) {
+      const box = resizeTurned(item, RESIZE_HANDLES.se, 80, 90, keepAspect);
+      expect(box.w).toBeGreaterThan(200);
+      expect([corner(box).x, corner(box).y]).toEqual([expect.closeTo(corner(item).x), expect.closeTo(corner(item).y)]);
+      if (keepAspect) expect(box.w / box.h).toBeCloseTo(2);
+    }
+  });
+
+  it("gets no smaller than usual", () => {
+    expect(resizeTurned(turned, RESIZE_HANDLES.e, 0, -900, false)).toMatchObject({ w: MIN_SIZE, h: 100 });
   });
 });

@@ -195,6 +195,14 @@
           <button type="button" id="outline-default" title="Back to the usual outline">Default</button>
         </div>
       </div>
+      <div class="rotate">
+        <button type="button" id="rotate-toggle" aria-haspopup="true" aria-expanded="false" title="Rotate: angle and 45° steps">Rotate</button>
+        <div class="rotate-panel" hidden>
+          <button type="button" data-turn="-1" title="Turn left to the next 45° step" aria-label="Turn left to the next 45° step"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5V6H6M2.8 6A5.8 5.8 0 1 1 2.6 9.8" /></svg></button>
+          <input id="angle-input" type="text" inputmode="text" autocomplete="off" maxlength="10" title="Angle in degrees" aria-label="Angle in degrees" />
+          <button type="button" data-turn="1" title="Turn right to the next 45° step" aria-label="Turn right to the next 45° step"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 2.5V6H10M13.2 6A5.8 5.8 0 1 0 13.4 9.8" /></svg></button>
+        </div>
+      </div>
       <div class="connector-route" role="group" aria-label="Arrow style">
         <button data-route="straight" title="Straight arrow" aria-label="Straight arrow" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 14L14 2" /></svg></button>
         <button data-route="angled" title="Angled arrow: goes around other items" aria-label="Angled arrow" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 14H8V2H14" /></svg></button>
@@ -441,7 +449,8 @@
               <div><dt>Move by 10 px</dt><dd><kbd>Shift</kbd> + arrows</dd></div>
               <div><dt>Bring to front</dt><dd><kbd>]</kbd></dd></div>
               <div><dt>Send to back</dt><dd><kbd>[</kbd></dd></div>
-              <div><dt>Place freely, without snapping</dt><dd>hold <kbd>Alt</kbd></dd></div>
+              <div><dt>Place or rotate freely, without snapping</dt><dd>hold <kbd>Alt</kbd></dd></div>
+              <div><dt>Rotate in 15° steps</dt><dd>hold <kbd>Shift</kbd></dd></div>
               <div><dt>Lock / unlock</dt><dd><kbd>Ctrl/⌘</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd></dd></div>
               <div><dt>Group</dt><dd><kbd>Ctrl/⌘</kbd> + <kbd>G</kbd></dd></div>
               <div><dt>Ungroup</dt><dd><kbd>Ctrl/⌘</kbd> + <kbd>Shift</kbd> + <kbd>G</kbd></dd></div>

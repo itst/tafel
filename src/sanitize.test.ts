@@ -171,3 +171,25 @@ describe("formatted text", () => {
     expect(itemSize({ ...plain, runs })).toBeGreaterThan(itemSize(plain) + 9_999);
   });
 });
+
+describe("isValidItem: angles", () => {
+  const box = { id: "i", x: 0, y: 0, w: 100, h: 60, color: "#ffffff" };
+  const text = { ...box, text: "", fontSize: 16 };
+  const icon = { ...box, kind: "icon", path: "M0 0h20v10z", evenOddPath: "", vx: 0, vy: 0, vw: 20, vh: 10 };
+  const ink = { ...box, kind: "ink", path: "M0 0L1 1", vw: 10, vh: 10, width: 2 };
+  const turnable = [{ ...text, kind: "sticky" }, { ...text, kind: "text" }, { ...text, kind: "shape", shape: "rect" }, icon, ink];
+
+  it("accepts 0 to 360 degrees on items that can turn", () => {
+    for (const item of turnable) {
+      expect(isValidItem({ ...item })).toBe(true);
+      expect(isValidItem({ ...item, angle: 45 })).toBe(true);
+    }
+  });
+
+  it("rejects anything else, and any angle on frames and connectors", () => {
+    for (const angle of ["45", NaN, -1, 360.5, null]) expect(isValidItem({ ...turnable[0], angle })).toBe(false);
+    expect(isValidItem({ ...text, kind: "frame" })).toBe(true);
+    expect(isValidItem({ ...text, kind: "frame", angle: 45 })).toBe(false);
+    expect(isValidItem({ ...connector("c"), angle: 45 })).toBe(false);
+  });
+});

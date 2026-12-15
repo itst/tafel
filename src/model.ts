@@ -1,10 +1,16 @@
 import { HANDWRITING } from "../shared/protocol";
 import { t } from "./i18n";
+import { outerBox } from "./rotation";
 export type Point = { x: number; y: number };
 export type Box = { x: number; y: number; w: number; h: number };
+/**
+ * A box and the degrees it is turned clockwise around its middle; absent means straight. `x`, `y`, `w` and `h` are
+ * those before turning: what an item covers on the board is its `outerBox` (`rotation.ts`).
+ */
+export type Placed = Box & { angle?: number };
 export type View = { x: number; y: number; zoom: number };
 
-type Boxed = Box & { id: string; locked?: true; group?: string };
+type Boxed = Placed & { id: string; locked?: true; group?: string };
 
 const BUILT_IN = ["standard", "serif", "hand", "mono"] as const;
 const NAMED = "name:";
@@ -307,17 +313,21 @@ export function boxFromPoints(a: Point, b: Point): Box {
   };
 }
 
-export const containsBox = (outer: Box, inner: Box): boolean =>
-  inner.x >= outer.x &&
-  inner.y >= outer.y &&
-  inner.x + inner.w <= outer.x + outer.w &&
-  inner.y + inner.h <= outer.y + outer.h;
+/** Whether `inner` lies fully inside `outer`, each measured by the box around it. */
+export function containsBox(outer: Placed, inner: Placed): boolean {
+  const [a, b] = [outerBox(outer), outerBox(inner)];
+  return b.x >= a.x && b.y >= a.y && b.x + b.w <= a.x + a.w && b.y + b.h <= a.y + a.h;
+}
 
-export const intersects = (a: Box, b: Box): boolean =>
-  a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+/** Whether the boxes around `first` and `second` overlap. */
+export function intersects(first: Placed, second: Placed): boolean {
+  const [a, b] = [outerBox(first), outerBox(second)];
+  return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+}
 
-export function boundsOf(boxes: Box[]): Box | undefined {
-  if (boxes.length === 0) return undefined;
+export function boundsOf(placed: Placed[]): Box | undefined {
+  if (placed.length === 0) return undefined;
+  const boxes = placed.map(outerBox);
   const x = Math.min(...boxes.map((b) => b.x));
   const y = Math.min(...boxes.map((b) => b.y));
   const right = Math.max(...boxes.map((b) => b.x + b.w));

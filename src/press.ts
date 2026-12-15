@@ -14,6 +14,8 @@ export type PressInput = {
   spaceDown: boolean;
   /** The press is on a resize handle of the current selection. */
   onResizeHandle: boolean;
+  /** The press is on the round handle that turns the selected item. */
+  onRotateHandle: boolean;
   target: PressTarget;
   /** A pen has touched the canvas since the page loaded, so fingers pan in the pen tool. */
   pencilSeen: boolean;
@@ -24,6 +26,7 @@ export type PressGesture =
   | "touch-pan"
   | "touch-pan-or-marquee"
   | "resize"
+  | "rotate"
   | "marquee"
   | "item"
   | "ink"
@@ -42,6 +45,7 @@ export function pressGesture(press: PressInput): PressGesture | undefined {
   switch (tool) {
     case "select":
       if (press.onResizeHandle) return "resize";
+      if (press.onRotateHandle) return "rotate";
       if (target === "none" || target === "locked") {
         return pointerType === "touch" && !shift ? "touch-pan-or-marquee" : "marquee";
       }

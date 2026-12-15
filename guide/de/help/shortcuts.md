@@ -40,7 +40,8 @@ Tastenkürzel pausieren, während du tippst oder ein Dialog offen ist.
 | Um 10 px verschieben | <kbd>Umschalt</kbd> + Pfeiltasten |
 | Nach vorn bringen | <kbd>]</kbd> |
 | Nach hinten stellen | <kbd>[</kbd> |
-| Frei platzieren, ohne Einrasten | <kbd>Alt</kbd> gedrückt halten |
+| Frei platzieren oder drehen, ohne Einrasten | <kbd>Alt</kbd> gedrückt halten |
+| In 15°-Schritten drehen | <kbd>Umschalt</kbd> gedrückt halten |
 | Sperren / entsperren | <kbd>Strg/⌘</kbd> + <kbd>Umschalt</kbd> + <kbd>L</kbd> |
 | Gruppieren | <kbd>Strg/⌘</kbd> + <kbd>G</kbd> |
 | Gruppe auflösen | <kbd>Strg/⌘</kbd> + <kbd>Umschalt</kbd> + <kbd>G</kbd> |

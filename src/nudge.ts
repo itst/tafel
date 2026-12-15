@@ -1,4 +1,6 @@
 import { type Box, type BoxItem, type ConnectorEnds, type Item, type Point } from "./model";
+import { outerBox } from "./rotation";
+import { boxOf } from "./ops";
 import { BoxGrid } from "./boxGrid";
 import { ARROW_LENGTH, blocksRoute, isObstacle, LANE_GAP, outlineEnd, TIGHT_PADDING } from "./route";
 
@@ -120,7 +122,7 @@ function roomFor({ index, across, at, start, end }: Segment, points: Point[], { 
   const size = across === "x" ? "w" : "h";
   const alongAxis = along(across);
   const length = across === "x" ? "h" : "w";
-  for (const item of [...(index === 0 ? [from] : []), ...(index === last ? [to] : [])]) {
+  for (const item of [...(index === 0 ? [from] : []), ...(index === last ? [to] : [])].map(outerBox)) {
     const margin = Math.min(CORNER_ROOM, item[size] / 4);
     low = Math.max(low, item[across] + margin);
     high = Math.min(high, item[across] + item[size] - margin);
@@ -167,14 +169,14 @@ export function nudgeLines(lines: NudgeLine[], items: Item[]): Point[][] {
   const sorted = order.map((index) => lines[index]);
   const points = sorted.map((line) => line.points);
   const moved = new Set<number>();
-  const grid = new BoxGrid(items.filter(isObstacle));
+  const grid = new BoxGrid(items.filter(isObstacle).map((item) => ({ ...boxOf(outerBox(item)), item })));
   /** What `segment` must stay clear of when it moves by up to `reach`. */
   const obstaclesOf = ({ line, across, at, start, end }: Segment, reach: number): Box[] => {
     const { from, to, routed } = sorted[line];
     if (!routed) return [];
     const [a, b] = [start - TIGHT_PADDING, end - start + 2 * TIGHT_PADDING];
     const strip = across === "x" ? { x: at - reach, y: a, w: 2 * reach, h: b } : { x: a, y: at - reach, w: b, h: 2 * reach };
-    return [...[...grid.near(strip)].filter((item) => blocksRoute(item, from, to)), from, to];
+    return [...[...grid.near(strip)].filter(({ item }) => blocksRoute(item, from, to)), outerBox(from), outerBox(to)];
   };
   for (let pass = 0; pass < MAX_PASSES; pass++) {
     let changed = false;

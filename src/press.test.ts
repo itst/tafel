@@ -8,6 +8,7 @@ const press = (options: Partial<PressInput> = {}): PressInput => ({
   shift: false,
   spaceDown: false,
   onResizeHandle: false,
+  onRotateHandle: false,
   target: "none",
   pencilSeen: false,
   ...options,
@@ -35,6 +36,11 @@ describe("pressGesture", () => {
     expect(pressGesture(press({ target: "box" }))).toBe("item");
     expect(pressGesture(press({ pointerType: "touch", target: "connector" }))).toBe("item");
     expect(pressGesture(press({ onResizeHandle: true, pointerType: "touch" }))).toBe("resize");
+  });
+
+  it("turns from the round handle, with any pointer, in the select tool only", () => {
+    expect(pressGesture(press({ onRotateHandle: true, pointerType: "touch" }))).toBe("rotate");
+    expect(pressGesture(press({ onRotateHandle: true, tool: "pen" }))).toBe("ink");
   });
 
   it("draws ink in the pen tool; fingers pan there once a pen has been seen", () => {

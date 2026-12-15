@@ -7,10 +7,14 @@ import {
   createBoxItem,
   DEFAULT_SIZES,
   isBoxItem,
+  type BoxItem,
   type Item,
   type Point,
+  type StickyItem,
 } from "./model";
 import { extractSubset } from "./ops";
+import { pastedRuns } from "./pastedHtml";
+import { contentOf, withContent } from "./runs";
 import type { Store } from "./store";
 import { t, tn } from "./i18n";
 
@@ -39,6 +43,15 @@ export function pastedFiles(files: Iterable<File>, text: string): File[] {
   const names = new Set(all.map((file) => file.name));
   const onlyNames = text.split(/\r?\n/).every((line) => !line.trim() || names.has(line.trim()));
   return onlyNames || all.some((file) => file.type.startsWith("image/") || isHeic(file)) ? all : [];
+}
+
+/** A sticky note around `at` with pasted `text` and the formats `html` gives it; undefined if there is no text. */
+export function pastedNote(text: string, html: string, at: Point): BoxItem | undefined {
+  const trimmed = text.trim();
+  if (!trimmed) return undefined;
+  const { w, h } = DEFAULT_SIZES.sticky;
+  const note = createBoxItem("sticky", { x: at.x - w / 2, y: at.y - h / 2, w, h }) as StickyItem;
+  return withContent(note, contentOf(pastedRuns(trimmed, html) ?? [{ insert: trimmed }]));
 }
 
 /**
@@ -85,8 +98,9 @@ export class ClipboardCommands {
     }
     const at = this.host.viewportCenter();
     for (const content of contents) {
-      if (content.types.includes("text/html")) {
-        const copied = itemsFromHtml(await (await content.getType("text/html")).text());
+      const html = content.types.includes("text/html") ? await (await content.getType("text/html")).text() : "";
+      if (html) {
+        const copied = itemsFromHtml(html);
         if (copied) {
           this.pasteItems(copied, at);
           return;
@@ -99,7 +113,7 @@ export class ClipboardCommands {
         return;
       }
       if (content.types.includes("text/plain")) {
-        if (this.pasteText(await (await content.getType("text/plain")).text(), at)) return;
+        if (this.pasteText(await (await content.getType("text/plain")).text(), html, at)) return;
       }
     }
     this.host.notify(t("The clipboard holds nothing Tafel can paste."));
@@ -122,7 +136,8 @@ export class ClipboardCommands {
     e.preventDefault();
     const data = e.clipboardData;
     const at = this.host.pastePoint();
-    const copied = itemsFromHtml(data.getData("text/html"));
+    const html = data.getData("text/html");
+    const copied = itemsFromHtml(html);
     if (copied) {
       this.pasteItems(copied, at);
       return;
@@ -133,7 +148,7 @@ export class ClipboardCommands {
       void this.host.insertImages(files, at);
       return;
     }
-    this.pasteText(text, at);
+    this.pasteText(text, html, at);
   };
 
   /** Inserts copied items (JSON from another Tafel board) centred on `at`, keeping only valid ones. */
@@ -145,12 +160,10 @@ export class ClipboardCommands {
     this.host.insertCopies(items, at.x - middle.x, at.y - middle.y);
   }
 
-  /** Adds `text` as a sticky note centred on `at`; false if there is no text. */
-  private pasteText(text: string, at: Point): boolean {
-    const trimmed = text.trim();
-    if (!trimmed) return false;
-    const size = DEFAULT_SIZES.sticky;
-    this.host.addAndSelect([createBoxItem("sticky", { x: at.x - size.w / 2, y: at.y - size.h / 2, ...size }, trimmed)]);
-    return true;
+  /** Adds `text` as a sticky note around `at`, with the formats `html` gives it; false if there is no text. */
+  private pasteText(text: string, html: string, at: Point): boolean {
+    const note = pastedNote(text, html, at);
+    if (note) this.host.addAndSelect([note]);
+    return note !== undefined;
   }
 }

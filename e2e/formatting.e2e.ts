@@ -192,6 +192,24 @@ test("text copied from a note and pasted into it keeps its formats", async ({ pa
   await expectStored(page, "on <b>Fri</b>Ship it on <b>Friday</b>");
 });
 
+test("text pasted onto the board becomes a note with its formats, by key and by button", async ({ page }) => {
+  await openNote(page);
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("Escape");
+  await paste(page, "one two", "<p>one <b>two</b></p>");
+  await expect(page.locator(".sticky .label")).toHaveCount(2);
+  expect(await label(page).innerHTML()).toBe("one <b>two</b>");
+  await page.evaluate(() => {
+    const blob = (type: string, text: string): [string, Blob] => [type, new Blob([text], { type })];
+    const blobs = new Map([blob("text/plain", "three four"), blob("text/html", "<i>three</i> four")]);
+    const item = { types: [...blobs.keys()], getType: async (type: string) => blobs.get(type)! };
+    Object.defineProperty(navigator, "clipboard", { value: { read: async () => [item] } });
+  });
+  await page.locator('[data-action="paste"]').dispatchEvent("click");
+  await expect(page.locator(".sticky .label")).toHaveCount(3);
+  expect(await label(page).innerHTML()).toBe("<i>three</i> four");
+});
+
 test("shows formats to others, and formats whole notes", async ({ browser }) => {
   const [host, guest] = await Promise.all([browser.newContext(), browser.newContext()].map(async (context) => (await context).newPage()));
   await openNote(host, true);

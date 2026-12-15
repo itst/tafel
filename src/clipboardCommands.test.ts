@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pastedFiles } from "./clipboardCommands";
+import { pastedFiles, pastedNote } from "./clipboardCommands";
 
 const file = (name: string, type: string): File => new File(["x"], name, { type });
 
@@ -24,5 +24,29 @@ describe("pastedFiles", () => {
   it("leaves other files out when there is text to paste", () => {
     expect(pastedFiles([pdf], "some text")).toEqual([]);
     expect(pastedFiles([], "some text")).toEqual([]);
+  });
+});
+
+describe("pastedNote", () => {
+  it("is a note around the point, with the formats of the copied text", () => {
+    expect(pastedNote("\n one two \n", "<p>one <b>two</b></p>", { x: 100, y: 200 })).toMatchObject({
+      kind: "sticky",
+      x: 20,
+      y: 120,
+      text: "one two",
+      runs: [{ insert: "one " }, { insert: "two", attributes: { bold: true } }],
+    });
+  });
+
+  it("is plain without formats, or if the HTML holds other text", () => {
+    for (const html of ["", "<p>one two</p>", "<b>other</b>"]) {
+      const note = pastedNote("one two", html, { x: 0, y: 0 });
+      expect(note).toMatchObject({ text: "one two" });
+      expect(note).not.toHaveProperty("runs");
+    }
+  });
+
+  it("is nothing without text", () => {
+    expect(pastedNote(" \n", "<b></b>", { x: 0, y: 0 })).toBeUndefined();
   });
 });

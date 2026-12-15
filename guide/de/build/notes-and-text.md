@@ -31,4 +31,4 @@ Text, den du beim Bearbeiten in eine Notiz einfügst, behält Fett, Kursiv und D
 
 ## Text einfügen
 
-Fügst du Text aus einer anderen App ein, wird daraus eine Haftnotiz. Kopierst du umgekehrt Notizen aus Tafel und fügst sie in einer anderen App ein, erhältst du ihren Text, eine Notiz pro Absatz.
+Fügst du Text aus einer anderen App ein, wird daraus eine Haftnotiz, die Fett, Kursiv und Durchstreichung behält. Kopierst du umgekehrt Notizen aus Tafel und fügst sie in einer anderen App ein, erhältst du ihren Text, eine Notiz pro Absatz.

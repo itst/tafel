@@ -31,4 +31,4 @@ Text you paste into a note while editing keeps its bold, italic and strikethroug
 
 ## Paste text
 
-Paste text from another app and it becomes a sticky note. Copy notes from Tafel and paste them into another app, and you get their text, one paragraph per note.
+Paste text from another app and it becomes a sticky note that keeps bold, italic and strikethrough. Copy notes from Tafel and paste them into another app, and you get their text, one paragraph per note.

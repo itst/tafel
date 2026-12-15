@@ -375,7 +375,9 @@ describe("the operator's fonts", () => {
   it("offers each folder as a font, whatever its name, and serves its files under addresses without names", async () => {
     await add("Company Sans", "regular.woff2", "bold.woff2", "italic.ttf", "bold-italic.otf", "LICENSE.txt", ".DS_Store");
     await add("Größe & \"Co\"; x", "Regular.WOFF2");
-    const withFonts = await startRelay({ env: { FONTS_DIR: dir } });
+    const dist = await mkdtemp(join(tmpdir(), "tafel-dist-"));
+    await writeFile(join(dist, "index.html"), "<p>");
+    const withFonts = await startRelay({ distDir: dist, env: { FONTS_DIR: dir } });
     try {
       const { fonts } = (await configOf(withFonts.port)) as Fonts;
       expect(fonts!.map((font) => font.name)).toEqual(["Company Sans", "Größe & \"Co\"; x"]);
@@ -392,6 +394,7 @@ describe("the operator's fonts", () => {
       expect(withFonts.output()).not.toContain("DS_Store");
     } finally {
       await withFonts.stop();
+      await rm(dist, { recursive: true, force: true });
     }
   });
 

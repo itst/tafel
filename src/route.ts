@@ -669,6 +669,40 @@ export function connectorGeometry(
   return { points, label: pointAtFraction(points, lane.at), area: routed?.area, ...(routed?.blocked ? { blocked: true as const } : {}) };
 }
 
+const samePath = (a: Point[], b: Point[]): boolean => a.length === b.length && a.every((p, i) => p.x === b[i].x && p.y === b[i].y);
+
+/** Whether the orthogonal line `points` runs through the inside of `box`, not just along its edge. */
+const runsThrough = (points: Point[], box: Box): boolean =>
+  points.slice(1).some(
+    (q, i) =>
+      Math.max(points[i].x, q.x) > box.x &&
+      Math.min(points[i].x, q.x) < box.x + box.w &&
+      Math.max(points[i].y, q.y) > box.y &&
+      Math.min(points[i].y, q.y) < box.y + box.h,
+  );
+
+/**
+ * The items that explain why a connector takes its route. Starts from the route with nothing in the way and adds what
+ * that comes too close to, until the result is the actual route or is clear of everything else. Empty for connectors
+ * that avoid nothing: straight ones, self-loops and those between an item and its container.
+ */
+export function routeShapers(route: ConnectorRoute, from: BoxItem, to: BoxItem, items: Item[], lane: Lane = NO_LANE, ends: ConnectorEnds = "end"): BoxItem[] {
+  if (from.id === to.id || containsBox(from, to) || containsBox(to, from)) return [];
+  const shared = { ...lane, offset: 0 };
+  const actual = connectorGeometry(route, from, to, items, shared, ends);
+  if (!actual.area) return [];
+  const shapers: BoxItem[] = [];
+  let others = routeObstacles(items, from, to);
+  for (;;) {
+    const { points } = connectorGeometry(route, from, to, shapers, shared, ends);
+    if (samePath(points, actual.points)) return shapers;
+    const inTheWay = new Set(others.filter((item) => runsThrough(points, padded(item, ROUTE_PADDING + lane.spread))));
+    if (inTheWay.size === 0) return shapers;
+    shapers.push(...inTheWay);
+    others = others.filter((item) => !inTheWay.has(item));
+  }
+}
+
 /**
  * Items that the label of a connector between `from` and `to` should not overlap:
  * what its route avoids plus the connected items themselves, but nothing that contains one of them.

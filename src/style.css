@@ -742,6 +742,13 @@ button.danger {
   stroke-opacity: 0.35;
 }
 
+.route-shaper {
+  fill: none;
+  stroke: #ef6c00;
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+}
+
 .guide {
   stroke: #ff2d75;
   stroke-width: 1;

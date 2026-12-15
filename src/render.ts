@@ -32,7 +32,7 @@ import { lineJumps } from "./jumps";
 import { nudgeLines } from "./nudge";
 import { shapeGeometry } from "./shapes";
 import { iconPaths } from "./svgIcon";
-import { ARROW_LENGTH, connectorGeometry, connectorLanes, LABEL_GAP, labelObstacles, labelSpot, type Lane, NO_LANE, pathData, pointAtFraction, ROUTE_PADDING } from "./route";
+import { ARROW_LENGTH, connectorGeometry, connectorLanes, LABEL_GAP, labelObstacles, labelSpot, type Lane, NO_LANE, pathData, pointAtFraction, ROUTE_PADDING, routeShapers } from "./route";
 import { RESIZE_HANDLES, type Guide, type ResizeHandle, type Spacing } from "./snap";
 import type { Peer, Store } from "./store";
 import { familyOf } from "./relayFonts";
@@ -146,6 +146,7 @@ export class Renderer {
   private readonly world: SVGGElement;
   private readonly layers: Record<Layer, SVGGElement>;
   private readonly overlayLayer: SVGGElement;
+  private readonly shaperLayer: SVGGElement;
   private readonly cursorLayer: SVGGElement;
   private readonly nodes = new Map<string, RenderedNode>();
   /** The item whose label is being edited. It keeps its label element when redrawn, since replacing it ends the edit. */
@@ -177,6 +178,9 @@ export class Renderer {
     (items: Item[], selection: ReadonlySet<string>, overlay: Overlay, _zoom: number, coarse: boolean) =>
       this.renderOverlay(items, selection, overlay, coarse),
   );
+  private readonly drawShapers = whenChanged((items: Item[], selection: ReadonlySet<string>, concealed: ReadonlySet<string>) =>
+    this.renderShapers(items, selection, concealed),
+  );
   private readonly drawSession = whenChanged(
     (_items: Item[], concealed: ReadonlySet<string>, covered: ReadonlySet<string>, hidden: ReadonlySet<string>) =>
       this.markSession(concealed, covered, hidden),
@@ -192,6 +196,7 @@ export class Renderer {
       labels: svgElement("g"),
     };
     this.overlayLayer = svgElement("g", { class: "overlay" });
+    this.shaperLayer = svgElement("g", { class: "overlay" });
     this.cursorLayer = svgElement("g", { class: "cursors" });
     this.resultLayer = svgElement("g", { class: "vote-results", "pointer-events": "none" });
     this.voteControlLayer = svgElement("g", { class: "vote-controls" });
@@ -203,6 +208,7 @@ export class Renderer {
       this.layers.items,
       this.layers.labels,
       this.resultLayer,
+      this.shaperLayer,
       this.overlayLayer,
       this.cursorLayer,
       this.voteControlLayer,
@@ -224,6 +230,7 @@ export class Renderer {
     this.drawSession(items, store.concealed, store.covered, store.hiddenFrames);
     this.enlargeEditedLabel();
     this.drawVotes(items, view.zoom);
+    this.drawShapers(items, selection, store.concealed);
     this.drawOverlay(items, selection, overlay, view.zoom, matchMedia("(pointer: coarse)").matches);
     this.drawCursors(store.peers, view.zoom);
   }
@@ -732,6 +739,20 @@ export class Renderer {
     };
     const hits = coarse ? shown.map((handle) => rect(handle, touchSize, "handle handle-hit")) : [];
     return [...hits, ...shown.map((handle) => rect(handle, size, "handle"))];
+  }
+
+  /** Outlines what made the only selected connector take its route, leaving out items this person does not get to see. */
+  private renderShapers(items: Item[], selection: ReadonlySet<string>, concealed: ReadonlySet<string>): void {
+    const node = selection.size === 1 ? this.nodes.get([...selection][0]) : undefined;
+    const shapers =
+      node?.item.kind === "connector"
+        ? routeShapers(node.item.route ?? "straight", node.deps[0], node.deps[1], items, node.lane, node.item.ends)
+        : [];
+    this.shaperLayer.replaceChildren(
+      ...shapers
+        .filter(({ id }) => !concealed.has(id))
+        .map(({ x, y, w, h }) => svgElement("rect", { x, y, width: w, height: h, class: "route-shaper" })),
+    );
   }
 
   private renderOverlay(items: Item[], selection: ReadonlySet<string>, overlay: Overlay, coarse: boolean): void {

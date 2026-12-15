@@ -17,7 +17,7 @@ Select an arrow and choose its style in the bar at the top:
 - **Angled arrow:** right angles, and goes around other items.
 - **Rounded arrow:** like angled, with rounded corners.
 
-Angled and rounded arrows find their own way: they route around items in their path and adjust when you move things.
+Angled and rounded arrows find their own way: they route around items in their path and adjust when you move things. Select a single arrow to see why it runs the way it does: the items it goes around get a dashed orange outline that only you see.
 
 Where arrows cross, one hops over the other. Arrows that share a path run side by side instead of on top of each other.
 

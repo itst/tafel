@@ -5,6 +5,8 @@ import { boundsOf, type Box, FRAME_TITLE_HEIGHT, isBoxItem, type ImageItem, type
 import { buildPdf, deflate, pdfPageSize, rgbOf } from "./pdf";
 import type { Renderer } from "./render";
 import { MAX_BOARD_BYTES, MAX_BOARD_ITEMS } from "../shared/protocol";
+import { BoardDoc } from "./boardDoc";
+import type { BoardRecord } from "./db";
 import { boardName, isValidItem, withinBoardLimits } from "./sanitize";
 import { t } from "./i18n";
 
@@ -16,6 +18,8 @@ const MAX_RASTER_PIXELS = 16_777_216;
 export const MIN_RASTER_SIDE = 64;
 
 type BoardFile = { format: "tafel"; version: 1; name: string; items: Item[] };
+/** Several boards in one file, e.g. to take them to another address. */
+type BoardsFile = { format: "tafel-boards"; version: 1; boards: BoardFile[] };
 
 const fileBaseName = (name: string): string => name.replace(/[^\p{L}\p{N} _.-]/gu, "").trim() || "board";
 
@@ -29,6 +33,38 @@ function download(name: string, content: Blob): void {
 export function exportJson(name: string, items: Item[]): void {
   const file: BoardFile = { format: "tafel", version: 1, name, items };
   download(`${fileBaseName(name)}.tafel.json`, new Blob([JSON.stringify(file)], { type: "application/json" }));
+}
+
+function storedBoardJson({ state }: BoardRecord): string {
+  const board = new BoardDoc(state);
+  try {
+    const file: BoardFile = { format: "tafel", version: 1, name: board.name, items: board.items };
+    return JSON.stringify(file);
+  } finally {
+    board.destroy();
+  }
+}
+
+/** A file with all `records`, and how many had to be left out because they could not be read. */
+export function boardsFile(records: BoardRecord[]): { content: Blob; failed: number } {
+  const boards = records.flatMap((record) => {
+    try {
+      return [storedBoardJson(record)];
+    } catch (error) {
+      console.error(`Tafel: board ${record.id} could not be exported`, error);
+      return [];
+    }
+  });
+  const parts = boards.flatMap((board, index) => (index === 0 ? [board] : [",", board]));
+  const content = new Blob(['{"format":"tafel-boards","version":1,"boards":[', ...parts, "]}"], { type: "application/json" });
+  return { content, failed: records.length - boards.length };
+}
+
+/** Downloads all `records` as one file; returns how many could not be read. */
+export function exportBoards(records: BoardRecord[]): number {
+  const { content, failed } = boardsFile(records);
+  if (failed < records.length) download("Tafel.tafel.json", content);
+  return failed;
 }
 
 export type ImportedBoard = { name: string; items: Item[]; skipped: number };
@@ -100,10 +136,19 @@ export async function readConceptboard(data: unknown, source: string): Promise<I
   return finishImport(linked, board.name, source, board.total);
 }
 
-/** Reads a `.tafel.json` file or a Conceptboard board download; see `readBoard` and `readConceptboard`. */
-export async function importJson(file: File): Promise<ImportedBoard> {
+function isBoardsFile(data: unknown): data is BoardsFile {
+  const file = data as Partial<BoardsFile> | null;
+  return file?.format === "tafel-boards" && Array.isArray(file.boards);
+}
+
+/**
+ * The boards in a `.tafel.json` file with one or all boards, or in a Conceptboard board download, each to be read on
+ * its own, so one that cannot be imported does not stop the others; see `readBoard` and `readConceptboard`.
+ */
+export async function boardsIn(file: File): Promise<(() => Promise<ImportedBoard>)[]> {
   const data: unknown = JSON.parse(await file.text());
-  return isConceptboardExport(data) ? readConceptboard(data, file.name) : readBoard(data, file.name);
+  if (isBoardsFile(data)) return data.boards.map((board) => () => readBoard(board ?? {}, file.name));
+  return [() => (isConceptboardExport(data) ? readConceptboard(data, file.name) : readBoard(data, file.name))];
 }
 
 /** The board area an export shows: every box item plus padding, with room for a frame title at the top. */

@@ -1,6 +1,6 @@
 import * as Y from "yjs";
 import { applyAwarenessUpdate, encodeAwarenessUpdate, removeAwarenessStates, type Awareness } from "y-protocols/awareness";
-import { FONT_FILE, FONT_STYLES, MAX_MESSAGE_BYTES, MAX_NOTICE, parseVersion, type ClientMessage, type Entry, type ServedFont, type ServerMessage, type Version } from "../shared/protocol";
+import { FONT_FILE, FONT_STYLES, MAX_MESSAGE_BYTES, MAX_NOTICE, parseVersion, webAddress, type ClientMessage, type Entry, type ServedFont, type ServerMessage, type Version } from "../shared/protocol";
 import { fromBase64, toBase64 } from "./base64";
 import { decrypt, encrypt, type BoardKeys } from "./crypto";
 
@@ -25,7 +25,7 @@ export const servedByServer = (): boolean => location.protocol === "http:" || lo
 export const syncAvailable = (): boolean => servedByServer() && window.isSecureContext;
 
 /** What the relay reports about itself, including the live `Version`; a field is absent when the server does not say. */
-export type ServerConfig = Version & { createTokenRequired?: boolean; boardRetentionDays?: number; notice?: string; fonts?: ServedFont[]; handwriting?: ServedFont };
+export type ServerConfig = Version & { createTokenRequired?: boolean; boardRetentionDays?: number; notice?: string; movedTo?: string; fonts?: ServedFont[]; handwriting?: ServedFont };
 
 /** `value` as a font with only its well-formed files, or nothing without a name or a regular style. */
 function parseFont(value: unknown): ServedFont[] {
@@ -40,14 +40,16 @@ function parseFont(value: unknown): ServedFont[] {
 /** Keeps only the well-formed fields of a `/config` answer. */
 export function parseServerConfig(value: unknown): ServerConfig {
   if (typeof value !== "object" || value === null) return {};
-  const { createTokenRequired, boardRetentionDays: days, notice, fonts, handwriting } = value as Record<string, unknown>;
+  const { createTokenRequired, boardRetentionDays: days, notice, movedTo, fonts, handwriting } = value as Record<string, unknown>;
   const noticeText = typeof notice === "string" ? notice.trim().slice(0, MAX_NOTICE) : "";
+  const newAddress = webAddress(movedTo);
   const [parsedHandwriting] = parseFont(handwriting);
   const parsedFonts = Array.isArray(fonts) ? fonts.flatMap(parseFont) : [];
   return {
     ...(parsedFonts.length > 0 ? { fonts: parsedFonts } : {}),
     ...(parsedHandwriting ? { handwriting: parsedHandwriting } : {}),
     ...(noticeText ? { notice: noticeText } : {}),
+    ...(newAddress ? { movedTo: newAddress } : {}),
     ...(typeof createTokenRequired === "boolean" ? { createTokenRequired } : {}),
     ...(typeof days === "number" && Number.isInteger(days) && days > 0 ? { boardRetentionDays: days } : {}),
     ...parseVersion(value),

@@ -6,7 +6,7 @@ import { lockGroupState } from "./groups";
 import { optionsState } from "./itemOptions";
 import { whenChanged } from "./memo";
 import { setupShapePicker, setupShapeTool } from "./shapePicker";
-import { exportJson, exportPdf, exportPng, exportSvg, importJson } from "./io";
+import { exportJson, exportPdf, exportPng, exportSvg, boardsIn } from "./io";
 import {
   FILL_KINDS,
   type Font,
@@ -600,11 +600,15 @@ function setupBoardControls(workspace: Workspace, controller: Controller, showTo
     const files = [...(importInput.files ?? [])];
     importInput.value = "";
     for (const file of files) {
-      const board = await importJson(file).catch((error: Error) => alert(error.message));
-      if (!board) continue;
-      await workspace.create(board.name, board.items);
-      if (board.skipped > 0) {
-        showToast(tn(board.skipped, "1 item in {file} could not be imported.", "{count} items in {file} could not be imported.", { file: file.name }));
+      let skipped = 0;
+      for (const read of (await boardsIn(file).catch((error: Error) => alert(error.message))) ?? []) {
+        const board = await read().catch((error: Error) => alert(error.message));
+        if (!board) continue;
+        await workspace.create(board.name, board.items);
+        skipped += board.skipped;
+      }
+      if (skipped > 0) {
+        showToast(tn(skipped, "1 item in {file} could not be imported.", "{count} items in {file} could not be imported.", { file: file.name }));
       }
     }
     controller.fitToContent();

@@ -29,3 +29,12 @@ Tafel imports:
 - **Conceptboard boards**, from the JSON file Conceptboard offers as a board download. Tafel converts what it can into its own notes, text, shapes, lines and pictures.
 
 Everything in an imported file is checked, like anything that comes from someone else. Items Tafel cannot use are left out, and it says how many. A file larger than a board can hold (5,000 items or 50 MB) is not imported.
+
+## When Tafel has moved
+
+If your server has a new address, the old one shows a notice. Your boards do not move by themselves, because browsers keep them separately for each address:
+
+1. At the old address, choose **Export all boards** in the notice. You get one file with every board.
+2. Open the new address and choose **Boards** › **Import board…**, then the file. Each board comes back as a board of its own.
+
+Shared boards in the file arrive as your own unshared copies. To keep working on a shared board with others, open its link at the new address and join with the password.

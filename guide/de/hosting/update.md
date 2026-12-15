@@ -4,7 +4,7 @@
 2. Entpacke es über die bisherige Installation:
 
    ```sh
-   sudo tar -xzf tafel-server-v1.2.1.tar.gz -C /opt
+   sudo tar -xzf tafel-server-v1.3.0.tar.gz -C /opt
    ```
 
 3. Starte das Relay neu:

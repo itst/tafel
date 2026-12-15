@@ -12,8 +12,10 @@ import {
   type ImageItem,
   type InkItem,
   type Item,
+  MAX_LINE_WIDTH,
   MIN_FILL_OPACITY,
   newId,
+  type Outlined,
   type Point,
   type ShapeKind,
 } from "./model";
@@ -248,6 +250,24 @@ function convertFreeLine(item: Fields): InkItem | undefined {
   return inkOf([{ points, smooth: true }], overWhite(color, opacity), clamp(numberOf(item.lw, 3), 0.1, 100));
 }
 
+/** The outline of a shape or section: its width `lw`, color `sc` and style `ls`. What is missing keeps Tafel's usual look. */
+function outlineFields(item: Fields): Outlined {
+  const width = numberOf(item.lw, -1);
+  const color = hexColor(item.sc);
+  return {
+    ...(width < 0 ? {} : { lineWidth: Math.min(width, MAX_LINE_WIDTH) }),
+    ...(color ? { lineColor: color } : {}),
+    ...(typeof item.ls === "string" && /dash|dot/i.test(item.ls) ? { lineStyle: "dashed" } : {}),
+  };
+}
+
+/** The title of a section (`outline`, as a boolean or text), which is in `title` or else its only text; undefined for other shapes. */
+function sectionTitle(item: Fields, text: string): string | undefined {
+  if (item.outline !== true && item.outline !== "true") return undefined;
+  if (typeof item.title === "string") return text.trim() === "" ? item.title : undefined;
+  return text.trim().replace(/\s*\n\s*/g, " ");
+}
+
 function convertBox(item: Fields, id: string, images: Map<string, Fields>, pending: PendingImage[]): Item | undefined {
   const box = boxOf(item);
   if (!box) return undefined;
@@ -266,9 +286,10 @@ function convertBox(item: Fields, id: string, images: Map<string, Fields>, pendi
       if (numberOf(item.fo, 100) === 0 && numberOf(item.lw, 1) === 0 && text.trim() !== "") {
         return { ...base, kind: "text", text, color: hexColor(item.tc) ?? DEFAULT_TEXT_COLOR, fontSize: fontSizeOf(item, 18) };
       }
-      if (item.outline === true && typeof item.title === "string" && text.trim() === "") {
+      const title = sectionTitle(item, text);
+      if (title !== undefined) {
         const opacity = clamp(numberOf(item.fo, 100) / 100, MIN_FILL_OPACITY, 1);
-        const frame: FrameItem = { ...base, kind: "frame", text: item.title, color: fill ?? "#ffffff", fillOpacity: opacity };
+        const frame: FrameItem = { ...base, kind: "frame", text: title, color: fill ?? "#ffffff", fillOpacity: opacity, ...outlineFields(item) };
         return frame;
       }
       if (item.subtype === "hs_note") {
@@ -283,6 +304,7 @@ function convertBox(item: Fields, id: string, images: Map<string, Fields>, pendi
         color: fill ?? "#ffffff",
         fontSize: fontSizeOf(item, 18),
         ...(opacity < 1 ? { fillOpacity: opacity } : {}),
+        ...outlineFields(item),
       };
     }
     case "textBlock":
@@ -302,9 +324,9 @@ function convertBox(item: Fields, id: string, images: Map<string, Fields>, pendi
 /**
  * Turns a Conceptboard board download into Tafel items, back to front. Sticky notes, shapes, text, pen strokes,
  * lines and images are kept; lines joining two items become connectors, other lines become ink with drawn
- * arrowheads. Rotation, line widths, text colors on notes and shapes, and shape kinds Tafel lacks (hexagons,
- * documents…, drawn as rectangles) are lost, and so are tables. Outlined areas with a title become frames
- * named after it, see-through borderless shapes become text in their text color, and icons (`hs_svg`) become
+ * arrowheads. Rotation, widths of connectors, text colors on notes and shapes, and shape kinds Tafel lacks (hexagons,
+ * documents…, drawn as rectangles) are lost, and so are tables. Sections (see `sectionTitle`) become frames
+ * named after them, see-through borderless shapes become text in their text color, and icons (`hs_svg`) become
  * images. Image items come back with an empty `src`, to be filled from `images` once decoded; nothing here is
  * validated yet. Groups are not items and are left out of `total`.
  */
@@ -347,7 +369,13 @@ export function withBackdropsAsFrames(items: Item[]): Item[] {
     if (item.kind !== "shape" || item.text.trim() !== "") return item;
     const holds = items.slice(index + 1).some((other) => other.kind !== "connector" && other.kind !== "frame" && containsBox(item, other) && other.w * other.h < item.w * item.h);
     if (!holds) return item;
-    const frame: FrameItem = { id: item.id, kind: "frame", x: item.x, y: item.y, w: item.w, h: item.h, text: "", color: item.color, fillOpacity: fillOpacityOf(item) };
+    const { lineWidth, lineColor, lineStyle } = item;
+    const frame: FrameItem = {
+      ...{ id: item.id, kind: "frame", x: item.x, y: item.y, w: item.w, h: item.h, text: "", color: item.color, fillOpacity: fillOpacityOf(item) },
+      ...(lineWidth === undefined ? {} : { lineWidth }),
+      ...(lineColor === undefined ? {} : { lineColor }),
+      ...(lineStyle === undefined ? {} : { lineStyle }),
+    };
     return frame;
   });
 }

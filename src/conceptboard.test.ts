@@ -251,3 +251,39 @@ describe("withBackdropsAsFrames", () => {
 it("gives kinds back to front for a whole board", () => {
   expect(kinds(convertConceptboard(board([curve, triangle, note])).items)).toEqual(["sticky", "shape", "connector"]);
 });
+
+describe("outlines", () => {
+  const shape = (id: string, x: number, more: object) => ({ a: { x, y: 380 }, b: { x: x + 160, y: 480 }, z: "0", fc: "#fff", fo: "100", id, ls: "solid", lw: "5", rt: null, sc: "#c7c7c7", text: null, title: null, outline: null, type: "hybridShape", subtype: "hs_rrect", del: null, ...more });
+  const section = { ...shape("section", 1000, {}), b: { x: 1813, y: 936 }, z: "-1", lw: "0", sc: "#1f1f1f", ts: "48", rt: { root: [[{ p: 1, t: "Titel des Abschnitts" }]] }, outline: "true", subtype: "hs_rect" };
+  const convert = (...changes: unknown[]) => convertConceptboard(board(changes)).items;
+
+  it("keeps the width, color and dashes of a shape's outline", () => {
+    const items = convert(shape("usual", 0, {}), shape("thick", 200, { lw: "21", sc: "#E4261B" }), shape("dashed", 400, { ls: "dash", sc: "#e4261b" }), shape("none", 600, { lw: "0" }));
+    expect(items[0]).toMatchObject({ kind: "shape", lineWidth: 5, lineColor: "#c7c7c7" });
+    expect(items[0]).not.toHaveProperty("lineStyle");
+    expect(items[1]).toMatchObject({ lineWidth: 21, lineColor: "#e4261b" });
+    expect(items[2]).toMatchObject({ lineWidth: 5, lineColor: "#e4261b", lineStyle: "dashed" });
+    expect(items[3]).toMatchObject({ lineWidth: 0 });
+    expect(items.every((item) => isValidItem({ ...item }))).toBe(true);
+  });
+
+  it("keeps the usual outline where the download has none or one it cannot read, and limits its width", () => {
+    const [odd, huge, missing] = convert(triangle, shape("odd", 0, { lw: "wide", sc: "red", ls: 3 }), shape("huge", 200, { lw: "900" }));
+    for (const item of [missing, odd]) for (const field of ["lineWidth", "lineColor", "lineStyle"]) expect(item).not.toHaveProperty(field);
+    expect(huge).toMatchObject({ lineWidth: 40 });
+    expect(isValidItem({ ...huge })).toBe(true);
+  });
+
+  it("makes a section with its title as text a frame, with the section's outline", () => {
+    const [frame] = convert(section);
+    expect(frame).toMatchObject({ kind: "frame", text: "Titel des Abschnitts", color: "#ffffff", fillOpacity: 1, lineWidth: 0, w: 813 });
+    expect(convert({ ...section, rt: { root: [[{ t: "Two" }], [{ t: "lines" }]] } })[0]).toMatchObject({ kind: "frame", text: "Two lines" });
+    expect(convert({ ...section, outline: "false" })[0].kind).toBe("shape");
+    expect(convert({ ...section, title: "Title" })[0]).toMatchObject({ kind: "shape", text: "Titel des Abschnitts" });
+  });
+
+  it("keeps the outline of a backdrop that becomes a frame", () => {
+    const backdrop = { ...shape("backdrop", 0, { lw: "21", sc: "#e4261b" }), b: { x: 900, y: 900 }, z: "-1" };
+    expect(convert(backdrop, shape("inside", 200, {}))[0]).toMatchObject({ kind: "frame", lineWidth: 21, lineColor: "#e4261b" });
+  });
+});

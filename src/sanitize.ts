@@ -18,6 +18,7 @@ const MAX_IMAGE_DATA_URL = "data:image/jpeg;base64,".length + Math.ceil(MAX_IMAG
 const ITEM_OVERHEAD_BYTES = 256;
 const RUN_OVERHEAD_BYTES = 32;
 const MAX_LINE_STYLE = 32;
+const MAX_TYPEFACE = 64;
 const MAX_FORMATS = 8;
 const MAX_FORMAT_NAME = 32;
 const MAX_FORMAT_VALUE = 64;
@@ -36,7 +37,9 @@ export const isNumber = (value: unknown, min: number, max: number): value is num
 export const isPlainObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && Object.getPrototypeOf(value) === Object.prototype;
 const isText = (value: unknown, max: number): value is string => typeof value === "string" && value.length <= max;
-const isFont = (value: unknown): boolean => value === undefined || value === "mono";
+/** The font of an item with text; see `Labelled`. Any short `typeface` is let through, as a later version may add some. */
+const hasValidFont = ({ font, typeface }: Record<string, unknown>): boolean =>
+  (font === undefined || font === "mono") && (typeface === undefined || (isText(typeface, MAX_TYPEFACE) && typeface !== ""));
 /** Formats this release knows; others, which a later one may add, are let through so that the item stays visible. */
 const KNOWN_FORMATS: ReadonlySet<string> = new Set(FORMATS);
 const isFormatValue = (value: unknown): boolean =>
@@ -120,14 +123,14 @@ function check(item: Record<string, unknown>): boolean {
   switch (item.kind) {
     case "sticky":
     case "text":
-      return isText(item.text, MAX_TEXT) && isColor(item.color) && isNumber(item.fontSize, 4, 400) && isFont(item.font) && areRuns(item.runs);
+      return isText(item.text, MAX_TEXT) && isColor(item.color) && isNumber(item.fontSize, 4, 400) && hasValidFont(item) && areRuns(item.runs);
     case "shape":
       return (
         SHAPE_KINDS.some((shape) => shape === item.shape) &&
         isText(item.text, MAX_TEXT) &&
         isColor(item.color) &&
         isNumber(item.fontSize, 4, 400) &&
-        isFont(item.font) &&
+        hasValidFont(item) &&
         areRuns(item.runs) &&
         (item.fillOpacity === undefined || isNumber(item.fillOpacity, MIN_FILL_OPACITY, 1)) &&
         isOutlined(item)

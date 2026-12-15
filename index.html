@@ -139,6 +139,15 @@
         <span id="font-size-label" title="Text size"></span>
         <button data-action="font-larger" title="Larger text (Ctrl/⌘ Shift .)" aria-label="Larger text">A+</button>
       </div>
+      <div class="font-choice">
+        <button type="button" id="font-toggle" aria-haspopup="true" aria-expanded="false" title="Font of the text">Font</button>
+        <div class="font-panel" hidden>
+          <button type="button" data-font="standard" aria-pressed="false">Standard</button>
+          <button type="button" data-font="serif" class="label serif" aria-pressed="false">Serif</button>
+          <button type="button" data-font="hand" class="label hand" aria-pressed="false">Handwriting</button>
+          <button type="button" data-font="mono" class="label mono" title="Fixed-width font, for code and text art" aria-pressed="false">Mono</button>
+        </div>
+      </div>
       <div class="arrange">
         <button type="button" id="arrange-toggle" aria-haspopup="true" aria-expanded="false" title="Align, distribute, arrange as grid, make same size">Arrange</button>
         <div class="arrange-panel" hidden>
@@ -209,7 +218,6 @@
       </div>
       <div class="item-options toggle-group">
         <button data-option="see-through" title="See-through fill, so what lies below shows" aria-pressed="false">See-through</button>
-        <button data-option="mono" title="Fixed-width font, for code and text art" aria-pressed="false">Mono</button>
       </div>
       <div class="lock-group">
         <button data-action="lock" title="Lock or unlock (Ctrl/⌘ Shift L)">Lock</button>

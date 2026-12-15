@@ -6,6 +6,7 @@ import {
   containsBox,
   DEFAULT_LINE_WIDTH,
   fillOpacityOf,
+  fontOf,
   FRAME_TITLE_HEIGHT,
   intersects,
   isBoxItem,
@@ -649,7 +650,8 @@ export class Renderer {
     fillLabel(label, item);
     if (item.kind !== "frame") {
       label.style.fontSize = `${item.fontSize}px`;
-      if (item.font === "mono") label.classList.add("mono");
+      const font = fontOf(item) ?? "standard";
+      if (font !== "standard") label.classList.add(font);
       if (item.kind === "text") label.style.color = item.color;
     }
     const cell = document.createElement("div");

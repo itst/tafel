@@ -1,11 +1,11 @@
-import { type ConnectorEnds, DEFAULT_LINE_WIDTH, fillOpacityOf, type Font, type Format, isLocked, type FrameItem, type Item, type ShapeItem, SEE_THROUGH_OPACITY, type ShapeKind } from "./model";
+import { type ConnectorEnds, DEFAULT_LINE_WIDTH, fillOpacityOf, type Font, fontOf, type Format, hasFontSize, isLocked, type FrameItem, type Item, type ShapeItem, SEE_THROUGH_OPACITY, type ShapeKind } from "./model";
 import { allHave, contentOf, formatAll, FORMATS, isFormattable, runsOf, withContent } from "./runs";
 
 /**
  * One choice from the context bar's item options: arrowheads, kind of shape, see-through fill and outline (shapes and
- * frames), monospace font or a format for the whole label.
+ * frames), font or a format for the whole label.
  */
-export type ItemOption = OutlineOption | { ends: ConnectorEnds } | { shape: ShapeKind } | { seeThrough: boolean } | { mono: boolean } | { format: Format; on: boolean };
+export type ItemOption = OutlineOption | { ends: ConnectorEnds } | { shape: ShapeKind } | { seeThrough: boolean } | { font: Font } | { format: Format; on: boolean };
 
 /** A choice for the line around shapes and frames; "default-outline" takes off whatever was chosen before. */
 export type OutlineOption = { lineWidth: number } | { lineColor: string } | { dashed: boolean } | "default-outline";
@@ -18,7 +18,8 @@ export type OptionsState = {
   ends?: ConnectorEnds | null;
   shape?: ShapeKind | null;
   seeThrough?: boolean;
-  mono?: boolean;
+  /** null also for a font that only a later version knows. */
+  font?: Font | null;
   /** `color` is "" for the default color. */
   outline?: { width: number | null; color: string | null; dashed: boolean | null };
   /** Whether all the text in all of them has each format. */
@@ -67,11 +68,10 @@ export function applyOption(item: Item, option: ItemOption): Item {
     if (runs.every((run) => (run.attributes?.[option.format] === true) === option.on)) return item;
     return withContent(item, contentOf(formatAll(runs, option.format, option.on)));
   }
-  if (item.kind !== "sticky" && item.kind !== "text" && item.kind !== "shape") return item;
-  if ((item.font === "mono") === option.mono) return item;
-  const { font: _previous, ...rest } = item;
-  const font: Font = "mono";
-  return option.mono ? { ...rest, font } : rest;
+  if (!hasFontSize(item) || fontOf(item) === option.font) return item;
+  const { font: _font, typeface: _typeface, ...rest } = item;
+  if (option.font === "standard") return rest;
+  return option.font === "mono" ? { ...rest, font: option.font } : { ...rest, typeface: option.font };
 }
 
 /** The options' state for the editable items among `selected`; see `OptionsState`. */
@@ -79,17 +79,17 @@ export function optionsState(selected: Item[]): OptionsState {
   const editable = selected.filter((item) => !isLocked(item));
   const connectors = editable.flatMap((item) => (item.kind === "connector" ? [item] : []));
   const shapes = editable.flatMap((item) => (item.kind === "shape" ? [item] : []));
-  const labelled = editable.filter((item) => item.kind === "sticky" || item.kind === "text" || item.kind === "shape");
+  const labelled = editable.filter(hasFontSize);
   const filled = editable.filter(isOutlinedItem);
   const seeThrough = shared(filled.map((item) => fillOpacityOf(item) < 1));
-  const mono = shared(labelled.map((item) => "font" in item && item.font === "mono"));
+  const font = shared(labelled.map((item) => fontOf(item) ?? null));
   const texts = editable.filter(isFormattable).map(runsOf).filter((runs) => runs.length > 0);
   const formats = Object.fromEntries(FORMATS.map((format) => [format, texts.every((runs) => allHave(runs, format))])) as Record<Format, boolean>;
   return {
     ends: shared(connectors.map((item) => item.ends ?? "end")),
     shape: shared(shapes.map((item) => item.shape)),
     seeThrough: seeThrough === undefined ? undefined : seeThrough === true,
-    mono: mono === undefined ? undefined : mono === true,
+    font,
     outline:
       filled.length === 0
         ? undefined

@@ -25,9 +25,14 @@ This works in notes, text, shapes and the labels of arrows. Frame titles have no
 
 Text you paste into a note while editing keeps its bold, italic and strikethrough. Colors, sizes and links are left out.
 
-## Fixed-width font
+## Font
 
-**Mono** in the bar at the top sets the text in a fixed-width font, for code, tables made of characters and text art.
+Select one or more notes, texts or shapes and choose a **Font** in the bar at the top. It applies to all the text in them.
+
+- **Standard**, **Serif** and **Handwriting** set the tone.
+- **Mono** is a fixed-width font, for code, tables made of characters and text art.
+
+Tafel uses the fonts of each device, so the same board can look a little different elsewhere, above all in **Handwriting**. Lines may break in other places, and text in notes and shapes shrinks where it would not fit.
 
 ## Paste text
 

@@ -25,9 +25,14 @@ Das geht in Notizen, Text, Formen und den Beschriftungen von Pfeilen. Rahmentite
 
 Text, den du beim Bearbeiten in eine Notiz einfügst, behält Fett, Kursiv und Durchstreichung. Farben, Größen und Links fallen weg.
 
-## Schrift mit fester Zeichenbreite
+## Schrift
 
-**Mono** in der Leiste oben setzt den Text in eine Schrift mit fester Zeichenbreite, für Code, Tabellen aus Zeichen und Textgrafik.
+Wähle eine oder mehrere Notizen, Texte oder Formen aus und dann in der Leiste oben eine **Schrift**. Sie gilt für den ganzen Text darin.
+
+- **Standard**, **Serif** und **Handschrift** bestimmen den Ton.
+- **Mono** ist eine Schrift mit fester Zeichenbreite, für Code, Tabellen aus Zeichen und Textgrafik.
+
+Tafel nutzt die Schriften des jeweiligen Geräts. Dasselbe Board kann deshalb anderswo etwas anders aussehen, vor allem in **Handschrift**. Zeilen brechen dann womöglich an anderen Stellen um, und Text in Notizen und Formen wird kleiner, wo er sonst nicht passen würde.
 
 ## Text einfügen
 

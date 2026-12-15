@@ -5,8 +5,9 @@ export type View = { x: number; y: number; zoom: number };
 
 type Boxed = Box & { id: string; locked?: true; group?: string };
 
-/** `mono` sets the label in a fixed-width font (ASCII art, code); absent means the default font. */
-export type Font = "mono";
+/** The fonts an item's text can have; all come from the device (`itemStyles.ts`). `mono` is fixed-width, for ASCII art and code. */
+export type Font = "standard" | "serif" | "hand" | "mono";
+export const FONTS: readonly Font[] = ["standard", "serif", "hand", "mono"];
 /** How a part of a label's text can be formatted. */
 export type Format = "bold" | "italic" | "strike";
 export type Formats = { [K in Format]?: true };
@@ -15,7 +16,11 @@ export type Formats = { [K in Format]?: true };
  * of its text is formatted, and they count only while together they hold exactly that text (`runsOf` in `runs.ts`).
  */
 export type Run = { insert: string; attributes?: Formats };
-type Labelled = { text: string; color: string; fontSize: number; font?: Font; runs?: Run[] };
+/**
+ * `font` is only ever "mono", and every other font but the standard one is in `typeface`: pages from before there were
+ * others hide items with a `font` they do not know. Read both with `fontOf`.
+ */
+type Labelled = { text: string; color: string; fontSize: number; font?: "mono"; typeface?: string; runs?: Run[] };
 export type StickyItem = Boxed & Labelled & { kind: "sticky" };
 export type TextItem = Boxed & Labelled & { kind: "text" };
 export type ShapeKind = "rect" | "ellipse" | "triangle" | "diamond" | "cylinder" | "chevron" | "speech" | "cloud" | "star";
@@ -221,6 +226,12 @@ export type FontSizedItem = StickyItem | TextItem | ShapeItem;
 
 export const hasFontSize = (item: Item): item is FontSizedItem =>
   item.kind === "sticky" || item.kind === "text" || item.kind === "shape";
+
+/** The font of `item`, or undefined for one that only a later version knows; it is shown in the standard font. */
+export function fontOf(item: FontSizedItem): Font | undefined {
+  if (item.font === "mono") return "mono";
+  return item.typeface === undefined ? "standard" : FONTS.find((font) => font === item.typeface);
+}
 
 /** The next size in `FONT_SIZES` above (`step` 1) or below (`step` -1) `size`; stays put at either end. */
 export function stepFontSize(size: number, step: 1 | -1): number {

@@ -45,7 +45,7 @@ Local-first whiteboard (Mural-like) in the browser, with optional end-to-end enc
 | `src/clipboard.ts` | `clipboardContent`/`itemsFromHtml`/`itemsFromJson`: copied items in `text/html` (one paragraph per item for other apps) plus `text/plain` |
 | `src/clipboardCommands.ts` | `ClipboardCommands`: copy, cut and paste by keyboard and by button (async Clipboard API) |
 | `src/imageImport.ts` | Pure decisions for adding images: which files to accept, the notices for the rest, where the images go |
-| `src/itemOptions.ts` | `applyOption`/`optionsState`: arrowheads (`ends`), kind of shape (any of `SHAPE_KINDS`), outline of shapes and frames (`lineWidth`, `lineColor`, `lineStyle`; absent means the default look, width 0 no line), see-through fill (`fillOpacity`, shapes and frames; `fillOpacityOf` reads it) and fixed-width font (`font: "mono"`) for the context bar |
+| `src/itemOptions.ts` | `applyOption`/`optionsState`: arrowheads (`ends`), kind of shape (any of `SHAPE_KINDS`), outline of shapes and frames (`lineWidth`, `lineColor`, `lineStyle`; absent means the default look, width 0 no line), see-through fill (`fillOpacity`, shapes and frames; `fillOpacityOf` reads it) and font (`fontOf`: `font: "mono"` or else `typeface`, always a font of the device) for the context bar |
 | `src/runs.ts` | Pure rules for formatted text: `contentOf`/`withContent` (an item's text with its runs), `normalizeRuns`, `formatAll`, `allHave` |
 | `src/labelDom.ts` | Labels as DOM: `drawLabel`, `readLabel`/`readRuns` (what a browser made of a label while it was edited), `insertPasted`, the browser's formatting commands |
 | `src/pastedHtml.ts` | `pastedRuns`: which letters of a pasted text its HTML makes bold, italic or struck through, read as text |

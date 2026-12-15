@@ -39,12 +39,19 @@ describe("applyOption", () => {
     expect(LEGACY_FRAME_OPACITY).toBe(0.6);
   });
 
-  it("toggles the fixed-width font on labelled items and leaves locked items alone", () => {
-    const mono = applyOption(shape, { mono: true });
-    expect(mono).toMatchObject({ font: "mono" });
-    expect("font" in applyOption(mono, { mono: false })).toBe(false);
+  it("sets one font for an item with text, storing nothing for the standard one, and leaves locked items alone", () => {
+    const mono = applyOption(shape, { font: "mono" });
+    expect(mono).toEqual({ ...shape, font: "mono" });
+    const serif = applyOption(mono, { font: "serif" });
+    expect(serif).toEqual({ ...shape, typeface: "serif" });
+    expect(applyOption(serif, { font: "serif" })).toBe(serif);
+    expect(applyOption(serif, { font: "hand" })).toEqual({ ...shape, typeface: "hand" });
+    expect(applyOption(serif, { font: "mono" })).toEqual(mono);
+    for (const item of [mono, serif]) expect(applyOption(item, { font: "standard" })).toEqual(shape);
+    expect(applyOption(shape, { font: "standard" })).toBe(shape);
+    for (const item of [frame, connector]) expect(applyOption(item, { font: "serif" })).toBe(item);
     const locked: Item = { ...shape, locked: true };
-    expect(applyOption(locked, { mono: true })).toBe(locked);
+    expect(applyOption(locked, { font: "mono" })).toBe(locked);
   });
 
   it("sets an outline's width, color and dashes, storing nothing for the defaults", () => {
@@ -79,7 +86,7 @@ describe("applyOption", () => {
   });
 
   it("produces valid items", () => {
-    for (const item of [applyOption(connector, { ends: "both" }), applyOption(shape, { shape: "diamond" }), applyOption(shape, { seeThrough: true }), applyOption(shape, { mono: true }), applyOption(frame, { seeThrough: true }), frame])
+    for (const item of [applyOption(connector, { ends: "both" }), applyOption(shape, { shape: "diamond" }), applyOption(shape, { seeThrough: true }), applyOption(shape, { font: "mono" }), applyOption(shape, { font: "hand" }), applyOption(frame, { seeThrough: true }), frame])
       expect(isValidItem({ ...item })).toBe(true);
   });
 });
@@ -94,10 +101,13 @@ describe("optionsState", () => {
   });
 
   it("hides options that apply to nothing selected and marks mixed selections", () => {
-    expect(optionsState([connector])).toEqual({ ends: "end", shape: undefined, seeThrough: undefined, mono: undefined });
+    expect(optionsState([connector])).toEqual({ ends: "end", shape: undefined, seeThrough: undefined, font: undefined });
     const state = optionsState([shape, { ...shape, id: "2", shape: "ellipse", font: "mono" }]);
     expect(state.shape).toBeNull();
-    expect(state.mono).toBe(false);
+    expect(state.font).toBeNull();
+    expect(optionsState([shape]).font).toBe("standard");
+    expect(optionsState([{ ...shape, font: "mono", typeface: "serif" }]).font).toBe("mono");
+    expect(optionsState([{ ...shape, typeface: "from a later version" }]).font).toBeNull();
     expect(state.seeThrough).toBe(false);
     expect(optionsState([frame]).seeThrough).toBe(false);
     expect(optionsState([shape, applyOption(frame, { seeThrough: true })]).seeThrough).toBe(false);

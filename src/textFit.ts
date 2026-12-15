@@ -49,5 +49,5 @@ export function sameFitInput(a: Item, b: Item): boolean {
   const fitted = (item: Item): item is StickyItem | ShapeItem => item.kind === "sticky" || item.kind === "shape";
   if (!fitted(a) || !fitted(b) || a.kind !== b.kind) return false;
   if (a.kind === "shape" && b.kind === "shape" && a.shape !== b.shape) return false;
-  return sameContent(contentOf(runsOf(a)), contentOf(runsOf(b))) && a.w === b.w && a.h === b.h && a.fontSize === b.fontSize && a.font === b.font;
+  return sameContent(contentOf(runsOf(a)), contentOf(runsOf(b))) && a.w === b.w && a.h === b.h && a.fontSize === b.fontSize && a.font === b.font && a.typeface === b.typeface;
 }

@@ -1,12 +1,20 @@
+/**
+ * The fonts are those of the device, since the local version carries no font files. Georgia comes with Windows, macOS
+ * and iOS, and Android shows its own serif for it. No handwriting font is on all of them; those named have a real bold.
+ * Their letters are taller than the usual line, so they keep the line height of the font: else no size would seem to fit.
+ */
 export const ITEM_STYLES = `
 .cell { width: 100%; height: 100%; box-sizing: border-box; display: flex; align-items: center; padding: 12px; overflow: hidden; }
 .label { width: 100%; max-height: 100%; text-align: center; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.25; color: #212121; outline: none; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
 .text .cell { align-items: flex-start; padding: 2px 4px; overflow: visible; }
+.text foreignObject { overflow: visible; }
 .text .label { text-align: start; max-height: none; }
 .label b { font-weight: 700; }
 .label i { font-style: italic; }
 .label s { text-decoration: line-through; }
 .label.mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace; }
+.label.serif { font-family: Georgia, "Noto Serif", "Times New Roman", serif; }
+.label.hand { font-family: "Segoe Print", Noteworthy, "Bradley Hand", cursive; line-height: normal; }
 .frame .cell { align-items: flex-end; padding: 0 2px 6px; }
 .frame .label { text-align: start; font-size: 15px; font-weight: 600; color: #455a64; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sticky-body { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.18)); }

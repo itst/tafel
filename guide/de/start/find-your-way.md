@@ -36,11 +36,11 @@ Wähle ein Werkzeug und klicke oder tippe dann auf das Board, oder ziehe, um dem
 Wählst du etwas aus, erscheint oben eine Leiste mit allem, was sich mit dieser Auswahl machen lässt. Je nach Auswahl sind das:
 
 - **Farben** für die Füllung und für Linien und Text, mit weiteren Farben, wenn du mit der Maus darauf zeigst oder auf das **+** dahinter tippst;
-- **A−** und **A+** für die Textgröße;
+- **A−** und **A+** für die Textgröße, und **Schrift**;
 - **Anordnen**, um mehrere Elemente auszurichten, zu verteilen und in der Größe anzugleichen;
 - **Umrandung**, die Linie um Formen und Rahmen;
 - Form und Spitzen eines Pfeils;
-- **Form ändern**, **Durchscheinend** und **Mono** (eine Schrift mit fester Zeichenbreite);
+- **Form ändern** und **Durchscheinend**;
 - **Sperren**, **Gruppieren** und **Gruppe auflösen**;
 - **Nach vorn** und **Nach hinten**, **Duplizieren** und **Löschen**.
 

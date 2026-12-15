@@ -36,11 +36,11 @@ Pick a tool, then click or tap on the board, or drag to give the new item a size
 Select something and a bar appears at the top, with what that selection can do. Depending on what you selected:
 
 - **colors** for the fill and for lines and text, with more colors when you hover over them, or tap **+** after them;
-- **A−** and **A+** for the text size;
+- **A−** and **A+** for the text size, and **Font**;
 - **Arrange**, to align, distribute and size several items;
 - **Outline**, the line around shapes and frames;
 - the arrow's style and arrowheads;
-- **Change the shape**, **See-through** and **Mono** (a fixed-width font);
+- **Change the shape** and **See-through**;
 - **Lock**, **Group** and **Ungroup**;
 - **Front** and **Back**, **Duplicate** and **Delete**.
 

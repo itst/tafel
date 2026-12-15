@@ -467,7 +467,7 @@ button.danger {
   align-items: center;
 }
 
-:is(.arrange, .outline) {
+:is(.arrange, .outline, .font-choice) {
   position: relative;
 }
 
@@ -517,6 +517,7 @@ button.danger {
 .connector-route button[aria-pressed="true"],
 .toggle-group button[aria-pressed="true"],
 .outline-panel [aria-pressed="true"],
+.font-panel [aria-pressed="true"],
 .selection-actions button[aria-pressed="true"] {
   background: #e3ebff;
   color: var(--accent);
@@ -576,6 +577,30 @@ button.danger {
   justify-self: start;
   width: auto;
   padding: 0 10px;
+}
+
+.font-panel {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: -8px;
+  display: grid;
+  gap: 2px;
+  min-width: 150px;
+  padding: 6px;
+  background: var(--ui-bg);
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+}
+
+.font-panel[hidden] {
+  display: none;
+}
+
+.font-panel button {
+  font-size: 16px;
+  text-align: start;
+  white-space: nowrap;
 }
 
 #font-size-label {
@@ -1681,11 +1706,13 @@ kbd {
     display: none;
   }
 
-  .outline {
+  .outline,
+  .font-choice {
     position: static;
   }
 
-  .outline-panel {
+  .outline-panel,
+  .font-panel {
     left: 50%;
     transform: translateX(-50%);
   }
@@ -1828,6 +1855,11 @@ kbd {
 
   .shape-kind {
     position: static;
+  }
+
+  .outline-panel,
+  .font-panel {
+    top: 0;
   }
 
   .outline-colors button:nth-child(n + 9) {

@@ -9,6 +9,7 @@ import { setupShapePicker, setupShapeTool } from "./shapePicker";
 import { exportJson, exportPdf, exportPng, exportSvg, importJson } from "./io";
 import {
   FILL_KINDS,
+  type Font,
   FONT_SIZES,
   type FontSizedItem,
   hasFontSize,
@@ -293,6 +294,7 @@ function setupContextBar(store: Store, controller: Controller, renderer: Rendere
   controller.onSelectSeveralChange((on) => selectSeveralButton.setAttribute("aria-pressed", String(on)));
   const renderFontSize = setupFontSize(store, renderer);
   const renderArrange = setupArrangePanel(store, controller);
+  const renderFont = setupFontPanel(store, controller);
   const renderOutline = setupOutlinePanel(store, controller);
   const renderLockGroup = setupLockGroup(store);
   const renderRoute = setupRouteButtons(store, controller);
@@ -309,6 +311,7 @@ function setupContextBar(store: Store, controller: Controller, renderer: Rendere
       editButton.hidden = !controller.canEditSelection();
       renderFontSize();
       renderArrange();
+      renderFont();
       renderOutline();
       renderLockGroup();
       const routeHidden = renderRoute();
@@ -371,6 +374,30 @@ function setupPanel(group: HTMLElement, toggle: HTMLButtonElement, panel: HTMLEl
     if (e.key === "Escape") setOpen(false);
   });
   return setOpen;
+}
+
+/** The Font panel for selected notes, text and shapes; it closes after a choice and when the selection changes. Returns the render function. */
+function setupFontPanel(store: Store, controller: Controller): () => void {
+  const group = $<HTMLElement>(".font-choice");
+  const panel = $<HTMLElement>(".font-panel");
+  const toggle = $<HTMLButtonElement>("#font-toggle");
+  const setOpen = setupPanel(group, toggle, panel);
+  const buttons = [...panel.querySelectorAll<HTMLButtonElement>("[data-font]")];
+  for (const button of buttons) {
+    button.addEventListener("click", () => {
+      controller.setItemOption({ font: button.dataset.font as Font });
+      setOpen(false);
+      toggle.focus();
+    });
+  }
+  let lastSelection = store.selection;
+  return () => {
+    const { font } = optionsState(store.items.filter((item) => store.selection.has(item.id)));
+    group.hidden = font === undefined;
+    for (const button of buttons) button.setAttribute("aria-pressed", String(button.dataset.font === font));
+    if (store.selection !== lastSelection || group.hidden) setOpen(false);
+    lastSelection = store.selection;
+  };
 }
 
 /** The Outline panel for selected shapes and frames; it closes when the selection changes. Returns the render function. */
@@ -489,7 +516,7 @@ function setupFormatButtons(controller: Controller): () => boolean {
 
 /**
  * The item options: arrowheads (for selected connectors and in the connector tool, like the route buttons), shape
- * outline (for shapes), see-through fill (for shapes and frames), fixed-width font (for notes, text and shapes). Returns a render function
+ * outline (for shapes), see-through fill (for shapes and frames). Returns a render function
  * that says whether all of them are hidden.
  */
 function setupItemOptions(store: Store, controller: Controller): () => boolean {
@@ -503,11 +530,9 @@ function setupItemOptions(store: Store, controller: Controller): () => boolean {
   );
   shapeButton.addEventListener("click", () => shapePicker.setOpen(!shapePicker.isOpen()));
   const seeThrough = $<HTMLButtonElement>('[data-option="see-through"]');
-  const mono = $<HTMLButtonElement>('[data-option="mono"]');
   for (const button of endButtons) button.addEventListener("click", () => controller.setItemOption({ ends: button.dataset.ends as ConnectorEnds }));
   const pressed = (button: HTMLButtonElement): boolean => button.getAttribute("aria-pressed") === "true";
   seeThrough.addEventListener("click", () => controller.setItemOption({ seeThrough: !pressed(seeThrough) }));
-  mono.addEventListener("click", () => controller.setItemOption({ mono: !pressed(mono) }));
   return () => {
     const state = optionsState(store.items.filter((item) => store.selection.has(item.id)));
     const connectorTool = controller.tool === "connector";
@@ -519,9 +544,7 @@ function setupItemOptions(store: Store, controller: Controller): () => boolean {
     else shapePicker.setCurrent(state.shape ?? null);
     seeThrough.hidden = state.seeThrough === undefined;
     seeThrough.setAttribute("aria-pressed", String(state.seeThrough === true));
-    mono.hidden = state.mono === undefined;
-    mono.setAttribute("aria-pressed", String(state.mono === true));
-    toggles.hidden = seeThrough.hidden && mono.hidden;
+    toggles.hidden = seeThrough.hidden;
     return endsGroup.hidden && shapeGroup.hidden && toggles.hidden;
   };
 }

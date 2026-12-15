@@ -57,6 +57,11 @@ describe("sameFitInput", () => {
   it("ignores position and colour", () => {
     expect(sameFitInput(note, { ...note, x: 50, y: 70, color: "#ffffff" })).toBe(true);
   });
+  it("notices another font", () => {
+    const item = createBoxItem("sticky", { x: 0, y: 0, w: 100, h: 100 }, "A");
+    expect(sameFitInput(item, { ...item, typeface: "serif" } as typeof item)).toBe(false);
+  });
+
   it("notices text, size and font size", () => {
     expect(sameFitInput(note, { ...note, text: "bye" })).toBe(false);
     expect(sameFitInput(note, { ...note, w: 200 })).toBe(false);

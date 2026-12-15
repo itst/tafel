@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { alignItems, arrangeGrid, distributeItems, makeSameSize, scaleItems, spreadInFrame } from "./arrange";
 import { createBoxItem, type BoxItem, type IconItem, type ImageItem, type Item, type StickyItem } from "./model";
+import { outerBox } from "./rotation";
 
 const sticky = (id: string, x: number, y: number, w = 100, h = 100): BoxItem => ({
   ...createBoxItem("sticky", { x, y, w, h }),
@@ -246,5 +247,35 @@ describe("scaleItems", () => {
     const items = [frame("f", 0, 0, 200, 200), sticky("n", 50, 50, 50, 50)];
     const out = scaleItems(items, new Set(["f", "n"]), { x: 0, y: 0, w: 200, h: 200 }, { x: 0, y: 0, w: 400, h: 400 });
     expect(box(out, "n")).toEqual({ x: 100, y: 100, w: 100, h: 100 });
+  });
+});
+
+describe("turned items", () => {
+  const turned = (id: string, x: number, y: number, w: number, h: number, angle: number): BoxItem => ({ ...sticky(id, x, y, w, h), angle });
+
+  it("align by the box around them", () => {
+    const out = alignItems([turned("a", 100, 0, 200, 100, 90), sticky("b", 0, 300)], new Set(["a", "b"]), "left");
+    expect(pos(out, "a")).toEqual([-50, 0]);
+    expect(outerBox(get(out, "a")).x).toBe(0);
+  });
+
+  it("keep the top left of the box around them when made the same size", () => {
+    const out = makeSameSize([turned("a", 0, 0, 100, 50, 90), sticky("b", 300, 0, 200, 100)], new Set(["a", "b"]));
+    expect(size(out, "a")).toEqual([200, 100]);
+    expect(outerBox(get(out, "a"))).toEqual({ x: 25, y: -25, w: 100, h: 200 });
+  });
+
+  it("keep their proportions when resized with others", () => {
+    const items = [turned("a", 0, 0, 100, 50, 90), sticky("b", 300, 0)];
+    const ids = new Set(["a", "b"]);
+    const from = { x: 25, y: -25, w: 375, h: 125 };
+    const to = { x: 25, y: -25, w: 750, h: 125 };
+    const out = scaleItems(items, ids, from, to);
+    expect(size(out, "a")).toEqual([100, 50]);
+    expect(get(out, "a").angle).toBe(90);
+    expect(outerBox(get(out, "a"))).toEqual({ x: 50, y: -25, w: 50, h: 100 });
+    const doubled = scaleItems(items, ids, from, { x: 25, y: -25, w: 750, h: 250 });
+    expect(size(doubled, "a")).toEqual([200, 100]);
+    expect(outerBox(get(doubled, "a"))).toEqual({ x: 25, y: -25, w: 100, h: 200 });
   });
 });

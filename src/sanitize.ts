@@ -113,6 +113,7 @@ function check(item: Record<string, unknown>): boolean {
       isText(item.to, MAX_ID) &&
       isColor(item.color) &&
       item.group === undefined &&
+      item.angle === undefined &&
       (item.route === undefined || CONNECTOR_ROUTES.some((route) => route === item.route)) &&
       (item.ends === undefined || item.ends === "both" || item.ends === "none") &&
       (item.label === undefined || isText(item.label, MAX_TEXT)) &&
@@ -121,6 +122,7 @@ function check(item: Record<string, unknown>): boolean {
     );
   }
   if (!hasValidBox(item) || (item.group !== undefined && !isText(item.group, MAX_ID))) return false;
+  if (item.angle !== undefined && (item.kind === "frame" || !isNumber(item.angle, 0, 360))) return false;
   switch (item.kind) {
     case "sticky":
     case "text":

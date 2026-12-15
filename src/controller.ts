@@ -45,6 +45,7 @@ import {
 import { expandGroups, groupItems, lockGroupState, setLocked, ungroupItems, unlockedIds } from "./groups";
 import { latestPerFrame } from "./frameBatch";
 import { Listeners } from "./listeners";
+import { outerBox } from "./rotation";
 import { pathFromPoints, type Overlay, type Renderer } from "./render";
 import { nearestFraction, pointAtFraction } from "./route";
 import { importImage } from "./images";
@@ -176,7 +177,7 @@ type Press = {
 const isEditable = (item: Item): boolean => !isLocked(item) && (item.kind === "connector" || hasText(item));
 
 const boxesExcept = (items: Item[], excluded: ReadonlySet<string>): Box[] =>
-  items.filter((item): item is BoxItem => isBoxItem(item) && !excluded.has(item.id));
+  items.filter((item): item is BoxItem => isBoxItem(item) && !excluded.has(item.id)).map(outerBox);
 
 /** Translates pointer, keyboard, wheel and clipboard input into store changes. */
 export class Controller {

@@ -377,15 +377,28 @@ export class Controller {
     this.toolChanges.emit(this.tool);
   }
 
-  /** Which formats the text of the selected items has throughout; undefined if they have none that can be formatted. */
+  /**
+   * Which formats the text selected in the label being edited has, or else all the text of the selected items;
+   * undefined if there is none that can be formatted.
+   */
   formatState(): Record<Format, boolean> | undefined {
+    if (this.isEditingText()) return this.text.formats;
     return optionsState(this.store.items.filter((item) => this.store.selection.has(item.id))).formats;
   }
 
-  /** Sets `format` on all the text of the selected items, or takes it off if all of it has it. */
+  /** Sets `format` on the text `formatState` is about, or takes it off if all of it has it. */
   toggleFormat(format: Format): void {
+    if (this.isEditingText()) {
+      this.text.toggleFormat(format);
+      return;
+    }
     const state = this.formatState();
     if (state) this.setItemOption({ format, on: !state[format] });
+  }
+
+  /** Calls `listener` when `formatState` may have changed while a label is edited, and when that starts or ends. */
+  onFormatsChange(listener: () => void): void {
+    this.text.onFormatsChange(listener);
   }
 
   /** Steps the font size of every selected note, text and shape one size up or down, as one undo step. */

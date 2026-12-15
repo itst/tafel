@@ -510,6 +510,10 @@ button.danger {
   padding: 0;
 }
 
+.text-formats button {
+  min-width: 30px;
+}
+
 .connector-route button[aria-pressed="true"],
 .toggle-group button[aria-pressed="true"],
 .selection-actions button[aria-pressed="true"] {
@@ -1722,6 +1726,10 @@ kbd {
   .arrange-panel button {
     width: 44px;
     height: 44px;
+  }
+
+  .text-formats button {
+    min-width: 44px;
   }
 
   .swatches button {

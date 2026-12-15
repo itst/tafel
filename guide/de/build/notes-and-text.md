@@ -16,6 +16,15 @@ Ein Doppelklick in einen Rahmen setzt die Notiz in diesen Rahmen.
 
 Text, der nicht in seine Notiz oder Form passt, wird kleiner, bis er passt. **A−** und **A+** in der Leiste oben (oder Strg/⌘ Umschalt , und Strg/⌘ Umschalt .) legen fest, mit welcher Größe er beginnt.
 
+## Fett, kursiv und durchgestrichen
+
+- **Einzelne Wörter:** Wähle sie beim Bearbeiten aus und drücke **B**, *I* oder ~~S~~ in der Leiste oben, oder Strg/⌘ B, Strg/⌘ I oder Strg/⌘ Umschalt X.
+- **Den ganzen Text:** Wähle ein oder mehrere Elemente aus, ohne sie zu bearbeiten, und nimm dieselben Schaltflächen oder Tasten.
+
+Das geht in Notizen, Text, Formen und den Beschriftungen von Pfeilen. Rahmentitel haben keine Formate.
+
+Text, den du beim Bearbeiten in eine Notiz einfügst, bleibt fett, kursiv und durchgestrichen. Farben, Größen und Links fallen weg.
+
 ## Schrift mit fester Zeichenbreite
 
 **Mono** in der Leiste oben setzt den Text in eine Schrift mit fester Zeichenbreite, für Code, Tabellen aus Zeichen und Textgrafik.

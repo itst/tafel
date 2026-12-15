@@ -219,6 +219,16 @@ describe("typing while others edit", () => {
     expect(renderer.labelOf(mine.id)!.textContent).toBe("theirs now");
   });
 
+  it("keeps the formats typed so far when someone recolors the note", () => {
+    const { mine, store, controller, label, fromPeer, expectStillEditing } = edit();
+    label.innerHTML = "a <b>word</b>";
+    fromPeer((items) => items.map((item) => (item.id === mine.id ? { ...item, color: "#90caf9" } : item)) as Item[]);
+    expectStillEditing();
+    expect(label.innerHTML).toBe("a <b>word</b>");
+    controller.finishEditing();
+    expect(store.find(mine.id)).toMatchObject({ text: "a word", color: "#90caf9", runs: [{ insert: "a " }, { insert: "word", attributes: { bold: true } }] });
+  });
+
   describe("and someone deletes the item", () => {
     const setupDeletion = () => {
       const board = edit();
@@ -247,6 +257,17 @@ describe("typing while others edit", () => {
       expect(store.find(copy.id)).toMatchObject({ text: "half a sentence, finished" });
       expect(notices).toHaveLength(1);
       expect(notices[0]).toContain("kept");
+    });
+
+    it("keeps formats and the cursor's place after line breaks in the copy", () => {
+      const { renderer, label, remove, kept } = setupDeletion();
+      label.innerHTML = "a<br><b>bc</b>";
+      window.getSelection()!.collapse(label.querySelector("b")!.firstChild, 1);
+      remove();
+      const copy = kept()!;
+      expect(copy).toMatchObject({ text: "a\nbc", runs: [{ insert: "a\n" }, { insert: "bc", attributes: { bold: true } }] });
+      const cursor = window.getSelection()!;
+      expect([cursor.anchorNode, cursor.anchorOffset]).toEqual([renderer.labelOf(copy.id)!.querySelector("b")!.firstChild, 1]);
     });
 
     it("puts the copy where the item was last, not where it was when editing started", () => {
@@ -482,6 +503,69 @@ describe("formatting whole labels", () => {
     const before = store.items;
     expect(controller.formatState()).toBeUndefined();
     controller.toggleFormat("bold");
+    expect(store.items).toBe(before);
+  });
+});
+
+describe("editing formatted text", () => {
+  const edit = (item: Item) => {
+    const board = setup();
+    board.store.commit([...board.store.items, item]);
+    board.store.select([item.id]);
+    board.controller.editSelection();
+    return { ...board, label: board.renderer.labelOf(item.id)! };
+  };
+  /** happy-dom has no editing commands; this records them. */
+  const recordCommands = (): unknown[][] => {
+    const commands: unknown[][] = [];
+    Object.assign(document, { execCommand: (...args: unknown[]) => commands.push(args) > 0, queryCommandState: (command: string) => command === "italic" });
+    return commands;
+  };
+  afterEach(() => void Object.assign(document, { execCommand: undefined, queryCommandState: undefined }));
+
+  const transfer = (type: string, data: { text?: string; files?: File[] }): Event =>
+    Object.assign(new Event(type, { bubbles: true, cancelable: true }), {
+      [type === "paste" ? "clipboardData" : "dataTransfer"]: { files: data.files ?? [], getData: (kind: string) => (kind === "text/plain" ? (data.text ?? "") : "") },
+    });
+
+  it("lets browsers format notes, but not a frame's title", () => {
+    expect(edit(note("a", 0)).label.getAttribute("contenteditable")).toBe("true");
+    document.body.replaceChildren();
+    const { label, controller } = edit(createBoxItem("frame", { x: 0, y: 400, w: 100, h: 100 }, "Frame"));
+    expect(label.getAttribute("contenteditable")).toBe("plaintext-only");
+    expect(controller.formatState()).toBeUndefined();
+  });
+
+  it("leaves dropped files to the board and ignores a paste without text", () => {
+    const commands = recordCommands();
+    const { label, renderer } = edit(note("a", 0));
+    const dropped = vi.fn();
+    renderer.svg.addEventListener("drop", dropped);
+    label.dispatchEvent(transfer("drop", { files: [new File(["x"], "x.png", { type: "image/png" })] }));
+    expect(dropped).toHaveBeenCalledOnce();
+    label.dispatchEvent(transfer("drop", { text: "dragged" }));
+    expect(dropped).toHaveBeenCalledOnce();
+    expect(commands.at(-1)).toEqual(["insertText", false, "dragged"]);
+    commands.length = 0;
+    const paste = transfer("paste", {});
+    label.dispatchEvent(paste);
+    expect(paste.defaultPrevented).toBe(true);
+    expect(commands).toEqual([]);
+    expect(label.textContent).toBe("a");
+  });
+
+  it("formats the text being edited, not the whole selection, with the keys and the buttons", () => {
+    const commands = recordCommands();
+    const { label, store, controller } = edit(note("a", 0));
+    const before = store.items;
+    commands.length = 0;
+    expect(controller.formatState()).toEqual({ bold: false, italic: true, strike: false });
+    controller.toggleFormat("bold");
+    label.dispatchEvent(new KeyboardEvent("keydown", { key: "X", ctrlKey: true, shiftKey: true, bubbles: true, cancelable: true }));
+    const underline = new KeyboardEvent("keydown", { key: "u", metaKey: true, bubbles: true, cancelable: true });
+    label.dispatchEvent(underline);
+    expect(commands.map(([name]) => name)).toEqual(["bold", "strikeThrough"]);
+    expect(underline.defaultPrevented).toBe(true);
     expect(store.items).toBe(before);
   });
 });

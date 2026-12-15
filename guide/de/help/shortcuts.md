@@ -67,6 +67,9 @@ Tastenkürzel pausieren, während du tippst oder ein Dialog offen ist.
 | Einen Pfeil beschriften | Doppelklick oder Doppeltipp darauf, oder auswählen und <kbd>Eingabe</kbd> drücken |
 | Die Beschriftung eines Pfeils verschieben | am Pfeil entlangziehen |
 | Neue Haftnotiz an einer leeren Stelle | Doppelklick oder Doppeltipp |
+| Fett | <kbd>Strg/⌘</kbd> + <kbd>B</kbd> |
+| Kursiv | <kbd>Strg/⌘</kbd> + <kbd>I</kbd> |
+| Durchgestrichen | <kbd>Strg/⌘</kbd> + <kbd>Umschalt</kbd> + <kbd>X</kbd> |
 | Größerer Text | <kbd>Strg/⌘</kbd> + <kbd>Umschalt</kbd> + <kbd>.</kbd> |
 | Kleinerer Text | <kbd>Strg/⌘</kbd> + <kbd>Umschalt</kbd> + <kbd>,</kbd> |
 | Bearbeiten beenden | <kbd>Esc</kbd> oder <kbd>Strg/⌘</kbd> + <kbd>Eingabe</kbd> |

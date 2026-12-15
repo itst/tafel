@@ -21,6 +21,7 @@ import {
   type ConnectorItem,
   type ConnectorEnds,
   type ConnectorRoute,
+  type Format,
   type Item,
   type Tool,
 } from "./model";
@@ -295,6 +296,7 @@ function setupContextBar(store: Store, controller: Controller, renderer: Rendere
   const renderLockGroup = setupLockGroup(store);
   const renderRoute = setupRouteButtons(store, controller);
   const renderOptions = setupItemOptions(store, controller);
+  const renderFormats = setupFormatButtons(controller);
 
   const hasSelectedKind = (kinds: ReadonlySet<Item["kind"]>): boolean =>
     store.items.some((item) => store.selection.has(item.id) && !isLocked(item) && kinds.has(item.kind));
@@ -309,7 +311,8 @@ function setupContextBar(store: Store, controller: Controller, renderer: Rendere
       renderLockGroup();
       const routeHidden = renderRoute();
       const optionsHidden = renderOptions();
-      contextBar.hidden = fillSwatches.hidden && strokeSwatches.hidden && selectionActions.hidden && routeHidden && optionsHidden;
+      const formatsHidden = renderFormats();
+      contextBar.hidden = fillSwatches.hidden && strokeSwatches.hidden && selectionActions.hidden && routeHidden && optionsHidden && formatsHidden;
       emptyHint.hidden = store.items.length > 0;
     },
   );
@@ -421,6 +424,28 @@ function setupRouteButtons(store: Store, controller: Controller): () => boolean 
     for (const button of buttons) button.setAttribute("aria-pressed", String(button.dataset.route === shown));
     return group.hidden;
   };
+}
+
+/**
+ * Bold, italic and strikethrough, for the text selected while a label is edited, else for whole labels. Returns a
+ * render function that says whether they are hidden.
+ */
+function setupFormatButtons(controller: Controller): () => boolean {
+  const group = $<HTMLElement>(".text-formats");
+  const buttons = [...group.querySelectorAll<HTMLButtonElement>("[data-format]")].map((button) => ({ button, format: button.dataset.format as Format }));
+  for (const { button, format } of buttons) {
+    // A press must not take the focus from the label being edited, which would end the edit.
+    for (const press of ["pointerdown", "mousedown"]) button.addEventListener(press, (e) => e.preventDefault());
+    button.addEventListener("click", () => controller.toggleFormat(format));
+  }
+  const render = (): boolean => {
+    const state = controller.formatState();
+    group.hidden = state === undefined;
+    for (const { button, format } of buttons) button.setAttribute("aria-pressed", String(state?.[format] === true));
+    return group.hidden;
+  };
+  controller.onFormatsChange(render);
+  return render;
 }
 
 /**

@@ -67,6 +67,9 @@ Shortcuts are paused while you type or while a dialog is open.
 | Label an arrow | double-click or double-tap it, or select it and press <kbd>Enter</kbd> |
 | Move an arrow's label | drag it along the arrow |
 | New sticky note on an empty spot | double-click or double-tap |
+| Bold | <kbd>Ctrl/⌘</kbd> + <kbd>B</kbd> |
+| Italic | <kbd>Ctrl/⌘</kbd> + <kbd>I</kbd> |
+| Strikethrough | <kbd>Ctrl/⌘</kbd> + <kbd>Shift</kbd> + <kbd>X</kbd> |
 | Larger text | <kbd>Ctrl/⌘</kbd> + <kbd>Shift</kbd> + <kbd>.</kbd> |
 | Smaller text | <kbd>Ctrl/⌘</kbd> + <kbd>Shift</kbd> + <kbd>,</kbd> |
 | Finish editing | <kbd>Esc</kbd> or <kbd>Ctrl/⌘</kbd> + <kbd>Enter</kbd> |

@@ -114,3 +114,43 @@ describe("icons", () => {
     expect(isValidItem({ ...icon, path: lines, evenOddPath: "M0 0" })).toBe(false);
   });
 });
+
+describe("formatted text", () => {
+  const note = { id: "n", kind: "sticky", x: 0, y: 0, w: 100, h: 100, text: "ab", color: "#ffffff", fontSize: 16 };
+  const targets = [note, { ...connector("c"), label: "ab" }];
+  const valid = (runs: unknown): boolean[] => targets.map((item) => isValidItem({ ...item, runs }));
+  const attributes = (value: unknown): unknown => [{ insert: "ab", attributes: value }];
+
+  it("accepts runs, also when they do not match the text", () => {
+    expect(valid([{ insert: "a", attributes: { bold: true, italic: true, strike: true } }, { insert: "b" }])).toEqual([true, true]);
+    expect(valid([{ insert: "older" }])).toEqual([true, true]);
+  });
+
+  it("accepts formats a later release may add, within limits", () => {
+    expect(valid(attributes({ underline: true, color: "#ff0000", size: 3 }))).toEqual([true, true]);
+    expect(valid(attributes({ ["x".repeat(33)]: true }))).toEqual([false, false]);
+    expect(valid(attributes({ link: "x".repeat(65) }))).toEqual([false, false]);
+    expect(valid(attributes({ link: {} }))).toEqual([false, false]);
+    expect(valid(attributes(Object.fromEntries([..."123456789"].map((n) => [`f${n}`, true]))))).toEqual([false, false]);
+  });
+
+  it.each([
+    ["no list", "x"],
+    ["no objects", ["a"]],
+    ["an empty run", [{ insert: "" }]],
+    ["a number", [{ insert: 1 }]],
+    ["an embed", [{ insert: {} }]],
+    ["another operation", [{ insert: "a", retain: 1 }]],
+    ["a format that is not true", attributes({ bold: 1 })],
+    ["attributes that are no object", attributes("bold")],
+    ["more text than a label holds", [{ insert: "x".repeat(20_000) }, { insert: "y" }]],
+  ])("rejects %s", (_what, runs) => {
+    expect(valid(runs)).toEqual([false, false]);
+  });
+
+  it("counts the text of the runs", () => {
+    const plain = { ...connector("c"), label: "ab" };
+    const runs = [{ insert: "x".repeat(10_000) }];
+    expect(itemSize({ ...plain, runs })).toBeGreaterThan(itemSize(plain) + 9_999);
+  });
+});

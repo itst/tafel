@@ -12,7 +12,7 @@ type StoredItem = Exclude<Item, ImageItem> | StoredImage;
 
 const BOX_FIELDS: ReadonlySet<string> = new Set(["x", "y", "w", "h"]);
 
-/** Whether two versions of an item differ in more than their box. Item fields are plain values, never objects. */
+/** Whether two versions of an item differ in more than their box. Item fields are plain values, except `runs`, which is replaced and never mutated, so identity tells. */
 function contentDiffers(a: BoxItem, b: BoxItem): boolean {
   const [before, after] = [a, b] as unknown as Record<string, unknown>[];
   return [...new Set([...Object.keys(before), ...Object.keys(after)])].some((key) => !BOX_FIELDS.has(key) && before[key] !== after[key]);

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BoardDoc } from "./boardDoc";
-import { createBoxItem, type Item } from "./model";
+import { createBoxItem, type Item, type StickyItem } from "./model";
+import { runsOf } from "./runs";
 
 const note = (text: string): Item => createBoxItem("sticky", { x: 0, y: 0, w: 100, h: 100 }, text);
 const texts = (board: BoardDoc): string[] => board.items.map((item) => ("text" in item ? item.text : "")).sort();
@@ -298,5 +299,25 @@ describe("BoardDoc geometry", () => {
       for (const board of boards) for (const other of boards) board.merge(other.encode());
       for (const board of boards) expect(board.items, `seed ${seed}`).toEqual(boards[0].items);
     }
+  });
+});
+
+describe("BoardDoc formatted text", () => {
+  const note = { ...createBoxItem("sticky", { x: 0, y: 0, w: 100, h: 100 }, "old"), runs: [{ insert: "old", attributes: { bold: true as const } }] } as StickyItem;
+
+  it("shows a text changed by an older page, which leaves the runs behind, without formats", () => {
+    const board = BoardDoc.fromItems("Board", [note]);
+    board.apply([{ ...note, text: "new" }]);
+    const reopened = new BoardDoc(board.encode());
+    expect(reopened.items).toHaveLength(1);
+    expect(runsOf(reopened.items[0])).toEqual([{ insert: "new" }]);
+  });
+
+  it("moves a formatted note without writing its text again", () => {
+    const board = BoardDoc.fromItems("Board", [note]);
+    const stored = board.doc.getMap("items").get(note.id);
+    board.apply(board.items.map((item) => ({ ...item, x: 50 }) as Item));
+    expect(board.doc.getMap("items").get(note.id)).toBe(stored);
+    expect(board.items[0]).toMatchObject({ x: 50, runs: note.runs });
   });
 });

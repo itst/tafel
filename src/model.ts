@@ -7,7 +7,15 @@ type Boxed = Box & { id: string; locked?: true; group?: string };
 
 /** `mono` sets the label in a fixed-width font (ASCII art, code); absent means the default font. */
 export type Font = "mono";
-type Labelled = { text: string; color: string; fontSize: number; font?: Font };
+/** How a part of a label's text can be formatted. */
+export type Format = "bold" | "italic" | "strike";
+export type Formats = { [K in Format]?: true };
+/**
+ * A piece of a label's text and its formats, as in the Delta format of Yjs and Quill. An item has `runs` only if some
+ * of its text is formatted, and they count only while together they hold exactly that text (`runsOf` in `runs.ts`).
+ */
+export type Run = { insert: string; attributes?: Formats };
+type Labelled = { text: string; color: string; fontSize: number; font?: Font; runs?: Run[] };
 export type StickyItem = Boxed & Labelled & { kind: "sticky" };
 export type TextItem = Boxed & Labelled & { kind: "text" };
 export type ShapeKind = "rect" | "ellipse" | "triangle" | "diamond" | "cylinder" | "chevron" | "speech" | "cloud" | "star";
@@ -65,6 +73,8 @@ export type ConnectorItem = {
   route?: ConnectorRoute;
   ends?: Exclude<ConnectorEnds, "end">;
   label?: string;
+  /** The formats in `label`; see `Run`. */
+  runs?: Run[];
   /** Where someone put the label, as a fraction of the connector's length from `from`; absent means placed automatically. */
   labelAt?: number;
 };

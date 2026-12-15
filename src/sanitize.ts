@@ -1,5 +1,6 @@
 import { MAX_BOARD_BYTES, MAX_BOARD_ITEMS } from "../shared/protocol";
 import { CONNECTOR_ROUTES, MIN_FILL_OPACITY, SHAPE_KINDS, type Item, type Point } from "./model";
+import { FORMATS } from "./runs";
 import { hasIconPaths, iconPathCount } from "./svgIcon";
 
 const MAX_ID = 64;
@@ -15,6 +16,10 @@ export const IMAGE_TYPES: ReadonlySet<string> = new Set(["image/png", "image/jpe
 export const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 const MAX_IMAGE_DATA_URL = "data:image/jpeg;base64,".length + Math.ceil(MAX_IMAGE_BYTES / 3) * 4;
 const ITEM_OVERHEAD_BYTES = 256;
+const RUN_OVERHEAD_BYTES = 32;
+const MAX_FORMATS = 8;
+const MAX_FORMAT_NAME = 32;
+const MAX_FORMAT_VALUE = 64;
 const IMAGE_DATA_URL = /^data:image\/(png|jpeg);base64,([A-Za-z0-9+/]*={0,2})$/;
 const SIGNATURE_CHARS = 16;
 const SIGNATURES: Record<string, { start: number[]; end: number[] }> = {
@@ -31,6 +36,30 @@ export const isPlainObject = (value: unknown): value is Record<string, unknown> 
   typeof value === "object" && value !== null && Object.getPrototypeOf(value) === Object.prototype;
 const isText = (value: unknown, max: number): value is string => typeof value === "string" && value.length <= max;
 const isFont = (value: unknown): boolean => value === undefined || value === "mono";
+/** Formats this release knows; others, which a later one may add, are let through so that the item stays visible. */
+const KNOWN_FORMATS: ReadonlySet<string> = new Set(FORMATS);
+const isFormatValue = (value: unknown): boolean =>
+  typeof value === "boolean" || isNumber(value, -Number.MAX_VALUE, Number.MAX_VALUE) || isText(value, MAX_FORMAT_VALUE);
+function areFormats(value: unknown): boolean {
+  if (value === undefined) return true;
+  if (!isPlainObject(value)) return false;
+  const entries = Object.entries(value);
+  return (
+    entries.length <= MAX_FORMATS &&
+    entries.every(([name, set]) => (KNOWN_FORMATS.has(name) ? set === true : name.length <= MAX_FORMAT_NAME && isFormatValue(set)))
+  );
+}
+/** Runs of text (see `Run`). Whether they match the item's text does not matter here: if not, they are ignored. */
+function areRuns(value: unknown): boolean {
+  if (value === undefined) return true;
+  if (!Array.isArray(value)) return false;
+  let length = 0;
+  return value.every((run: unknown) => {
+    if (!isPlainObject(run) || !isText(run.insert, MAX_TEXT) || run.insert === "" || !areFormats(run.attributes)) return false;
+    length += run.insert.length;
+    return length <= MAX_TEXT && Object.keys(run).every((key) => key === "insert" || key === "attributes");
+  });
+}
 /** An item id: a non-empty string of at most `MAX_ID` characters. */
 export const isItemId = (value: unknown): value is string => isText(value, MAX_ID) && value.length > 0;
 export const isColor = (value: unknown): value is string => typeof value === "string" && COLOR.test(value);
@@ -77,6 +106,7 @@ function check(item: Record<string, unknown>): boolean {
       (item.route === undefined || CONNECTOR_ROUTES.some((route) => route === item.route)) &&
       (item.ends === undefined || item.ends === "both" || item.ends === "none") &&
       (item.label === undefined || isText(item.label, MAX_TEXT)) &&
+      areRuns(item.runs) &&
       (item.labelAt === undefined || isNumber(item.labelAt, 0, 1))
     );
   }
@@ -84,7 +114,7 @@ function check(item: Record<string, unknown>): boolean {
   switch (item.kind) {
     case "sticky":
     case "text":
-      return isText(item.text, MAX_TEXT) && isColor(item.color) && isNumber(item.fontSize, 4, 400) && isFont(item.font);
+      return isText(item.text, MAX_TEXT) && isColor(item.color) && isNumber(item.fontSize, 4, 400) && isFont(item.font) && areRuns(item.runs);
     case "shape":
       return (
         SHAPE_KINDS.some((shape) => shape === item.shape) &&
@@ -92,6 +122,7 @@ function check(item: Record<string, unknown>): boolean {
         isColor(item.color) &&
         isNumber(item.fontSize, 4, 400) &&
         isFont(item.font) &&
+        areRuns(item.runs) &&
         (item.fillOpacity === undefined || isNumber(item.fillOpacity, MIN_FILL_OPACITY, 1))
       );
     case "frame":
@@ -140,7 +171,8 @@ export function itemSize(item: Item): number {
   if (item.kind === "icon") return item.path.length + item.evenOddPath.length + (1 + iconPathCount(item)) * ITEM_OVERHEAD_BYTES;
   const content =
     item.kind === "image" ? item.src : item.kind === "ink" ? item.path : item.kind === "connector" ? (item.label ?? "") : item.text;
-  return content.length + ITEM_OVERHEAD_BYTES;
+  const runs = "runs" in item && item.runs ? item.runs.reduce((sum, run) => sum + run.insert.length + RUN_OVERHEAD_BYTES, 0) : 0;
+  return content.length + runs + ITEM_OVERHEAD_BYTES;
 }
 
 /**

@@ -4,6 +4,7 @@ import {
   boundsOf,
   connectorEndpoints,
   containsBox,
+  DEFAULT_LINE_WIDTH,
   fillOpacityOf,
   FRAME_TITLE_HEIGHT,
   intersects,
@@ -14,6 +15,7 @@ import {
   type BoxItem,
   type ConnectorItem,
   type CreatableKind,
+  type FrameItem,
   type IconItem,
   type InkItem,
   type Item,
@@ -613,7 +615,7 @@ export class Renderer {
         break;
       case "frame":
         g.append(
-          svgElement("rect", { ...size, rx: 6, class: "frame-body", fill: item.color, "fill-opacity": fillOpacityOf(item) }),
+          svgElement("rect", { ...size, rx: 6, class: "frame-body", fill: item.color, "fill-opacity": fillOpacityOf(item), ...lineAttrs(item) }),
           this.textCell(item, { y: -FRAME_TITLE_HEIGHT, width: item.w, height: FRAME_TITLE_HEIGHT }),
         );
         break;
@@ -928,11 +930,26 @@ const sameLane = (a: Lane, b: Lane): boolean =>
 
 const padded = (box: Box, p: number): Box => ({ x: box.x - p, y: box.y - p, w: box.w + 2 * p, h: box.h + 2 * p });
 
+const SHAPE_LINE_COLOR = "rgba(0, 0, 0, 0.35)";
+const FRAME_LINE_COLOR = "#b0bec5";
+
+/** The line around a shape or frame. Dashes grow with a thick line, so that gaps stay visible. */
+function lineAttrs(item: ShapeItem | FrameItem): Attrs {
+  const width = item.lineWidth ?? DEFAULT_LINE_WIDTH;
+  if (width === 0) return { stroke: "none" };
+  const dash = Math.max(6, width * 3);
+  return {
+    stroke: item.lineColor ?? (item.kind === "frame" ? FRAME_LINE_COLOR : SHAPE_LINE_COLOR),
+    "stroke-width": width,
+    ...(item.lineStyle === "dashed" ? { "stroke-dasharray": `${dash} ${(dash * 2) / 3}` } : {}),
+  };
+}
+
 /** The body of a shape (see `shapeGeometry`), with its fill made see-through by `fillOpacity`, plus any detail stroke. */
 function shapeBody(item: ShapeItem): SVGElement[] {
   const { path, detail } = shapeGeometry(item.shape, item.w, item.h);
-  const attrs: Attrs = { class: "shape-body", fill: item.color, ...(item.fillOpacity === undefined ? {} : { "fill-opacity": item.fillOpacity }) };
-  return [svgElement("path", { d: path, ...attrs }), ...(detail ? [svgElement("path", { d: detail, class: "shape-detail" })] : [])];
+  const attrs: Attrs = { class: "shape-body", fill: item.color, ...(item.fillOpacity === undefined ? {} : { "fill-opacity": item.fillOpacity }), ...lineAttrs(item) };
+  return [svgElement("path", { d: path, ...attrs }), ...(detail ? [svgElement("path", { d: detail, class: "shape-detail", ...lineAttrs(item) })] : [])];
 }
 
 /** Path data of a connector's arrowheads: at the end, at both ends, or none. */

@@ -38,6 +38,7 @@ Wählst du etwas aus, erscheint oben eine Leiste mit allem, was sich mit dieser 
 - **Farben** für die Füllung und für Linien und Text, mit weiteren Farben, wenn du mit der Maus darauf zeigst oder auf das **+** dahinter tippst;
 - **A−** und **A+** für die Textgröße;
 - **Anordnen**, um mehrere Elemente auszurichten, zu verteilen und in der Größe anzugleichen;
+- **Umrandung**, die Linie um Formen und Rahmen;
 - Form und Spitzen eines Pfeils;
 - **Form ändern**, **Durchscheinend** und **Mono** (eine Schrift mit fester Zeichenbreite);
 - **Sperren**, **Gruppieren** und **Gruppe auflösen**;

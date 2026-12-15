@@ -1,5 +1,5 @@
 import { MAX_BOARD_BYTES, MAX_BOARD_ITEMS } from "../shared/protocol";
-import { CONNECTOR_ROUTES, MIN_FILL_OPACITY, SHAPE_KINDS, type Item, type Point } from "./model";
+import { CONNECTOR_ROUTES, MAX_LINE_WIDTH, MIN_FILL_OPACITY, SHAPE_KINDS, type Item, type Point } from "./model";
 import { FORMATS } from "./runs";
 import { hasIconPaths, iconPathCount } from "./svgIcon";
 
@@ -17,6 +17,7 @@ export const MAX_IMAGE_BYTES = 4 * 1024 * 1024;
 const MAX_IMAGE_DATA_URL = "data:image/jpeg;base64,".length + Math.ceil(MAX_IMAGE_BYTES / 3) * 4;
 const ITEM_OVERHEAD_BYTES = 256;
 const RUN_OVERHEAD_BYTES = 32;
+const MAX_LINE_STYLE = 32;
 const MAX_FORMATS = 8;
 const MAX_FORMAT_NAME = 32;
 const MAX_FORMAT_VALUE = 64;
@@ -63,6 +64,11 @@ function areRuns(value: unknown): boolean {
 /** An item id: a non-empty string of at most `MAX_ID` characters. */
 export const isItemId = (value: unknown): value is string => isText(value, MAX_ID) && value.length > 0;
 export const isColor = (value: unknown): value is string => typeof value === "string" && COLOR.test(value);
+/** The outline of a shape or frame. Any short style is let through; see `Outlined`. */
+const isOutlined = (item: Record<string, unknown>): boolean =>
+  (item.lineColor === undefined || isColor(item.lineColor)) &&
+  (item.lineWidth === undefined || isNumber(item.lineWidth, 0, MAX_LINE_WIDTH)) &&
+  (item.lineStyle === undefined || isText(item.lineStyle, MAX_LINE_STYLE));
 
 const bytesOf = (base64: string): number[] => Array.from(atob(base64), (char) => char.charCodeAt(0));
 const startsWith = (bytes: number[], prefix: number[]): boolean => prefix.every((byte, index) => bytes[index] === byte);
@@ -123,13 +129,15 @@ function check(item: Record<string, unknown>): boolean {
         isNumber(item.fontSize, 4, 400) &&
         isFont(item.font) &&
         areRuns(item.runs) &&
-        (item.fillOpacity === undefined || isNumber(item.fillOpacity, MIN_FILL_OPACITY, 1))
+        (item.fillOpacity === undefined || isNumber(item.fillOpacity, MIN_FILL_OPACITY, 1)) &&
+        isOutlined(item)
       );
     case "frame":
       return (
         isText(item.text, MAX_TEXT) &&
         isColor(item.color) &&
-        (item.fillOpacity === undefined || isNumber(item.fillOpacity, MIN_FILL_OPACITY, 1))
+        (item.fillOpacity === undefined || isNumber(item.fillOpacity, MIN_FILL_OPACITY, 1)) &&
+        isOutlined(item)
       );
     case "ink":
       return (

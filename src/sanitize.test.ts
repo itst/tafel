@@ -58,6 +58,21 @@ describe("isValidItem: item options", () => {
     expect(isValidItem({ ...connector, ends: "end" })).toBe(false);
   });
 
+  it("checks the outline of shapes and frames, and lets styles through that a later version may add", () => {
+    const box = { id: "s", x: 0, y: 0, w: 100, h: 60, text: "", color: "#ffffff" };
+    for (const item of [{ ...box, kind: "shape", shape: "rect", fontSize: 16 }, { ...box, kind: "frame" }]) {
+      expect(isValidItem({ ...item, lineColor: "#e53935", lineWidth: 0, lineStyle: "dashed" })).toBe(true);
+      expect(isValidItem({ ...item, lineWidth: 40, lineStyle: "dotted" })).toBe(true);
+      expect(isValidItem({ ...item, lineColor: "red" })).toBe(false);
+      expect(isValidItem({ ...item, lineColor: "url(#x)" })).toBe(false);
+      expect(isValidItem({ ...item, lineWidth: -1 })).toBe(false);
+      expect(isValidItem({ ...item, lineWidth: 41 })).toBe(false);
+      expect(isValidItem({ ...item, lineWidth: "6" })).toBe(false);
+      expect(isValidItem({ ...item, lineStyle: "x".repeat(33) })).toBe(false);
+      expect(isValidItem({ ...item, lineStyle: true })).toBe(false);
+    }
+  });
+
   it("checks a frame's fill opacity like a shape's and accepts frames without one", () => {
     const frame = { id: "f", kind: "frame", x: 0, y: 0, w: 400, h: 300, text: "Area", color: "#505ade" };
     expect(isValidItem(frame)).toBe(true);

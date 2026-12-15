@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { applyOption, optionsState } from "./itemOptions";
-import { createBoxItem, createConnector, type FrameItem, LEGACY_FRAME_OPACITY, SEE_THROUGH_OPACITY, type Item, type ShapeItem } from "./model";
+import { createBoxItem, createConnector, DEFAULT_LINE_WIDTH, type FrameItem, LEGACY_FRAME_OPACITY, SEE_THROUGH_OPACITY, type Item, type ShapeItem } from "./model";
 import { isValidItem } from "./sanitize";
 
 const shape = createBoxItem("rect", { x: 0, y: 0, w: 100, h: 60 }, "A") as ShapeItem;
@@ -47,6 +47,37 @@ describe("applyOption", () => {
     expect(applyOption(locked, { mono: true })).toBe(locked);
   });
 
+  it("sets an outline's width, color and dashes, storing nothing for the defaults", () => {
+    for (const item of [shape, frame]) {
+      const thick = applyOption(item, { lineWidth: 6 });
+      expect(thick).toEqual({ ...item, lineWidth: 6 });
+      expect(applyOption(thick, { lineWidth: 6 })).toBe(thick);
+      expect(applyOption(thick, { lineWidth: DEFAULT_LINE_WIDTH })).toEqual(item);
+      const dashed = applyOption(thick, { dashed: true });
+      expect(dashed).toEqual({ ...thick, lineStyle: "dashed" });
+      expect(applyOption(dashed, { dashed: false })).toEqual(thick);
+      const red = applyOption(dashed, { lineColor: "#e53935" });
+      expect(red).toEqual({ ...dashed, lineColor: "#e53935" });
+      expect(applyOption(red, { lineColor: "#e53935" })).toBe(red);
+      expect(isValidItem({ ...red })).toBe(true);
+      expect(applyOption(red, "default-outline")).toEqual(item);
+      expect(applyOption(item, "default-outline")).toBe(item);
+    }
+  });
+
+  it("shows an outline that was off once it gets a color or dashes", () => {
+    const none = applyOption(shape, { lineWidth: 0 });
+    expect(none).toEqual({ ...shape, lineWidth: 0 });
+    expect(applyOption(none, { lineColor: "#e53935" })).toEqual({ ...shape, lineColor: "#e53935" });
+    expect(applyOption(none, { dashed: true })).toEqual({ ...shape, lineStyle: "dashed" });
+  });
+
+  it("gives outlines to unlocked shapes and frames only", () => {
+    const locked: Item = { ...shape, locked: true };
+    for (const item of [locked, connector, createBoxItem("sticky", { x: 0, y: 0, w: 100, h: 100 }), createBoxItem("text", { x: 0, y: 0, w: 100, h: 40 })])
+      for (const option of [{ lineWidth: 6 }, { lineColor: "#e53935" }, { dashed: true }, "default-outline"] as const) expect(applyOption(item, option)).toBe(item);
+  });
+
   it("produces valid items", () => {
     for (const item of [applyOption(connector, { ends: "both" }), applyOption(shape, { shape: "diamond" }), applyOption(shape, { seeThrough: true }), applyOption(shape, { mono: true }), applyOption(frame, { seeThrough: true }), frame])
       expect(isValidItem({ ...item })).toBe(true);
@@ -54,6 +85,14 @@ describe("applyOption", () => {
 });
 
 describe("optionsState", () => {
+  it("tells what outlines have in common, and nothing without one", () => {
+    expect(optionsState([shape, frame]).outline).toEqual({ width: DEFAULT_LINE_WIDTH, color: "", dashed: false });
+    const thick: Item = { ...frame, lineWidth: 6, lineColor: "#e53935", lineStyle: "dashed" };
+    expect(optionsState([thick]).outline).toEqual({ width: 6, color: "#e53935", dashed: true });
+    expect(optionsState([shape, thick]).outline).toEqual({ width: null, color: null, dashed: null });
+    expect(optionsState([connector]).outline).toBeUndefined();
+  });
+
   it("hides options that apply to nothing selected and marks mixed selections", () => {
     expect(optionsState([connector])).toEqual({ ends: "end", shape: undefined, seeThrough: undefined, mono: undefined });
     const state = optionsState([shape, { ...shape, id: "2", shape: "ellipse", font: "mono" }]);

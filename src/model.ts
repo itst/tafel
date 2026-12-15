@@ -22,15 +22,22 @@ export type ShapeKind = "rect" | "ellipse" | "triangle" | "diamond" | "cylinder"
 /** Every shape, in the order the shape picker shows them: basic, diagram and workshop shapes, three of each. */
 export const SHAPE_KINDS: readonly ShapeKind[] = ["rect", "ellipse", "triangle", "diamond", "cylinder", "chevron", "speech", "cloud", "star"];
 export const isShapeKind = (value: unknown): value is ShapeKind => SHAPE_KINDS.some((shape) => shape === value);
+/**
+ * The line around a shape or frame; what is absent has the default look. `lineWidth` 0 means no line. `lineStyle` is a
+ * string, so that a page shows an item with a style only later versions know, with a solid line.
+ */
+export type Outlined = { lineColor?: string; lineWidth?: number; lineStyle?: "dashed" | (string & {}) };
+export const DEFAULT_LINE_WIDTH = 1.5;
+export const MAX_LINE_WIDTH = 40;
 /** `fillOpacity` (0.1–1) makes the fill see-through, the outline and label stay opaque; absent means opaque. */
-export type ShapeItem = Boxed & Labelled & { kind: "shape"; shape: ShapeKind; fillOpacity?: number };
+export type ShapeItem = Boxed & Labelled & Outlined & { kind: "shape"; shape: ShapeKind; fillOpacity?: number };
 export const MIN_FILL_OPACITY = 0.1;
 export const SEE_THROUGH_OPACITY = 0.5;
 /**
  * `fillOpacity` (0.1–1) as for shapes, but absent means `LEGACY_FRAME_OPACITY`, the fixed see-through fill frames
  * had before they could be opaque, so frames saved back then keep their look; new frames store 1.
  */
-export type FrameItem = Boxed & { kind: "frame"; text: string; color: string; fillOpacity?: number };
+export type FrameItem = Boxed & Outlined & { kind: "frame"; text: string; color: string; fillOpacity?: number };
 export const LEGACY_FRAME_OPACITY = 0.6;
 /** The fill opacity a shape or frame is drawn with; see `ShapeItem` and `FrameItem` for what absent means. */
 export const fillOpacityOf = (item: ShapeItem | FrameItem): number =>

@@ -12,9 +12,11 @@ Ein Doppelklick oder Doppeltipp in einen Rahmen setzt eine Haftnotiz hinein.
 
 Rahmen können in anderen Rahmen liegen, so tief du willst, etwa ein Team in einer Abteilung in einem Unternehmen.
 
-## Durchscheinende Rahmen
+## Durchscheinende Rahmen und Umrandungen
 
 Mit **Durchscheinend** wird die Füllung eines Rahmens transparent, sodass ein Bild oder Raster darunter durchscheint.
+
+**Umrandung** bestimmt wie bei Formen die Linie um den Rahmen: Stärke, Strichelung und Farbe, oder gar keine Linie.
 
 ## Die Rahmenliste
 

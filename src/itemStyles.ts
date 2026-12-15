@@ -10,9 +10,7 @@ export const ITEM_STYLES = `
 .frame .cell { align-items: flex-end; padding: 0 2px 6px; }
 .frame .label { text-align: start; font-size: 15px; font-weight: 600; color: #455a64; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sticky-body { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.18)); }
-.shape-body { stroke: rgba(0, 0, 0, 0.35); stroke-width: 1.5; }
-.shape-detail { fill: none; stroke: rgba(0, 0, 0, 0.35); stroke-width: 1.5; }
-.frame-body { stroke: #b0bec5; stroke-width: 1.5; }
+.shape-detail { fill: none; }
 .concealed { display: none; }
 .frame.covered .frame-body { fill-opacity: 1; stroke-dasharray: 6 4; }
 .frame-note { font: 600 13px system-ui, sans-serif; fill: #607d8b; pointer-events: none; }

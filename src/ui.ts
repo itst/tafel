@@ -293,6 +293,7 @@ function setupContextBar(store: Store, controller: Controller, renderer: Rendere
   controller.onSelectSeveralChange((on) => selectSeveralButton.setAttribute("aria-pressed", String(on)));
   const renderFontSize = setupFontSize(store, renderer);
   const renderArrange = setupArrangePanel(store, controller);
+  const renderOutline = setupOutlinePanel(store, controller);
   const renderLockGroup = setupLockGroup(store);
   const renderRoute = setupRouteButtons(store, controller);
   const renderOptions = setupItemOptions(store, controller);
@@ -308,6 +309,7 @@ function setupContextBar(store: Store, controller: Controller, renderer: Rendere
       editButton.hidden = !controller.canEditSelection();
       renderFontSize();
       renderArrange();
+      renderOutline();
       renderLockGroup();
       const routeHidden = renderRoute();
       const optionsHidden = renderOptions();
@@ -355,25 +357,62 @@ function arrangeActionOf(value: string): ArrangeAction {
   return kind === "grid" ? "grid" : "same-size";
 }
 
-/** The Arrange panel, shown for two or more units; it closes when the selection changes. Returns the render function. */
-function setupArrangePanel(store: Store, controller: Controller): () => void {
-  const group = $<HTMLElement>(".arrange");
-  const toggle = $<HTMLButtonElement>("#arrange-toggle");
-  const panel = $<HTMLElement>(".arrange-panel");
+/** Lets `toggle` open and close `panel`, which Escape and a press outside `group` close too. Returns what opens or closes it. */
+function setupPanel(group: HTMLElement, toggle: HTMLButtonElement, panel: HTMLElement): (open: boolean) => void {
   const setOpen = (open: boolean): void => {
     panel.hidden = !open;
     toggle.setAttribute("aria-expanded", String(open));
   };
   toggle.addEventListener("click", () => setOpen(panel.hidden === true));
-  for (const button of panel.querySelectorAll<HTMLButtonElement>("[data-arrange]")) {
-    button.addEventListener("click", () => controller.arrangeSelection(arrangeActionOf(button.dataset.arrange ?? "")));
-  }
   document.addEventListener("pointerdown", (e) => {
     if (!group.contains(e.target as Node)) setOpen(false);
   });
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape") setOpen(false);
   });
+  return setOpen;
+}
+
+/** The Outline panel for selected shapes and frames; it closes when the selection changes. Returns the render function. */
+function setupOutlinePanel(store: Store, controller: Controller): () => void {
+  const group = $<HTMLElement>(".outline");
+  const panel = $<HTMLElement>(".outline-panel");
+  const setOpen = setupPanel(group, $<HTMLButtonElement>("#outline-toggle"), panel);
+  const widths = [...panel.querySelectorAll<HTMLButtonElement>("[data-line-width]")];
+  const styles = [...panel.querySelectorAll<HTMLButtonElement>("[data-dashed]")];
+  const colors = [...INK_COLORS, ...MORE_INK_COLORS].map((color) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.dataset.color = color;
+    button.style.background = color;
+    button.title = color;
+    button.addEventListener("click", () => controller.setItemOption({ lineColor: color }));
+    return button;
+  });
+  $<HTMLElement>(".outline-colors").append(...colors);
+  for (const button of widths) button.addEventListener("click", () => controller.setItemOption({ lineWidth: Number(button.dataset.lineWidth) }));
+  for (const button of styles) button.addEventListener("click", () => controller.setItemOption({ dashed: button.dataset.dashed === "true" }));
+  $<HTMLButtonElement>("#outline-default").addEventListener("click", () => controller.setItemOption("default-outline"));
+  let lastSelection = store.selection;
+  return () => {
+    const { outline } = optionsState(store.items.filter((item) => store.selection.has(item.id)));
+    group.hidden = outline === undefined;
+    for (const button of widths) button.setAttribute("aria-pressed", String(Number(button.dataset.lineWidth) === outline?.width));
+    for (const button of styles) button.setAttribute("aria-pressed", String(outline?.width !== 0 && button.dataset.dashed === String(outline?.dashed)));
+    for (const button of colors) button.setAttribute("aria-pressed", String(outline?.width !== 0 && button.dataset.color === outline?.color));
+    if (store.selection !== lastSelection || group.hidden) setOpen(false);
+    lastSelection = store.selection;
+  };
+}
+
+/** The Arrange panel, shown for two or more units; it closes when the selection changes. Returns the render function. */
+function setupArrangePanel(store: Store, controller: Controller): () => void {
+  const group = $<HTMLElement>(".arrange");
+  const panel = $<HTMLElement>(".arrange-panel");
+  const setOpen = setupPanel(group, $<HTMLButtonElement>("#arrange-toggle"), panel);
+  for (const button of panel.querySelectorAll<HTMLButtonElement>("[data-arrange]")) {
+    button.addEventListener("click", () => controller.arrangeSelection(arrangeActionOf(button.dataset.arrange ?? "")));
+  }
   const distributeButtons = panel.querySelectorAll<HTMLButtonElement>('[data-arrange^="distribute"]');
   let lastSelection = store.selection;
   return () => {

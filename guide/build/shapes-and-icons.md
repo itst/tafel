@@ -20,9 +20,10 @@ Click or tap on the board to place a shape, or drag to give it a size. Every sha
 
 Select one or more shapes and use **Change the shape** in the bar at the top. The text stays.
 
-## Colors and see-through
+## Colors, outline and see-through
 
-- Pick a fill color and a line color in the bar at the top. Hover over the colors, or tap **+** after them, for more.
+- Pick a fill color in the bar at the top. Hover over the colors, or tap **+** after them, for more.
+- **Outline** sets the line around a shape: none, thin, medium or thick, solid or dashed, and its color. **Default** brings back the usual outline.
 - **See-through** makes the fill transparent, so what lies below shows through. Overlapping see-through shapes mix their colors, for example in a Venn diagram.
 
 ## Icons from SVG files

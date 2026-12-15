@@ -370,7 +370,7 @@ export class Controller {
 
   /** Applies an item option (see `applyOption`) to the editable selection as one undo step; arrowheads also become those of new connectors. */
   setItemOption(option: ItemOption): void {
-    if ("ends" in option) this.connectorEnds = option.ends;
+    if (typeof option === "object" && "ends" in option) this.connectorEnds = option.ends;
     const { store } = this;
     const next = updateItems(store.items, this.editableSelection(), (item) => applyOption(item, option));
     store.commit(next);

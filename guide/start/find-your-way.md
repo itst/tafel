@@ -38,6 +38,7 @@ Select something and a bar appears at the top, with what that selection can do. 
 - **colors** for the fill and for lines and text, with more colors when you hover over them, or tap **+** after them;
 - **A−** and **A+** for the text size;
 - **Arrange**, to align, distribute and size several items;
+- **Outline**, the line around shapes and frames;
 - the arrow's style and arrowheads;
 - **Change the shape**, **See-through** and **Mono** (a fixed-width font);
 - **Lock**, **Group** and **Ungroup**;

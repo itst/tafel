@@ -166,6 +166,26 @@
           </div>
         </div>
       </div>
+      <div class="outline">
+        <button type="button" id="outline-toggle" aria-haspopup="true" aria-expanded="false" title="Outline: width, dashes and color">Outline</button>
+        <div class="outline-panel" hidden>
+          <span>Width</span>
+          <div>
+            <button type="button" data-line-width="0" title="No outline" aria-label="No outline" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3L13 13M13 3L3 13" /></svg></button>
+            <button type="button" data-line-width="1.5" title="Thin outline" aria-label="Thin outline" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8H14" stroke-width="1.2" /></svg></button>
+            <button type="button" data-line-width="3" title="Medium outline" aria-label="Medium outline" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8H14" stroke-width="3" /></svg></button>
+            <button type="button" data-line-width="6" title="Thick outline" aria-label="Thick outline" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8H14" stroke-width="6" stroke-linecap="butt" /></svg></button>
+          </div>
+          <span>Line</span>
+          <div>
+            <button type="button" data-dashed="false" title="Solid outline" aria-label="Solid outline" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8H15" /></svg></button>
+            <button type="button" data-dashed="true" title="Dashed outline" aria-label="Dashed outline" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8H4M6.5 8H9.5M12 8H15" /></svg></button>
+          </div>
+          <span>Color</span>
+          <div class="outline-colors"></div>
+          <button type="button" id="outline-default" title="Back to the usual outline">Default</button>
+        </div>
+      </div>
       <div class="connector-route" role="group" aria-label="Arrow style">
         <button data-route="straight" title="Straight arrow" aria-label="Straight arrow" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 14L14 2" /></svg></button>
         <button data-route="angled" title="Angled arrow: goes around other items" aria-label="Angled arrow" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 14H8V2H14" /></svg></button>

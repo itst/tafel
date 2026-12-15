@@ -12,9 +12,11 @@ Double-click or double-tap inside a frame to add a sticky note to it.
 
 Frames can lie inside other frames, as deep as you need, for example a team inside a department inside a company.
 
-## See-through frames
+## See-through frames and outlines
 
 With **See-through**, a frame's fill becomes transparent, so a picture or a grid below shows through.
+
+**Outline** sets the line around the frame, as for shapes: its width, dashes and color, or no line at all.
 
 ## The frames list
 

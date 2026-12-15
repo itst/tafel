@@ -37,6 +37,7 @@ import type { Workspace } from "./workspace";
 import { language, LANGUAGES, rememberLanguage, t, tn, type Language } from "./i18n";
 import { saveThenReload } from "./updateBar";
 import { STANDARD_FAMILY } from "./itemStyles";
+import { nextStep, parseAngle } from "./rotation";
 import { familyOf, onRelayFonts, relayFonts } from "./relayFonts";
 import { userGuideUrl } from "./userGuide";
 
@@ -299,6 +300,7 @@ function setupContextBar(store: Store, controller: Controller, renderer: Rendere
   const renderArrange = setupArrangePanel(store, controller);
   const renderFont = setupFontPanel(store, controller);
   const renderOutline = setupOutlinePanel(store, controller);
+  const renderRotate = setupRotatePanel(store, controller);
   const renderLockGroup = setupLockGroup(store);
   const renderRoute = setupRouteButtons(store, controller);
   const renderOptions = setupItemOptions(store, controller);
@@ -316,6 +318,7 @@ function setupContextBar(store: Store, controller: Controller, renderer: Rendere
       renderArrange();
       renderFont();
       renderOutline();
+      renderRotate();
       renderLockGroup();
       const routeHidden = renderRoute();
       const optionsHidden = renderOptions();
@@ -445,6 +448,68 @@ function setupOutlinePanel(store: Store, controller: Controller): () => void {
     for (const button of widths) button.setAttribute("aria-pressed", String(Number(button.dataset.lineWidth) === outline?.width));
     for (const button of styles) button.setAttribute("aria-pressed", String(outline?.width !== 0 && button.dataset.dashed === String(outline?.dashed)));
     for (const button of colors) button.setAttribute("aria-pressed", String(outline?.width !== 0 && button.dataset.color === outline?.color));
+    if (store.selection !== lastSelection || group.hidden) setOpen(false);
+    lastSelection = store.selection;
+  };
+}
+
+/**
+ * The Rotate panel for one selected item that can turn; it closes when the selection changes. A typed angle goes to
+ * the item that was selected when the field got the focus, also if leaving the field selects another one. Returns the
+ * render function.
+ */
+function setupRotatePanel(store: Store, controller: Controller): () => void {
+  const group = $<HTMLElement>(".rotate");
+  const panel = $<HTMLElement>(".rotate-panel");
+  const input = $<HTMLInputElement>("#angle-input");
+  const setOpen = setupPanel(group, $<HTMLButtonElement>("#rotate-toggle"), panel);
+  let typing: { id: string; typed: boolean } | undefined;
+  const selected = (): { id: string; angle: number } | undefined => {
+    const items = store.items.filter((item) => store.selection.has(item.id));
+    const { angle } = optionsState(items);
+    return angle === undefined ? undefined : { id: items[0].id, angle };
+  };
+  const show = (): void => {
+    if (!typing?.typed) input.value = `${Math.round(selected()?.angle ?? 0)}°`;
+  };
+  const apply = (): void => {
+    const angle = typing?.typed ? parseAngle(input.value) : undefined;
+    const id = typing?.id;
+    if (typing) typing.typed = false;
+    if (id !== undefined && angle !== undefined) controller.setAngle(id, angle);
+    show();
+  };
+  for (const button of panel.querySelectorAll<HTMLButtonElement>("[data-turn]")) {
+    button.addEventListener("click", () => {
+      const item = selected();
+      if (item) controller.setAngle(item.id, nextStep(item.angle, button.dataset.turn === "1" ? 1 : -1));
+    });
+  }
+  input.addEventListener("focus", () => {
+    const item = selected();
+    typing = item && { id: item.id, typed: false };
+    input.select();
+  });
+  input.addEventListener("input", () => {
+    if (typing) typing.typed = true;
+  });
+  input.addEventListener("blur", () => {
+    apply();
+    typing = undefined;
+  });
+  input.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" && e.key !== "Escape") return;
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      if (typing) typing.typed = false;
+      show();
+    } else apply();
+    input.select();
+  });
+  let lastSelection = store.selection;
+  return () => {
+    group.hidden = selected() === undefined;
+    show();
     if (store.selection !== lastSelection || group.hidden) setOpen(false);
     lastSelection = store.selection;
   };

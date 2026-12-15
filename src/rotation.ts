@@ -74,3 +74,11 @@ export function snapTurn(degrees: number, { even, free, tolerance }: TurnSnap): 
 /** The next 45° step clockwise (1) or counterclockwise (-1) from `angle`. */
 export const nextStep = (angle: number, direction: 1 | -1): number =>
   normalized(direction === 1 ? (Math.floor(angle / STEP) + 1) * STEP : (Math.ceil(angle / STEP) - 1) * STEP);
+
+/** The angle someone typed, such as "47°", "-45" or "12,5", as a whole angle from 0 to 359. */
+export function parseAngle(text: string): number | undefined {
+  const match = /^\s*([+\-\u2212]?)(\d{1,6}(?:[.,]\d{1,6})?)\s*°?\s*$/.exec(text);
+  if (!match) return undefined;
+  const degrees = Number(match[2].replace(",", "."));
+  return normalized(Math.round(match[1] === "" || match[1] === "+" ? degrees : -degrees));
+}

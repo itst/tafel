@@ -46,7 +46,7 @@ import {
 import { expandGroups, groupItems, lockGroupState, setLocked, ungroupItems, unlockedIds } from "./groups";
 import { latestPerFrame } from "./frameBatch";
 import { Listeners } from "./listeners";
-import { outerBox, snapTurn, turnedAngle, turnTolerance } from "./rotation";
+import { outerBox, snapTurn, turnedAngle, turnTolerance, withAngle } from "./rotation";
 import { pathFromPoints, type Overlay, type Renderer } from "./render";
 import { nearestFraction, pointAtFraction } from "./route";
 import { importImage } from "./images";
@@ -390,6 +390,12 @@ export class Controller {
     const next = updateItems(store.items, this.editableSelection(), (item) => applyOption(item, option));
     store.commit(next);
     this.toolChanges.emit(this.tool);
+  }
+
+  /** Turns item `id` to `angle`, as one undo step. */
+  setAngle(id: string, angle: number): void {
+    const { store } = this;
+    store.commit(updateItems(store.items, unlockedIds(store.items, [id]), (item) => withAngle(item, angle)));
   }
 
   /**

@@ -40,7 +40,8 @@ Shortcuts are paused while you type or while a dialog is open.
 | Move by 10 px | <kbd>Shift</kbd> + arrows |
 | Bring to front | <kbd>]</kbd> |
 | Send to back | <kbd>[</kbd> |
-| Place freely, without snapping | hold <kbd>Alt</kbd> |
+| Place or rotate freely, without snapping | hold <kbd>Alt</kbd> |
+| Rotate in 15° steps | hold <kbd>Shift</kbd> |
 | Lock / unlock | <kbd>Ctrl/⌘</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd> |
 | Group | <kbd>Ctrl/⌘</kbd> + <kbd>G</kbd> |
 | Ungroup | <kbd>Ctrl/⌘</kbd> + <kbd>Shift</kbd> + <kbd>G</kbd> |

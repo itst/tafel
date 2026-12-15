@@ -1,4 +1,5 @@
 import { type ConnectorEnds, DEFAULT_LINE_WIDTH, fillOpacityOf, type Font, fontOf, type Format, hasFontSize, isLocked, type FrameItem, type Item, type ShapeItem, SEE_THROUGH_OPACITY, type ShapeKind } from "./model";
+import { canRotate } from "./rotation";
 import { allHave, contentOf, formatAll, FORMATS, isFormattable, runsOf, withContent } from "./runs";
 
 /**
@@ -24,6 +25,8 @@ export type OptionsState = {
   outline?: { width: number | null; color: string | null; dashed: boolean | null };
   /** Whether all the text in all of them has each format. */
   formats?: Record<Format, boolean>;
+  /** Only for exactly one selected item: several cannot be turned together. */
+  angle?: number;
 };
 
 const shared = <T>(values: T[]): T | null | undefined => (values.length === 0 ? undefined : values.every((v) => v === values[0]) ? values[0] : null);
@@ -99,5 +102,6 @@ export function optionsState(selected: Item[]): OptionsState {
             dashed: shared(filled.map((item) => item.lineStyle === "dashed")) ?? null,
           },
     formats: texts.length === 0 ? undefined : formats,
+    angle: selected.length === 1 && editable.length === 1 && canRotate(editable[0]) ? (editable[0].angle ?? 0) : undefined,
   };
 }

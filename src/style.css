@@ -467,11 +467,11 @@ button.danger {
   align-items: center;
 }
 
-:is(.arrange, .outline, .font-choice) {
+:is(.arrange, .outline, .rotate, .font-choice) {
   position: relative;
 }
 
-:is(.arrange-panel, .outline-panel) {
+:is(.arrange-panel, .outline-panel, .rotate-panel) {
   position: absolute;
   top: calc(100% + 6px);
   left: -8px;
@@ -487,16 +487,16 @@ button.danger {
   white-space: nowrap;
 }
 
-:is(.arrange-panel, .outline-panel)[hidden] {
+:is(.arrange-panel, .outline-panel, .rotate-panel)[hidden] {
   display: none;
 }
 
-:is(.arrange-panel, .outline-panel) > span {
+:is(.arrange-panel, .outline-panel, .rotate-panel) > span {
   color: var(--ui-muted);
   font-size: 12px;
 }
 
-:is(.arrange-panel, .outline-panel) > div {
+:is(.arrange-panel, .outline-panel, .rotate-panel) > div {
   display: flex;
   gap: 2px;
 }
@@ -534,7 +534,7 @@ button.danger {
   stroke-linejoin: round;
 }
 
-:is(.arrange-panel, .outline-panel) button {
+:is(.arrange-panel, .outline-panel, .rotate-panel) button {
   display: grid;
   place-items: center;
   width: 30px;
@@ -542,7 +542,7 @@ button.danger {
   padding: 0;
 }
 
-:is(.arrange-panel, .outline-panel) svg {
+:is(.arrange-panel, .outline-panel, .rotate-panel) svg {
   width: 16px;
   height: 16px;
   fill: none;
@@ -550,6 +550,22 @@ button.danger {
   stroke-width: 1.6;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+.rotate-panel {
+  grid-template-columns: auto auto auto;
+}
+
+.rotate-panel input {
+  width: 56px;
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--ui-border);
+  border-radius: 6px;
+  background: var(--ui-bg);
+  color: inherit;
+  font: inherit;
+  text-align: center;
 }
 
 .outline-panel > .outline-colors {
@@ -1735,11 +1751,13 @@ kbd {
   }
 
   .outline,
+  .rotate,
   .font-choice {
     position: static;
   }
 
   .outline-panel,
+  .rotate-panel,
   .font-panel {
     left: 50%;
     transform: translateX(-50%);
@@ -1815,13 +1833,19 @@ kbd {
   .toolbar button,
   .connector-route button,
   .toggle-group button:has(svg),
-  :is(.arrange-panel, .outline-panel) button {
+  :is(.arrange-panel, .outline-panel, .rotate-panel) button {
     width: 44px;
     height: 44px;
   }
 
   .text-formats button {
     min-width: 44px;
+  }
+
+  .rotate-panel input {
+    width: 72px;
+    height: 44px;
+    font-size: 16px;
   }
 
   .outline-panel > .outline-colors {

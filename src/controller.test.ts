@@ -661,6 +661,27 @@ describe("turning an item with its handle", () => {
   });
 });
 
+describe("setting an angle", () => {
+  it("turns the given item as one undo step, also when another one is selected by then", () => {
+    const { mine, theirs, store, controller } = setup();
+    store.select([theirs.id]);
+    controller.setAngle(mine.id, 47);
+    expect([mine, theirs].map(({ id }) => (store.find(id) as BoxItem).angle)).toEqual([47, undefined]);
+    store.undo();
+    expect((store.find(mine.id) as BoxItem).angle).toBeUndefined();
+  });
+
+  it("leaves locked items, frames, missing items and equal angles alone", () => {
+    const { mine, theirs, board, store, controller } = setup();
+    const frame = createBoxItem("frame", { x: 0, y: 0, w: 50, h: 50 });
+    store.commit([...store.items.map((item) => (item.id === theirs.id ? ({ ...item, locked: true } as Item) : item)), frame]);
+    const { items } = store;
+    for (const [id, angle] of [[mine.id, 0], [theirs.id, 45], [frame.id, 45], ["gone", 45]] as const) controller.setAngle(id, angle);
+    expect(store.items).toBe(items);
+    expect(board.undoManager.undoStack).toHaveLength(1);
+  });
+});
+
 describe("resizing a turned item", () => {
   it("follows its own sides", () => {
     const { mine, store, renderer } = setup();

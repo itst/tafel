@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createBoxItem } from "./model";
-import { nextStep, outerBox, rotatePoint, snapTurn, turnedAngle, turnTolerance, withAngle } from "./rotation";
+import { nextStep, outerBox, parseAngle, rotatePoint, snapTurn, turnedAngle, turnTolerance, withAngle } from "./rotation";
 
 describe("outerBox", () => {
   const box = { x: 0, y: 0, w: 200, h: 100 };
@@ -75,5 +75,16 @@ describe("turning", () => {
 
   it("finds the next 45° step on either side", () => {
     expect([nextStep(47, 1), nextStep(47, -1), nextStep(45, 1), nextStep(0, -1), nextStep(330, 1)]).toEqual([90, 45, 90, 315, 0]);
+  });
+});
+
+describe("parseAngle", () => {
+  it("reads degrees as people type them, as whole angles from 0 to 359", () => {
+    const angles = { "47": 47, "47°": 47, " -45 ": 315, "\u221245": 315, "405": 45, "12.6": 13, "12,6 °": 13, "359.7": 0, "0": 0 };
+    for (const [text, angle] of Object.entries(angles)) expect(parseAngle(text)).toBe(angle);
+  });
+
+  it("gives nothing for anything else", () => {
+    for (const text of ["", "abc", "4 5", "1e3", "9".repeat(400), "°"]) expect(parseAngle(text)).toBeUndefined();
   });
 });

@@ -590,6 +590,94 @@ describe("touching the text being edited", () => {
   });
 });
 
+describe("turning an item with its handle", () => {
+  const MIDDLE = { x: 180, y: 180 };
+  const at = (degrees: number): { clientX: number; clientY: number } => {
+    const radians = ((degrees - 90) * Math.PI) / 180;
+    return { clientX: MIDDLE.x + 108 * Math.cos(radians), clientY: MIDDLE.y + 108 * Math.sin(radians) };
+  };
+  const turn = (pointerType = "mouse") => {
+    const board = setup();
+    const { mine, store, renderer } = board;
+    store.select([mine.id]);
+    vi.advanceTimersByTime(20);
+    const send = (type: string, target: EventTarget, degrees: number, keys: PointerEventInit = {}, pointerId = 7): void => {
+      target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId, pointerType, button: 0, ...at(degrees), ...keys }));
+      vi.advanceTimersByTime(20);
+    };
+    send("pointerdown", renderer.svg.querySelector('[data-handle="rotate"]')!, 0);
+    const to = (degrees: number, keys?: PointerEventInit): number | undefined => {
+      send("pointermove", window, degrees, keys);
+      return (store.find(mine.id) as BoxItem).angle;
+    };
+    return { ...board, send, to, angle: () => (store.find(mine.id) as BoxItem).angle };
+  };
+
+  it("follows the pointer, as one undo step", () => {
+    const { to, send, angle, store } = turn();
+    expect([to(30), to(70), to(90)]).toEqual([30, 70, 90]);
+    send("pointerup", window, 90);
+    expect(angle()).toBe(90);
+    store.undo();
+    expect(angle()).toBeUndefined();
+  });
+
+  it("snaps near 45° steps with the mouse, more easily with a finger", () => {
+    const mouse = turn();
+    expect([mouse.to(43), mouse.to(41)]).toEqual([45, 41]);
+    document.body.replaceChildren();
+    const finger = turn("touch");
+    expect([finger.to(41), finger.to(38)]).toEqual([45, 38]);
+  });
+
+  it("goes freely with Alt and in 15° steps with Shift, also when pressed on the way", () => {
+    const { to } = turn();
+    expect([to(44), to(44, { altKey: true }), to(50, { shiftKey: true }), to(50)]).toEqual([45, 44, 45, 50]);
+  });
+
+  it("is undone by a second finger, which zooms instead", () => {
+    const { to, send, angle, renderer, store } = turn("touch");
+    expect(to(60)).toBe(60);
+    send("pointerdown", renderer.svg, 200, {}, 8);
+    expect(angle()).toBeUndefined();
+    send("pointermove", window, 90);
+    expect(angle()).toBeUndefined();
+    expect(store.view).not.toEqual({ x: 0, y: 0, zoom: 1 });
+  });
+
+  it("keeps the angle reached when Escape is pressed", () => {
+    const { to, angle } = turn();
+    to(60);
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    to(90);
+    expect(angle()).toBe(60);
+  });
+
+  it("does nothing on a mere click", () => {
+    const { send, angle, store } = turn();
+    send("pointerup", window, 0);
+    expect(angle()).toBeUndefined();
+    expect(store.selection.size).toBe(1);
+  });
+});
+
+describe("resizing a turned item", () => {
+  it("follows its own sides", () => {
+    const { mine, store, renderer } = setup();
+    store.commit(store.items.map((item) => (item.id === mine.id ? ({ ...item, angle: 90 } as Item) : item)));
+    store.select([mine.id]);
+    vi.advanceTimersByTime(20);
+    const send = (type: string, target: EventTarget, clientY: number): void => {
+      target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, pointerType: "mouse", button: 0, clientX: 180, clientY }));
+      vi.advanceTimersByTime(20);
+    };
+    send("pointerdown", renderer.svg.querySelector('[data-handle="e"]')!, 260);
+    send("pointermove", window, 300);
+    send("pointerup", window, 300);
+    expect(store.find(mine.id)).toMatchObject({ x: 80, y: 120, w: 200, h: 160, angle: 90 });
+  });
+});
+
 describe("double-tapping a selected item on one of its handles", () => {
   const doubleTap = (renderer: Renderer): void => {
     for (const pointerId of [1, 2]) {

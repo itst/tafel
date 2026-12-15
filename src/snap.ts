@@ -1,4 +1,5 @@
-import { containsBox, MIN_SIZE, type Box } from "./model";
+import { center, containsBox, MIN_SIZE, type Box, type Placed } from "./model";
+import { rotatePoint } from "./rotation";
 
 type Axis = "x" | "y";
 
@@ -233,6 +234,19 @@ export function resizeKeepingAspect(
   const useWidth = byWidth !== 0 && (byHeight === 0 || Math.abs(byWidth) <= Math.abs(byHeight));
   const box = scaledFromCorner(original, edges, fitted.w + (useWidth ? byWidth : byHeight));
   return { box, guides: snapBox(box, targets, 0, edges).guides, spacings: [] };
+}
+
+/**
+ * Resizes a turned item by dragging `edges`, which lie on its own sides, by `dx`/`dy` on the board. Changing its size
+ * moves the middle it turns around, so the box is placed where the opposite side or corner stays put on the board.
+ */
+export function resizeTurned(item: Placed, edges: ResizeEdges, dx: number, dy: number, keepAspect: boolean): Box {
+  const { angle = 0, ...original } = item;
+  const box: Box = { x: original.x, y: original.y, w: original.w, h: original.h };
+  const own = rotatePoint({ x: dx, y: dy }, { x: 0, y: 0 }, -angle);
+  const sized = keepAspect ? resizeKeepingAspect(box, edges, own.x, own.y, [], 0).box : resizeBox(box, edges, own.x, own.y);
+  const middle = rotatePoint(center(sized), center(box), angle);
+  return { x: middle.x - sized.w / 2, y: middle.y - sized.h / 2, w: sized.w, h: sized.h };
 }
 
 /** Whether `edges` belong to a corner handle (both axes dragged). */

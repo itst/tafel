@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createBoxItem } from "./model";
-import { outerBox, rotatePoint, withAngle } from "./rotation";
+import { nextStep, outerBox, rotatePoint, snapTurn, turnedAngle, turnTolerance, withAngle } from "./rotation";
 
 describe("outerBox", () => {
   const box = { x: 0, y: 0, w: 200, h: 100 };
@@ -43,5 +43,37 @@ describe("withAngle", () => {
   it("leaves frames straight", () => {
     const frame = createBoxItem("frame", { x: 0, y: 0, w: 100, h: 100 });
     expect(withAngle(frame, 45)).toBe(frame);
+  });
+});
+
+describe("turning", () => {
+  it("follows the pointer around the middle, from wherever it grabbed", () => {
+    const middle = { x: 0, y: 0 };
+    expect(turnedAngle(0, middle, { x: 0, y: -10 }, { x: 10, y: 0 })).toBeCloseTo(90);
+    expect(turnedAngle(30, middle, { x: 3, y: -10 }, { x: 3, y: -10 })).toBeCloseTo(30);
+  });
+
+  it("snaps to 45° steps near them, more easily with a finger or pen", () => {
+    const mouse = { even: false, free: false, tolerance: turnTolerance("mouse") };
+    const touch = { ...mouse, tolerance: turnTolerance("touch") };
+    expect(turnTolerance("pen")).toBe(turnTolerance("touch"));
+    expect(snapTurn(42, mouse)).toEqual({ angle: 45, snapped: true });
+    expect(snapTurn(41.4, mouse)).toEqual({ angle: 41, snapped: false });
+    expect(snapTurn(41, touch)).toEqual({ angle: 45, snapped: true });
+    expect(snapTurn(39.9, touch)).toEqual({ angle: 40, snapped: false });
+    expect(snapTurn(358, mouse)).toEqual({ angle: 0, snapped: true });
+    expect(snapTurn(-30, mouse)).toEqual({ angle: 330, snapped: false });
+  });
+
+  it("goes in 15° steps or freely on demand, the steps winning", () => {
+    const mouse = { even: false, free: false, tolerance: 3 };
+    expect(snapTurn(53, { ...mouse, even: true })).toEqual({ angle: 60, snapped: true });
+    expect(snapTurn(53, { ...mouse, even: true, free: true })).toEqual({ angle: 60, snapped: true });
+    expect(snapTurn(44, { ...mouse, free: true })).toEqual({ angle: 44, snapped: false });
+    expect(snapTurn(359.7, { ...mouse, free: true })).toEqual({ angle: 0, snapped: false });
+  });
+
+  it("finds the next 45° step on either side", () => {
+    expect([nextStep(47, 1), nextStep(47, -1), nextStep(45, 1), nextStep(0, -1), nextStep(330, 1)]).toEqual([90, 45, 90, 315, 0]);
   });
 });

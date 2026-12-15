@@ -1,5 +1,6 @@
 import {
   boundsOf,
+  center,
   boxFromPoints,
   clamp,
   containsBox,
@@ -45,7 +46,7 @@ import {
 import { expandGroups, groupItems, lockGroupState, setLocked, ungroupItems, unlockedIds } from "./groups";
 import { latestPerFrame } from "./frameBatch";
 import { Listeners } from "./listeners";
-import { outerBox } from "./rotation";
+import { outerBox, snapTurn, turnedAngle, turnTolerance } from "./rotation";
 import { pathFromPoints, type Overlay, type Renderer } from "./render";
 import { nearestFraction, pointAtFraction } from "./route";
 import { importImage } from "./images";
@@ -65,6 +66,7 @@ import {
   isResizeHandle,
   RESIZE_HANDLES,
   resizeBox,
+  resizeTurned,
   resizeKeepingAspect,
   snapBox,
   type ResizeEdges,
@@ -146,6 +148,14 @@ type Gesture =
       bounds: Box;
       edges: ResizeEdges;
       targets: Box[];
+      moved: boolean;
+    }
+  | {
+      /** Turning one item with its round handle; `item` is as it was when the handle was grabbed at `origin`. */
+      type: "rotate";
+      item: BoxItem;
+      origin: Point;
+      tolerance: number;
       moved: boolean;
     }
   | {
@@ -595,6 +605,7 @@ export class Controller {
     const handle = target.closest<SVGElement>("[data-handle]")?.dataset.handle;
     const units = isResizeHandle(handle) ? arrangeUnits(store.items, store.selection) : [];
     const bounds = boundsOf(units);
+    const turned = handle === "rotate" ? arrangeUnits(store.items, store.selection)[0] : undefined;
     const kind = pressGesture({
       tool: this.tool,
       button: e.button,
@@ -602,6 +613,7 @@ export class Controller {
       shift: e.shiftKey,
       spaceDown: this.spaceDown,
       onResizeHandle: isResizeHandle(handle) && bounds !== undefined,
+      onRotateHandle: turned !== undefined,
       target: !item ? "none" : isLocked(item) ? "locked" : isBoxItem(item) ? "box" : "connector",
       pencilSeen: this.pencilSeen,
     });
@@ -622,6 +634,9 @@ export class Controller {
         return;
       case "resize":
         if (bounds && isResizeHandle(handle)) this.beginResize(point, units, bounds, RESIZE_HANDLES[handle]);
+        return;
+      case "rotate":
+        if (turned) this.gesture = { type: "rotate", item: turned, origin: point, tolerance: turnTolerance(e.pointerType), moved: false };
         return;
       case "marquee": {
         const additive = e.shiftKey || this.selectSeveral;
@@ -741,6 +756,8 @@ export class Controller {
         return this.applyLabelMove(gesture, e);
       case "resize":
         return this.applyResize(gesture, e);
+      case "rotate":
+        return this.applyTurn(gesture, e);
       case "marquee":
         return this.applyMarquee(gesture, this.toWorld(e));
       case "create":
@@ -771,9 +788,9 @@ export class Controller {
   }
 
   /**
-   * How far a move, resize or label drag has dragged, in world px; undefined while it stays within the drag threshold.
+   * How far a move, resize, turn or label drag has dragged, in world px; undefined while it stays within the drag threshold.
    */
-  private dragDelta(gesture: GestureOf<"move" | "resize" | "label">, e: PointerEvent): Point | undefined {
+  private dragDelta(gesture: GestureOf<"move" | "resize" | "rotate" | "label">, e: PointerEvent): Point | undefined {
     const point = this.toWorld(e);
     const delta = { x: point.x - gesture.origin.x, y: point.y - gesture.origin.y };
     if (!gesture.moved) {
@@ -828,6 +845,7 @@ export class Controller {
     const { single, bounds, edges, targets } = gesture;
     const threshold = this.snapThreshold(e);
     const keepAspect = isCorner(edges) && (!single || keepsAspect(single));
+    if (single?.angle) return this.store.dragTo(new Map([[single.id, resizeTurned(single, edges, delta.x, delta.y, keepAspect)]]));
     const snapped = keepAspect
       ? resizeKeepingAspect(bounds, edges, delta.x, delta.y, targets, threshold)
       : snapBox(resizeBox(bounds, edges, delta.x, delta.y), targets, threshold, edges);
@@ -836,6 +854,16 @@ export class Controller {
     this.store.dragTo(
       single ? new Map([[single.id, box]]) : changedBoxes(gesture.base, scaleItems(gesture.base, gesture.ids, bounds, box)),
     );
+  }
+
+  /** Turns the item with the pointer around its middle; Shift goes in even steps, Alt turns snapping off. */
+  private applyTurn(gesture: GestureOf<"rotate">, e: PointerEvent): void {
+    if (!this.dragDelta(gesture, e)) return;
+    const { item, origin, tolerance } = gesture;
+    const turned = turnedAngle(item.angle ?? 0, center(item), origin, this.toWorld(e));
+    const { angle, snapped } = snapTurn(turned, { even: e.shiftKey, free: e.altKey, tolerance });
+    this.overlay = { turn: { id: item.id, snapped } };
+    this.store.turnTo(item.id, angle);
   }
 
   /** Dragging past the threshold turns a press on an item into a marquee rather than a click on it. */

@@ -2,6 +2,7 @@ import { arrangeUnits } from "./arrange";
 import { groupBounds } from "./groups";
 import {
   boundsOf,
+  center,
   containsBox,
   DEFAULT_LINE_WIDTH,
   fillOpacityOf,
@@ -37,7 +38,7 @@ import { RESIZE_HANDLES, type Guide, type ResizeEdges, type ResizeHandle, type S
 import type { Peer, Store } from "./store";
 import { familyOf } from "./relayFonts";
 import { ITEM_STYLES, STANDARD_FAMILY } from "./itemStyles";
-import { outerBox } from "./rotation";
+import { canRotate, outerBox, rotatePoint } from "./rotation";
 import { whenChanged } from "./memo";
 import { fitFontSizes, sameFitInput } from "./textFit";
 import type { VoteResult } from "./voting";
@@ -47,6 +48,12 @@ const SVG_NS = "http://www.w3.org/2000/svg";
 const HANDLE_SIZE = 10;
 /** Screen px of the invisible area around each handle that a finger can grab. */
 const TOUCH_HANDLE_SIZE = 36;
+/** Screen px between an item's top side and its rotate handle: clear of the resize handles and their touch areas. */
+const ROTATE_HANDLE_DISTANCE = 28;
+const TOUCH_ROTATE_HANDLE_DISTANCE = 40;
+/** Screen px the angle is shown beyond the rotate handle, where the finger on the handle does not cover it. */
+const TURN_LABEL_DISTANCE = 24;
+const TOUCH_TURN_LABEL_DISTANCE = 48;
 const MIN_SIDE_FOR_EDGE_HANDLE = 4 * HANDLE_SIZE;
 const ARROW_WIDTH = 7;
 const CURSOR_PATH = "M0 0L0 17L4.5 12.5L8 20L11 18.7L7.6 11.5L13.5 11.5Z";
@@ -104,6 +111,8 @@ export type Overlay = {
   highlight?: BoxItem;
   guides?: Guide[];
   spacings?: Spacing[];
+  /** The item being turned; `snapped` while its angle is at a step. */
+  turn?: { id: string; snapped: boolean };
 };
 
 /** The attributes that turn something drawn at the box of `placed` the way the item is turned. */
@@ -765,6 +774,25 @@ export class Renderer {
     return [...hits, ...shown.map((handle) => rect(handle, size, "handle"))];
   }
 
+  /** The round handle that turns `item`, above its top side; while it is being turned with its angle and, when snapped, a guide. */
+  private rotateHandle(item: BoxItem, turn: Overlay["turn"], coarse: boolean): SVGElement[] {
+    const distance = (coarse ? TOUCH_ROTATE_HANDLE_DISTANCE : ROTATE_HANDLE_DISTANCE) / this.zoom;
+    const x = item.x + item.w / 2;
+    const y = item.y - distance;
+    const circle = (diameter: number, className: string): SVGElement =>
+      svgElement("circle", { cx: x, cy: y, r: diameter / 2 / this.zoom, class: className, "data-handle": "rotate", ...turnOf(item) });
+    const parts: SVGElement[] = [svgElement("line", { x1: x, y1: y, x2: x, y2: item.y, class: "rotate-stem", ...turnOf(item) })];
+    if (turn?.id === item.id) {
+      if (turn.snapped) parts.push(svgElement("line", { x1: x, y1: y, x2: x, y2: item.y + item.h + distance, class: "guide", ...turnOf(item) }));
+      const beyond = (coarse ? TOUCH_TURN_LABEL_DISTANCE : TURN_LABEL_DISTANCE) / this.zoom;
+      const at = rotatePoint({ x, y: y - beyond }, center(item), item.angle ?? 0);
+      const label = svgElement("text", { class: "turn-label", transform: `translate(${at.x} ${at.y}) scale(${1 / this.zoom})`, "dominant-baseline": "central" });
+      label.textContent = `${Math.round(item.angle ?? 0)}°`;
+      parts.push(label);
+    }
+    return [...parts, ...(coarse ? [circle(TOUCH_HANDLE_SIZE, "handle handle-hit")] : []), circle(HANDLE_SIZE, "handle")];
+  }
+
   /** Outlines what made the only selected connector take its route, leaving out items this person does not get to see. */
   private renderShapers(items: Item[], selection: ReadonlySet<string>, concealed: ReadonlySet<string>): void {
     const node = selection.size === 1 ? this.nodes.get([...selection][0]) : undefined;
@@ -803,6 +831,8 @@ export class Renderer {
     if (bounds && units.length > 1) {
       children.push(svgElement("rect", { x: bounds.x, y: bounds.y, width: bounds.w, height: bounds.h, class: "selection-bounds" }));
     }
+    if (selection.size === 1 && units.length === 1 && canRotate(units[0])) children.push(...this.rotateHandle(units[0], overlay.turn, coarse));
+    this.svg.classList.toggle("turning", overlay.turn !== undefined);
     if (bounds) children.push(...this.resizeHandles(units.length === 1 ? units[0] : bounds, coarse));
     if (overlay.highlight) children.push(svgElement("rect", { ...rectOf(overlay.highlight), class: "highlight-box" }));
     for (const guide of overlay.guides ?? []) {

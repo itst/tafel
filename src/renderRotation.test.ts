@@ -80,3 +80,32 @@ describe("the selection of turned items", () => {
     expect(cursors(340)).toEqual(["ns", "nesw", "ew", "nwse"]);
   });
 });
+
+describe("the rotate handle", () => {
+  const handle = (): Element | null => renderer.svg.querySelector('circle[data-handle="rotate"]');
+  const frame: BoxItem = { ...createBoxItem("frame", { x: 0, y: 0, w: 300, h: 300 }), id: "f" };
+
+  it("sits above the middle of the top side and turns with the item", () => {
+    draw([note("a", 10, 100, 100, 80, 45)], ["a"]);
+    expect([handle()!.getAttribute("cx"), handle()!.getAttribute("cy")]).toEqual(["60", "72"]);
+    expect(handle()!.getAttribute("transform")).toBe("rotate(45 60 140)");
+  });
+
+  it("shows only for one item that can turn and is not locked", () => {
+    const line: ConnectorItem = { id: "c", kind: "connector", from: "a", to: "b", color: "#000000" };
+    const items = [frame, note("a", 0, 0), note("b", 300, 0), { ...note("l", 600, 0), locked: true as const }, line];
+    for (const [selected, shown] of [[["a"], true], [["f"], false], [["l"], false], [["c"], false], [["a", "b"], false], [["a", "c"], false]] as const) {
+      draw(items, [...selected]);
+      expect(handle() !== null).toBe(shown);
+    }
+  });
+
+  it("shows the angle while turning, and a guide only while it is snapped", () => {
+    draw([note("a", 10, 100, 100, 80, 45)], ["a"], { turn: { id: "a", snapped: true } });
+    expect(renderer.svg.querySelector(".turn-label")!.textContent).toBe("45°");
+    expect(renderer.svg.querySelector(".guide")!.getAttribute("transform")).toBe("rotate(45 60 140)");
+    draw([note("a", 10, 100)], ["a"], { turn: { id: "a", snapped: false } });
+    expect(renderer.svg.querySelector(".turn-label")!.textContent).toBe("0°");
+    expect(renderer.svg.querySelector(".guide")).toBeNull();
+  });
+});

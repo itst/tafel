@@ -1,10 +1,11 @@
 import { LOCAL_ORIGIN, type BoardDoc } from "./boardDoc";
 import { latestPerFrame } from "./frameBatch";
 import { Listeners } from "./listeners";
-import { containsBox, isBoxItem, type Box, type Item, type Point, type Tool, type View } from "./model";
+import { containsBox, isBoxItem, isLocked, type Box, type Item, type Point, type Tool, type View } from "./model";
 import type { Gather } from "./gather";
 import type { TimerState } from "./moderation";
 import { withBoxes } from "./ops";
+import { withAngle } from "./rotation";
 import { toolAllowed } from "./toolset";
 import { concealedIds, hiddenFrameIds } from "./reveal";
 
@@ -15,8 +16,11 @@ export type Peer = { id: number; name: string; color: string; cursor?: Point; mo
 
 const NONE: ReadonlySet<string> = new Set();
 
-/** A drag in progress: where the dragged items are now, and whether the board has been changed by it yet. */
-type Drag = { boxes: ReadonlyMap<string, Box>; written: boolean; nextWrite?: ReturnType<typeof setTimeout> };
+type Turn = { id: string; angle: number };
+/** A drag in progress: where the dragged items are now or how far one is turned, and whether the board has been changed by it yet. */
+type Drag = { boxes: ReadonlyMap<string, Box>; turn?: Turn; written: boolean; nextWrite?: ReturnType<typeof setTimeout> };
+
+const withTurn = (item: Item, { id, angle }: Turn): Item => (item.id === id && !isLocked(item) ? withAngle(item, angle) : item);
 
 /**
  * The open board as seen by the UI: items, view, selection, peers and undo. Items are immutable.
@@ -41,8 +45,8 @@ export class Store {
   private readonly remoteChanges = latestPerFrame<void>(() => this.emit());
   private itemsAtLastEmit?: Item[];
   private drag?: Drag;
-  /** The board's items with the dragged ones moved, kept until either changes. */
-  private dragged?: { from: Item[]; boxes: ReadonlyMap<string, Box>; items: Item[] };
+  /** The board's items with the dragged ones moved or turned, kept until either changes. */
+  private dragged?: { from: Item[]; boxes: ReadonlyMap<string, Box>; turn?: Turn; items: Item[] };
 
   constructor(id: string, board: BoardDoc, view: View) {
     this.boardKey = id;
@@ -63,9 +67,10 @@ export class Store {
   get items(): Item[] {
     const { items } = this.board;
     if (!this.drag) return items;
-    const { boxes } = this.drag;
-    if (this.dragged?.from !== items || this.dragged.boxes !== boxes) {
-      this.dragged = { from: items, boxes, items: withBoxes(items, boxes) };
+    const { boxes, turn } = this.drag;
+    if (this.dragged?.from !== items || this.dragged.boxes !== boxes || this.dragged.turn !== turn) {
+      const turned = turn && items.some((item) => item.id === turn.id && withTurn(item, turn) !== item);
+      this.dragged = { from: items, boxes, turn, items: turned ? items.map((item) => withTurn(item, turn)) : withBoxes(items, boxes) };
     }
     return this.dragged.items;
   }
@@ -182,7 +187,18 @@ export class Store {
     else this.emit();
   }
 
-  /** Writes the final position of a drag, if one is in progress. */
+  /**
+   * Turns item `id`, as part of a drag that `endDrag` or `cancelDrag` ends. Unlike positions, the angle is part of the
+   * item, so it is written only at the end: every write sends the whole item and would undo what others change in it.
+   */
+  turnTo(id: string, angle: number): void {
+    if (!this.drag) this.board.undoManager.stopCapturing();
+    this.drag ??= { boxes: new Map(), written: false };
+    this.drag.turn = { id, angle };
+    this.emit();
+  }
+
+  /** Writes the final position or angle of a drag, if one is in progress. */
   endDrag(): void {
     if (!this.drag) return;
     const { items } = this;

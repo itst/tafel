@@ -759,7 +759,8 @@ button.danger {
   stroke-width: 1;
 }
 
-.spacing-label {
+.spacing-label,
+.turn-label {
   fill: #ff2d75;
   font-size: 11px;
   font-weight: 600;
@@ -816,6 +817,22 @@ button.danger {
 .handle-hit {
   fill: transparent;
   stroke: none;
+}
+
+.handle[data-handle="rotate"] {
+  cursor: grab;
+}
+
+.turning,
+.turning .handle {
+  cursor: grabbing;
+}
+
+.rotate-stem {
+  stroke: var(--accent);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
 }
 
 .handle[data-cursor="nesw"] {

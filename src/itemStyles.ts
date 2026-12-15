@@ -23,7 +23,7 @@ export const ITEM_STYLES = `
 .label.hand { font-family: "${HANDWRITING}", "Segoe Print", Noteworthy, "Bradley Hand", cursive; }
 .label.hand, .label.named { line-height: normal; }
 .frame .cell { align-items: flex-end; padding: 0 2px 6px; }
-.frame .label { text-align: start; font-size: 15px; font-weight: 600; color: #455a64; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.frame .label { text-align: start; font-size: 28px; font-weight: 600; color: #455a64; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .sticky-body { filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.18)); }
 .shape-detail { fill: none; }
 .concealed { display: none; }

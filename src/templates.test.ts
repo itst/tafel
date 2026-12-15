@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import { frameItems } from "./frameIndex";
 import { LANGUAGES } from "./i18n";
+import { DEFAULT_SIZES, FRAME_TITLE_HEIGHT, isBoxItem, type Box, type BoxItem } from "./model";
 import { isValidItem } from "./sanitize";
 import { templates, templatesFor, translatedTemplates, welcome } from "./templates";
 
@@ -14,6 +15,41 @@ const shape = (items: RawItem[]): string[] => items.map((item) => `${String(item
 const english = templatesFor("en");
 const listed = (list: { file: string; name: string }[]): string[] => list.map((template) => `${template.file}: ${template.name}`);
 const perLanguage = [...translatedTemplates].flatMap(([language, own]) => templatesFor(language).map((template) => [language, template.file, template, own.includes(template.file)] as const));
+
+/** The frames each template has the whole group write notes into, by their place among its frames. */
+const COLLECTING: Record<string, number[]> = {
+  "01-check-in": [1, 2],
+  "02-brainstorm": [1, 2],
+  "03-retrospective": [1, 2, 3],
+  "04-lean-coffee": [0, 2, 3, 4],
+  "05-impact-effort": [0],
+  "06-now-next-later": [0, 1, 2],
+  "07-journey-map": [0, 1, 2],
+  "08-root-cause": [0, 2],
+  "09-pre-mortem": [0],
+  "10-decision": [1, 2],
+  "11-stakeholder-map": [0],
+};
+const NOTES_FOR_NINE_PEOPLE = 18;
+const NOTE_GAP = 20;
+
+const overlap = (a: Box, b: Box): boolean => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+
+/** How many notes of the default size fit into `frame` side by side, beside what the template has in it. */
+function freeNotes(frame: Box, items: BoxItem[]): number {
+  const { w, h } = DEFAULT_SIZES.sticky;
+  const taken = items.filter((item) => item.kind !== "frame" && overlap(item, frame)).map(({ x, y, w, h }): Box => ({ x, y, w, h }));
+  let count = 0;
+  for (let y = frame.y + NOTE_GAP; y + h <= frame.y + frame.h; y += NOTE_GAP) {
+    for (let x = frame.x + NOTE_GAP; x + w <= frame.x + frame.w; x += NOTE_GAP) {
+      const note = { x, y, w, h };
+      if (taken.some((box) => overlap(box, note))) continue;
+      taken.push({ x, y, w: w + NOTE_GAP, h: h + NOTE_GAP });
+      count += 1;
+    }
+  }
+  return count;
+}
 
 describe("templates", () => {
   it("offers the welcome board and the workshop templates", () => {
@@ -33,6 +69,29 @@ describe("templates", () => {
     expect(board.items.every(isValidItem)).toBe(true);
     expect(new Set(board.items.map((item) => item.id)).size).toBe(board.items.length);
     expect(frameItems(board.items).length).toBeGreaterThan(0);
+  });
+});
+
+describe("the layout of the templates", () => {
+  const boards = [
+    ...english.map((template) => ["en", template.file, template] as const),
+    ...perLanguage.map(([language, file, template]) => [language, file, template] as const),
+  ];
+
+  it.each(boards)("%s/%s leaves room for two notes each from nine people where the group writes", async (_, file, template) => {
+    const items = (await template.load()).items.filter(isBoxItem);
+    const frames = items.filter((item) => item.kind === "frame");
+    for (const index of COLLECTING[file] ?? []) {
+      expect(freeNotes(frames[index], items), frames[index].text).toBeGreaterThanOrEqual(NOTES_FOR_NINE_PEOPLE);
+    }
+  });
+
+  it.each(boards)("%s/%s keeps the frames' titles clear of everything else", async (_, _file, template) => {
+    const items = (await template.load()).items.filter(isBoxItem);
+    for (const frame of items.filter((item) => item.kind === "frame")) {
+      const title = { x: frame.x, y: frame.y - FRAME_TITLE_HEIGHT, w: frame.w, h: FRAME_TITLE_HEIGHT };
+      expect(items.filter((item) => overlap(item, title)).map((item) => item.id), frame.text).toEqual([]);
+    }
   });
 });
 

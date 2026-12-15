@@ -208,7 +208,7 @@ export const DEFAULT_SIZES: Record<CreatableKind, { w: number; h: number }> = {
 
 export const MIN_SIZE = 20;
 export const FONT_SIZES = [10, 12, 14, 16, 18, 20, 24, 28, 32, 40, 48, 64, 80, 96, 128, 160, 200];
-export const FRAME_TITLE_HEIGHT = 30;
+export const FRAME_TITLE_HEIGHT = 48;
 
 export const FILL_KINDS: ReadonlySet<Item["kind"]> = new Set(["sticky", "shape", "frame"]);
 export const STROKE_KINDS: ReadonlySet<Item["kind"]> = new Set(["text", "ink", "icon", "connector"]);

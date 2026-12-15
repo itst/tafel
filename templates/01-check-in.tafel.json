@@ -7,30 +7,30 @@
    "id": "0b493472-1af5-4006-acd5-07cae95b9054",
    "kind": "text",
    "x": 0,
-   "y": -150,
-   "w": 1200,
-   "h": 50,
+   "y": -200,
+   "w": 1880,
+   "h": 76,
    "text": "Check-in & working agreements",
    "color": "#212121",
-   "fontSize": 36
+   "fontSize": 56
   },
   {
    "id": "eb0e7d86-373f-4617-b367-2e44fe27ce52",
    "kind": "text",
    "x": 0,
-   "y": -90,
-   "w": 1200,
-   "h": 30,
+   "y": -112,
+   "w": 1880,
+   "h": 36,
    "text": "Start any session with energy, expectations and ground rules. About 20 minutes.",
    "color": "#757575",
-   "fontSize": 18
+   "fontSize": 24
   },
   {
    "id": "6c776720-7622-494f-b74d-0ca89e357c4f",
    "kind": "frame",
    "x": 0,
    "y": 0,
-   "w": 1760,
+   "w": 2840,
    "h": 260,
    "text": "1 · Energy check (3 min)",
    "color": "#eceff1"
@@ -40,11 +40,11 @@
    "kind": "text",
    "x": 20,
    "y": 16,
-   "w": 1720,
-   "h": 48,
+   "w": 2800,
+   "h": 56,
    "text": "How much energy do you bring today? Drag one dot onto the scale.",
    "color": "#757575",
-   "fontSize": 16
+   "fontSize": 20
   },
   {
    "id": "38c0d3a7-1a92-4134-a566-6ff5c74d2b7e",
@@ -196,67 +196,67 @@
    "shape": "rect",
    "x": 300,
    "y": 160,
-   "w": 200,
+   "w": 480,
    "h": 64,
    "text": "1 · Running on empty",
    "color": "#ffffff",
-   "fontSize": 15
+   "fontSize": 20
   },
   {
    "id": "c14c225a-1ce6-4617-be48-a26403800b73",
    "kind": "shape",
    "shape": "rect",
-   "x": 516,
+   "x": 800,
    "y": 160,
-   "w": 200,
+   "w": 480,
    "h": 64,
    "text": "2 · Tired",
    "color": "#ffffff",
-   "fontSize": 15
+   "fontSize": 20
   },
   {
    "id": "a55c1761-47a0-4b2a-b03a-62542b69f0f4",
    "kind": "shape",
    "shape": "rect",
-   "x": 732,
+   "x": 1300,
    "y": 160,
-   "w": 200,
+   "w": 480,
    "h": 64,
    "text": "3 · Okay",
    "color": "#ffffff",
-   "fontSize": 15
+   "fontSize": 20
   },
   {
    "id": "06b41447-f34a-4660-ba71-86d7bcc0da97",
    "kind": "shape",
    "shape": "rect",
-   "x": 948,
+   "x": 1800,
    "y": 160,
-   "w": 200,
+   "w": 480,
    "h": 64,
    "text": "4 · Good",
    "color": "#ffffff",
-   "fontSize": 15
+   "fontSize": 20
   },
   {
    "id": "3c88c7ef-7fb5-4dea-85eb-d7e5f0ee24e2",
    "kind": "shape",
    "shape": "rect",
-   "x": 1164,
+   "x": 2300,
    "y": 160,
-   "w": 200,
+   "w": 480,
    "h": 64,
    "text": "5 · Full of energy",
    "color": "#ffffff",
-   "fontSize": 15
+   "fontSize": 20
   },
   {
    "id": "3e1914d5-934e-4c00-9830-5a784df15712",
    "kind": "frame",
    "x": 0,
    "y": 330,
-   "w": 560,
-   "h": 380,
+   "w": 920,
+   "h": 800,
    "text": "2 · Expectations (7 min)",
    "color": "#eceff1"
   },
@@ -265,37 +265,37 @@
    "kind": "text",
    "x": 20,
    "y": 346,
-   "w": 520,
-   "h": 48,
+   "w": 880,
+   "h": 56,
    "text": "What would make this session worth your time? One idea per sticky.",
    "color": "#757575",
-   "fontSize": 16
+   "fontSize": 20
   },
   {
    "id": "07b351a0-1b09-4233-a5b1-792665c751a7",
    "kind": "frame",
-   "x": 600,
+   "x": 960,
    "y": 330,
-   "w": 1160,
-   "h": 380,
+   "w": 1880,
+   "h": 800,
    "text": "3 · Working agreements (10 min)",
    "color": "#eceff1"
   },
   {
    "id": "537fdd5c-4318-465a-be87-7730455c2376",
    "kind": "text",
-   "x": 620,
+   "x": 980,
    "y": 346,
-   "w": 1120,
-   "h": 48,
+   "w": 1840,
+   "h": 56,
    "text": "Propose how we work together today. Keep the ones everyone can live with.",
    "color": "#757575",
-   "fontSize": 16
+   "fontSize": 20
   },
   {
    "id": "abd23d1a-fbd2-4358-8771-7c2bbb9fb664",
    "kind": "sticky",
-   "x": 620,
+   "x": 980,
    "y": 420,
    "w": 160,
    "h": 160,
@@ -306,7 +306,7 @@
   {
    "id": "5a7e1fd2-79b7-4e5c-b54f-28b0529e3246",
    "kind": "sticky",
-   "x": 800,
+   "x": 1160,
    "y": 420,
    "w": 160,
    "h": 160,
@@ -317,7 +317,7 @@
   {
    "id": "0dbb1978-af1e-4528-adbd-c6c6f84ff1ee",
    "kind": "sticky",
-   "x": 980,
+   "x": 1340,
    "y": 420,
    "w": 160,
    "h": 160,
@@ -329,9 +329,9 @@
    "id": "389246b5-22b7-490b-8659-5c54d83b51b5",
    "kind": "frame",
    "x": 0,
-   "y": 780,
-   "w": 560,
-   "h": 300,
+   "y": 1200,
+   "w": 920,
+   "h": 440,
    "text": "Decisions",
    "color": "#e8f5e9"
   },
@@ -339,54 +339,54 @@
    "id": "9718b9dc-349a-48ec-a17e-185194fa48f2",
    "kind": "text",
    "x": 20,
-   "y": 796,
-   "w": 520,
-   "h": 48,
+   "y": 1216,
+   "w": 880,
+   "h": 56,
    "text": "What did we decide? One decision per sticky.",
    "color": "#757575",
-   "fontSize": 16
+   "fontSize": 20
   },
   {
    "id": "980ed115-e655-4e76-8d42-434b5a325c64",
    "kind": "frame",
-   "x": 600,
-   "y": 780,
-   "w": 560,
-   "h": 300,
+   "x": 960,
+   "y": 1200,
+   "w": 920,
+   "h": 440,
    "text": "Actions: who / what / by when",
    "color": "#e8f5e9"
   },
   {
    "id": "051d3a0e-35b4-464f-beb0-a4f513a62a7c",
    "kind": "text",
-   "x": 620,
-   "y": 796,
-   "w": 520,
-   "h": 48,
+   "x": 980,
+   "y": 1216,
+   "w": 880,
+   "h": 56,
    "text": "Every action needs an owner and a date.",
    "color": "#757575",
-   "fontSize": 16
+   "fontSize": 20
   },
   {
    "id": "1f123b06-8dd0-42c4-b414-57fde398fc98",
    "kind": "frame",
-   "x": 1200,
-   "y": 780,
-   "w": 560,
-   "h": 300,
+   "x": 1920,
+   "y": 1200,
+   "w": 920,
+   "h": 440,
    "text": "Parking lot",
    "color": "#fff8e1"
   },
   {
    "id": "24703663-9d0f-44c1-997d-a0682e947ac4",
    "kind": "text",
-   "x": 1220,
-   "y": 796,
-   "w": 520,
-   "h": 48,
+   "x": 1940,
+   "y": 1216,
+   "w": 880,
+   "h": 56,
    "text": "Good topics that don't belong here. Decide at the end where they go.",
    "color": "#757575",
-   "fontSize": 16
+   "fontSize": 20
   }
  ]
 }

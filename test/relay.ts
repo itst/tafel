@@ -8,6 +8,12 @@ import WebSocket from "ws";
 
 const SERVER = resolve(import.meta.dirname, "../server/server.ts");
 
+/**
+ * Loaded into every relay started here: it exits once the process that started it is gone, however that ended, as the
+ * channel between the two closes then. Without it, the relays of an aborted test run would go on forever.
+ */
+const STOP_WITH_PARENT = `data:text/javascript,${encodeURIComponent('process.once("disconnect", () => process.exit());')}`;
+
 /** A relay server running in a child process on a free port, storing boards in a fresh temporary directory. */
 export type Relay = {
   port: number;
@@ -49,9 +55,9 @@ async function spawnRelayProcess(
   env: Record<string, string> = {},
   server: string = SERVER,
 ): Promise<{ port: number; output: () => string; kill: () => Promise<void> }> {
-  const child: ChildProcess = spawn(process.execPath, [server], {
+  const child: ChildProcess = spawn(process.execPath, ["--import", STOP_WITH_PARENT, server], {
     env: { ...process.env, PORT: "0", HOST: "127.0.0.1", DATA_DIR: dir, ...(distDir ? { DIST_DIR: distDir } : {}), ...env },
-    stdio: ["ignore", "pipe", "pipe"],
+    stdio: ["ignore", "pipe", "pipe", "ipc"],
   });
   let output = "";
   const port = await new Promise<number>((resolvePort, reject) => {

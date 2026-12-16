@@ -1,32 +1,38 @@
 import { describe, expect, it } from "vitest";
 import { createBoxItem, type ShapeItem, type StickyItem } from "./model";
-import { fitFontSize, fitFontSizes, MIN_FIT_SIZE, sameFitInput } from "./textFit";
+import { fitFontSizes, MIN_FIT_SIZE, sameFitInput } from "./textFit";
 
-describe("fitFontSize", () => {
+/** The size found for a single label. */
+function fitOne(preferred: number, fits: (size: number) => boolean): number {
+  let applied = 0;
+  return fitFontSizes([preferred], (_index, size) => (applied = size), () => fits(applied))[0];
+}
+
+describe("fitFontSizes for one label", () => {
   it("keeps the preferred size when it fits", () => {
-    expect(fitFontSize(18, () => true)).toBe(18);
+    expect(fitOne(18, () => true)).toBe(18);
   });
   it("steps down through FONT_SIZES to the largest size that fits", () => {
-    expect(fitFontSize(18, (size) => size <= 14)).toBe(14);
+    expect(fitOne(18, (size) => size <= 14)).toBe(14);
   });
   it("starts below a preferred size that is not in FONT_SIZES", () => {
-    expect(fitFontSize(22, (size) => size <= 20)).toBe(20);
+    expect(fitOne(22, (size) => size <= 20)).toBe(20);
   });
   it("never goes below the minimum", () => {
-    expect(fitFontSize(48, () => false)).toBe(MIN_FIT_SIZE);
+    expect(fitOne(48, () => false)).toBe(MIN_FIT_SIZE);
   });
   it("never grows above the preferred size", () => {
     const tried: number[] = [];
-    fitFontSize(16, (size) => (tried.push(size), false));
+    fitOne(16, (size) => (tried.push(size), false));
     expect(Math.max(...tried)).toBe(16);
   });
   it("returns a preferred size below the minimum unchanged", () => {
-    expect(fitFontSize(8, () => false)).toBe(8);
+    expect(fitOne(8, () => false)).toBe(8);
   });
 });
 
 describe("fitFontSizes", () => {
-  it("picks the same sizes as fitFontSize for each entry", () => {
+  it("picks and applies the size of each entry on its own", () => {
     const limits = [18, 14, 0];
     const sizes = new Array<number>(3);
     const result = fitFontSizes(

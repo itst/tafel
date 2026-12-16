@@ -4,7 +4,7 @@ import {
   boundsOf,
   center,
   containsBox,
-  DEFAULT_LINE_WIDTH,
+  endsOf,
   fillOpacityOf,
   fontOf,
   servedFontOf,
@@ -13,9 +13,11 @@ import {
   isBoxItem,
   isLocked,
   isShapeKind,
+  lineWidthOf,
+  padded,
+  routeOf,
   type Box,
   type BoxItem,
-  type ConnectorEnds,
   type ConnectorItem,
   type CreatableKind,
   type FrameItem,
@@ -29,11 +31,12 @@ import {
 } from "./model";
 import { drawLabel } from "./labelDom";
 import { runsOf } from "./runs";
+import { arrowHeads, drawnLine } from "./arrows";
 import { lineJumps } from "./jumps";
 import { nudgeLines } from "./nudge";
-import { shapeGeometry } from "./shapes";
+import { FRAME_CORNER_RADIUS, shapeGeometry } from "./shapes";
 import { iconPaths } from "./svgIcon";
-import { ARROW_LENGTH, connectorGeometry, connectorLanes, LABEL_GAP, labelObstacles, labelSpot, type Lane, NO_LANE, outlineToward, pathData, pointAtFraction, ROUTE_PADDING, routeShapers } from "./route";
+import { connectorGeometry, connectorLanes, LABEL_GAP, labelObstacles, labelSpot, type Lane, NO_LANE, outlineToward, pathData, pointAtFraction, ROUTE_PADDING, routeShapers } from "./route";
 import { RESIZE_HANDLES, type Guide, type ResizeEdges, type ResizeHandle, type Spacing } from "./snap";
 import type { Peer, Store } from "./store";
 import { familyOf } from "./relayFonts";
@@ -55,7 +58,6 @@ const TOUCH_ROTATE_HANDLE_DISTANCE = 40;
 const TURN_LABEL_DISTANCE = 24;
 const TOUCH_TURN_LABEL_DISTANCE = 48;
 const MIN_SIDE_FOR_EDGE_HANDLE = 4 * HANDLE_SIZE;
-const ARROW_WIDTH = 7;
 const CURSOR_PATH = "M0 0L0 17L4.5 12.5L8 20L11 18.7L7.6 11.5L13.5 11.5Z";
 const CURSOR_CHAR_WIDTH = 7.2;
 const SPACING_TICK = 5;
@@ -162,7 +164,6 @@ export function pathFromPoints(points: Point[]): string {
 const layerOf = (item: Item): Exclude<Layer, "labels"> =>
   item.kind === "frame" ? "frames" : item.kind === "connector" ? "connectors" : "items";
 
-/** Renders the board as SVG, diffing items by object identity. */
 const COVER_NOTE = t("Hidden for now");
 const HIDDEN_NOTE = t("Hidden from participants");
 
@@ -172,6 +173,7 @@ function withoutConcealed(layer: SVGGElement): SVGGElement {
   return layer;
 }
 
+/** Renders the board as SVG, diffing items by object identity. */
 export class Renderer {
   readonly svg: SVGSVGElement;
   private readonly world: SVGGElement;
@@ -272,10 +274,15 @@ export class Renderer {
     this.renderVotes(this.items);
   }
 
+  /** The vote results of everything this person gets to see, on the board and in an export. */
+  private resultBadges(items: Item[], zoom: number): SVGGElement[] {
+    const { result } = this.votes;
+    return result ? voteBadges(items, result).filter(({ id }) => !this.concealed.has(id)).map((badge) => badgeMarker(badge, zoom)) : [];
+  }
+
   private renderVotes(items: Item[]): void {
-    const { round, result } = this.votes;
-    const badges = result ? voteBadges(items, result).filter((badge) => !this.concealed.has(badge.id)) : [];
-    this.resultLayer.replaceChildren(...badges.map((badge) => badgeMarker(badge, this.zoom)));
+    const { round } = this.votes;
+    this.resultLayer.replaceChildren(...this.resultBadges(items, this.zoom));
     const controls: SVGGElement[] = [];
     if (round) {
       for (const item of items) {
@@ -337,7 +344,7 @@ export class Renderer {
       svgElement(
         "g",
         { class: "vote-results" },
-        ...(this.votes.result ? voteBadges(this.items, this.votes.result).map((badge) => badgeMarker(badge, 1)) : []),
+        ...this.resultBadges(this.items, 1),
       ),
     );
     const root = svgElement(
@@ -435,7 +442,7 @@ export class Renderer {
     const nudged = nudgeLines(
       connectors.map(({ item, node, base }) => {
         const [from, to] = node.deps;
-        return { id: item.id, points: base, from, to, ends: item.ends ?? "end", routed: node.area !== undefined };
+        return { id: item.id, points: base, from, to, ends: endsOf(item), routed: node.area !== undefined };
       }),
       items,
     );
@@ -444,11 +451,11 @@ export class Renderer {
       if (samePoints(points, node.points!)) return [];
       node.points = points;
       node.jumping = false;
-      const line = drawnLine(points, item.ends ?? "end", node.deps[0], node.deps[1]);
-      const d = pathData(line, item.route ?? "straight");
+      const line = drawnLine(points, endsOf(item), node.deps[0], node.deps[1]);
+      const d = pathData(line, routeOf(item));
       node.el.querySelector(".connector-hit")!.setAttribute("d", d);
       node.el.querySelector(".connector-line")!.setAttribute("d", d);
-      node.el.querySelector(".connector-arrows")!.setAttribute("d", arrowHeads(line, item.ends ?? "end"));
+      node.el.querySelector(".connector-arrows")!.setAttribute("d", arrowHeads(line, endsOf(item)));
       return [item.id];
     });
   }
@@ -462,13 +469,13 @@ export class Renderer {
     const lines = connectors.map(({ points }) => points);
     if (lines.length === this.jumpedLines.length && lines.every((points, index) => points === this.jumpedLines[index])) return;
     this.jumpedLines = lines;
-    const drawn = connectors.map(({ item, node, points }) => drawnLine(points, item.ends ?? "end", node.deps[0], node.deps[1]));
-    const jumps = lineJumps(connectors.map(({ item }, index) => ({ points: drawn[index], rounded: item.route === "rounded", ends: item.ends ?? "end" })));
+    const drawn = connectors.map(({ item, node, points }) => drawnLine(points, endsOf(item), node.deps[0], node.deps[1]));
+    const jumps = lineJumps(connectors.map(({ item }, index) => ({ points: drawn[index], rounded: item.route === "rounded", ends: endsOf(item) })));
     connectors.forEach(({ item, node }, index) => {
       if (jumps[index].length === 0 && !node.jumping) return;
       node.jumping = jumps[index].length > 0;
       const line = node.el.querySelector(".connector-line")!;
-      const d = pathData(drawn[index], item.route ?? "straight", jumps[index]);
+      const d = pathData(drawn[index], routeOf(item), jumps[index]);
       if (line.getAttribute("d") !== d) line.setAttribute("d", d);
     });
   }
@@ -665,7 +672,7 @@ export class Renderer {
         break;
       case "frame":
         g.append(
-          svgElement("rect", { ...size, rx: 6, class: "frame-body", fill: item.color, "fill-opacity": fillOpacityOf(item), ...lineAttrs(item) }),
+          svgElement("rect", { ...size, rx: FRAME_CORNER_RADIUS, class: "frame-body", fill: item.color, "fill-opacity": fillOpacityOf(item), ...lineAttrs(item) }),
           this.textCell(item, { y: -FRAME_TITLE_HEIGHT, width: item.w, height: FRAME_TITLE_HEIGHT }),
         );
         break;
@@ -713,8 +720,8 @@ export class Renderer {
   }
 
   private buildConnector(item: ConnectorItem, from: BoxItem, to: BoxItem, items: Item[], lane: Lane): RenderedNode {
-    const route = item.route ?? "straight";
-    const ends = item.ends ?? "end";
+    const route = routeOf(item);
+    const ends = endsOf(item);
     const { points, label: middle, area, blocked } = connectorGeometry(route, from, to, items, lane, ends);
     const line = drawnLine(points, ends, from, to);
     const d = pathData(line, route);
@@ -798,7 +805,7 @@ export class Renderer {
     const node = selection.size === 1 ? this.nodes.get([...selection][0]) : undefined;
     const shapers =
       node?.item.kind === "connector"
-        ? routeShapers(node.item.route ?? "straight", node.deps[0], node.deps[1], items, node.lane, node.item.ends)
+        ? routeShapers(routeOf(node.item), node.deps[0], node.deps[1], items, node.lane, endsOf(node.item))
         : [];
     this.shaperLayer.replaceChildren(
       ...shapers
@@ -1020,14 +1027,13 @@ const samePoints = (a: Point[], b: Point[]): boolean =>
 const sameLane = (a: Lane, b: Lane): boolean =>
   a.offset === b.offset && a.at === b.at && a.loop === b.loop && a.spread === b.spread;
 
-const padded = (box: Box, p: number): Box => ({ x: box.x - p, y: box.y - p, w: box.w + 2 * p, h: box.h + 2 * p });
 
 const SHAPE_LINE_COLOR = "rgba(0, 0, 0, 0.35)";
 const FRAME_LINE_COLOR = "#b0bec5";
 
 /** The line around a shape or frame. Dashes grow with a thick line, so that gaps stay visible. */
 function lineAttrs(item: ShapeItem | FrameItem): Attrs {
-  const width = item.lineWidth ?? DEFAULT_LINE_WIDTH;
+  const width = lineWidthOf(item);
   if (width === 0) return { stroke: "none" };
   const dash = Math.max(6, width * 3);
   return {
@@ -1042,51 +1048,6 @@ function shapeBody(item: ShapeItem): SVGElement[] {
   const { path, detail } = shapeGeometry(item.shape, item.w, item.h);
   const attrs: Attrs = { class: "shape-body", fill: item.color, ...(item.fillOpacity === undefined ? {} : { "fill-opacity": item.fillOpacity }), ...lineAttrs(item) };
   return [svgElement("path", { d: path, ...attrs }), ...(detail ? [svgElement("path", { d: detail, class: "shape-detail", ...lineAttrs(item) })] : [])];
-}
-
-/** How far an outline thicker than usual reaches out of `item`. */
-const outlineReach = (item: BoxItem): number =>
-  (item.kind === "shape" || item.kind === "frame") && (item.lineWidth ?? 0) > DEFAULT_LINE_WIDTH ? item.lineWidth! / 2 : 0;
-
-/** `end` moved toward `start` by `distance`, at most half the way. */
-function pulledBack(end: Point, start: Point, distance: number): Point {
-  const length = Math.hypot(start.x - end.x, start.y - end.y);
-  if (length === 0) return end;
-  const share = Math.min(distance / length, 0.5);
-  return { x: end.x + (start.x - end.x) * share, y: end.y + (start.y - end.y) * share };
-}
-
-/** The line drawn for a connector along `points`: ends with an arrowhead stop at the outer edge of a thick outline, which would cover the tip. */
-function drawnLine(points: Point[], ends: ConnectorEnds, from: BoxItem, to: BoxItem): Point[] {
-  const atStart = ends === "both" ? outlineReach(from) : 0;
-  const atEnd = ends === "none" ? 0 : outlineReach(to);
-  if (points.length < 2 || (atStart === 0 && atEnd === 0)) return points;
-  const last = points.length - 1;
-  return points.map((p, i) => (i === 0 && atStart > 0 ? pulledBack(p, points[1], atStart) : i === last && atEnd > 0 ? pulledBack(p, points[last - 1], atEnd) : p));
-}
-
-/** Path data of a connector's arrowheads: at the end, at both ends, or none. */
-function arrowHeads(points: Point[], ends: ConnectorItem["ends"] | "end"): string {
-  if (ends === "none" || points.length < 2) return "";
-  const end = `M${arrowHead(points[points.length - 2], points[points.length - 1])}Z`;
-  return ends === "both" ? `${end}M${arrowHead(points[1], points[0])}Z` : end;
-}
-
-/** The arrowhead at `end`; on a last segment shorter than `ARROW_LENGTH` it shrinks to the segment, so it never overshoots the line. */
-function arrowHead(start: Point, end: Point): string {
-  const segment = Math.hypot(end.x - start.x, end.y - start.y);
-  const length = segment || 1;
-  const ux = (end.x - start.x) / length;
-  const uy = (end.y - start.y) / length;
-  const arrow = Math.min(ARROW_LENGTH, segment);
-  const width = (ARROW_WIDTH * arrow) / ARROW_LENGTH;
-  const baseX = end.x - ux * arrow;
-  const baseY = end.y - uy * arrow;
-  return [
-    `${end.x} ${end.y}`,
-    `${baseX - uy * width} ${baseY + ux * width}`,
-    `${baseX + uy * width} ${baseY - ux * width}`,
-  ].join("L");
 }
 
 /** An icon's paths, built one by one from its checked fields and clipped to the area it shows. */

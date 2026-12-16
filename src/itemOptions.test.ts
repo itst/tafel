@@ -104,7 +104,7 @@ describe("optionsState", () => {
   });
 
   it("hides options that apply to nothing selected and marks mixed selections", () => {
-    expect(optionsState([connector])).toEqual({ ends: "end", shape: undefined, seeThrough: undefined, font: undefined });
+    expect(optionsState([connector])).toEqual({ colors: { fill: false, stroke: true }, route: "straight", ends: "end", shape: undefined, seeThrough: undefined, font: undefined });
     const state = optionsState([shape, { ...shape, id: "2", shape: "ellipse", font: "mono" }]);
     expect(state.shape).toBeNull();
     expect(state.font).toBeNull();
@@ -116,6 +116,43 @@ describe("optionsState", () => {
     expect(optionsState([shape, applyOption(frame, { seeThrough: true })]).seeThrough).toBe(false);
     expect(optionsState([applyOption(shape, { seeThrough: true }), applyOption(frame, { seeThrough: true })]).seeThrough).toBe(true);
     expect(optionsState([frame]).shape).toBeUndefined();
+  });
+});
+
+describe("colors, text sizes and routes", () => {
+  const note = createBoxItem("sticky", { x: 0, y: 0, w: 100, h: 100 });
+  const image: Item = { id: "i", kind: "image", x: 0, y: 0, w: 1, h: 1, src: "" };
+
+  it("color what they are for and nothing else", () => {
+    expect(applyOption(note, { color: "#e53935", target: "fill" })).toEqual({ ...note, color: "#e53935" });
+    expect(applyOption(connector, { color: "#e53935", target: "stroke" })).toEqual({ ...connector, color: "#e53935" });
+    for (const [item, target] of [[note, "stroke"], [connector, "fill"], [image, "fill"], [image, "stroke"]] as const) expect(applyOption(item, { color: "#e53935", target })).toBe(item);
+    expect(applyOption(note, { color: note.kind === "sticky" ? note.color : "", target: "fill" })).toBe(note);
+    expect(optionsState([note, image]).colors).toEqual({ fill: true, stroke: false });
+    expect(optionsState([{ ...note, locked: true }, connector]).colors).toEqual({ fill: false, stroke: true });
+  });
+
+  it("step the text size up to either end", () => {
+    expect(applyOption(shape, { fontSizeStep: 1 })).toEqual({ ...shape, fontSize: 20 });
+    const [smallest, largest] = [{ ...shape, fontSize: 10 }, { ...shape, fontSize: 200 }];
+    expect(applyOption(smallest, { fontSizeStep: -1 })).toBe(smallest);
+    expect(applyOption(largest, { fontSizeStep: 1 })).toBe(largest);
+    expect(applyOption(frame, { fontSizeStep: 1 })).toBe(frame);
+    expect(optionsState([shape, frame]).fontSize).toEqual({ size: 18, smallest: false, largest: false });
+    expect(optionsState([smallest, largest]).fontSize).toEqual({ size: null, smallest: true, largest: true });
+  });
+
+  it("say nothing about the text size of locked items, which cannot change", () => {
+    expect(optionsState([{ ...shape, locked: true }]).fontSize).toBeUndefined();
+  });
+
+  it("set a route, storing nothing for the straight one", () => {
+    const angled = applyOption(connector, { route: "angled" });
+    expect(angled).toEqual({ ...connector, route: "angled" });
+    expect(applyOption(angled, { route: "angled" })).toBe(angled);
+    expect(applyOption(angled, { route: "straight" })).toEqual(connector);
+    expect(optionsState([angled, connector]).route).toBeNull();
+    expect(optionsState([shape]).route).toBeUndefined();
   });
 });
 

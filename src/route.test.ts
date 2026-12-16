@@ -15,7 +15,7 @@ import {
   selfLoop,
   straightLane,
 } from "./route";
-import { ARROW_ROOM, isObstacle, pathData, pointAtFraction, pointAtHalfLength, routeConnector, routeObstacles, routeOrthogonal, searchArea } from "./route";
+import { ARROW_ROOM, isObstacle, pathData, pointAtFraction, routeConnector, routeObstacles, routeOrthogonal, searchArea } from "./route";
 
 const b = (x: number, y: number, w: number, h: number): Box => ({ x, y, w, h });
 const pad = (box: Box, p: number): Box => ({ x: box.x - p, y: box.y - p, w: box.w + 2 * p, h: box.h + 2 * p });
@@ -105,9 +105,9 @@ describe("pathData", () => {
   });
 });
 
-describe("pointAtHalfLength", () => {
+describe("pointAtFraction", () => {
   it("finds the point at half the path length", () => {
-    expect(pointAtHalfLength([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }])).toEqual({ x: 100, y: 0 });
+    expect(pointAtFraction([{ x: 0, y: 0 }, { x: 100, y: 0 }, { x: 100, y: 100 }], 0.5)).toEqual({ x: 100, y: 0 });
   });
 });
 
@@ -324,7 +324,7 @@ describe("labelSpot on generated routes", () => {
         boxes.some((box) => intersects(pad(box, gap), b(at.x - size.w / 2, at.y - size.h / 2, size.w, size.h)));
       const clear = Array.from({ length: Math.floor(total) }, (_, at) => at).filter((at) => !covers(pointAtFraction(points, at / total), LABEL_GAP));
       const spot = labelSpot(points, NO_LANE, size, boxes);
-      const middle = pointAtHalfLength(points);
+      const middle = pointAtFraction(points, 0.5);
       if (!covers(middle, 0)) expect(spot).toEqual(middle);
       else if (clear.length > 0) {
         moved++;

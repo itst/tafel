@@ -75,3 +75,13 @@ it("leaves concealed items out of an export", () => {
   expect(svg).toContain("Hidden for now");
   expect(svg).toContain(">out<");
 });
+
+it("leaves the votes of concealed items out of an export, as on the board", () => {
+  const { renderer, draw } = setup();
+  draw(guided);
+  renderer.setVotes({ result: { round: "r", endedAt: 1, totals: { [inside.id]: 7, [outside.id]: 3 } } });
+  const badges = (svg: string): (string | undefined)[] => [...svg.matchAll(/data-vote-badge="([^"]+)"/g)].map((match) => match[1]);
+  expect(badges(renderer.exportSvg({ x: 0, y: 0, w: 1000, h: 500 }))).toEqual([outside.id]);
+  draw({});
+  expect(badges(renderer.exportSvg({ x: 0, y: 0, w: 1000, h: 500 }))).toEqual([inside.id, outside.id]);
+});

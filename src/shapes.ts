@@ -33,7 +33,8 @@ export const SHAPE_ROWS: readonly { name: string; shapes: readonly ShapeKind[] }
   { name: t("Workshop"), shapes: ["speech", "cloud", "star"] },
 ];
 
-const CORNER_RADIUS = 10;
+export const SHAPE_CORNER_RADIUS = 10;
+export const FRAME_CORNER_RADIUS = 6;
 /** Where a speech bubble's body ends and its tail begins, as a share of its height. */
 const SPEECH_BODY = 0.78;
 const STAR_INNER = 0.5;
@@ -101,7 +102,7 @@ export function cloudPath(w: number, h: number, bumps = CLOUD_BUMPS, bump = CLOU
 const rimOf = (w: number, h: number): number => Math.min(h * 0.15, w * 0.15);
 
 /** The outline, label area and connector outline of `shape` drawn in a `w` × `h` box; `radius` rounds rectangle corners. */
-export function shapeGeometry(shape: ShapeKind, w: number, h: number, radius = CORNER_RADIUS): ShapeGeometry {
+export function shapeGeometry(shape: ShapeKind, w: number, h: number, radius = SHAPE_CORNER_RADIUS): ShapeGeometry {
   const full = box(0, 0, w, h);
   switch (shape) {
     case "rect":
@@ -164,6 +165,34 @@ export function shapeGeometry(shape: ShapeKind, w: number, h: number, radius = C
       return { path: polygonPath(points), label: box(w * 0.3, h * 0.36, w * 0.4, h * 0.4), outline: points };
     }
   }
+}
+
+/** Corners of the polygon that stands for an ellipse; its sides stay within a quarter of a percent of the curve. */
+const ELLIPSE_CORNERS = 48;
+
+/** `outline`, that of something `w` × `h` large, as a polygon. */
+export function outlinePolygon(w: number, h: number, outline: ConnectorOutline): Point[] {
+  if (Array.isArray(outline)) return outline;
+  if (outline === "box") return [{ x: 0, y: 0 }, { x: w, y: 0 }, { x: w, y: h }, { x: 0, y: h }];
+  if (outline === "diamond") return [{ x: w / 2, y: 0 }, { x: w, y: h / 2 }, { x: w / 2, y: h }, { x: 0, y: h / 2 }];
+  return Array.from({ length: ELLIPSE_CORNERS }, (_, i) => {
+    const angle = (2 * Math.PI * i) / ELLIPSE_CORNERS;
+    return { x: (w / 2) * (1 + Math.cos(angle)), y: (h / 2) * (1 + Math.sin(angle)) };
+  });
+}
+
+const CORNER_STEPS = 8;
+
+/** A `w` × `h` box with corners rounded by `radius`, as a polygon. */
+export function roundedCorners(w: number, h: number, radius: number): Point[] {
+  const r = Math.max(0, Math.min(radius, w / 2, h / 2));
+  const centers = [{ x: w - r, y: h - r }, { x: r, y: h - r }, { x: r, y: r }, { x: w - r, y: r }];
+  return centers.flatMap((middle, quarter) =>
+    Array.from({ length: CORNER_STEPS + 1 }, (_, step) => {
+      const angle = ((quarter + step / CORNER_STEPS) * Math.PI) / 2;
+      return { x: middle.x + r * Math.cos(angle), y: middle.y + r * Math.sin(angle) };
+    }),
+  );
 }
 
 /** True when `p` lies inside `polygon` (even-odd rule). */

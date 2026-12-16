@@ -1,12 +1,42 @@
-import { type ConnectorEnds, DEFAULT_LINE_WIDTH, fillOpacityOf, type Font, fontOf, type Format, hasFontSize, isLocked, type FrameItem, type Item, type ShapeItem, SEE_THROUGH_OPACITY, type ShapeKind } from "./model";
+import {
+  type ConnectorEnds,
+  type ConnectorRoute,
+  DEFAULT_LINE_WIDTH,
+  endsOf,
+  fillOpacityOf,
+  FONT_SIZES,
+  type Font,
+  fontOf,
+  type Format,
+  type FrameItem,
+  hasFontSize,
+  isLocked,
+  isOutlined,
+  type Item,
+  lineWidthOf,
+  routeOf,
+  SEE_THROUGH_OPACITY,
+  type ShapeItem,
+  type ShapeKind,
+  stepFontSize,
+} from "./model";
 import { canRotate } from "./rotation";
 import { allHave, contentOf, formatAll, FORMATS, isFormattable, runsOf, withContent } from "./runs";
 
-/**
- * One choice from the context bar's item options: arrowheads, kind of shape, see-through fill and outline (shapes and
- * frames), font or a format for the whole label.
- */
-export type ItemOption = OutlineOption | { ends: ConnectorEnds } | { shape: ShapeKind } | { seeThrough: boolean } | { font: Font } | { format: Format; on: boolean };
+/** What a color is for: the fill of notes, shapes and frames, or the line or letters of the rest. */
+export type ColorTarget = "fill" | "stroke";
+
+/** One choice from the context bar, for everything selected that it applies to. */
+export type ItemOption =
+  | OutlineOption
+  | { color: string; target: ColorTarget }
+  | { fontSizeStep: 1 | -1 }
+  | { route: ConnectorRoute }
+  | { ends: ConnectorEnds }
+  | { shape: ShapeKind }
+  | { seeThrough: boolean }
+  | { font: Font }
+  | { format: Format; on: boolean };
 
 /** A choice for the line around shapes and frames; "default-outline" takes off whatever was chosen before. */
 export type OutlineOption = { lineWidth: number } | { lineColor: string } | { dashed: boolean } | "default-outline";
@@ -16,6 +46,11 @@ export type OutlineOption = { lineWidth: number } | { lineColor: string } | { da
  * applies to), `null` marks a mixed selection, otherwise the value they share.
  */
 export type OptionsState = {
+  /** Whether a color for the fill, or for lines and letters, applies to any of them. */
+  colors: Record<ColorTarget, boolean>;
+  /** The size they share, and whether any is already the smallest or largest there is to choose. */
+  fontSize?: { size: number | null; smallest: boolean; largest: boolean };
+  route?: ConnectorRoute | null;
   ends?: ConnectorEnds | null;
   shape?: ShapeKind | null;
   seeThrough?: boolean;
@@ -31,7 +66,10 @@ export type OptionsState = {
 
 const shared = <T>(values: T[]): T | null | undefined => (values.length === 0 ? undefined : values.every((v) => v === values[0]) ? values[0] : null);
 
-const isOutlinedItem = (item: Item): item is ShapeItem | FrameItem => item.kind === "shape" || item.kind === "frame";
+const COLOR_KINDS: Record<ColorTarget, ReadonlySet<Item["kind"]>> = {
+  fill: new Set(["sticky", "shape", "frame"]),
+  stroke: new Set(["text", "ink", "icon", "connector"]),
+};
 
 /** `item` with `option` applied to its outline; one that was off shows again once it gets a color or dashes. */
 function applyOutline(item: ShapeItem | FrameItem, option: OutlineOption): Item {
@@ -50,16 +88,30 @@ function applyOutline(item: ShapeItem | FrameItem, option: OutlineOption): Item 
 export function applyOption(item: Item, option: ItemOption): Item {
   if (isLocked(item)) return item;
   if (option === "default-outline" || "lineWidth" in option || "lineColor" in option || "dashed" in option) {
-    return isOutlinedItem(item) ? applyOutline(item, option) : item;
+    return isOutlined(item) ? applyOutline(item, option) : item;
+  }
+  if ("color" in option) {
+    if (item.kind === "image" || !COLOR_KINDS[option.target].has(item.kind) || item.color === option.color) return item;
+    return { ...item, color: option.color };
+  }
+  if ("fontSizeStep" in option) {
+    if (!hasFontSize(item)) return item;
+    const fontSize = stepFontSize(item.fontSize, option.fontSizeStep);
+    return fontSize === item.fontSize ? item : { ...item, fontSize };
+  }
+  if ("route" in option) {
+    if (item.kind !== "connector" || routeOf(item) === option.route) return item;
+    const { route: _previous, ...rest } = item;
+    return option.route === "straight" ? rest : { ...rest, route: option.route };
   }
   if ("ends" in option) {
-    if (item.kind !== "connector" || (item.ends ?? "end") === option.ends) return item;
+    if (item.kind !== "connector" || endsOf(item) === option.ends) return item;
     const { ends: _previous, ...rest } = item;
     return option.ends === "end" ? rest : { ...rest, ends: option.ends };
   }
   if ("shape" in option) return item.kind === "shape" && item.shape !== option.shape ? { ...item, shape: option.shape } : item;
   if ("seeThrough" in option) {
-    if ((item.kind !== "shape" && item.kind !== "frame") || fillOpacityOf(item) < 1 === option.seeThrough) return item;
+    if (!isOutlined(item) || fillOpacityOf(item) < 1 === option.seeThrough) return item;
     if (option.seeThrough) return { ...item, fillOpacity: SEE_THROUGH_OPACITY };
     if (item.kind === "frame") return { ...item, fillOpacity: 1 };
     const { fillOpacity: _previous, ...rest } = item;
@@ -83,13 +135,21 @@ export function optionsState(selected: Item[]): OptionsState {
   const connectors = editable.flatMap((item) => (item.kind === "connector" ? [item] : []));
   const shapes = editable.flatMap((item) => (item.kind === "shape" ? [item] : []));
   const labelled = editable.filter(hasFontSize);
-  const filled = editable.filter(isOutlinedItem);
+  const filled = editable.filter(isOutlined);
   const seeThrough = shared(filled.map((item) => fillOpacityOf(item) < 1));
   const font = shared(labelled.map((item) => fontOf(item) ?? null));
   const texts = editable.filter(isFormattable).map(runsOf).filter((runs) => runs.length > 0);
   const formats = Object.fromEntries(FORMATS.map((format) => [format, texts.every((runs) => allHave(runs, format))])) as Record<Format, boolean>;
+  const sizes = labelled.map((item) => item.fontSize);
+  const has = (target: ColorTarget): boolean => editable.some((item) => COLOR_KINDS[target].has(item.kind));
   return {
-    ends: shared(connectors.map((item) => item.ends ?? "end")),
+    colors: { fill: has("fill"), stroke: has("stroke") },
+    fontSize:
+      sizes.length === 0
+        ? undefined
+        : { size: shared(sizes) ?? null, smallest: Math.min(...sizes) <= FONT_SIZES[0], largest: Math.max(...sizes) >= FONT_SIZES[FONT_SIZES.length - 1] },
+    route: shared(connectors.map(routeOf)),
+    ends: shared(connectors.map(endsOf)),
     shape: shared(shapes.map((item) => item.shape)),
     seeThrough: seeThrough === undefined ? undefined : seeThrough === true,
     font,
@@ -97,7 +157,7 @@ export function optionsState(selected: Item[]): OptionsState {
       filled.length === 0
         ? undefined
         : {
-            width: shared(filled.map((item) => item.lineWidth ?? DEFAULT_LINE_WIDTH)) ?? null,
+            width: shared(filled.map(lineWidthOf)) ?? null,
             color: shared(filled.map((item) => item.lineColor ?? "")) ?? null,
             dashed: shared(filled.map((item) => item.lineStyle === "dashed")) ?? null,
           },

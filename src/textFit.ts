@@ -8,13 +8,9 @@ const candidatesFor = (preferred: number): number[] => [
   ...FONT_SIZES.filter((size) => size < preferred && size >= MIN_FIT_SIZE).reverse(),
 ];
 
-/** The largest size, starting at `preferred` and stepping down through `FONT_SIZES` to `MIN_FIT_SIZE`, for which `fits` holds. */
-export function fitFontSize(preferred: number, fits: (size: number) => boolean): number {
-  return candidatesFor(preferred).find(fits) ?? Math.min(preferred, MIN_FIT_SIZE);
-}
-
 /**
- * Fits many labels at once, in rounds: each round first `apply`s the next candidate size to every unresolved entry,
+ * Finds for each label the largest size that fits, from its `preferred` one down through `FONT_SIZES` to `MIN_FIT_SIZE`.
+ * Works on all of them at once, in rounds: each round first `apply`s the next candidate size to every unresolved entry,
  * then reads `fits` for all of them, so the browser lays out once per round instead of once per entry and step.
  * Leaves every entry at its result and returns the results.
  */

@@ -1,26 +1,21 @@
 import { $ } from "./dom";
-import type { ColorTarget, Controller } from "./controller";
+import type { Controller } from "./controller";
 import { isTypingTarget, ZOOM_STEP } from "./keys";
 import { arrangeUnits, type ArrangeAction } from "./arrange";
 import { lockGroupState } from "./groups";
-import { optionsState } from "./itemOptions";
+import { type ColorTarget, optionsState, type OptionsState } from "./itemOptions";
 import { whenChanged } from "./memo";
 import { setupShapePicker, setupShapeTool } from "./shapePicker";
 import { exportJson, exportPdf, exportPng, exportSvg, boardsIn } from "./io";
 import {
-  FILL_KINDS,
   type Font,
   namedFont,
-  FONT_SIZES,
   type FontSizedItem,
   hasFontSize,
   INK_COLORS,
-  isLocked,
   MORE_FILL_COLORS,
   MORE_INK_COLORS,
   STICKY_COLORS,
-  STROKE_KINDS,
-  type ConnectorItem,
   type ConnectorEnds,
   type ConnectorRoute,
   type Format,
@@ -148,8 +143,8 @@ function setupActions(workspace: Workspace, controller: Controller, renderer: Re
     lock: () => controller.toggleLockSelection(),
     group: () => controller.groupSelection(),
     ungroup: () => controller.ungroupSelection(),
-    "font-smaller": () => controller.stepSelectionFontSize(-1),
-    "font-larger": () => controller.stepSelectionFontSize(1),
+    "font-smaller": () => controller.setItemOption({ fontSizeStep: -1 }),
+    "font-larger": () => controller.setItemOption({ fontSizeStep: 1 }),
     "zoom-in": () => controller.zoomBy(ZOOM_STEP),
     "zoom-out": () => controller.zoomBy(1 / ZOOM_STEP),
     "zoom-reset": () => controller.resetZoom(),
@@ -239,7 +234,7 @@ function setupSwatches(target: ColorTarget, colors: string[], more: string[], co
     const button = document.createElement("button");
     button.style.background = color;
     button.title = color;
-    button.addEventListener("click", () => controller.applyColor(color, target));
+    button.addEventListener("click", () => controller.setItemOption({ color, target }));
     return button;
   };
   const panel = document.createElement("div");
@@ -296,32 +291,32 @@ function setupContextBar(store: Store, controller: Controller, renderer: Rendere
   const emptyHint = $<HTMLElement>("#empty-hint");
   const selectSeveralButton = $<HTMLButtonElement>('[data-action="select-several"]');
   controller.onSelectSeveralChange((on) => selectSeveralButton.setAttribute("aria-pressed", String(on)));
-  const renderFontSize = setupFontSize(store, renderer);
+  const renderFontSize = setupFontSize(renderer);
   const renderArrange = setupArrangePanel(store, controller);
   const renderFont = setupFontPanel(store, controller);
   const renderOutline = setupOutlinePanel(store, controller);
   const renderRotate = setupRotatePanel(store, controller);
   const renderLockGroup = setupLockGroup(store);
-  const renderRoute = setupRouteButtons(store, controller);
-  const renderOptions = setupItemOptions(store, controller);
+  const renderRoute = setupRouteButtons(controller);
+  const renderOptions = setupItemOptions(controller);
   const renderFormats = setupFormatButtons(controller);
 
-  const hasSelectedKind = (kinds: ReadonlySet<Item["kind"]>): boolean =>
-    store.items.some((item) => store.selection.has(item.id) && !isLocked(item) && kinds.has(item.kind));
   const renderSelection = whenChanged(
     (_items: Item[], _selection: ReadonlySet<string>, _tool: Tool, _route: ConnectorRoute, _ends: ConnectorEnds) => {
-      fillSwatches.hidden = !hasSelectedKind(FILL_KINDS);
-      strokeSwatches.hidden = controller.tool !== "pen" && !hasSelectedKind(STROKE_KINDS);
+      const selected = store.items.filter((item) => store.selection.has(item.id));
+      const state = optionsState(selected);
+      fillSwatches.hidden = !state.colors.fill;
+      strokeSwatches.hidden = controller.tool !== "pen" && !state.colors.stroke;
       selectionActions.hidden = store.selection.size === 0;
       editButton.hidden = !controller.canEditSelection();
-      renderFontSize();
+      renderFontSize(state, selected);
       renderArrange();
-      renderFont();
-      renderOutline();
-      renderRotate();
+      renderFont(state);
+      renderOutline(state);
+      renderRotate(state, selected);
       renderLockGroup();
-      const routeHidden = renderRoute();
-      const optionsHidden = renderOptions();
+      const routeHidden = renderRoute(state);
+      const optionsHidden = renderOptions(state);
       const formatsHidden = renderFormats();
       contextBar.hidden = fillSwatches.hidden && strokeSwatches.hidden && selectionActions.hidden && routeHidden && optionsHidden && formatsHidden;
       emptyHint.hidden = store.items.length > 0;
@@ -336,25 +331,24 @@ function setupContextBar(store: Store, controller: Controller, renderer: Rendere
 }
 
 /** The text size of the selection, with buttons that step it; returns the render function. */
-function setupFontSize(store: Store, renderer: Renderer): () => void {
+function setupFontSize(renderer: Renderer): (state: OptionsState, selected: Item[]) => void {
   const group = $<HTMLElement>(".font-size");
   const label = $<HTMLElement>("#font-size-label");
   const smaller = $<HTMLButtonElement>('[data-action="font-smaller"]');
   const larger = $<HTMLButtonElement>('[data-action="font-larger"]');
-  const selectedWithFontSize = (): FontSizedItem[] =>
-    store.items.filter((item) => store.selection.has(item.id)).filter(hasFontSize);
+  let only: FontSizedItem | undefined;
   label.addEventListener("pointerenter", () => {
-    const selected = selectedWithFontSize();
-    const only = selected.length === 1 ? selected[0] : undefined;
     const shown = only && renderer.fittedSize(only.id);
     label.title = only && shown && shown < only.fontSize ? t("Shrunk to {size} to fit", { size: shown }) : t("Text size");
   });
-  return () => {
-    const sizes = [...new Set(selectedWithFontSize().map((item) => item.fontSize))];
-    group.hidden = sizes.length === 0;
-    label.textContent = sizes.length === 1 ? String(Math.round(sizes[0])) : "–";
-    smaller.disabled = sizes.length > 0 && Math.min(...sizes) <= FONT_SIZES[0];
-    larger.disabled = sizes.length > 0 && Math.max(...sizes) >= FONT_SIZES[FONT_SIZES.length - 1];
+  return ({ fontSize }, selected) => {
+    const sized = selected.filter(hasFontSize);
+    only = sized.length === 1 ? sized[0] : undefined;
+    group.hidden = fontSize === undefined;
+    const size = fontSize?.size ?? null;
+    label.textContent = size === null ? "–" : String(Math.round(size));
+    smaller.disabled = fontSize?.smallest === true;
+    larger.disabled = fontSize?.largest === true;
   };
 }
 
@@ -366,8 +360,11 @@ function arrangeActionOf(value: string): ArrangeAction {
   return kind === "grid" ? "grid" : "same-size";
 }
 
-/** Lets `toggle` open and close `panel`, which Escape and a press outside `group` close too. Returns what opens or closes it. */
-function setupPanel(group: HTMLElement, toggle: HTMLButtonElement, panel: HTMLElement): (open: boolean) => void {
+/**
+ * Lets `toggle` open and close `panel`, which Escape, a press outside `group` and another selection close too. Returns
+ * what closes it, and what shows or hides the whole `group` whenever the selection bar is rendered.
+ */
+function setupPanel(store: Store, group: HTMLElement, toggle: HTMLButtonElement, panel: HTMLElement): { close: () => void; show: (applies: boolean) => void } {
   const setOpen = (open: boolean): void => {
     panel.hidden = !open;
     toggle.setAttribute("aria-expanded", String(open));
@@ -379,23 +376,35 @@ function setupPanel(group: HTMLElement, toggle: HTMLButtonElement, panel: HTMLEl
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape") setOpen(false);
   });
-  return setOpen;
+  let lastSelection = store.selection;
+  return {
+    close: () => setOpen(false),
+    show: (applies) => {
+      group.hidden = !applies;
+      if (store.selection !== lastSelection || !applies) setOpen(false);
+      lastSelection = store.selection;
+    },
+  };
 }
 
 /** The Font panel for selected notes, text and shapes; it closes after a choice and when the selection changes. Returns the render function. */
-function setupFontPanel(store: Store, controller: Controller): () => void {
+function setupFontPanel(store: Store, controller: Controller): (state: OptionsState) => void {
   const group = $<HTMLElement>(".font-choice");
   const panel = $<HTMLElement>(".font-panel");
   const toggle = $<HTMLButtonElement>("#font-toggle");
-  const setOpen = setupPanel(group, toggle, panel);
+  const { close, show } = setupPanel(store, group, toggle, panel);
   const wire = (button: HTMLButtonElement): void =>
     button.addEventListener("click", () => {
       controller.setItemOption({ font: button.dataset.font as Font });
-      setOpen(false);
+      close();
       toggle.focus();
     });
   const buttons = [...panel.querySelectorAll<HTMLButtonElement>("[data-font]")];
   buttons.forEach(wire);
+  let shown: OptionsState["font"];
+  const mark = (): void => {
+    for (const button of buttons) button.setAttribute("aria-pressed", String(button.dataset.font === shown));
+  };
   onRelayFonts(() => {
     const added = relayFonts().map(({ name }) => {
       const button = document.createElement("button");
@@ -408,24 +417,20 @@ function setupFontPanel(store: Store, controller: Controller): () => void {
     });
     panel.append(...added);
     buttons.push(...added);
-    render();
+    mark();
   });
-  let lastSelection = store.selection;
-  const render = (): void => {
-    const { font } = optionsState(store.items.filter((item) => store.selection.has(item.id)));
-    group.hidden = font === undefined;
-    for (const button of buttons) button.setAttribute("aria-pressed", String(button.dataset.font === font));
-    if (store.selection !== lastSelection || group.hidden) setOpen(false);
-    lastSelection = store.selection;
+  return ({ font }) => {
+    shown = font;
+    mark();
+    show(font !== undefined);
   };
-  return render;
 }
 
 /** The Outline panel for selected shapes and frames; it closes when the selection changes. Returns the render function. */
-function setupOutlinePanel(store: Store, controller: Controller): () => void {
+function setupOutlinePanel(store: Store, controller: Controller): (state: OptionsState) => void {
   const group = $<HTMLElement>(".outline");
   const panel = $<HTMLElement>(".outline-panel");
-  const setOpen = setupPanel(group, $<HTMLButtonElement>("#outline-toggle"), panel);
+  const { show } = setupPanel(store, group, $<HTMLButtonElement>("#outline-toggle"), panel);
   const widths = [...panel.querySelectorAll<HTMLButtonElement>("[data-line-width]")];
   const styles = [...panel.querySelectorAll<HTMLButtonElement>("[data-dashed]")];
   const colors = [...INK_COLORS, ...MORE_INK_COLORS].map((color) => {
@@ -441,15 +446,11 @@ function setupOutlinePanel(store: Store, controller: Controller): () => void {
   for (const button of widths) button.addEventListener("click", () => controller.setItemOption({ lineWidth: Number(button.dataset.lineWidth) }));
   for (const button of styles) button.addEventListener("click", () => controller.setItemOption({ dashed: button.dataset.dashed === "true" }));
   $<HTMLButtonElement>("#outline-default").addEventListener("click", () => controller.setItemOption("default-outline"));
-  let lastSelection = store.selection;
-  return () => {
-    const { outline } = optionsState(store.items.filter((item) => store.selection.has(item.id)));
-    group.hidden = outline === undefined;
+  return ({ outline }) => {
+    show(outline !== undefined);
     for (const button of widths) button.setAttribute("aria-pressed", String(Number(button.dataset.lineWidth) === outline?.width));
     for (const button of styles) button.setAttribute("aria-pressed", String(outline?.width !== 0 && button.dataset.dashed === String(outline?.dashed)));
     for (const button of colors) button.setAttribute("aria-pressed", String(outline?.width !== 0 && button.dataset.color === outline?.color));
-    if (store.selection !== lastSelection || group.hidden) setOpen(false);
-    lastSelection = store.selection;
   };
 }
 
@@ -458,36 +459,30 @@ function setupOutlinePanel(store: Store, controller: Controller): () => void {
  * the item that was selected when the field got the focus, also if leaving the field selects another one. Returns the
  * render function.
  */
-function setupRotatePanel(store: Store, controller: Controller): () => void {
+function setupRotatePanel(store: Store, controller: Controller): (state: OptionsState, selected: Item[]) => void {
   const group = $<HTMLElement>(".rotate");
   const panel = $<HTMLElement>(".rotate-panel");
   const input = $<HTMLInputElement>("#angle-input");
-  const setOpen = setupPanel(group, $<HTMLButtonElement>("#rotate-toggle"), panel);
+  const { show } = setupPanel(store, group, $<HTMLButtonElement>("#rotate-toggle"), panel);
   let typing: { id: string; typed: boolean } | undefined;
-  const selected = (): { id: string; angle: number } | undefined => {
-    const items = store.items.filter((item) => store.selection.has(item.id));
-    const { angle } = optionsState(items);
-    return angle === undefined ? undefined : { id: items[0].id, angle };
-  };
-  const show = (): void => {
-    if (!typing?.typed) input.value = `${Math.round(selected()?.angle ?? 0)}°`;
+  let turnable: { id: string; angle: number } | undefined;
+  const showAngle = (): void => {
+    if (!typing?.typed) input.value = `${Math.round(turnable?.angle ?? 0)}°`;
   };
   const apply = (): void => {
     const angle = typing?.typed ? parseAngle(input.value) : undefined;
     const id = typing?.id;
     if (typing) typing.typed = false;
     if (id !== undefined && angle !== undefined) controller.setAngle(id, angle);
-    show();
+    showAngle();
   };
   for (const button of panel.querySelectorAll<HTMLButtonElement>("[data-turn]")) {
     button.addEventListener("click", () => {
-      const item = selected();
-      if (item) controller.setAngle(item.id, nextStep(item.angle, button.dataset.turn === "1" ? 1 : -1));
+      if (turnable) controller.setAngle(turnable.id, nextStep(turnable.angle, button.dataset.turn === "1" ? 1 : -1));
     });
   }
   input.addEventListener("focus", () => {
-    const item = selected();
-    typing = item && { id: item.id, typed: false };
+    typing = turnable && { id: turnable.id, typed: false };
     input.select();
   });
   input.addEventListener("input", () => {
@@ -502,16 +497,14 @@ function setupRotatePanel(store: Store, controller: Controller): () => void {
     if (e.key === "Escape") {
       e.stopPropagation();
       if (typing) typing.typed = false;
-      show();
+      showAngle();
     } else apply();
     input.select();
   });
-  let lastSelection = store.selection;
-  return () => {
-    group.hidden = selected() === undefined;
-    show();
-    if (store.selection !== lastSelection || group.hidden) setOpen(false);
-    lastSelection = store.selection;
+  return ({ angle }, selected) => {
+    turnable = angle === undefined ? undefined : { id: selected[0].id, angle };
+    showAngle();
+    show(turnable !== undefined);
   };
 }
 
@@ -519,18 +512,15 @@ function setupRotatePanel(store: Store, controller: Controller): () => void {
 function setupArrangePanel(store: Store, controller: Controller): () => void {
   const group = $<HTMLElement>(".arrange");
   const panel = $<HTMLElement>(".arrange-panel");
-  const setOpen = setupPanel(group, $<HTMLButtonElement>("#arrange-toggle"), panel);
+  const { show } = setupPanel(store, group, $<HTMLButtonElement>("#arrange-toggle"), panel);
   for (const button of panel.querySelectorAll<HTMLButtonElement>("[data-arrange]")) {
     button.addEventListener("click", () => controller.arrangeSelection(arrangeActionOf(button.dataset.arrange ?? "")));
   }
   const distributeButtons = panel.querySelectorAll<HTMLButtonElement>('[data-arrange^="distribute"]');
-  let lastSelection = store.selection;
   return () => {
     const units = arrangeUnits(store.items, store.selection).length;
-    group.hidden = units < 2;
+    show(units >= 2);
     for (const button of distributeButtons) button.disabled = units < 3;
-    if (store.selection !== lastSelection || group.hidden) setOpen(false);
-    lastSelection = store.selection;
   };
 }
 
@@ -557,19 +547,15 @@ function setupLockGroup(store: Store): () => void {
  * selected connectors (none if they differ) or the one new connectors get. Returns a render function that says
  * whether the buttons are hidden.
  */
-function setupRouteButtons(store: Store, controller: Controller): () => boolean {
+function setupRouteButtons(controller: Controller): (state: OptionsState) => boolean {
   const group = $<HTMLElement>(".connector-route");
   const buttons = [...group.querySelectorAll<HTMLButtonElement>("[data-route]")];
   for (const button of buttons) {
-    button.addEventListener("click", () => controller.setConnectorRoute(button.dataset.route as ConnectorRoute));
+    button.addEventListener("click", () => controller.setItemOption({ route: button.dataset.route as ConnectorRoute }));
   }
-  return () => {
-    const connectors = store.items.filter(
-      (item): item is ConnectorItem => item.kind === "connector" && store.selection.has(item.id) && !isLocked(item),
-    );
-    group.hidden = connectors.length === 0 && controller.tool !== "connector";
-    const routes = new Set(connectors.map((item) => item.route ?? "straight"));
-    const shown = connectors.length === 0 ? controller.connectorRoute : routes.size === 1 ? [...routes][0] : undefined;
+  return ({ route }) => {
+    group.hidden = route === undefined && controller.tool !== "connector";
+    const shown = route === undefined ? controller.connectorRoute : route;
     for (const button of buttons) button.setAttribute("aria-pressed", String(button.dataset.route === shown));
     return group.hidden;
   };
@@ -602,7 +588,7 @@ function setupFormatButtons(controller: Controller): () => boolean {
  * outline (for shapes), see-through fill (for shapes and frames). Returns a render function
  * that says whether all of them are hidden.
  */
-function setupItemOptions(store: Store, controller: Controller): () => boolean {
+function setupItemOptions(controller: Controller): (state: OptionsState) => boolean {
   const endsGroup = $<HTMLElement>(".connector-ends");
   const shapeGroup = $<HTMLElement>(".shape-kind");
   const toggles = $<HTMLElement>(".item-options");
@@ -616,8 +602,7 @@ function setupItemOptions(store: Store, controller: Controller): () => boolean {
   for (const button of endButtons) button.addEventListener("click", () => controller.setItemOption({ ends: button.dataset.ends as ConnectorEnds }));
   const pressed = (button: HTMLButtonElement): boolean => button.getAttribute("aria-pressed") === "true";
   seeThrough.addEventListener("click", () => controller.setItemOption({ seeThrough: !pressed(seeThrough) }));
-  return () => {
-    const state = optionsState(store.items.filter((item) => store.selection.has(item.id)));
+  return (state) => {
     const connectorTool = controller.tool === "connector";
     endsGroup.hidden = state.ends === undefined && !connectorTool;
     const ends = state.ends === undefined ? controller.connectorEnds : state.ends;

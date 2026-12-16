@@ -47,6 +47,8 @@ export const isShapeKind = (value: unknown): value is ShapeKind => SHAPE_KINDS.s
 export type Outlined = { lineColor?: string; lineWidth?: number; lineStyle?: "dashed" | (string & {}) };
 export const DEFAULT_LINE_WIDTH = 1.5;
 export const MAX_LINE_WIDTH = 40;
+export const isOutlined = (item: Item): item is ShapeItem | FrameItem => item.kind === "shape" || item.kind === "frame";
+export const lineWidthOf = (item: Outlined): number => item.lineWidth ?? DEFAULT_LINE_WIDTH;
 /** `fillOpacity` (0.1–1) makes the fill see-through, the outline and label stay opaque; absent means opaque. */
 export type ShapeItem = Boxed & Labelled & Outlined & { kind: "shape"; shape: ShapeKind; fillOpacity?: number };
 export const MIN_FILL_OPACITY = 0.1;
@@ -87,7 +89,6 @@ export type ConnectorRoute = "straight" | "angled" | "rounded";
 export const CONNECTOR_ROUTES: readonly ConnectorRoute[] = ["straight", "angled", "rounded"];
 /** Where a connector has arrowheads: at `to` (the default, not stored), at both ends, or none (an undirected line). */
 export type ConnectorEnds = "end" | "both" | "none";
-export const CONNECTOR_ENDS: readonly ConnectorEnds[] = ["end", "both", "none"];
 export type ConnectorItem = {
   id: string;
   kind: "connector";
@@ -103,6 +104,9 @@ export type ConnectorItem = {
   /** Where someone put the label, as a fraction of the connector's length from `from`; absent means placed automatically. */
   labelAt?: number;
 };
+
+export const routeOf = (connector: ConnectorItem): ConnectorRoute => connector.route ?? "straight";
+export const endsOf = (connector: ConnectorItem): ConnectorEnds => connector.ends ?? "end";
 
 export type BoxItem = StickyItem | TextItem | ShapeItem | FrameItem | InkItem | ImageItem | IconItem;
 export type TextBearingItem = StickyItem | TextItem | ShapeItem | FrameItem;
@@ -210,9 +214,6 @@ export const MIN_SIZE = 20;
 export const FONT_SIZES = [10, 12, 14, 16, 18, 20, 24, 28, 32, 40, 48, 64, 80, 96, 128, 160, 200];
 export const FRAME_TITLE_HEIGHT = 48;
 
-export const FILL_KINDS: ReadonlySet<Item["kind"]> = new Set(["sticky", "shape", "frame"]);
-export const STROKE_KINDS: ReadonlySet<Item["kind"]> = new Set(["text", "ink", "icon", "connector"]);
-
 /** Random UUID v4; unlike `crypto.randomUUID` this also works on plain-HTTP pages. */
 export function newId(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
@@ -259,8 +260,6 @@ export function stepFontSize(size: number, step: 1 | -1): number {
   const next = step > 0 ? FONT_SIZES.find((s) => s > size) : [...FONT_SIZES].reverse().find((s) => s < size);
   return next ?? size;
 }
-
-export const hasColor = (item: Item): item is Exclude<Item, ImageItem> => item.kind !== "image";
 
 export function createBoxItem(kind: CreatableKind, box: Box, text = ""): BoxItem {
   const base = { id: newId(), ...box };
@@ -333,6 +332,12 @@ export function boundsOf(placed: Placed[]): Box | undefined {
   const right = Math.max(...boxes.map((b) => b.x + b.w));
   const bottom = Math.max(...boxes.map((b) => b.y + b.h));
   return { x, y, w: right - x, h: bottom - y };
+}
+
+/** The box around `placed`, grown by `p` on every side. */
+export function padded(placed: Placed, p: number): Box {
+  const box = outerBox(placed);
+  return { x: box.x - p, y: box.y - p, w: box.w + 2 * p, h: box.h + 2 * p };
 }
 
 /** Point where the ray from the box center toward `target` leaves the box. */

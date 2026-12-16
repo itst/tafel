@@ -53,9 +53,9 @@ describe("icons", () => {
 
   it("take their color from the stroke swatches, as one undo step", () => {
     const { store, controller } = withIcon();
-    controller.applyColor("#e53935", "fill");
+    controller.setItemOption({ color: "#e53935", target: "fill" });
     expect(store.find(ICON.id)).toMatchObject({ color: "#000000" });
-    controller.applyColor("#e53935", "stroke");
+    controller.setItemOption({ color: "#e53935", target: "stroke" });
     expect(store.find(ICON.id)).toMatchObject({ color: "#e53935" });
     store.undo();
     expect(store.find(ICON.id)).toMatchObject({ color: "#000000" });

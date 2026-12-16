@@ -7,18 +7,15 @@ import {
   createBoxItem,
   createConnector,
   DEFAULT_SIZES,
-  FILL_KINDS,
   frameBox,
   hasText,
   INK_COLORS,
-  hasFontSize,
   isBoxItem,
   isCreatableKind,
   isLocked,
   keepsAspect,
   MIN_SIZE,
   newId,
-  STROKE_KINDS,
   type Box,
   type BoxItem,
   type ConnectorEnds,
@@ -30,7 +27,6 @@ import {
   type Point,
   type Tool,
   type View,
-  stepFontSize,
 } from "./model";
 import {
   bringToFront,
@@ -88,8 +84,6 @@ import { pressGesture, pressItem } from "./press";
 import { TextEditor } from "./textEditor";
 import { applyOption, optionsState, type ItemOption } from "./itemOptions";
 import { t } from "./i18n";
-
-export type ColorTarget = "fill" | "stroke";
 
 const MIN_ZOOM = 0.1;
 const MAX_ZOOM = 4;
@@ -359,36 +353,18 @@ export class Controller {
     return { x: -x / zoom, y: -y / zoom, w: width / zoom, h: this.renderer.svg.clientHeight / zoom };
   }
 
-  applyColor(color: string, target: ColorTarget): void {
-    if (target === "stroke") this.inkColor = color;
-    const kinds = target === "fill" ? FILL_KINDS : STROKE_KINDS;
-    this.store.commit(
-      updateItems(this.store.items, this.editableSelection(), (item) =>
-        kinds.has(item.kind) && item.kind !== "image" ? { ...item, color } : item,
-      ),
-    );
-  }
-
-  /** Sets the route for new connectors and gives it to every selected unlocked connector, as one undo step. */
-  setConnectorRoute(route: ConnectorRoute): void {
-    this.connectorRoute = route;
-    const { store } = this;
-    const ids = this.editableSelection();
-    const next = updateItems(store.items, ids, (item) => {
-      if (item.kind !== "connector" || (item.route ?? "straight") === route) return item;
-      const { route: _previous, ...rest } = item;
-      return route === "straight" ? rest : { ...rest, route };
-    });
-    store.commit(next);
-    this.toolChanges.emit(this.tool);
-  }
-
-  /** Applies an item option (see `applyOption`) to the editable selection as one undo step; arrowheads also become those of new connectors. */
+  /**
+   * Applies an item option (see `applyOption`) to the editable selection as one undo step. A choice of line color, route
+   * or arrowheads also becomes that of new strokes or connectors.
+   */
   setItemOption(option: ItemOption): void {
-    if (typeof option === "object" && "ends" in option) this.connectorEnds = option.ends;
+    if (typeof option === "object") {
+      if ("target" in option && option.target === "stroke") this.inkColor = option.color;
+      if ("route" in option) this.connectorRoute = option.route;
+      if ("ends" in option) this.connectorEnds = option.ends;
+    }
     const { store } = this;
-    const next = updateItems(store.items, this.editableSelection(), (item) => applyOption(item, option));
-    store.commit(next);
+    store.commit(updateItems(store.items, this.editableSelection(), (item) => applyOption(item, option)));
     this.toolChanges.emit(this.tool);
   }
 
@@ -420,18 +396,6 @@ export class Controller {
   /** Calls `listener` when `formatState` may have changed while a label is edited, and when that starts or ends. */
   onFormatsChange(listener: () => void): void {
     this.text.onFormatsChange(listener);
-  }
-
-  /** Steps the font size of every selected note, text and shape one size up or down, as one undo step. */
-  stepSelectionFontSize(step: 1 | -1): void {
-    const { store } = this;
-    const ids = this.editableSelection();
-    if (!store.items.some((item) => ids.has(item.id) && hasFontSize(item))) return;
-    store.commit(
-      updateItems(store.items, ids, (item) =>
-        hasFontSize(item) ? { ...item, fontSize: stepFontSize(item.fontSize, step) } : item,
-      ),
-    );
   }
 
   /** Aligns, distributes, grids or equalises the selection as one undo step; does nothing if nothing would change. */
@@ -1256,7 +1220,7 @@ export class Controller {
       case "fit":
         return this.fitToContent();
       case "fontSize":
-        return this.stepSelectionFontSize(command.step);
+        return this.setItemOption({ fontSizeStep: command.step });
       case "format":
         return this.toggleFormat(command.format);
       case "delete":

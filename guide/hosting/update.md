@@ -4,7 +4,7 @@
 2. Unpack it over the old installation:
 
    ```sh
-   sudo tar -xzf tafel-server-v1.4.0.tar.gz -C /opt
+   sudo tar -xzf tafel-server-v1.5.0.tar.gz -C /opt
    ```
 
 3. Restart the relay:

@@ -1,8 +1,8 @@
 /** @vitest-environment happy-dom */
 import { expect, it } from "vitest";
+import { draw as drawBoard } from "../test/draw";
 import { createBoxItem, type ConnectorItem, type Item, type ShapeItem } from "./model";
 import { Renderer } from "./render";
-import type { Store } from "./store";
 
 const rect = (id: string, x: number, y = 0): ShapeItem => ({ ...(createBoxItem("rect", { x, y, w: 100, h: 60 }) as ShapeItem), id });
 const connector: ConnectorItem = { id: "c", kind: "connector", from: "a", to: "b", color: "#000000" };
@@ -10,7 +10,7 @@ const [a, b] = [rect("a", 0), rect("b", 300)];
 
 function drawn(...items: Item[]): (part: string) => string {
   const renderer = new Renderer(document.createElement("div"));
-  renderer.render({ items, view: { x: 0, y: 0, zoom: 1 }, selection: new Set<string>(), peers: [], concealed: new Set<string>(), covered: new Set<string>(), hiddenFrames: new Set<string>() } as unknown as Store, {});
+  drawBoard(renderer, { items });
   return (part) => renderer.svg.querySelector(`[data-id="c"] .${part}`)!.getAttribute("d")!;
 }
 

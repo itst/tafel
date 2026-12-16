@@ -1,8 +1,8 @@
 /** @vitest-environment happy-dom */
 import { beforeEach, describe, expect, it } from "vitest";
+import { draw as drawBoard } from "../test/draw";
 import { createBoxItem, type BoxItem, type ConnectorItem, type Item } from "./model";
 import { Renderer, voteBadges, type Overlay } from "./render";
-import type { Store } from "./store";
 
 const note = (id: string, x: number, y: number, w = 100, h = 80, angle?: number): BoxItem => ({
   ...createBoxItem("sticky", { x, y, w, h }, "Hello"),
@@ -16,8 +16,7 @@ beforeEach(() => {
 });
 
 function draw(items: Item[], selected: string[] = [], overlay: Overlay = {}): void {
-  const rest = { view: { x: 0, y: 0, zoom: 1 }, peers: [], concealed: new Set<string>(), covered: new Set<string>(), hiddenFrames: new Set<string>() };
-  renderer.render({ items, selection: new Set(selected), ...rest } as unknown as Store, overlay);
+  drawBoard(renderer, { items, selection: new Set(selected) }, overlay);
 }
 const attribute = (selector: string, name: string): string | null | undefined => renderer.svg.querySelector(selector)?.getAttribute(name);
 

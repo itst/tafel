@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { resolve } from "node:path";
 import { startRelay, type Relay } from "../test/relay";
+import { addNote, openBoard, reloadOnceStored } from "./board";
 
 let relay: Relay;
 test.beforeAll(async () => {
@@ -11,16 +12,8 @@ test.afterAll(async () => {
 });
 
 async function openNote(page: Page, x: number, y: number, text: string): Promise<void> {
-  await page.goto(`http://127.0.0.1:${relay.port}/`);
-  await page.locator("#boards-button").click();
-  await page.locator('#boards-menu [data-action="new-board"]').click();
-  await page.locator('#new-dialog button[value="blank"]').click();
-  await expect(page.getByRole("textbox", { name: /^(Board name|Name des Boards)$/ })).toBeFocused();
-  await page.keyboard.press("Escape");
-  await page.keyboard.press("n");
-  await page.mouse.click(x, y);
-  await page.keyboard.type(text);
-  await page.keyboard.press("Escape");
+  await openBoard(page, relay);
+  await addNote(page, x, y, text);
 }
 
 test("sets the font of a whole note, keeps its formats and the font after a reload", async ({ page }) => {
@@ -33,8 +26,7 @@ test("sets the font of a whole note, keeps its formats and the font after a relo
   await expect(page.locator(".font-panel")).toBeHidden();
   await expect(label).toHaveCSS("font-family", /^Georgia/);
   await expect(label.locator("b")).toHaveText("Good ideas");
-  await page.waitForTimeout(1000);
-  await page.reload();
+  await reloadOnceStored(page, "sticky", { typeface: "serif" });
   await expect(label).toHaveCSS("font-family", /^Georgia/);
 });
 

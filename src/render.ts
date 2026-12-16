@@ -105,6 +105,9 @@ export function voteBadges(items: Item[], result: VoteResult): VoteBadge[] {
   return badges;
 }
 
+/** What of the open board is drawn. */
+export type Drawable = Pick<Store, "items" | "view" | "selection" | "peers" | "concealed" | "covered" | "hiddenFrames">;
+
 export type Overlay = {
   marquee?: Box;
   draftBox?: { kind: CreatableKind; box: Box };
@@ -252,7 +255,7 @@ export class Renderer {
     host.append(this.svg);
   }
 
-  render(store: Store, overlay: Overlay): void {
+  render(store: Drawable, overlay: Overlay): void {
     const { items, view, selection } = store;
     this.zoom = view.zoom;
     this.world.setAttribute("transform", `translate(${view.x} ${view.y}) scale(${view.zoom})`);

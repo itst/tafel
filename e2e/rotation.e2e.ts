@@ -1,7 +1,7 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
-import { readFile } from "node:fs/promises";
+import { expect, test, type Locator } from "@playwright/test";
 import { resolve } from "node:path";
 import { startRelay, type Relay } from "../test/relay";
+import { addNote, exported, openBoard, reloadOnceStored } from "./board";
 
 let relay: Relay;
 test.beforeAll(async () => {
@@ -11,30 +11,13 @@ test.afterAll(async () => {
   await relay.stop();
 });
 
-async function openBoard(page: Page): Promise<void> {
-  await page.goto(`http://127.0.0.1:${relay.port}/`);
-  await page.locator("#boards-button").click();
-  await page.locator('#boards-menu [data-action="new-board"]').click();
-  await page.locator('#new-dialog button[value="blank"]').click();
-  await expect(page.getByRole("textbox", { name: /^(Board name|Name des Boards)$/ })).toBeFocused();
-  await page.keyboard.press("Escape");
-}
-
-async function addNote(page: Page, x: number, y: number, text: string): Promise<Locator> {
-  await page.keyboard.press("n");
-  await page.mouse.click(x, y);
-  await page.keyboard.type(text);
-  await page.keyboard.press("Escape");
-  return page.locator(".item.sticky", { hasText: text });
-}
-
 const middleOf = async (locator: Locator): Promise<{ x: number; y: number }> => {
   const box = (await locator.boundingBox())!;
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 };
 
 test("turns a note with its handle, snapping to 45°, and exactly by typing, and keeps both", async ({ page }) => {
-  await openBoard(page);
+  await openBoard(page, relay);
   const first = await addNote(page, 500, 400, "first");
   const second = await addNote(page, 900, 400, "second");
   await first.click();
@@ -79,22 +62,18 @@ test("turns a note with its handle, snapping to 45°, and exactly by typing, and
   await page.keyboard.press("ControlOrMeta+a");
   await page.keyboard.type("first edited");
   await page.keyboard.press("Escape");
-  await page.waitForTimeout(1000);
-  await page.reload();
+  await reloadOnceStored(page, "sticky", { text: "first edited", angle: 47 });
   const edited = page.locator(".item.sticky", { hasText: "first edited" });
   await expect(edited).toHaveAttribute("transform", /rotate\(47 /);
   await edited.click();
   await page.screenshot({ path: "e2e/results/rotate-desktop.png" });
-  await page.locator("#boards-button").click();
-  const download = page.waitForEvent("download");
-  await page.locator('[data-action="export-svg"]').click();
-  expect(await readFile(await (await download).path(), "utf8")).toContain("rotate(47 ");
+  expect((await exported(page, "svg")).toString()).toContain("rotate(47 ");
 });
 
 test("the rotate panel fits on a small phone, also in German", async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 360, height: 667 }, hasTouch: true, isMobile: true, locale: "de-DE" });
   const page = await context.newPage();
-  await openBoard(page);
+  await openBoard(page, relay);
   await page.keyboard.press("n");
   await page.mouse.click(180, 400);
   await page.keyboard.press("Escape");

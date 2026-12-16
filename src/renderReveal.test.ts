@@ -1,8 +1,8 @@
 /** @vitest-environment happy-dom */
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { draw as drawBoard } from "../test/draw";
 import { createBoxItem, createConnector, type Item } from "./model";
 import { Renderer } from "./render";
-import type { Store } from "./store";
 
 beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(100);
@@ -15,15 +15,11 @@ const inside = createBoxItem("sticky", { x: 20, y: 20, w: 100, h: 100 }, "in");
 const outside = createBoxItem("sticky", { x: 800, y: 20, w: 100, h: 100 }, "out");
 const link = { ...createConnector(inside.id, outside.id), label: "why" };
 const items: Item[] = [frame, inside, outside, link];
-const NONE: ReadonlySet<string> = new Set();
 
 function setup() {
   const renderer = new Renderer(document.createElement("div"));
   const draw = (session: { concealed?: ReadonlySet<string>; covered?: ReadonlySet<string>; hiddenFrames?: ReadonlySet<string> }, drawn = items): void =>
-    renderer.render(
-      { items: drawn, view: { x: 0, y: 0, zoom: 1 }, selection: new Set<string>(), peers: [], concealed: NONE, covered: NONE, hiddenFrames: NONE, ...session } as unknown as Store,
-      {},
-    );
+    drawBoard(renderer, { items: drawn, ...session });
   const nodes = (id: string): Element[] => [...renderer.svg.querySelectorAll(`[data-id="${id}"]`)];
   const note = (): string | undefined => renderer.svg.querySelector(`[data-id="${frame.id}"] .frame-note`)?.textContent ?? undefined;
   return { renderer, draw, nodes, note };

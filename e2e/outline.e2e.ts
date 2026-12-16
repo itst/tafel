@@ -1,7 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
-import { readFile } from "node:fs/promises";
+import { expect, test } from "@playwright/test";
 import { resolve } from "node:path";
 import { startRelay, type Relay } from "../test/relay";
+import { exported, openBoard, reloadOnceStored } from "./board";
 
 let relay: Relay;
 test.beforeAll(async () => {
@@ -11,17 +11,8 @@ test.afterAll(async () => {
   await relay.stop();
 });
 
-async function openBoard(page: Page): Promise<void> {
-  await page.goto(`http://127.0.0.1:${relay.port}/`);
-  await page.locator("#boards-button").click();
-  await page.locator('#boards-menu [data-action="new-board"]').click();
-  await page.locator('#new-dialog button[value="blank"]').click();
-  await expect(page.getByRole("textbox", { name: /^(Board name|Name des Boards)$/ })).toBeFocused();
-  await page.keyboard.press("Escape");
-}
-
 test("sets the outline of a shape and a frame, keeps it after a reload and exports it", async ({ page }) => {
-  await openBoard(page);
+  await openBoard(page, relay);
   await page.keyboard.press("f");
   await page.mouse.move(300, 250);
   await page.mouse.down();
@@ -51,21 +42,17 @@ test("sets the outline of a shape and a frame, keeps it after a reload and expor
   await page.locator("#outline-toggle").click();
   await page.locator('[data-line-width="0"]').click();
   await expect(frame).toHaveCSS("stroke", "none");
-  await page.waitForTimeout(1000);
-  await page.reload();
+  await reloadOnceStored(page, "frame", { lineWidth: 0 });
   await expect(body).toHaveAttribute("stroke", "#e53935");
   await expect(frame).toHaveAttribute("stroke", "none");
-  await page.locator("#boards-button").click();
-  const download = page.waitForEvent("download");
-  await page.locator('[data-action="export-svg"]').click();
-  const svg = await readFile(await (await download).path(), "utf8");
+  const svg = (await exported(page, "svg")).toString();
   expect(svg).toMatch(/class="shape-body"[^>]*stroke="#e53935"[^>]*stroke-width="6"/);
 });
 
 test("the outline panel fits on a small phone, also in German", async ({ browser }) => {
   const context = await browser.newContext({ viewport: { width: 360, height: 667 }, hasTouch: true, isMobile: true, locale: "de-DE" });
   const page = await context.newPage();
-  await openBoard(page);
+  await openBoard(page, relay);
   await page.keyboard.press("r");
   await page.mouse.click(180, 560);
   await page.keyboard.press("Escape");

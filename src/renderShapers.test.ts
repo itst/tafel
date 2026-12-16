@@ -1,8 +1,8 @@
 /** @vitest-environment happy-dom */
 import { expect, it } from "vitest";
+import { draw as drawBoard } from "../test/draw";
 import { createBoxItem, type ConnectorItem, type Item } from "./model";
 import { Renderer } from "./render";
-import type { Store } from "./store";
 
 const rect = (id: string, x: number, y: number, w = 100, h = 60): Item => ({ ...createBoxItem("rect", { x, y, w, h }), id });
 const connector = (id: string, to: string): ConnectorItem => ({ id, kind: "connector", from: "a", to, color: "#000000", route: "angled" });
@@ -11,7 +11,7 @@ const items = [rect("a", 0, 0), rect("wall", 200, -40, 60, 140), rect("b", 400, 
 it("outlines what shaped the route of a single selected connector, except items hidden from this person", () => {
   const renderer = new Renderer(document.createElement("div"));
   const outlined = (selection: string[], drawn = items, concealed: string[] = []): (string | null)[] => {
-    renderer.render({ items: drawn, view: { x: 0, y: 0, zoom: 1 }, selection: new Set(selection), peers: [], concealed: new Set(concealed), covered: new Set<string>(), hiddenFrames: new Set<string>() } as unknown as Store, {});
+    drawBoard(renderer, { items: drawn, selection: new Set(selection), concealed: new Set(concealed) });
     return [...renderer.svg.querySelectorAll(".route-shaper")].map((el) => el.getAttribute("x"));
   };
   expect(outlined([])).toEqual([]);

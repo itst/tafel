@@ -1,8 +1,8 @@
 /** @vitest-environment happy-dom */
 import { expect, it } from "vitest";
+import { draw as drawBoard } from "../test/draw";
 import { createBoxItem, type ConnectorItem, type Item } from "./model";
 import { Renderer } from "./render";
-import type { Store } from "./store";
 
 const rect = (id: string, x: number, y: number): Item => ({ ...createBoxItem("rect", { x, y, w: 100, h: 60 }), id });
 const connector = (id: string, from: string, to: string): ConnectorItem => ({ id, kind: "connector", from, to, color: "#000000", route: "angled" });
@@ -12,7 +12,7 @@ const [up, down] = [connector("1", "a", "up"), connector("2", "a", "down")];
 it("draws connectors that share a path apart, together with their hit areas, and back when one goes", () => {
   const renderer = new Renderer(document.createElement("div"));
   const draw = (items: Item[]): void =>
-    renderer.render({ items, view: { x: 0, y: 0, zoom: 1 }, selection: new Set<string>(), peers: [], concealed: new Set<string>(), covered: new Set<string>(), hiddenFrames: new Set<string>() } as unknown as Store, {});
+    drawBoard(renderer, { items });
   const path = (id: string, part: string): string => renderer.svg.querySelector(`[data-id="${id}"] .${part}`)!.getAttribute("d")!;
   draw([...boxes, up]);
   const alone = path("1", "connector-line");

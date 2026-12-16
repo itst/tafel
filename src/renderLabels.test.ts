@@ -1,8 +1,8 @@
 /** @vitest-environment happy-dom */
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { draw as drawBoard } from "../test/draw";
 import { createBoxItem, type ConnectorItem, type Item, type Run } from "./model";
 import { Renderer } from "./render";
-import type { Store } from "./store";
 
 beforeEach(() => {
   // happy-dom has no layout, so every label gets this size
@@ -19,7 +19,7 @@ const connector: ConnectorItem = { id: "line", kind: "connector", from: "from", 
 function setup() {
   const renderer = new Renderer(document.createElement("div"));
   const draw = (items: Item[], zoom = 1): void =>
-    renderer.render({ items, view: { x: 0, y: 0, zoom }, selection: new Set<string>(), peers: [], concealed: new Set<string>(), covered: new Set<string>(), hiddenFrames: new Set<string>() } as unknown as Store, {});
+    drawBoard(renderer, { items, view: { x: 0, y: 0, zoom } });
   const labelY = (): number => {
     const box = renderer.svg.querySelector(".connector-label-box")!;
     return Number(box.getAttribute("y")) + Number(box.getAttribute("height")) / 2;

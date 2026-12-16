@@ -1,9 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { namedFont } from "../src/model";
 import { blockFont } from "../test/blockFont";
 import { startRelay, type Relay } from "../test/relay";
+import { addNote, exported, openBoard, reloadOnceStored } from "./board";
 
 const NAMES = ["Company Sans", 'Größe & "Co"; x\\y'];
 let dir: string;
@@ -22,16 +24,8 @@ test.afterAll(async () => {
 });
 
 async function openText(page: Page): Promise<void> {
-  await page.goto(`http://127.0.0.1:${relay.port}/`);
-  await page.locator("#boards-button").click();
-  await page.locator('#boards-menu [data-action="new-board"]').click();
-  await page.locator('#new-dialog button[value="blank"]').click();
-  await expect(page.getByRole("textbox", { name: /^(Board name|Name des Boards)$/ })).toBeFocused();
-  await page.keyboard.press("Escape");
-  await page.keyboard.press("n");
-  await page.mouse.click(640, 400);
-  await page.keyboard.type("iiii");
-  await page.keyboard.press("Escape");
+  await openBoard(page, relay);
+  await addNote(page, 640, 400, "iiii");
 }
 
 const textWidth = (page: Page): Promise<number> =>
@@ -60,13 +54,6 @@ const longestDarkRow = (page: Page, png: string): Promise<number> =>
     return longest;
   }, png);
 
-async function exported(page: Page, format: "png" | "svg"): Promise<Buffer> {
-  await page.locator("#boards-button").click();
-  const download = page.waitForEvent("download");
-  await page.locator(`[data-action="export-${format}"]`).click();
-  return readFile(await (await download).path());
-}
-
 for (const name of NAMES) {
   test(`shows text in the relay's font ${name}, also after a reload and in a PNG, and only names it in an SVG`, async ({ page }) => {
     const problems: string[] = [];
@@ -80,8 +67,7 @@ for (const name of NAMES) {
     await page.locator("#font-toggle").click();
     await page.locator(".font-panel button", { hasText: name }).click();
     await expect.poll(() => textWidth(page)).toBeCloseTo(4, 0);
-    await page.waitForTimeout(1000);
-    await page.reload();
+    await reloadOnceStored(page, "sticky", { typeface: namedFont(name) });
     await expect.poll(() => textWidth(page)).toBeCloseTo(4, 0);
     const after = await longestDarkRow(page, `data:image/png;base64,${(await exported(page, "png")).toString("base64")}`);
     expect(before).toBeLessThan(20);

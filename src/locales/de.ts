@@ -363,6 +363,7 @@ export const de: Dictionary = {
   "Server access token": "Zugangstoken des Servers",
   "At least 12 characters": "Mindestens 12 Zeichen",
   "Only if your server requires one": "Nur wenn dein Server eines verlangt",
+  "Privacy policy": "Datenschutzerklärung",
   "Create link": "Link erstellen",
   "Share link": "Link teilen",
   "Send the password separately from the link. It cannot be recovered.": "Schicke das Passwort getrennt vom Link. Es lässt sich nicht wiederherstellen.",

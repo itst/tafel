@@ -1422,6 +1422,16 @@ dialog input {
   overflow-wrap: anywhere;
 }
 
+.privacy-policy a {
+  color: inherit;
+}
+
+@media (hover: hover) {
+  .privacy-policy a:hover {
+    color: var(--ui-text);
+  }
+}
+
 #top-notices {
   position: fixed;
   left: 16px;

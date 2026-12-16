@@ -46,7 +46,7 @@ tar -xzf tafel-server-v1.4.0.tar.gz        # from the latest release; creates ta
 DATA_DIR=/tmp/tafel-data node tafel/server.js
 ```
 
-Then open `http://127.0.0.1:8787`. Installing it for real, with systemd, Caddy or nginx, tokens, settings and maintenance, is in [Run your own server](https://itst.github.io/tafel/hosting/requirements).
+Then open `http://127.0.0.1:8787`. Installing it for real, with systemd, Caddy or nginx, tokens, settings and maintenance, is in [Run your own server](https://itst.github.io/tafel/hosting/requirements). If you run it for others, set `PRIVACY_URL` to the address of your privacy policy, and the app links to it.
 
 ## Security
 

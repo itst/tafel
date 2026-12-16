@@ -46,6 +46,11 @@ describe("parseServerConfig", () => {
     for (const movedTo of ["javascript:alert(1)", "new.example", 5, null]) expect(parseServerConfig({ movedTo })).not.toHaveProperty("movedTo");
   });
 
+  it("keeps the address of the privacy policy only if it is a web address", () => {
+    expect(parseServerConfig({ privacyUrl: "https://example.org/privacy.html" }).privacyUrl).toBe("https://example.org/privacy.html");
+    for (const privacyUrl of ["javascript:alert(1)", "example.org", 5, null]) expect(parseServerConfig({ privacyUrl })).not.toHaveProperty("privacyUrl");
+  });
+
   it("keeps fonts with a name and files named as the relay names them", () => {
     const file = "0123456789abcdef.woff2";
     const good = { name: 'A "b"', regular: file, bold: "fedcba9876543210.ttf" };

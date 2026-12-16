@@ -132,6 +132,11 @@ const MOVED_TO = webAddress(process.env.MOVED_TO);
 if (process.env.MOVED_TO && !MOVED_TO) {
   throw new Error(`MOVED_TO must be a full address such as https://example.org/app/, got "${process.env.MOVED_TO}"`);
 }
+/** The privacy policy of whoever runs this relay; the app links to it. */
+const PRIVACY_URL = webAddress(process.env.PRIVACY_URL);
+if (process.env.PRIVACY_URL && !PRIVACY_URL) {
+  throw new Error(`PRIVACY_URL must be a full address such as https://example.org/privacy.html, got "${process.env.PRIVACY_URL}"`);
+}
 /** Fonts of whoever runs this relay, for the font menu; see `findFonts`. */
 const FONTS: Fonts = process.env.FONTS_DIR ? await findFonts(resolve(process.env.FONTS_DIR), console.log) : { offered: [], files: new Map() };
 const HANDWRITING_FONT = await findHandwriting(join(DIST_DIR, "handwriting"), FONTS.files);
@@ -957,6 +962,7 @@ async function respond(request: IncomingMessage, response: ServerResponse): Prom
         boardRetentionDays: BOARD_RETENTION_DAYS,
         ...(NOTICE ? { notice: NOTICE } : {}),
         ...(MOVED_TO && new URL(MOVED_TO).host !== safeHost(request).toLowerCase() ? { movedTo: MOVED_TO } : {}),
+        ...(PRIVACY_URL ? { privacyUrl: PRIVACY_URL } : {}),
         ...(FONTS.offered.length > 0 ? { fonts: FONTS.offered } : {}),
         ...(HANDWRITING_FONT ? { handwriting: HANDWRITING_FONT } : {}),
         ...(await liveVersion()),

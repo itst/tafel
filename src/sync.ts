@@ -25,7 +25,7 @@ export const servedByServer = (): boolean => location.protocol === "http:" || lo
 export const syncAvailable = (): boolean => servedByServer() && window.isSecureContext;
 
 /** What the relay reports about itself, including the live `Version`; a field is absent when the server does not say. */
-export type ServerConfig = Version & { createTokenRequired?: boolean; boardRetentionDays?: number; notice?: string; movedTo?: string; fonts?: ServedFont[]; handwriting?: ServedFont };
+export type ServerConfig = Version & { createTokenRequired?: boolean; boardRetentionDays?: number; notice?: string; movedTo?: string; privacyUrl?: string; fonts?: ServedFont[]; handwriting?: ServedFont };
 
 /** `value` as a font with only its well-formed files, or nothing without a name or a regular style. */
 function parseFont(value: unknown): ServedFont[] {
@@ -40,9 +40,10 @@ function parseFont(value: unknown): ServedFont[] {
 /** Keeps only the well-formed fields of a `/config` answer. */
 export function parseServerConfig(value: unknown): ServerConfig {
   if (typeof value !== "object" || value === null) return {};
-  const { createTokenRequired, boardRetentionDays: days, notice, movedTo, fonts, handwriting } = value as Record<string, unknown>;
+  const { createTokenRequired, boardRetentionDays: days, notice, movedTo, privacyUrl, fonts, handwriting } = value as Record<string, unknown>;
   const noticeText = typeof notice === "string" ? notice.trim().slice(0, MAX_NOTICE) : "";
   const newAddress = webAddress(movedTo);
+  const policyAddress = webAddress(privacyUrl);
   const [parsedHandwriting] = parseFont(handwriting);
   const parsedFonts = Array.isArray(fonts) ? fonts.flatMap(parseFont) : [];
   return {
@@ -50,6 +51,7 @@ export function parseServerConfig(value: unknown): ServerConfig {
     ...(parsedHandwriting ? { handwriting: parsedHandwriting } : {}),
     ...(noticeText ? { notice: noticeText } : {}),
     ...(newAddress ? { movedTo: newAddress } : {}),
+    ...(policyAddress ? { privacyUrl: policyAddress } : {}),
     ...(typeof createTokenRequired === "boolean" ? { createTokenRequired } : {}),
     ...(typeof days === "number" && Number.isInteger(days) && days > 0 ? { boardRetentionDays: days } : {}),
     ...parseVersion(value),

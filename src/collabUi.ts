@@ -18,6 +18,14 @@ import { locale, t, tn } from "./i18n";
 
 const CURSOR_THROTTLE_MS = 50;
 
+/** Links to the privacy policy of whoever runs the relay, wherever the page has a place for it. */
+function showPrivacyPolicy(address: string): void {
+  for (const paragraph of document.querySelectorAll<HTMLElement>(".privacy-policy")) {
+    paragraph.querySelector("a")!.href = address;
+    paragraph.hidden = false;
+  }
+}
+
 const STATUS_LABELS: Record<SyncStatus, string> = {
   connecting: t("Connecting…"),
   online: t("Live"),
@@ -132,12 +140,13 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
     (answer) => {
       config = answer;
       offerRelayFonts(answer.fonts ?? [], answer.handwriting);
-      const { createTokenRequired, boardRetentionDays, label, notice, movedTo } = answer;
+      const { createTokenRequired, boardRetentionDays, label, notice, movedTo, privacyUrl } = answer;
       if (movedTo) showMovedBar(workspace, movedTo);
       for (const paragraph of document.querySelectorAll<HTMLElement>(".operator-notice")) {
         setText(paragraph, notice ?? "");
         setHidden(paragraph, !notice);
       }
+      if (privacyUrl) showPrivacyPolicy(privacyUrl);
       renderNotice();
       tokenLabel.hidden = createTokenRequired === false;
       if (label) {

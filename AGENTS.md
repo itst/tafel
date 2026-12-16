@@ -147,7 +147,7 @@ One pointer drives a gesture; other presses are ignored meanwhile (palm rejectio
 - Backlog: broadcasts are encoded once and shared by all recipients. A client whose unsent data would exceed its welcome plus `MAX_BACKLOG_BYTES` (2 × `MAX_MESSAGE_BYTES`) receives more slowly than the board changes and is disconnected; it resyncs on reconnect.
 - A logged-in client can send `delete`: the relay takes the board down (`takeDown`) and deletes its files for good, not into the trash. `SyncClient.deleteBoard` resolves true on the `missing` that follows, false after 5 s (older relays ignore the message). `Workspace.reshare` uses it: delete the old board, copy the document under a new id, share the copy, drop the old local record; if sharing fails the copy stays as a local board.
 - `admin/boards` (only with `ADMIN_TOKEN`; `Authorization: Bearer`, compared in constant time, failures limited like wrong passwords but counted apart from them): `GET` lists ids, sizes, times, connections and trash state, `DELETE …/<id>` trashes a live board or purges a trashed one, `POST …/<id>/restore` restores. Matched by suffix like `/config`, answered `no-store`.
-- `GET /config` returns `createTokenRequired`, `boardRetentionDays`, the live `build`/`label`, and the relay's `fonts` and `handwriting` with their file names under `fonts/`; open pages compare `build` with their own and offer a reload.
+- `GET /config` returns `createTokenRequired`, `boardRetentionDays`, the live `build`/`label`, `privacyUrl` if `PRIVACY_URL` is set (`collabUi.ts` fills every `.privacy-policy` link with it), and the relay's `fonts` and `handwriting` with their file names under `fonts/`; open pages compare `build` with their own and offer a reload.
 
 ## Conventions
 

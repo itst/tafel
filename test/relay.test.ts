@@ -489,6 +489,29 @@ describe("a relay that moved", () => {
   });
 });
 
+describe("a relay with a privacy policy", () => {
+  const privacyUrl = "https://example.org/privacy.html";
+
+  it("reports PRIVACY_URL", async () => {
+    const withPolicy = await startRelay({ env: { PRIVACY_URL: privacyUrl } });
+    try {
+      expect(await configOf(withPolicy.port)).toMatchObject({ privacyUrl });
+    } finally {
+      await withPolicy.stop();
+    }
+  });
+
+  it("has no privacyUrl field without PRIVACY_URL", async () => {
+    expect(await configOf(relay.port)).not.toHaveProperty("privacyUrl");
+  });
+
+  it("refuses to start when PRIVACY_URL is not a web address", async () => {
+    for (const value of ["example.org/privacy.html", "javascript:alert(1)"]) {
+      await expect(startRelay({ env: { PRIVACY_URL: value } })).rejects.toThrow("PRIVACY_URL must be");
+    }
+  });
+});
+
 describe("app files", () => {
   let dist: string;
   let withDist: Relay;

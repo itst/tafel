@@ -10,9 +10,11 @@ const SERVER = resolve(import.meta.dirname, "../server/server.ts");
 
 /**
  * Loaded into every relay started here: it exits once the process that started it is gone, however that ended, as the
- * channel between the two closes then. Without it, the relays of an aborted test run would go on forever.
+ * channel between the two closes then. Without it, the relays of an aborted test run would go on forever. It kills itself
+ * because `process.exit()` first waits for work Node does in the background: with `NODE_USE_SYSTEM_CA=1` on a Mac it
+ * reads the keychain at startup, which takes seconds while many relays start at once.
  */
-const STOP_WITH_PARENT = `data:text/javascript,${encodeURIComponent('process.once("disconnect", () => process.exit());')}`;
+const STOP_WITH_PARENT = `data:text/javascript,${encodeURIComponent('process.once("disconnect", () => process.kill(process.pid, "SIGKILL"));')}`;
 
 /** A relay server running in a child process on a free port, storing boards in a fresh temporary directory. */
 export type Relay = {

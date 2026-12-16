@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { resolve } from "node:path";
 import { startRelay, type Relay } from "../test/relay";
+import { addressOf, visit } from "./board";
 
 /**
  * Formatting text with the browser's own editing commands, which unit tests cannot run and which differ between
@@ -51,7 +52,7 @@ async function select(page: Page, from: number, to = from): Promise<void> {
 
 /** A new board with a note reading "Ship it on Friday", which is being edited; `bold` sets its last word in bold. */
 async function openNote(page: Page, bold = false): Promise<void> {
-  await page.goto(`http://127.0.0.1:${relay.port}/`);
+  await visit(page, addressOf(relay));
   await page.locator("#boards-button").click();
   await page.locator('#boards-menu [data-action="new-board"]').click();
   await page.locator('#new-dialog button[value="blank"]').click();
@@ -249,7 +250,7 @@ test("shows formats to others, and formats whole notes", async ({ browser }) => 
   await expect(host.locator('#share-dialog [name="link"]')).toHaveValue(/#board=/);
   const link = await host.locator('#share-dialog [name="link"]').inputValue();
   await host.locator('#share-dialog button[value="done"]').click();
-  await guest.goto(link);
+  await visit(guest, link);
   await guest.locator('#join-dialog [name="name"]').fill("Pat");
   await guest.locator('#join-dialog [name="password"]').fill(PASSWORD);
   await guest.locator('#join-dialog button[value="join"]').click();

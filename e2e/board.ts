@@ -14,9 +14,24 @@ export const phone = (browser: Browser, width: number, height: number): BrowserC
   isMobile: browser.browserType().name() !== "firefox",
 });
 
+/** Until Tafel has read its boards and shows the open one's name, buttons are there but do nothing yet. */
+const started = (page: Page): Promise<void> => expect(page.locator("#board-title")).not.toBeEmpty();
+
+/** Opens Tafel at `address` and waits until it can be used. */
+export async function visit(page: Page, address: string): Promise<void> {
+  await page.goto(address);
+  await started(page);
+}
+
+/** Reloads Tafel and waits until it can be used. */
+export async function reload(page: Page): Promise<void> {
+  await page.reload();
+  await started(page);
+}
+
 /** A new blank board, its name no longer being edited. */
 export async function openBoard(page: Page, relay: Relay): Promise<void> {
-  await page.goto(addressOf(relay));
+  await visit(page, addressOf(relay));
   await page.locator("#boards-button").click();
   await page.locator('#boards-menu [data-action="new-board"]').click();
   await page.locator('#new-dialog button[value="blank"]').click();
@@ -52,7 +67,7 @@ export async function storedItems(page: Page): Promise<Item[]> {
 /** Reloads once `kind` is stored with `fields`; a reload before that could lose the edit a test has just made. */
 export async function reloadOnceStored(page: Page, kind: Item["kind"], fields: object): Promise<void> {
   await expect.poll(() => storedItems(page)).toContainEqual(expect.objectContaining({ kind, ...fields }));
-  await page.reload();
+  await reload(page);
 }
 
 /** What the Boards menu's export named `format` downloads. */

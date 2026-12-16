@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { resolve } from "node:path";
 import { startRelay, type Relay } from "../test/relay";
-import { addressOf, phone } from "./board";
+import { addressOf, phone, reload, visit } from "./board";
 
 const ADMIN_TOKEN = "an-admin-token-for-the-browser-test";
 const PASSWORD = "a workshop password";
@@ -29,7 +29,7 @@ async function moderatorBarFits(page: Page): Promise<void> {
 /** Stores the language choice and reloads, since texts are read once at startup. */
 async function reloadIn(page: Page, code: string): Promise<void> {
   await page.evaluate((chosen) => localStorage.setItem("tafel:language", chosen), code);
-  await page.reload();
+  await reload(page);
 }
 
 async function moderate(page: Page): Promise<void> {
@@ -65,7 +65,7 @@ type Session = { host: Page; guest: Page; link: string };
 
 /** Shares a new browser's board as Fay and leaves the link's dialog. */
 async function share(host: Page): Promise<string> {
-  await host.goto(addressOf(relay));
+  await visit(host, addressOf(relay));
   await host.locator("#share-button").click();
   const setup = host.locator('#share-dialog [data-step="setup"]');
   await setup.locator('[name="name"]').fill("Fay");
@@ -78,7 +78,7 @@ async function share(host: Page): Promise<string> {
 }
 
 async function join(guest: Page, link: string): Promise<void> {
-  await guest.goto(link);
+  await visit(guest, link);
   const dialog = guest.locator("#join-dialog");
   await dialog.locator('[name="name"]').fill("Pat");
   await dialog.locator('[name="password"]').fill(PASSWORD);
@@ -104,7 +104,7 @@ const people = test.extend<{ pages: { host: Page; guest: Page }; session: Sessio
 });
 
 people("sharing refuses a short password, and joining on a phone a wrong one", async ({ pages: { host, guest } }) => {
-  await host.goto(addressOf(relay));
+  await visit(host, addressOf(relay));
   await host.locator("#share-button").click();
   const setup = host.locator('#share-dialog [data-step="setup"]');
   await setup.locator('[name="name"]').fill("Fay");
@@ -119,7 +119,7 @@ people("sharing refuses a short password, and joining on a phone a wrong one", a
   expect(link).toContain("#board=");
   await host.locator('#share-dialog button[value="done"]').click();
 
-  await guest.goto(link);
+  await visit(guest, link);
   const dialog = guest.locator("#join-dialog");
   await dialog.locator('[name="name"]').fill("Pat");
   await dialog.locator('[name="password"]').fill("not the password");
@@ -267,7 +267,7 @@ people("both learn when the board is gone, and a moderator's bar still fits with
 test("the Boards menu stays within a small phone with many boards", async ({ browser }) => {
   const context = await browser.newContext(phone(browser, 375, 667));
   const page = await context.newPage();
-  await page.goto(addressOf(relay));
+  await visit(page, addressOf(relay));
   for (let i = 0; i < 60; i++) {
     await page.locator("#boards-button").tap();
     await page.locator('#boards-menu [data-action="new-board"]').tap();

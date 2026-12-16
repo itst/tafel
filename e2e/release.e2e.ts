@@ -3,7 +3,7 @@ import { writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { startRelay, type Relay } from "../test/relay";
 import { readRelease } from "../test/release";
-import { addressOf, storedItems } from "./board";
+import { addressOf, storedItems, visit } from "./board";
 
 /** The browser's side of `test/release.test.ts`: the database, its records and the file that release 1.0.0 left behind. */
 const release = readRelease("1.0.0");
@@ -39,7 +39,7 @@ test("opens the boards a browser kept from 1.0.0, on the last one, and goes onli
     localStorage.setItem("tafel:last-board", lastBoard);
   }, release);
 
-  await page.goto(addressOf(relay));
+  await visit(page, addressOf(relay));
   await expect(page.locator("#board-title")).toContainText(kept.name);
   await expect(page.locator(".sticky .label")).toContainText("from 1.0.0 🎉");
   await page.locator("#boards-button").click();
@@ -51,7 +51,7 @@ test("opens the boards a browser kept from 1.0.0, on the last one, and goes onli
 });
 
 test("imports a board exported from 1.0.0 with everything on it", async ({ page }) => {
-  await page.goto(addressOf(relay));
+  await visit(page, addressOf(relay));
   await page.locator("#import-input").setInputFiles({ name: "board.tafel.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(release.exported)) });
   await expect(page.locator("#board-title")).toContainText(release.exported.name);
   const withoutPixels = (items: object[]): object[] => items.map((item) => ({ ...item, ...("src" in item ? { src: "an image" } : {}) }));

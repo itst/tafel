@@ -1,11 +1,11 @@
 import { expect, test, type Page } from "@playwright/test";
 import { resolve } from "node:path";
 import { startRelay, type Relay } from "../test/relay";
+import { addressOf, visit } from "./board";
 
 const server = resolve(import.meta.dirname, "../dist/server.js");
 let current: Relay;
 let old: Relay;
-const addressOf = (relay: Relay): string => `http://127.0.0.1:${relay.port}/`;
 
 test.beforeAll(async () => {
   current = await startRelay({ server });
@@ -30,7 +30,7 @@ async function addBoard(page: Page, name: string, text: string): Promise<void> {
 }
 
 test("takes all boards from the old address to the new one", async ({ page }) => {
-  await page.goto(addressOf(old));
+  await visit(page, addressOf(old));
   const bar = page.locator("#moved-bar");
   await expect(bar).toContainText(`Tafel has moved to 127.0.0.1:${current.port}`);
   await addBoard(page, "Ideas", "first note");
@@ -39,7 +39,7 @@ test("takes all boards from the old address to the new one", async ({ page }) =>
   await bar.getByRole("button", { name: "Export all boards" }).click();
   const file = await (await downloading).path();
 
-  await page.goto((await bar.getByRole("link").getAttribute("href"))!);
+  await visit(page, (await bar.getByRole("link").getAttribute("href"))!);
   await expect(page.locator("#boards-button")).toBeVisible();
   await page.locator("#import-input").setInputFiles({ name: "boards.tafel.json", mimeType: "application/json", buffer: await (await import("node:fs/promises")).readFile(file) });
   const boards = page.locator("#board-list [data-board]");
@@ -55,7 +55,7 @@ test("takes all boards from the old address to the new one", async ({ page }) =>
 for (const width of [360, 641, 1280]) {
   test(`keeps the notice inside a window ${width} px wide until it is put off`, async ({ page }) => {
     await page.setViewportSize({ width, height: 740 });
-    await page.goto(addressOf(old));
+    await visit(page, addressOf(old));
     const bar = page.locator("#moved-bar");
     await expect(bar).toBeVisible();
     const box = (await bar.boundingBox())!;

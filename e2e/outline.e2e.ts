@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { resolve } from "node:path";
 import { startRelay, type Relay } from "../test/relay";
-import { exported, openBoard, reloadOnceStored } from "./board";
+import { exported, openBoard, phone, reloadOnceStored } from "./board";
 
 let relay: Relay;
 test.beforeAll(async () => {
@@ -50,7 +50,7 @@ test("sets the outline of a shape and a frame, keeps it after a reload and expor
 });
 
 test("the outline panel fits on a small phone, also in German", async ({ browser }) => {
-  const context = await browser.newContext({ viewport: { width: 360, height: 667 }, hasTouch: true, isMobile: true, locale: "de-DE" });
+  const context = await browser.newContext({ ...phone(browser, 360, 667), locale: "de-DE" });
   const page = await context.newPage();
   await openBoard(page, relay);
   await page.keyboard.press("r");

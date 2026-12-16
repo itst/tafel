@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { resolve } from "node:path";
 import { startRelay, type Relay } from "../test/relay";
-import { addressOf } from "./board";
+import { addressOf, phone } from "./board";
 
 const ADMIN_TOKEN = "an-admin-token-for-the-browser-test";
 const PASSWORD = "a workshop password";
@@ -91,7 +91,7 @@ async function join(guest: Page, link: string): Promise<void> {
 const people = test.extend<{ pages: { host: Page; guest: Page }; session: Session }>({
   pages: async ({ browser }, use) => {
     const hostContext = await browser.newContext({ viewport: { width: 1280, height: 800 } });
-    const guestContext = await browser.newContext({ viewport: PHONE, hasTouch: true, isMobile: true });
+    const guestContext = await browser.newContext(phone(browser, PHONE.width, PHONE.height));
     await use({ host: await hostContext.newPage(), guest: await guestContext.newPage() });
     await hostContext.close();
     await guestContext.close();
@@ -265,7 +265,7 @@ people("both learn when the board is gone, and a moderator's bar still fits with
 });
 
 test("the Boards menu stays within a small phone with many boards", async ({ browser }) => {
-  const context = await browser.newContext({ viewport: { width: 375, height: 667 }, hasTouch: true, isMobile: true });
+  const context = await browser.newContext(phone(browser, 375, 667));
   const page = await context.newPage();
   await page.goto(addressOf(relay));
   for (let i = 0; i < 60; i++) {

@@ -1,4 +1,4 @@
-import { expect, type Locator, type Page } from "@playwright/test";
+import { expect, type Browser, type BrowserContextOptions, type Locator, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { BoardDoc } from "../src/boardDoc";
 import { fromBase64 } from "../src/base64";
@@ -6,6 +6,13 @@ import type { Item } from "../src/model";
 import type { Relay } from "../test/relay";
 
 export const addressOf = (relay: Relay): string => `http://127.0.0.1:${relay.port}/`;
+
+/** What makes a browser context a phone of this size. Playwright's Firefox sends no pointer events as a mobile device, so there it is only a small touchscreen. */
+export const phone = (browser: Browser, width: number, height: number): BrowserContextOptions => ({
+  viewport: { width, height },
+  hasTouch: true,
+  isMobile: browser.browserType().name() !== "firefox",
+});
 
 /** A new blank board, its name no longer being edited. */
 export async function openBoard(page: Page, relay: Relay): Promise<void> {

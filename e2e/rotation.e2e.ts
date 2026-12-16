@@ -1,7 +1,7 @@
 import { expect, test, type Locator } from "@playwright/test";
 import { resolve } from "node:path";
 import { startRelay, type Relay } from "../test/relay";
-import { addNote, exported, openBoard, reloadOnceStored } from "./board";
+import { addNote, exported, openBoard, phone, reloadOnceStored } from "./board";
 
 let relay: Relay;
 test.beforeAll(async () => {
@@ -23,10 +23,9 @@ test("turns a note with its handle, snapping to 45°, and exactly by typing, and
   await first.click();
   const middle = await middleOf(first);
   const handle = await middleOf(page.locator('circle[data-handle="rotate"]').last());
-  const radius = middle.y - handle.y;
   const at = (degrees: number): [number, number] => {
     const radians = (degrees * Math.PI) / 180;
-    return [middle.x + radius * Math.sin(radians), middle.y - radius * Math.cos(radians)];
+    return [middle.x + 300 * Math.sin(radians), middle.y - 300 * Math.cos(radians)];
   };
   await page.mouse.move(handle.x, handle.y);
   await page.mouse.down();
@@ -71,7 +70,7 @@ test("turns a note with its handle, snapping to 45°, and exactly by typing, and
 });
 
 test("the rotate panel fits on a small phone, also in German", async ({ browser }) => {
-  const context = await browser.newContext({ viewport: { width: 360, height: 667 }, hasTouch: true, isMobile: true, locale: "de-DE" });
+  const context = await browser.newContext({ ...phone(browser, 360, 667), locale: "de-DE" });
   const page = await context.newPage();
   await openBoard(page, relay);
   await page.keyboard.press("n");

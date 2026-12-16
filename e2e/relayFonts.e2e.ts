@@ -58,7 +58,8 @@ for (const name of NAMES) {
   test(`shows text in the relay's font ${name}, also after a reload and in a PNG, and only names it in an SVG`, async ({ page }) => {
     const problems: string[] = [];
     page.on("console", (message) => {
-      if (message.type() === "error" || message.type() === "warning") problems.push(message.text());
+      const harmless = message.text().includes("window.crossOriginIsolated is false");
+      if ((message.type() === "error" || message.type() === "warning") && !harmless) problems.push(message.text());
     });
     await openText(page);
     expect(await textWidth(page)).toBeLessThan(2);

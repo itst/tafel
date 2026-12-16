@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { resolve } from "node:path";
 import { startRelay, type Relay } from "../test/relay";
-import { addNote, openBoard, reloadOnceStored } from "./board";
+import { addNote, openBoard, phone, reloadOnceStored } from "./board";
 
 let relay: Relay;
 test.beforeAll(async () => {
@@ -31,7 +31,7 @@ test("sets the font of a whole note, keeps its formats and the font after a relo
 });
 
 test("the font panel fits on a small phone, also in German", async ({ browser }) => {
-  const context = await browser.newContext({ viewport: { width: 360, height: 667 }, hasTouch: true, isMobile: true, locale: "de-DE" });
+  const context = await browser.newContext({ ...phone(browser, 360, 667), locale: "de-DE" });
   const page = await context.newPage();
   await openNote(page, 180, 560, "Idee");
   await page.locator("#font-toggle").click();

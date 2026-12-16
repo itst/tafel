@@ -47,6 +47,7 @@ test("takes all boards from the old address to the new one", async ({ page }) =>
   await expect(boards.filter({ hasText: "Ideas" })).toHaveCount(1);
   await page.locator("#boards-button").click();
   await boards.filter({ hasText: "Ideas" }).click();
+  await expect(page.locator("#board-title")).toContainText("Ideas");
   await expect(page.locator(".sticky .label")).toHaveText("first note");
   await expect(page.locator("#moved-bar")).toBeHidden();
 });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MAX_BOARD_BYTES } from "../shared/protocol";
-import type { ConnectorItem, IconItem, ImageItem } from "./model";
+import type { ConnectorItem, IconItem, ImageItem, Item } from "./model";
 import { isValidItem, itemSize, withinBoardLimits } from "./sanitize";
 import { MAX_ICON_PATHS } from "./svgIcon";
 
@@ -169,6 +169,21 @@ describe("formatted text", () => {
     const plain = { ...connector("c"), label: "ab" };
     const runs = [{ insert: "x".repeat(10_000) }];
     expect(itemSize({ ...plain, runs })).toBeGreaterThan(itemSize(plain) + 9_999);
+  });
+
+  it("counts formats a later release may add, of which a run may carry a lot", () => {
+    const attributes = Object.fromEntries([..."12345678"].map((n) => [n.repeat(32), "x".repeat(64)]));
+    const item = { ...note, text: "a".repeat(5000), runs: Array.from({ length: 5000 }, () => ({ insert: "a", attributes })) };
+    expect(isValidItem(item)).toBe(true);
+    expect(itemSize(item as unknown as Item)).toBeGreaterThan(5000 * 8 * (32 + 64));
+  });
+
+  it.each([5, {}, [null], [{}]])("ignores %j in place of runs on items whose text has no formats", (runs) => {
+    const frame = { id: "f", kind: "frame", x: 0, y: 0, w: 100, h: 100, text: "Frame", color: "#ffffff" };
+    const item = { ...frame, runs };
+    expect(isValidItem(item)).toBe(true);
+    expect(itemSize(item as unknown as Item)).toBe(itemSize(frame as Item));
+    expect(withinBoardLimits([item as unknown as Item])).toHaveLength(1);
   });
 });
 

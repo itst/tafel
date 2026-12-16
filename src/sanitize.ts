@@ -1,6 +1,6 @@
 import { MAX_BOARD_BYTES, MAX_BOARD_ITEMS } from "../shared/protocol";
-import { CONNECTOR_ROUTES, MAX_LINE_WIDTH, MIN_FILL_OPACITY, SHAPE_KINDS, type Item, type Point } from "./model";
-import { FORMATS } from "./runs";
+import { CONNECTOR_ROUTES, MAX_LINE_WIDTH, MIN_FILL_OPACITY, SHAPE_KINDS, type Item, type Point, type Run } from "./model";
+import { FORMATS, isFormattable } from "./runs";
 import { hasIconPaths, iconPathCount } from "./svgIcon";
 
 const MAX_ID = 64;
@@ -180,12 +180,18 @@ export function isValidItem(value: unknown): value is Item {
   return valid;
 }
 
+/** Approximate stored size of a run; the formats this release knows are part of `RUN_OVERHEAD_BYTES`. */
+function runSize({ insert, attributes = {} }: Run): number {
+  const later = Object.entries(attributes).filter(([name]) => !KNOWN_FORMATS.has(name));
+  return later.reduce((sum, [name, value]) => sum + name.length + String(value).length, insert.length + RUN_OVERHEAD_BYTES);
+}
+
 /** Approximate stored size of an item, dominated by image data, text and paths; each path of an icon also counts as an element to draw. */
 export function itemSize(item: Item): number {
   if (item.kind === "icon") return item.path.length + item.evenOddPath.length + (1 + iconPathCount(item)) * ITEM_OVERHEAD_BYTES;
   const content =
     item.kind === "image" ? item.src : item.kind === "ink" ? item.path : item.kind === "connector" ? (item.label ?? "") : item.text;
-  const runs = "runs" in item && item.runs ? item.runs.reduce((sum, run) => sum + run.insert.length + RUN_OVERHEAD_BYTES, 0) : 0;
+  const runs = isFormattable(item) && item.runs ? item.runs.reduce((sum, run) => sum + runSize(run), 0) : 0;
   return content.length + runs + ITEM_OVERHEAD_BYTES;
 }
 

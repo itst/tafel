@@ -62,7 +62,7 @@ npm run dev                    # Vite dev server; local boards only, sharing nee
 npm run build                  # typecheck, then dist/: page, relay, package.json, licenses
 npm start                      # node dist/server.js, http://127.0.0.1:8787
 npm run check                  # typecheck and all tests
-npm run test:e2e               # browser test of a shared session; once before: npx playwright install chromium
+npm run test:e2e               # browser tests; once before: npx playwright install chromium
 ```
 
 `npm run build` makes both forms of Tafel: `dist/index.html` is the single-file app (the `tafel.html` of a release), and `dist/` as a whole is the server (what the release's `tar.gz` holds). `AGENTS.md` describes the architecture, invariants and conventions.

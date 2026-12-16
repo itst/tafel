@@ -1,0 +1,495 @@
+{
+ "format": "tafel",
+ "version": 1,
+ "name": "TLS 1.3: how a secure connection starts",
+ "items": [
+  {
+   "id": "tls-handshake-1",
+   "kind": "text",
+   "x": 0,
+   "y": -150,
+   "w": 1300,
+   "h": 60,
+   "text": "TLS 1.3: how a secure connection starts",
+   "runs": [
+    {
+     "insert": "TLS 1.3: how a secure connection starts",
+     "attributes": {
+      "bold": true
+     }
+    }
+   ],
+   "color": "#212121",
+   "fontSize": 40
+  },
+  {
+   "id": "tls-handshake-2",
+   "kind": "text",
+   "x": 0,
+   "y": -88,
+   "w": 1300,
+   "h": 60,
+   "text": "RFC 8446 (2018), figure 1, as a sequence diagram and in the original.",
+   "color": "#757575",
+   "fontSize": 18
+  },
+  {
+   "id": "tls-handshake-3",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 0,
+   "y": 0,
+   "w": 200,
+   "h": 68,
+   "text": "Client",
+   "runs": [
+    {
+     "insert": "Client",
+     "attributes": {
+      "bold": true
+     }
+    }
+   ],
+   "color": "#e1bee7",
+   "fontSize": 24
+  },
+  {
+   "id": "tls-handshake-4",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 99,
+   "y": 68,
+   "w": 2,
+   "h": 650,
+   "text": "",
+   "color": "#9e9e9e",
+   "fontSize": 20,
+   "lineWidth": 0
+  },
+  {
+   "id": "tls-handshake-5",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 480,
+   "y": 0,
+   "w": 200,
+   "h": 68,
+   "text": "Server",
+   "runs": [
+    {
+     "insert": "Server",
+     "attributes": {
+      "bold": true
+     }
+    }
+   ],
+   "color": "#b2dfdb",
+   "fontSize": 24
+  },
+  {
+   "id": "tls-handshake-6",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 579,
+   "y": 68,
+   "w": 2,
+   "h": 650,
+   "text": "",
+   "color": "#9e9e9e",
+   "fontSize": 20,
+   "lineWidth": 0
+  },
+  {
+   "id": "tls-handshake-7",
+   "kind": "text",
+   "x": 100,
+   "y": 164,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "tls-handshake-8",
+   "kind": "text",
+   "x": 580,
+   "y": 164,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "tls-handshake-9",
+   "kind": "connector",
+   "from": "tls-handshake-7",
+   "to": "tls-handshake-8",
+   "color": "#7b1fa2",
+   "label": "ClientHello\n+ key_share*\n+ signature_algorithms*\n+ psk_key_exchange_modes*\n+ pre_shared_key*",
+   "runs": [
+    {
+     "insert": "ClientHello",
+     "attributes": {
+      "bold": true
+     }
+    },
+    {
+     "insert": "\n"
+    },
+    {
+     "insert": "+ key_share*",
+     "attributes": {
+      "italic": true
+     }
+    },
+    {
+     "insert": "\n"
+    },
+    {
+     "insert": "+ signature_algorithms*",
+     "attributes": {
+      "italic": true
+     }
+    },
+    {
+     "insert": "\n"
+    },
+    {
+     "insert": "+ psk_key_exchange_modes*",
+     "attributes": {
+      "italic": true
+     }
+    },
+    {
+     "insert": "\n"
+    },
+    {
+     "insert": "+ pre_shared_key*",
+     "attributes": {
+      "italic": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "tls-handshake-10",
+   "kind": "text",
+   "x": 580,
+   "y": 274,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "tls-handshake-11",
+   "kind": "text",
+   "x": 100,
+   "y": 274,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "tls-handshake-12",
+   "kind": "connector",
+   "from": "tls-handshake-10",
+   "to": "tls-handshake-11",
+   "color": "#00695c",
+   "label": "ServerHello\n+ key_share*\n+ pre_shared_key*",
+   "runs": [
+    {
+     "insert": "ServerHello",
+     "attributes": {
+      "bold": true
+     }
+    },
+    {
+     "insert": "\n"
+    },
+    {
+     "insert": "+ key_share*",
+     "attributes": {
+      "italic": true
+     }
+    },
+    {
+     "insert": "\n"
+    },
+    {
+     "insert": "+ pre_shared_key*",
+     "attributes": {
+      "italic": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "tls-handshake-13",
+   "kind": "text",
+   "x": 580,
+   "y": 364,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "tls-handshake-14",
+   "kind": "text",
+   "x": 100,
+   "y": 364,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "tls-handshake-15",
+   "kind": "connector",
+   "from": "tls-handshake-13",
+   "to": "tls-handshake-14",
+   "color": "#00695c",
+   "label": "{EncryptedExtensions}\n{CertificateRequest*}",
+   "runs": [
+    {
+     "insert": "{"
+    },
+    {
+     "insert": "EncryptedExtensions",
+     "attributes": {
+      "bold": true
+     }
+    },
+    {
+     "insert": "}\n{CertificateRequest*}"
+    }
+   ]
+  },
+  {
+   "id": "tls-handshake-16",
+   "kind": "text",
+   "x": 580,
+   "y": 454,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "tls-handshake-17",
+   "kind": "text",
+   "x": 100,
+   "y": 454,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "tls-handshake-18",
+   "kind": "connector",
+   "from": "tls-handshake-16",
+   "to": "tls-handshake-17",
+   "color": "#00695c",
+   "label": "{Certificate*}\n{CertificateVerify*}\n{Finished}",
+   "runs": [
+    {
+     "insert": "{Certificate*}\n{CertificateVerify*}\n{"
+    },
+    {
+     "insert": "Finished",
+     "attributes": {
+      "bold": true
+     }
+    },
+    {
+     "insert": "}"
+    }
+   ]
+  },
+  {
+   "id": "tls-handshake-19",
+   "kind": "text",
+   "x": 580,
+   "y": 524,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "tls-handshake-20",
+   "kind": "text",
+   "x": 100,
+   "y": 524,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "tls-handshake-21",
+   "kind": "connector",
+   "from": "tls-handshake-19",
+   "to": "tls-handshake-20",
+   "color": "#00695c",
+   "label": "[Application Data*]"
+  },
+  {
+   "id": "tls-handshake-22",
+   "kind": "text",
+   "x": 100,
+   "y": 609,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "tls-handshake-23",
+   "kind": "text",
+   "x": 580,
+   "y": 609,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "tls-handshake-24",
+   "kind": "connector",
+   "from": "tls-handshake-22",
+   "to": "tls-handshake-23",
+   "color": "#7b1fa2",
+   "label": "{Certificate*}\n{CertificateVerify*}\n{Finished}",
+   "runs": [
+    {
+     "insert": "{Certificate*}\n{CertificateVerify*}\n{"
+    },
+    {
+     "insert": "Finished",
+     "attributes": {
+      "bold": true
+     }
+    },
+    {
+     "insert": "}"
+    }
+   ]
+  },
+  {
+   "id": "tls-handshake-25",
+   "kind": "text",
+   "x": 100,
+   "y": 684,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "tls-handshake-26",
+   "kind": "text",
+   "x": 580,
+   "y": 684,
+   "w": 0,
+   "h": 0,
+   "text": "",
+   "color": "#212121",
+   "fontSize": 16
+  },
+  {
+   "id": "tls-handshake-27",
+   "kind": "connector",
+   "from": "tls-handshake-25",
+   "to": "tls-handshake-26",
+   "color": "#7b1fa2",
+   "ends": "both",
+   "label": "[Application Data]",
+   "runs": [
+    {
+     "insert": "["
+    },
+    {
+     "insert": "Application Data",
+     "attributes": {
+      "bold": true
+     }
+    },
+    {
+     "insert": "]"
+    }
+   ]
+  },
+  {
+   "id": "tls-handshake-28",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 760,
+   "y": 0,
+   "w": 680,
+   "h": 400,
+   "text": "",
+   "color": "#ffffff",
+   "fontSize": 20
+  },
+  {
+   "id": "tls-handshake-29",
+   "kind": "text",
+   "x": 785,
+   "y": 20,
+   "w": 640,
+   "h": 360,
+   "text": "       Client                                           Server\n\nKey  ^ ClientHello\nExch | + key_share*\n     | + signature_algorithms*\n     | + psk_key_exchange_modes*\n     v + pre_shared_key*       -------->\n                                                  ServerHello  ^ Key\n                                                 + key_share*  | Exch\n                                            + pre_shared_key*  v\n                                        {EncryptedExtensions}  ^  Server\n                                        {CertificateRequest*}  v  Params\n                                               {Certificate*}  ^\n                                         {CertificateVerify*}  | Auth\n                                                   {Finished}  v\n                               <--------  [Application Data*]\n     ^ {Certificate*}\nAuth | {CertificateVerify*}\n     v {Finished}              -------->\n       [Application Data]      <------->  [Application Data]",
+   "color": "#212121",
+   "fontSize": 14,
+   "font": "mono"
+  },
+  {
+   "id": "tls-handshake-30",
+   "kind": "text",
+   "x": 760,
+   "y": 480,
+   "w": 660,
+   "h": 180,
+   "text": "Bold is the message, italic what it carries along.\n* only sent in some handshakes\n{ } encrypted with the handshake keys\n[ ] encrypted with the keys for the data",
+   "runs": [
+    {
+     "insert": "Bold",
+     "attributes": {
+      "bold": true
+     }
+    },
+    {
+     "insert": " is the message, "
+    },
+    {
+     "insert": "italic",
+     "attributes": {
+      "italic": true
+     }
+    },
+    {
+     "insert": " what it carries along.\n* only sent in some handshakes\n{ } encrypted with the handshake keys\n[ ] encrypted with the keys for the data"
+    }
+   ],
+   "color": "#212121",
+   "fontSize": 22
+  }
+ ]
+}

@@ -1,0 +1,419 @@
+{
+ "format": "tafel",
+ "version": 1,
+ "name": "The water cycle",
+ "items": [
+  {
+   "id": "water-cycle-1",
+   "kind": "text",
+   "x": 330,
+   "y": -160,
+   "w": 900,
+   "h": 60,
+   "text": "The water cycle",
+   "runs": [
+    {
+     "insert": "The water cycle",
+     "attributes": {
+      "bold": true
+     }
+    }
+   ],
+   "color": "#212121",
+   "fontSize": 40
+  },
+  {
+   "id": "water-cycle-2",
+   "kind": "text",
+   "x": 330,
+   "y": -98,
+   "w": 900,
+   "h": 60,
+   "text": "The same water, over and over. A classic from every science class.",
+   "color": "#757575",
+   "fontSize": 18
+  },
+  {
+   "id": "water-cycle-3",
+   "kind": "shape",
+   "shape": "star",
+   "x": 30,
+   "y": -170,
+   "w": 190,
+   "h": 190,
+   "text": "Sun",
+   "color": "#ffd54f",
+   "fontSize": 24,
+   "lineColor": "#f9a825",
+   "lineWidth": 3
+  },
+  {
+   "id": "water-cycle-4",
+   "kind": "shape",
+   "shape": "triangle",
+   "x": 640,
+   "y": 250,
+   "w": 760,
+   "h": 330,
+   "text": "",
+   "color": "#bdbdbd",
+   "fontSize": 20,
+   "lineWidth": 0
+  },
+  {
+   "id": "water-cycle-5",
+   "kind": "shape",
+   "shape": "triangle",
+   "x": 928,
+   "y": 250,
+   "w": 184,
+   "h": 80,
+   "text": "",
+   "color": "#ffffff",
+   "fontSize": 20,
+   "lineWidth": 0
+  },
+  {
+   "id": "water-cycle-6",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 580,
+   "y": 575,
+   "w": 860,
+   "h": 165,
+   "text": "",
+   "color": "#aed581",
+   "fontSize": 20,
+   "lineWidth": 0
+  },
+  {
+   "id": "water-cycle-7",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 0,
+   "y": 600,
+   "w": 620,
+   "h": 140,
+   "text": "Sea",
+   "runs": [
+    {
+     "insert": "Sea",
+     "attributes": {
+      "bold": true
+     }
+    }
+   ],
+   "color": "#64b5f6",
+   "fontSize": 28,
+   "lineWidth": 0
+  },
+  {
+   "id": "water-cycle-8",
+   "kind": "shape",
+   "shape": "cloud",
+   "x": 150,
+   "y": 130,
+   "w": 320,
+   "h": 170,
+   "text": "Condensation",
+   "runs": [
+    {
+     "insert": "Condensation",
+     "attributes": {
+      "bold": true
+     }
+    }
+   ],
+   "color": "#ffffff",
+   "fontSize": 22,
+   "lineColor": "#90a4ae"
+  },
+  {
+   "id": "water-cycle-9",
+   "kind": "shape",
+   "shape": "cloud",
+   "x": 850,
+   "y": -60,
+   "w": 340,
+   "h": 180,
+   "text": "Precipitation",
+   "runs": [
+    {
+     "insert": "Precipitation",
+     "attributes": {
+      "bold": true
+     }
+    }
+   ],
+   "color": "#cfd8dc",
+   "fontSize": 22,
+   "lineColor": "#607d8b"
+  },
+  {
+   "id": "water-cycle-10",
+   "kind": "connector",
+   "from": "water-cycle-7",
+   "to": "water-cycle-8",
+   "color": "#e53935",
+   "label": "Evaporation",
+   "runs": [
+    {
+     "insert": "Evaporation",
+     "attributes": {
+      "bold": true
+     }
+    }
+   ]
+  },
+  {
+   "id": "water-cycle-11",
+   "kind": "connector",
+   "from": "water-cycle-8",
+   "to": "water-cycle-9",
+   "color": "#607d8b",
+   "route": "rounded",
+   "label": "Wind carries the clouds"
+  },
+  {
+   "id": "water-cycle-12",
+   "kind": "ink",
+   "x": 884,
+   "y": 130,
+   "w": 20,
+   "h": 50,
+   "path": "M16 4L4 46",
+   "vw": 20,
+   "vh": 50,
+   "color": "#1e88e5",
+   "width": 3
+  },
+  {
+   "id": "water-cycle-13",
+   "kind": "ink",
+   "x": 922,
+   "y": 144,
+   "w": 20,
+   "h": 50,
+   "path": "M16 4L4 46",
+   "vw": 20,
+   "vh": 50,
+   "color": "#1e88e5",
+   "width": 3
+  },
+  {
+   "id": "water-cycle-14",
+   "kind": "ink",
+   "x": 960,
+   "y": 130,
+   "w": 20,
+   "h": 50,
+   "path": "M16 4L4 46",
+   "vw": 20,
+   "vh": 50,
+   "color": "#1e88e5",
+   "width": 3
+  },
+  {
+   "id": "water-cycle-15",
+   "kind": "ink",
+   "x": 998,
+   "y": 144,
+   "w": 20,
+   "h": 50,
+   "path": "M16 4L4 46",
+   "vw": 20,
+   "vh": 50,
+   "color": "#1e88e5",
+   "width": 3
+  },
+  {
+   "id": "water-cycle-16",
+   "kind": "ink",
+   "x": 1036,
+   "y": 130,
+   "w": 20,
+   "h": 50,
+   "path": "M16 4L4 46",
+   "vw": 20,
+   "vh": 50,
+   "color": "#1e88e5",
+   "width": 3
+  },
+  {
+   "id": "water-cycle-17",
+   "kind": "ink",
+   "x": 1074,
+   "y": 144,
+   "w": 20,
+   "h": 50,
+   "path": "M16 4L4 46",
+   "vw": 20,
+   "vh": 50,
+   "color": "#1e88e5",
+   "width": 3
+  },
+  {
+   "id": "water-cycle-18",
+   "kind": "ink",
+   "x": 1112,
+   "y": 130,
+   "w": 20,
+   "h": 50,
+   "path": "M16 4L4 46",
+   "vw": 20,
+   "vh": 50,
+   "color": "#1e88e5",
+   "width": 3
+  },
+  {
+   "id": "water-cycle-19",
+   "kind": "ink",
+   "x": 596,
+   "y": 314,
+   "w": 368,
+   "h": 312,
+   "path": "M364 4Q329 28 316.5 43Q304 58 285 70Q266 82 250 99Q234 116 212 132Q190 148 173 168Q156 188 133 204Q110 220 87 248Q64 276 4 308",
+   "vw": 368,
+   "vh": 312,
+   "color": "#1e88e5",
+   "width": 7
+  },
+  {
+   "id": "water-cycle-20",
+   "kind": "text",
+   "x": 690,
+   "y": 372,
+   "w": 160,
+   "h": 40,
+   "text": "Runoff",
+   "runs": [
+    {
+     "insert": "Runoff",
+     "attributes": {
+      "bold": true
+     }
+    }
+   ],
+   "color": "#1565c0",
+   "fontSize": 26,
+   "angle": 319
+  },
+  {
+   "id": "water-cycle-21",
+   "kind": "ink",
+   "x": 1164,
+   "y": 416,
+   "w": 20,
+   "h": 200,
+   "path": "M16 4Q8 64 12 94Q16 124 4 196",
+   "vw": 20,
+   "vh": 200,
+   "color": "#1565c0",
+   "width": 3
+  },
+  {
+   "id": "water-cycle-22",
+   "kind": "ink",
+   "x": 1148,
+   "y": 588,
+   "w": 24,
+   "h": 29,
+   "path": "M4 4L20 25",
+   "vw": 24,
+   "vh": 29,
+   "color": "#1565c0",
+   "width": 3
+  },
+  {
+   "id": "water-cycle-23",
+   "kind": "ink",
+   "x": 1164,
+   "y": 592,
+   "w": 26,
+   "h": 25,
+   "path": "M22 4L4 21",
+   "vw": 26,
+   "vh": 25,
+   "color": "#1565c0",
+   "width": 3
+  },
+  {
+   "id": "water-cycle-24",
+   "kind": "text",
+   "x": 1050,
+   "y": 480,
+   "w": 120,
+   "h": 40,
+   "text": "Seepage",
+   "runs": [
+    {
+     "insert": "Seepage",
+     "attributes": {
+      "bold": true
+     }
+    }
+   ],
+   "color": "#1565c0",
+   "fontSize": 24
+  },
+  {
+   "id": "water-cycle-25",
+   "kind": "ink",
+   "x": 630,
+   "y": 676,
+   "w": 514,
+   "h": 28,
+   "path": "M510 14Q370 24 300 18Q230 12 170 16Q110 20 4 4",
+   "vw": 514,
+   "vh": 28,
+   "color": "#1565c0",
+   "width": 3
+  },
+  {
+   "id": "water-cycle-26",
+   "kind": "ink",
+   "x": 629,
+   "y": 660,
+   "w": 31,
+   "h": 24,
+   "path": "M27 4L4 20",
+   "vw": 31,
+   "vh": 24,
+   "color": "#1565c0",
+   "width": 3
+  },
+  {
+   "id": "water-cycle-27",
+   "kind": "ink",
+   "x": 629,
+   "y": 676,
+   "w": 29,
+   "h": 28,
+   "path": "M25 24L4 4",
+   "vw": 29,
+   "vh": 28,
+   "color": "#1565c0",
+   "width": 3
+  },
+  {
+   "id": "water-cycle-28",
+   "kind": "text",
+   "x": 800,
+   "y": 640,
+   "w": 220,
+   "h": 40,
+   "text": "Groundwater",
+   "runs": [
+    {
+     "insert": "Groundwater",
+     "attributes": {
+      "bold": true
+     }
+    }
+   ],
+   "color": "#1565c0",
+   "fontSize": 24,
+   "angle": 2
+  }
+ ]
+}

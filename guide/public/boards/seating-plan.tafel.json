@@ -1,0 +1,767 @@
+{
+ "format": "tafel",
+ "version": 1,
+ "name": "Anna and Ben's wedding",
+ "items": [
+  {
+   "id": "seating-plan-1",
+   "kind": "text",
+   "x": 0,
+   "y": -170,
+   "w": 900,
+   "h": 60,
+   "text": "Anna and Ben's wedding",
+   "runs": [
+    {
+     "insert": "Anna and Ben's wedding",
+     "attributes": {
+      "bold": true
+     }
+    }
+   ],
+   "color": "#212121",
+   "fontSize": 40,
+   "typeface": "serif"
+  },
+  {
+   "id": "seating-plan-2",
+   "kind": "text",
+   "x": 0,
+   "y": -108,
+   "w": 900,
+   "h": 60,
+   "text": "Seating plan, version 7. Nobody move.",
+   "color": "#757575",
+   "fontSize": 18,
+   "typeface": "serif"
+  },
+  {
+   "id": "seating-plan-3",
+   "kind": "frame",
+   "x": 0,
+   "y": 0,
+   "w": 1400,
+   "h": 820,
+   "text": "The old barn",
+   "color": "#fffdf7",
+   "fillOpacity": 1,
+   "lineColor": "#8d6e63",
+   "lineWidth": 6
+  },
+  {
+   "id": "seating-plan-4",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 480,
+   "y": 78,
+   "w": 440,
+   "h": 64,
+   "text": "Head table",
+   "runs": [
+    {
+     "insert": "Head table",
+     "attributes": {
+      "bold": true
+     }
+    }
+   ],
+   "color": "#f8bbd0",
+   "fontSize": 20,
+   "group": "head"
+  },
+  {
+   "id": "seating-plan-5",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 493,
+   "y": 35,
+   "w": 84,
+   "h": 38,
+   "text": "Grandma",
+   "color": "#ffffff",
+   "fontSize": 18,
+   "group": "head"
+  },
+  {
+   "id": "seating-plan-6",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 603,
+   "y": 35,
+   "w": 84,
+   "h": 38,
+   "text": "Anna",
+   "runs": [
+    {
+     "insert": "Anna",
+     "attributes": {
+      "bold": true
+     }
+    }
+   ],
+   "color": "#fff176",
+   "fontSize": 18,
+   "group": "head"
+  },
+  {
+   "id": "seating-plan-7",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 713,
+   "y": 35,
+   "w": 84,
+   "h": 38,
+   "text": "Ben",
+   "runs": [
+    {
+     "insert": "Ben",
+     "attributes": {
+      "bold": true
+     }
+    }
+   ],
+   "color": "#fff176",
+   "fontSize": 18,
+   "group": "head"
+  },
+  {
+   "id": "seating-plan-8",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 823,
+   "y": 35,
+   "w": 84,
+   "h": 38,
+   "text": "Grandpa",
+   "color": "#ffffff",
+   "fontSize": 18,
+   "group": "head"
+  },
+  {
+   "id": "seating-plan-9",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 540,
+   "y": 270,
+   "w": 320,
+   "h": 240,
+   "text": "Dance floor",
+   "color": "#f3e5f5",
+   "fontSize": 28,
+   "typeface": "serif",
+   "lineColor": "#8e24aa",
+   "lineWidth": 4,
+   "lineStyle": "dashed"
+  },
+  {
+   "id": "seating-plan-10",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 154,
+   "y": 164,
+   "w": 132,
+   "h": 132,
+   "text": "1",
+   "runs": [
+    {
+     "insert": "1",
+     "attributes": {
+      "bold": true
+     }
+    }
+   ],
+   "color": "#c8e6c9",
+   "fontSize": 30,
+   "group": "table-1"
+  },
+  {
+   "id": "seating-plan-11",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 178,
+   "y": 119,
+   "w": 84,
+   "h": 38,
+   "text": "Mia",
+   "color": "#ffffff",
+   "fontSize": 18,
+   "group": "table-1"
+  },
+  {
+   "id": "seating-plan-12",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 257.6743371481683,
+   "y": 165,
+   "w": 84,
+   "h": 38,
+   "text": "Paul",
+   "color": "#ffffff",
+   "fontSize": 18,
+   "angle": 60,
+   "group": "table-1"
+  },
+  {
+   "id": "seating-plan-13",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 257.6743371481684,
+   "y": 257,
+   "w": 84,
+   "h": 38,
+   "text": "Lena",
+   "color": "#ffffff",
+   "fontSize": 18,
+   "angle": 300,
+   "group": "table-1"
+  },
+  {
+   "id": "seating-plan-14",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 178,
+   "y": 303,
+   "w": 84,
+   "h": 38,
+   "text": "Omar",
+   "color": "#ffffff",
+   "fontSize": 18,
+   "group": "table-1"
+  },
+  {
+   "id": "seating-plan-15",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 98.32566285183168,
+   "y": 257.00000000000006,
+   "w": 84,
+   "h": 38,
+   "text": "Ida",
+   "color": "#ffffff",
+   "fontSize": 18,
+   "angle": 60,
+   "group": "table-1"
+  },
+  {
+   "id": "seating-plan-16",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 98.32566285183165,
+   "y": 165,
+   "w": 84,
+   "h": 38,
+   "text": "Noah",
+   "color": "#ffffff",
+   "fontSize": 18,
+   "angle": 300,
+   "group": "table-1"
+  },
+  {
+   "id": "seating-plan-17",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 154,
+   "y": 544,
+   "w": 132,
+   "h": 132,
+   "text": "2",
+   "runs": [
+    {
+     "insert": "2",
+     "attributes": {
+      "bold": true
+     }
+    }
+   ],
+   "color": "#bbdefb",
+   "fontSize": 30,
+   "group": "table-2"
+  },
+  {
+   "id": "seating-plan-18",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 178,
+   "y": 499,
+   "w": 84,
+   "h": 38,
+   "text": "Ada",
+   "color": "#ffffff",
+   "fontSize": 18,
+   "group": "table-2"
+  },
+  {
+   "id": "seating-plan-19",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 257.6743371481683,
+   "y": 545,
+   "w": 84,
+   "h": 38,
+   "text": "Bob",
+   "color": "#ffffff",
+   "fontSize": 18,
+   "angle": 60,
+   "group": "table-2"
+  },
+  {
+   "id": "seating-plan-20",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 257.6743371481684,
+   "y": 637,
+   "w": 84,
+   "h": 38,
+   "text": "Tim",
+   "color": "#ffffff",
+   "fontSize": 18,
+   "angle": 300,
+   "group": "table-2"
+  },
+  {
+   "id": "seating-plan-21",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 178,
+   "y": 683,
+   "w": 84,
+   "h": 38,
+   "text": "Zoe",
+   "color": "#ffffff",
+   "fontSize": 18,
+   "group": "table-2"
+  },
+  {
+   "id": "seating-plan-22",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 98.32566285183168,
+   "y": 637,
+   "w": 84,
+   "h": 38,
+   "text": "Max",
+   "color": "#ffffff",
+   "fontSize": 18,
+   "angle": 60,
+   "group": "table-2"
+  },
+  {
+   "id": "seating-plan-23",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 98.32566285183165,
+   "y": 545,
+   "w": 84,
+   "h": 38,
+   "text": "Eva",
+   "color": "#ffffff",
+   "fontSize": 18,
+   "angle": 300,
+   "group": "table-2"
+  },
+  {
+   "id": "seating-plan-24",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 1064,
+   "y": 164,
+   "w": 132,
+   "h": 132,
+   "text": "3",
+   "runs": [
+    {
+     "insert": "3",
+     "attributes": {
+      "bold": true
+     }
+    }
+   ],
+   "color": "#ffe0b2",
+   "fontSize": 30,
+   "group": "table-3"
+  },
+  {
+   "id": "seating-plan-25",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1088,
+   "y": 119,
+   "w": 84,
+   "h": 38,
+   "text": "Carla",
+   "color": "#ffffff",
+   "fontSize": 18,
+   "group": "table-3"
+  },
+  {
+   "id": "seating-plan-26",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1167.6743371481684,
+   "y": 165,
+   "w": 84,
+   "h": 38,
+   "text": "Bob",
+   "runs": [
+    {
+     "insert": "Bob",
+     "attributes": {
+      "strike": true
+     }
+    }
+   ],
+   "color": "#ffffff",
+   "fontSize": 18,
+   "angle": 60,
+   "group": "table-3"
+  },
+  {
+   "id": "seating-plan-27",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1167.6743371481684,
+   "y": 257,
+   "w": 84,
+   "h": 38,
+   "text": "Finn",
+   "color": "#ffffff",
+   "fontSize": 18,
+   "angle": 300,
+   "group": "table-3"
+  },
+  {
+   "id": "seating-plan-28",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1088,
+   "y": 303,
+   "w": 84,
+   "h": 38,
+   "text": "Ruth",
+   "color": "#ffffff",
+   "fontSize": 18,
+   "group": "table-3"
+  },
+  {
+   "id": "seating-plan-29",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1008.3256628518316,
+   "y": 257.00000000000006,
+   "w": 84,
+   "h": 38,
+   "text": "Sam",
+   "color": "#ffffff",
+   "fontSize": 18,
+   "angle": 60,
+   "group": "table-3"
+  },
+  {
+   "id": "seating-plan-30",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1008.3256628518316,
+   "y": 165,
+   "w": 84,
+   "h": 38,
+   "text": "Lily",
+   "color": "#ffffff",
+   "fontSize": 18,
+   "angle": 300,
+   "group": "table-3"
+  },
+  {
+   "id": "seating-plan-31",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 1064,
+   "y": 544,
+   "w": 132,
+   "h": 132,
+   "text": "4",
+   "runs": [
+    {
+     "insert": "4",
+     "attributes": {
+      "bold": true
+     }
+    }
+   ],
+   "color": "#d1c4e9",
+   "fontSize": 30,
+   "group": "table-4"
+  },
+  {
+   "id": "seating-plan-32",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1088,
+   "y": 499,
+   "w": 84,
+   "h": 38,
+   "text": "Jo",
+   "color": "#ffffff",
+   "fontSize": 18,
+   "group": "table-4"
+  },
+  {
+   "id": "seating-plan-33",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1167.6743371481684,
+   "y": 545,
+   "w": 84,
+   "h": 38,
+   "text": "Emil",
+   "color": "#ffffff",
+   "fontSize": 18,
+   "angle": 60,
+   "group": "table-4"
+  },
+  {
+   "id": "seating-plan-34",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1167.6743371481684,
+   "y": 637,
+   "w": 84,
+   "h": 38,
+   "text": "Nora",
+   "color": "#ffffff",
+   "fontSize": 18,
+   "angle": 300,
+   "group": "table-4"
+  },
+  {
+   "id": "seating-plan-35",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1088,
+   "y": 683,
+   "w": 84,
+   "h": 38,
+   "text": "Ali",
+   "color": "#ffffff",
+   "fontSize": 18,
+   "group": "table-4"
+  },
+  {
+   "id": "seating-plan-36",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1008.3256628518316,
+   "y": 637,
+   "w": 84,
+   "h": 38,
+   "text": "Kim",
+   "color": "#ffffff",
+   "fontSize": 18,
+   "angle": 60,
+   "group": "table-4"
+  },
+  {
+   "id": "seating-plan-37",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1008.3256628518316,
+   "y": 545,
+   "w": 84,
+   "h": 38,
+   "text": "Theo",
+   "color": "#ffffff",
+   "fontSize": 18,
+   "angle": 300,
+   "group": "table-4"
+  },
+  {
+   "id": "seating-plan-38",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 460,
+   "y": 600,
+   "w": 120,
+   "h": 120,
+   "text": "5",
+   "runs": [
+    {
+     "insert": "5",
+     "attributes": {
+      "bold": true
+     }
+    }
+   ],
+   "color": "#b2dfdb",
+   "fontSize": 30,
+   "angle": 45,
+   "group": "table-5"
+  },
+  {
+   "id": "seating-plan-39",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 538.8111831820431,
+   "y": 580.1888168179569,
+   "w": 84,
+   "h": 38,
+   "text": "Leo",
+   "color": "#ffffff",
+   "fontSize": 18,
+   "angle": 45,
+   "group": "table-5"
+  },
+  {
+   "id": "seating-plan-40",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 538.8111831820431,
+   "y": 701.8111831820431,
+   "w": 84,
+   "h": 38,
+   "text": "Marie",
+   "color": "#ffffff",
+   "fontSize": 18,
+   "angle": 315,
+   "group": "table-5"
+  },
+  {
+   "id": "seating-plan-41",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 417.18881681795693,
+   "y": 701.8111831820431,
+   "w": 84,
+   "h": 38,
+   "text": "Hugo",
+   "color": "#ffffff",
+   "fontSize": 18,
+   "angle": 45,
+   "group": "table-5"
+  },
+  {
+   "id": "seating-plan-42",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 417.1888168179569,
+   "y": 580.1888168179569,
+   "w": 84,
+   "h": 38,
+   "text": "Emma",
+   "color": "#ffffff",
+   "fontSize": 18,
+   "angle": 315,
+   "group": "table-5"
+  },
+  {
+   "id": "seating-plan-43",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 780,
+   "y": 600,
+   "w": 120,
+   "h": 120,
+   "text": "6",
+   "runs": [
+    {
+     "insert": "6",
+     "attributes": {
+      "bold": true
+     }
+    }
+   ],
+   "color": "#ffccbc",
+   "fontSize": 30,
+   "angle": 45,
+   "group": "table-6"
+  },
+  {
+   "id": "seating-plan-44",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 858.8111831820431,
+   "y": 580.1888168179569,
+   "w": 84,
+   "h": 38,
+   "text": "Yuki",
+   "color": "#ffffff",
+   "fontSize": 18,
+   "angle": 45,
+   "group": "table-6"
+  },
+  {
+   "id": "seating-plan-45",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 858.8111831820431,
+   "y": 701.8111831820431,
+   "w": 84,
+   "h": 38,
+   "text": "Jan",
+   "color": "#ffffff",
+   "fontSize": 18,
+   "angle": 315,
+   "group": "table-6"
+  },
+  {
+   "id": "seating-plan-46",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 737.1888168179569,
+   "y": 701.8111831820431,
+   "w": 84,
+   "h": 38,
+   "text": "Rosa",
+   "color": "#ffffff",
+   "fontSize": 18,
+   "angle": 45,
+   "group": "table-6"
+  },
+  {
+   "id": "seating-plan-47",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 737.1888168179569,
+   "y": 580.1888168179569,
+   "w": 84,
+   "h": 38,
+   "text": "Luis",
+   "color": "#ffffff",
+   "fontSize": 18,
+   "angle": 315,
+   "group": "table-6"
+  },
+  {
+   "id": "seating-plan-48",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1215,
+   "y": 194,
+   "w": 280,
+   "h": 70,
+   "text": "Bar",
+   "runs": [
+    {
+     "insert": "Bar",
+     "attributes": {
+      "bold": true
+     }
+    }
+   ],
+   "color": "#bcaaa4",
+   "fontSize": 28,
+   "angle": 90
+  },
+  {
+   "id": "seating-plan-49",
+   "kind": "sticky",
+   "x": 1440,
+   "y": 330,
+   "w": 210,
+   "h": 190,
+   "text": "Uncle Bob sits as far from the bar as possible!",
+   "color": "#fff176",
+   "fontSize": 26,
+   "typeface": "hand",
+   "angle": 6
+  }
+ ]
+}

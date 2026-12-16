@@ -1,0 +1,253 @@
+{
+ "format": "tafel",
+ "version": 1,
+ "name": "The United Nations in six languages",
+ "items": [
+  {
+   "id": "united-nations-1",
+   "kind": "text",
+   "x": 0,
+   "y": -170,
+   "w": 1500,
+   "h": 60,
+   "text": "The United Nations in six languages",
+   "runs": [
+    {
+     "insert": "The United Nations in six languages",
+     "attributes": {
+      "bold": true
+     }
+    }
+   ],
+   "color": "#212121",
+   "fontSize": 40,
+   "typeface": "serif"
+  },
+  {
+   "id": "united-nations-2",
+   "kind": "text",
+   "x": 0,
+   "y": -104,
+   "w": 1500,
+   "h": 60,
+   "text": "Principal organs under Article 7 of the Charter, in all official languages. Dashed: suspended since 1994.",
+   "color": "#757575",
+   "fontSize": 18,
+   "typeface": "serif"
+  },
+  {
+   "id": "united-nations-3",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 490,
+   "y": 0,
+   "w": 560,
+   "h": 210,
+   "text": "Charter of the United Nations\nميثاق الأمم المتحدة\n联合国宪章\nCharte des Nations Unies\nУстав Организации Объединённых Наций\nCarta de las Naciones Unidas",
+   "runs": [
+    {
+     "insert": "Charter of the United Nations",
+     "attributes": {
+      "bold": true
+     }
+    },
+    {
+     "insert": "\nميثاق الأمم المتحدة\n联合国宪章\nCharte des Nations Unies\nУстав Организации Объединённых Наций\nCarta de las Naciones Unidas"
+    }
+   ],
+   "color": "#90caf9",
+   "fontSize": 22,
+   "lineColor": "#1565c0",
+   "lineWidth": 3
+  },
+  {
+   "id": "united-nations-4",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 0,
+   "y": 350,
+   "w": 240,
+   "h": 330,
+   "text": "General Assembly\nالجمعية العامة\n大会\nAssemblée générale\nГенеральная Ассамблея\nAsamblea General",
+   "runs": [
+    {
+     "insert": "General Assembly",
+     "attributes": {
+      "bold": true
+     }
+    },
+    {
+     "insert": "\nالجمعية العامة\n大会\nAssemblée générale\nГенеральная Ассамблея\nAsamblea General"
+    }
+   ],
+   "color": "#e3f2fd",
+   "fontSize": 20
+  },
+  {
+   "id": "united-nations-5",
+   "kind": "connector",
+   "from": "united-nations-3",
+   "to": "united-nations-4",
+   "color": "#546e7a",
+   "route": "rounded"
+  },
+  {
+   "id": "united-nations-6",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 260,
+   "y": 350,
+   "w": 240,
+   "h": 330,
+   "text": "Security Council\nمجلس الأمن\n安全理事会\nConseil de sécurité\nСовет Безопасности\nConsejo de Seguridad",
+   "runs": [
+    {
+     "insert": "Security Council",
+     "attributes": {
+      "bold": true
+     }
+    },
+    {
+     "insert": "\nمجلس الأمن\n安全理事会\nConseil de sécurité\nСовет Безопасности\nConsejo de Seguridad"
+    }
+   ],
+   "color": "#e3f2fd",
+   "fontSize": 20
+  },
+  {
+   "id": "united-nations-7",
+   "kind": "connector",
+   "from": "united-nations-3",
+   "to": "united-nations-6",
+   "color": "#546e7a",
+   "route": "rounded"
+  },
+  {
+   "id": "united-nations-8",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 520,
+   "y": 350,
+   "w": 240,
+   "h": 330,
+   "text": "Economic and Social Council\nالمجلس الاقتصادي والاجتماعي\n经济及社会理事会\nConseil économique et social\nЭкономический и Социальный Совет\nConsejo Económico y Social",
+   "runs": [
+    {
+     "insert": "Economic and Social Council",
+     "attributes": {
+      "bold": true
+     }
+    },
+    {
+     "insert": "\nالمجلس الاقتصادي والاجتماعي\n经济及社会理事会\nConseil économique et social\nЭкономический и Социальный Совет\nConsejo Económico y Social"
+    }
+   ],
+   "color": "#e3f2fd",
+   "fontSize": 20
+  },
+  {
+   "id": "united-nations-9",
+   "kind": "connector",
+   "from": "united-nations-3",
+   "to": "united-nations-8",
+   "color": "#546e7a",
+   "route": "rounded"
+  },
+  {
+   "id": "united-nations-10",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 780,
+   "y": 350,
+   "w": 240,
+   "h": 330,
+   "text": "Trusteeship Council\nمجلس الوصاية\n托管理事会\nConseil de tutelle\nСовет по Опеке\nConsejo de Administración Fiduciaria",
+   "runs": [
+    {
+     "insert": "Trusteeship Council",
+     "attributes": {
+      "bold": true
+     }
+    },
+    {
+     "insert": "\nمجلس الوصاية\n托管理事会\nConseil de tutelle\nСовет по Опеке\nConsejo de Administración Fiduciaria"
+    }
+   ],
+   "color": "#f5f5f5",
+   "fontSize": 20,
+   "lineColor": "#757575",
+   "lineWidth": 3,
+   "lineStyle": "dashed"
+  },
+  {
+   "id": "united-nations-11",
+   "kind": "connector",
+   "from": "united-nations-3",
+   "to": "united-nations-10",
+   "color": "#546e7a",
+   "route": "rounded"
+  },
+  {
+   "id": "united-nations-12",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1040,
+   "y": 350,
+   "w": 240,
+   "h": 330,
+   "text": "International Court of Justice\nمحكمة العدل الدولية\n国际法院\nCour internationale de Justice\nМеждународный Суд\nCorte Internacional de Justicia",
+   "runs": [
+    {
+     "insert": "International Court of Justice",
+     "attributes": {
+      "bold": true
+     }
+    },
+    {
+     "insert": "\nمحكمة العدل الدولية\n国际法院\nCour internationale de Justice\nМеждународный Суд\nCorte Internacional de Justicia"
+    }
+   ],
+   "color": "#e3f2fd",
+   "fontSize": 20
+  },
+  {
+   "id": "united-nations-13",
+   "kind": "connector",
+   "from": "united-nations-3",
+   "to": "united-nations-12",
+   "color": "#546e7a",
+   "route": "rounded"
+  },
+  {
+   "id": "united-nations-14",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1300,
+   "y": 350,
+   "w": 240,
+   "h": 330,
+   "text": "Secretariat\nالأمانة العامة\n秘书处\nSecrétariat\nСекретариат\nSecretaría",
+   "runs": [
+    {
+     "insert": "Secretariat",
+     "attributes": {
+      "bold": true
+     }
+    },
+    {
+     "insert": "\nالأمانة العامة\n秘书处\nSecrétariat\nСекретариат\nSecretaría"
+    }
+   ],
+   "color": "#e3f2fd",
+   "fontSize": 20
+  },
+  {
+   "id": "united-nations-15",
+   "kind": "connector",
+   "from": "united-nations-3",
+   "to": "united-nations-14",
+   "color": "#546e7a",
+   "route": "rounded"
+  }
+ ]
+}

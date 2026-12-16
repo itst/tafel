@@ -4,109 +4,110 @@ import { withBase } from 'vitepress'
 
 # Examples
 
-These diagrams were built in Tafel, with the tools described in this guide. Download a board and import it with **Boards** › **Import board…** to see how it is made: select things, look at their settings, and change them.
+These boards were built with the tools described in this guide, from a sketch of three lines to a seating plan with 36 seats. Some use a single feature, others many. Their titles and sources are on the boards.
 
-The boards are well-known diagrams, each with its source on the board.
+Download a board and import it with **Boards** › **Import board…** to see how it is made: select things, look at their settings, and change them.
 
-## Processes and protocols
+## Start simple
 
-### BPMN pizza collaboration
+### An airline on a napkin
 
-![BPMN pizza collaboration diagram](/showcase/07-bpmn-pizza.jpg)
+![Three cities joined by three hand-drawn lines on a tilted napkin](/showcase/texas-napkin.jpg)
 
-Pools and lanes are frames, inside each other. Gateways are diamonds, events are small ellipses. Message flows cross from one pool to the other.
+As the story goes, Southwest Airlines began with this sketch: three cities and three lines. The napkin is a rectangle, turned a little. The names are in **Handwriting**, the lines drawn with the pen.
 
-<a :href="withBase('/boards/07-bpmn-pizza.tafel.json')" download>Download the board</a>
+<a :href="withBase('/boards/texas-napkin.tafel.json')" download>Download the board</a>
 
-### TCP connection states
+### Does it move?
 
-![TCP connection state machine](/showcase/01-tcp-state-machine.jpg)
+![Flowchart that leads to duct tape, WD-40 or no problem](/showcase/does-it-move.jpg)
 
-States are ellipses, joined by rounded arrows with labels of several lines. Where two states talk both ways, the two arrows run side by side.
+An old engineers' joke as a flowchart: three diamonds, three rectangles and straight arrows with labels. Nothing else.
 
-<a :href="withBase('/boards/01-tcp-state-machine.tafel.json')" download>Download the board</a>
+<a :href="withBase('/boards/does-it-move.tafel.json')" download>Download the board</a>
 
-### OAuth 2.0 authorization code
+## Everyday and classroom
 
-![OAuth 2.0 authorization code sequence diagram](/showcase/05-oauth2-auth-code.jpg)
+### Can you hear me?
 
-A sequence diagram: the lifelines are thin rectangles, the messages straight arrows with long labels.
+![Venn diagram of toddlers, cats and video calls](/showcase/can-you-hear-me.jpg)
 
-<a :href="withBase('/boards/05-oauth2-auth-code.tafel.json')" download>Download the board</a>
+A Venn diagram of toddlers, cats and video calls. The circles are **See-through**, so their colors mix where they overlap, and each has a thick outline in its own color.
 
-### TLS 1.3 handshake
+<a :href="withBase('/boards/can-you-hear-me.tafel.json')" download>Download the board</a>
 
-![TLS 1.3 handshake](/showcase/06-tls13-handshake.jpg)
+### We're moving!
 
-The handshake as a sequence diagram, next to the original ASCII drawing from the standard, set in **Mono** so its columns line up.
+![Mind map about moving to a new home, with six colored branches](/showcase/moving.jpg)
 
-<a :href="withBase('/boards/06-tls13-handshake.tafel.json')" download>Download the board</a>
+A mind map with rounded arrows without arrowheads. Each branch has its color and an icon, and what is done is struck through.
 
-### git-flow
+<a :href="withBase('/boards/moving.tafel.json')" download>Download the board</a>
 
-![git-flow branching model](/showcase/09-git-flow.jpg)
+### The water cycle
 
-One frame per branch as a lane, commits as small circles, merges as arrows across the lanes.
+![Water cycle with sea, clouds, rain and a mountain](/showcase/water-cycle.jpg)
 
-<a :href="withBase('/boards/09-git-flow.tafel.json')" download>Download the board</a>
+A picture for the classroom: a star for the sun, clouds, and triangles for the mountain. Rain, river and groundwater are drawn with the pen, and “Runoff” is turned to follow the slope.
 
-## Structures
+<a :href="withBase('/boards/water-cycle.tafel.json')" download>Download the board</a>
 
-### Kubernetes components
+### A wedding seating plan
 
-![Kubernetes components diagram](/showcase/19-kubernetes-components.jpg)
+![Seating plan with six tables, a head table, a bar and a dance floor](/showcase/seating-plan.jpg)
 
-Frames nested four deep, with arrows that leave one frame and enter another.
+Tables and names are turned to where people sit. Each table is grouped with its names, so it moves as one. The dance floor has a dashed outline, and Bob's old seat is struck through.
 
-<a :href="withBase('/boards/19-kubernetes-components.tafel.json')" download>Download the board</a>
+<a :href="withBase('/boards/seating-plan.tafel.json')" download>Download the board</a>
 
-### US government org chart
-
-![US government org chart](/showcase/08-us-government.jpg)
-
-A wide org chart with about 100 boxes, joined by angled arrows.
-
-<a :href="withBase('/boards/08-us-government.tafel.json')" download>Download the board</a>
-
-### Bitcoin whitepaper figures
-
-![Figures from the Bitcoin whitepaper](/showcase/27-bitcoin-whitepaper.jpg)
-
-Shapes inside shapes, and a Merkle tree built from boxes and arrows.
-
-<a :href="withBase('/boards/27-bitcoin-whitepaper.tafel.json')" download>Download the board</a>
-
-## More than boxes and arrows
-
-### Data Science Venn diagram
-
-![Data Science Venn diagram](/showcase/12-data-science-venn.jpg)
-
-See-through circles. Where they overlap, their colors mix.
-
-<a :href="withBase('/boards/12-data-science-venn.tafel.json')" download>Download the board</a>
+## Classics
 
 ### Periodic table
 
-![Periodic table of the elements](/showcase/16-periodic-table.jpg)
+![Periodic table of the elements](/showcase/periodic-table.jpg)
 
 118 colored cells. Their labels of several lines shrink to fit the cells.
 
-<a :href="withBase('/boards/16-periodic-table.tafel.json')" download>Download the board</a>
+<a :href="withBase('/boards/periodic-table.tafel.json')" download>Download the board</a>
 
-### Darwin's "I think"
+### Darwin's “I think”
 
-![Darwin's I think tree of life sketch](/showcase/22-darwin-i-think.jpg)
+![Darwin's I think tree of life sketch](/showcase/darwin-i-think.jpg)
 
-Darwin's famous sketch of a tree of life, drawn with the pen.
+Darwin's famous sketch of a tree of life, drawn freely with the pen. His words are in **Handwriting**.
 
-<a :href="withBase('/boards/22-darwin-i-think.tafel.json')" download>Download the board</a>
+<a :href="withBase('/boards/darwin-i-think.tafel.json')" download>Download the board</a>
 
-### UN principal organs
+### The United Nations in six languages
 
-![UN principal organs in six languages](/showcase/25-un-six-languages.jpg)
+![Org chart of the UN principal organs in six languages](/showcase/united-nations.jpg)
 
-The organs of the United Nations in its six official languages, with Arabic running right to left next to Chinese and Russian. A note in Hebrew, emoji and accented letters complete it.
+An org chart in the six official languages, with Arabic running right to left next to Chinese and Russian. The title is in **Serif**, and the dashed outline marks the council that is suspended.
 
-<a :href="withBase('/boards/25-un-six-languages.tafel.json')" download>Download the board</a>
+<a :href="withBase('/boards/united-nations.tafel.json')" download>Download the board</a>
 
+## Processes and systems
+
+### Ordering a pizza
+
+![BPMN diagram of a pizza order between customer and pizzeria](/showcase/pizza-order.jpg)
+
+A business process in BPMN. The two parties and the lanes of the pizzeria are frames, some inside others. The outline tells the events apart: thin for the start, thick for the end. Where arrows cross, one hops over the other.
+
+<a :href="withBase('/boards/pizza-order.tafel.json')" download>Download the board</a>
+
+### Kubernetes components
+
+![Kubernetes components diagram](/showcase/kubernetes.jpg)
+
+Frames inside frames, with arrows that leave one and enter another. A cylinder stands for the database, a cloud for the cloud provider, and the pods have dashed outlines.
+
+<a :href="withBase('/boards/kubernetes.tafel.json')" download>Download the board</a>
+
+### TLS 1.3 handshake
+
+![TLS 1.3 handshake as a sequence diagram beside the original ASCII drawing](/showcase/tls-handshake.jpg)
+
+A sequence diagram: the lifelines are thin rectangles, the messages arrows whose labels use bold and italic. Next to it is the original ASCII drawing from the standard, set in **Mono** so its columns line up.
+
+<a :href="withBase('/boards/tls-handshake.tafel.json')" download>Download the board</a>

@@ -1,0 +1,130 @@
+{
+ "format": "tafel",
+ "version": 1,
+ "name": "An airline on a napkin",
+ "items": [
+  {
+   "id": "texas-napkin-1",
+   "kind": "text",
+   "x": 60,
+   "y": -60,
+   "w": 1000,
+   "h": 60,
+   "text": "An airline on a napkin",
+   "runs": [
+    {
+     "insert": "An airline on a napkin",
+     "attributes": {
+      "bold": true
+     }
+    }
+   ],
+   "color": "#212121",
+   "fontSize": 40
+  },
+  {
+   "id": "texas-napkin-2",
+   "kind": "text",
+   "x": 60,
+   "y": 2,
+   "w": 1000,
+   "h": 60,
+   "text": "As the story goes, two men sketched Southwest Airlines in a San Antonio bar: three cities, three lines.",
+   "color": "#757575",
+   "fontSize": 18
+  },
+  {
+   "id": "texas-napkin-3",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 60,
+   "y": 70,
+   "w": 780,
+   "h": 660,
+   "text": "",
+   "color": "#ffffff",
+   "fontSize": 20,
+   "angle": 356,
+   "lineColor": "#cfd8dc",
+   "lineWidth": 2
+  },
+  {
+   "id": "texas-napkin-4",
+   "kind": "ink",
+   "x": 483.3,
+   "y": 213,
+   "w": 193.4,
+   "h": 365.9,
+   "path": "M4 4Q105 186.4 189.4 361.9",
+   "vw": 193.4,
+   "vh": 365.9,
+   "color": "#1565c0",
+   "width": 3
+  },
+  {
+   "id": "texas-napkin-5",
+   "kind": "ink",
+   "x": 242.7,
+   "y": 570.6,
+   "w": 429.5,
+   "h": 14.6,
+   "path": "M425.5 10.6Q207.5 4.3 4 4",
+   "vw": 429.5,
+   "vh": 14.6,
+   "color": "#1565c0",
+   "width": 3
+  },
+  {
+   "id": "texas-napkin-6",
+   "kind": "ink",
+   "x": 239.1,
+   "y": 215.4,
+   "w": 246.3,
+   "h": 355.5,
+   "path": "M4 351.5Q129.4 180.3 242.3 4",
+   "vw": 246.3,
+   "vh": 355.5,
+   "color": "#1565c0",
+   "width": 3
+  },
+  {
+   "id": "texas-napkin-7",
+   "kind": "text",
+   "x": 423.7611350596371,
+   "y": 134.9797505407104,
+   "w": 180,
+   "h": 60,
+   "text": "Dallas",
+   "color": "#1565c0",
+   "fontSize": 44,
+   "typeface": "hand",
+   "angle": 356
+  },
+  {
+   "id": "texas-napkin-8",
+   "kind": "text",
+   "x": 606.156925760948,
+   "y": 592.6738183637677,
+   "w": 200,
+   "h": 60,
+   "text": "Houston",
+   "color": "#1565c0",
+   "fontSize": 44,
+   "typeface": "hand",
+   "angle": 356
+  },
+  {
+   "id": "texas-napkin-9",
+   "kind": "text",
+   "x": 125.14822918300234,
+   "y": 593.7885276721088,
+   "w": 270,
+   "h": 60,
+   "text": "San Antonio",
+   "color": "#1565c0",
+   "fontSize": 44,
+   "typeface": "hand",
+   "angle": 356
+  }
+ ]
+}

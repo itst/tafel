@@ -1,0 +1,191 @@
+{
+ "format": "tafel",
+ "version": 1,
+ "name": "Can you hear me?",
+ "items": [
+  {
+   "id": "can-you-hear-me-1",
+   "kind": "text",
+   "x": -470,
+   "y": 60,
+   "w": 420,
+   "h": 60,
+   "text": "Can you hear me?",
+   "runs": [
+    {
+     "insert": "Can you hear me?",
+     "attributes": {
+      "bold": true
+     }
+    }
+   ],
+   "color": "#212121",
+   "fontSize": 40
+  },
+  {
+   "id": "can-you-hear-me-2",
+   "kind": "text",
+   "x": -470,
+   "y": 130,
+   "w": 420,
+   "h": 60,
+   "text": "What toddlers, cats and\nvideo calls have in common.",
+   "color": "#757575",
+   "fontSize": 18
+  },
+  {
+   "id": "can-you-hear-me-3",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 0,
+   "y": 0,
+   "w": 500,
+   "h": 500,
+   "text": "",
+   "color": "#f48fb1",
+   "fontSize": 20,
+   "lineColor": "#c2185b",
+   "lineWidth": 5,
+   "fillOpacity": 0.5
+  },
+  {
+   "id": "can-you-hear-me-4",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 310,
+   "y": 0,
+   "w": 500,
+   "h": 500,
+   "text": "",
+   "color": "#90caf9",
+   "fontSize": 20,
+   "lineColor": "#1565c0",
+   "lineWidth": 5,
+   "fillOpacity": 0.5
+  },
+  {
+   "id": "can-you-hear-me-5",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 155,
+   "y": 268,
+   "w": 500,
+   "h": 500,
+   "text": "",
+   "color": "#fff176",
+   "fontSize": 20,
+   "lineColor": "#f9a825",
+   "lineWidth": 5,
+   "fillOpacity": 0.5
+  },
+  {
+   "id": "can-you-hear-me-6",
+   "kind": "text",
+   "x": 52,
+   "y": 190,
+   "w": 180,
+   "h": 80,
+   "text": "Toddlers",
+   "runs": [
+    {
+     "insert": "Toddlers",
+     "attributes": {
+      "bold": true
+     }
+    }
+   ],
+   "color": "#212121",
+   "fontSize": 32
+  },
+  {
+   "id": "can-you-hear-me-7",
+   "kind": "text",
+   "x": 650,
+   "y": 190,
+   "w": 120,
+   "h": 80,
+   "text": "Cats",
+   "runs": [
+    {
+     "insert": "Cats",
+     "attributes": {
+      "bold": true
+     }
+    }
+   ],
+   "color": "#212121",
+   "fontSize": 32
+  },
+  {
+   "id": "can-you-hear-me-8",
+   "kind": "text",
+   "x": 318,
+   "y": 630,
+   "w": 220,
+   "h": 80,
+   "text": "Video calls",
+   "runs": [
+    {
+     "insert": "Video calls",
+     "attributes": {
+      "bold": true
+     }
+    }
+   ],
+   "color": "#212121",
+   "fontSize": 32
+  },
+  {
+   "id": "can-you-hear-me-9",
+   "kind": "text",
+   "x": 347,
+   "y": 120,
+   "w": 130,
+   "h": 80,
+   "text": "What's in\nyour mouth?",
+   "color": "#212121",
+   "fontSize": 22
+  },
+  {
+   "id": "can-you-hear-me-10",
+   "kind": "text",
+   "x": 196,
+   "y": 400,
+   "w": 110,
+   "h": 80,
+   "text": "Wave\nbye-bye!",
+   "color": "#212121",
+   "fontSize": 22
+  },
+  {
+   "id": "can-you-hear-me-11",
+   "kind": "text",
+   "x": 518,
+   "y": 400,
+   "w": 125,
+   "h": 80,
+   "text": "Get off the\nkeyboard!",
+   "color": "#212121",
+   "fontSize": 22
+  },
+  {
+   "id": "can-you-hear-me-12",
+   "kind": "text",
+   "x": 341,
+   "y": 300,
+   "w": 150,
+   "h": 80,
+   "text": "Can you\nhear me?",
+   "runs": [
+    {
+     "insert": "Can you\nhear me?",
+     "attributes": {
+      "bold": true
+     }
+    }
+   ],
+   "color": "#212121",
+   "fontSize": 28
+  }
+ ]
+}

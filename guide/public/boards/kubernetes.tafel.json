@@ -1,0 +1,491 @@
+{
+ "format": "tafel",
+ "version": 1,
+ "name": "Components of Kubernetes",
+ "items": [
+  {
+   "id": "kubernetes-1",
+   "kind": "text",
+   "x": 0,
+   "y": -170,
+   "w": 1400,
+   "h": 60,
+   "text": "Components of Kubernetes",
+   "runs": [
+    {
+     "insert": "Components of Kubernetes",
+     "attributes": {
+      "bold": true
+     }
+    }
+   ],
+   "color": "#212121",
+   "fontSize": 40
+  },
+  {
+   "id": "kubernetes-2",
+   "kind": "text",
+   "x": 0,
+   "y": -108,
+   "w": 1400,
+   "h": 60,
+   "text": "What runs where in a cluster. After the architecture figure on kubernetes.io.",
+   "color": "#757575",
+   "fontSize": 18
+  },
+  {
+   "id": "kubernetes-3",
+   "kind": "frame",
+   "x": 0,
+   "y": 0,
+   "w": 1500,
+   "h": 960,
+   "text": "Cluster",
+   "color": "#fafafa",
+   "fillOpacity": 1,
+   "lineColor": "#1565c0",
+   "lineWidth": 3
+  },
+  {
+   "id": "kubernetes-4",
+   "kind": "frame",
+   "x": 40,
+   "y": 60,
+   "w": 1420,
+   "h": 330,
+   "text": "Control plane",
+   "color": "#e3f2fd",
+   "fillOpacity": 1
+  },
+  {
+   "id": "kubernetes-5",
+   "kind": "shape",
+   "shape": "cylinder",
+   "x": 80,
+   "y": 245,
+   "w": 170,
+   "h": 120,
+   "text": "etcd",
+   "color": "#fff9c4",
+   "fontSize": 24
+  },
+  {
+   "id": "kubernetes-6",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 600,
+   "y": 260,
+   "w": 300,
+   "h": 90,
+   "text": "API server",
+   "runs": [
+    {
+     "insert": "API server",
+     "attributes": {
+      "bold": true
+     }
+    }
+   ],
+   "color": "#90caf9",
+   "fontSize": 26,
+   "lineColor": "#1565c0",
+   "lineWidth": 3
+  },
+  {
+   "id": "kubernetes-7",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 330,
+   "y": 100,
+   "w": 240,
+   "h": 80,
+   "text": "Scheduler",
+   "color": "#bbdefb",
+   "fontSize": 22
+  },
+  {
+   "id": "kubernetes-8",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 630,
+   "y": 100,
+   "w": 240,
+   "h": 80,
+   "text": "Controller manager",
+   "color": "#bbdefb",
+   "fontSize": 22
+  },
+  {
+   "id": "kubernetes-9",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1180,
+   "y": 100,
+   "w": 240,
+   "h": 80,
+   "text": "Cloud controller manager",
+   "color": "#bbdefb",
+   "fontSize": 22
+  },
+  {
+   "id": "kubernetes-10",
+   "kind": "shape",
+   "shape": "cloud",
+   "x": 1580,
+   "y": 60,
+   "w": 260,
+   "h": 160,
+   "text": "Cloud provider",
+   "color": "#ffffff",
+   "fontSize": 22,
+   "lineColor": "#607d8b",
+   "lineWidth": 2
+  },
+  {
+   "id": "kubernetes-11",
+   "kind": "connector",
+   "from": "kubernetes-6",
+   "to": "kubernetes-5",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "kubernetes-12",
+   "kind": "connector",
+   "from": "kubernetes-7",
+   "to": "kubernetes-6",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "kubernetes-13",
+   "kind": "connector",
+   "from": "kubernetes-8",
+   "to": "kubernetes-6",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "kubernetes-14",
+   "kind": "connector",
+   "from": "kubernetes-9",
+   "to": "kubernetes-6",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "kubernetes-15",
+   "kind": "connector",
+   "from": "kubernetes-9",
+   "to": "kubernetes-10",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "kubernetes-16",
+   "kind": "frame",
+   "x": 40,
+   "y": 500,
+   "w": 450,
+   "h": 430,
+   "text": "Node 1",
+   "color": "#f1f8e9",
+   "fillOpacity": 1
+  },
+  {
+   "id": "kubernetes-17",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 65,
+   "y": 530,
+   "w": 185,
+   "h": 64,
+   "text": "kubelet",
+   "color": "#a5d6a7",
+   "fontSize": 22
+  },
+  {
+   "id": "kubernetes-18",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 280,
+   "y": 530,
+   "w": 185,
+   "h": 64,
+   "text": "kube-proxy",
+   "color": "#a5d6a7",
+   "fontSize": 22
+  },
+  {
+   "id": "kubernetes-19",
+   "kind": "frame",
+   "x": 65,
+   "y": 690,
+   "w": 400,
+   "h": 210,
+   "text": "Pod",
+   "color": "#fffde7",
+   "fillOpacity": 1,
+   "lineColor": "#f9a825",
+   "lineWidth": 3,
+   "lineStyle": "dashed"
+  },
+  {
+   "id": "kubernetes-20",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 85,
+   "y": 720,
+   "w": 170,
+   "h": 70,
+   "text": "Container",
+   "color": "#ffffff",
+   "fontSize": 20
+  },
+  {
+   "id": "kubernetes-21",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 275,
+   "y": 720,
+   "w": 170,
+   "h": 70,
+   "text": "Container",
+   "color": "#ffffff",
+   "fontSize": 20
+  },
+  {
+   "id": "kubernetes-22",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 85,
+   "y": 810,
+   "w": 360,
+   "h": 64,
+   "text": "Volume",
+   "color": "#eeeeee",
+   "fontSize": 20
+  },
+  {
+   "id": "kubernetes-23",
+   "kind": "connector",
+   "from": "kubernetes-6",
+   "to": "kubernetes-17",
+   "color": "#546e7a",
+   "route": "angled",
+   "ends": "both"
+  },
+  {
+   "id": "kubernetes-24",
+   "kind": "connector",
+   "from": "kubernetes-17",
+   "to": "kubernetes-19",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "kubernetes-25",
+   "kind": "frame",
+   "x": 525,
+   "y": 500,
+   "w": 450,
+   "h": 430,
+   "text": "Node 2",
+   "color": "#f1f8e9",
+   "fillOpacity": 1
+  },
+  {
+   "id": "kubernetes-26",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 550,
+   "y": 530,
+   "w": 185,
+   "h": 64,
+   "text": "kubelet",
+   "color": "#a5d6a7",
+   "fontSize": 22
+  },
+  {
+   "id": "kubernetes-27",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 765,
+   "y": 530,
+   "w": 185,
+   "h": 64,
+   "text": "kube-proxy",
+   "color": "#a5d6a7",
+   "fontSize": 22
+  },
+  {
+   "id": "kubernetes-28",
+   "kind": "frame",
+   "x": 550,
+   "y": 690,
+   "w": 400,
+   "h": 210,
+   "text": "Pod",
+   "color": "#fffde7",
+   "fillOpacity": 1,
+   "lineColor": "#f9a825",
+   "lineWidth": 3,
+   "lineStyle": "dashed"
+  },
+  {
+   "id": "kubernetes-29",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 570,
+   "y": 720,
+   "w": 170,
+   "h": 70,
+   "text": "Container",
+   "color": "#ffffff",
+   "fontSize": 20
+  },
+  {
+   "id": "kubernetes-30",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 760,
+   "y": 720,
+   "w": 170,
+   "h": 70,
+   "text": "Container",
+   "color": "#ffffff",
+   "fontSize": 20
+  },
+  {
+   "id": "kubernetes-31",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 570,
+   "y": 810,
+   "w": 360,
+   "h": 64,
+   "text": "Volume",
+   "color": "#eeeeee",
+   "fontSize": 20
+  },
+  {
+   "id": "kubernetes-32",
+   "kind": "connector",
+   "from": "kubernetes-6",
+   "to": "kubernetes-26",
+   "color": "#546e7a",
+   "route": "angled",
+   "ends": "both"
+  },
+  {
+   "id": "kubernetes-33",
+   "kind": "connector",
+   "from": "kubernetes-26",
+   "to": "kubernetes-28",
+   "color": "#546e7a",
+   "route": "angled"
+  },
+  {
+   "id": "kubernetes-34",
+   "kind": "frame",
+   "x": 1010,
+   "y": 500,
+   "w": 450,
+   "h": 430,
+   "text": "Node 3",
+   "color": "#f1f8e9",
+   "fillOpacity": 1
+  },
+  {
+   "id": "kubernetes-35",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1035,
+   "y": 530,
+   "w": 185,
+   "h": 64,
+   "text": "kubelet",
+   "color": "#a5d6a7",
+   "fontSize": 22
+  },
+  {
+   "id": "kubernetes-36",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1250,
+   "y": 530,
+   "w": 185,
+   "h": 64,
+   "text": "kube-proxy",
+   "color": "#a5d6a7",
+   "fontSize": 22
+  },
+  {
+   "id": "kubernetes-37",
+   "kind": "frame",
+   "x": 1035,
+   "y": 690,
+   "w": 400,
+   "h": 210,
+   "text": "Pod",
+   "color": "#fffde7",
+   "fillOpacity": 1,
+   "lineColor": "#f9a825",
+   "lineWidth": 3,
+   "lineStyle": "dashed"
+  },
+  {
+   "id": "kubernetes-38",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1055,
+   "y": 720,
+   "w": 170,
+   "h": 70,
+   "text": "Container",
+   "color": "#ffffff",
+   "fontSize": 20
+  },
+  {
+   "id": "kubernetes-39",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1245,
+   "y": 720,
+   "w": 170,
+   "h": 70,
+   "text": "Container",
+   "color": "#ffffff",
+   "fontSize": 20
+  },
+  {
+   "id": "kubernetes-40",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1055,
+   "y": 810,
+   "w": 360,
+   "h": 64,
+   "text": "Volume",
+   "color": "#eeeeee",
+   "fontSize": 20
+  },
+  {
+   "id": "kubernetes-41",
+   "kind": "connector",
+   "from": "kubernetes-6",
+   "to": "kubernetes-35",
+   "color": "#546e7a",
+   "route": "angled",
+   "ends": "both"
+  },
+  {
+   "id": "kubernetes-42",
+   "kind": "connector",
+   "from": "kubernetes-35",
+   "to": "kubernetes-37",
+   "color": "#546e7a",
+   "route": "angled"
+  }
+ ]
+}

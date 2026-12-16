@@ -1,0 +1,789 @@
+{
+ "format": "tafel",
+ "version": 1,
+ "name": "We're moving!",
+ "items": [
+  {
+   "id": "moving-1",
+   "kind": "text",
+   "x": -810,
+   "y": -500,
+   "w": 600,
+   "h": 60,
+   "text": "We're moving!",
+   "runs": [
+    {
+     "insert": "We're moving!",
+     "attributes": {
+      "bold": true
+     }
+    }
+   ],
+   "color": "#212121",
+   "fontSize": 40
+  },
+  {
+   "id": "moving-2",
+   "kind": "text",
+   "x": -810,
+   "y": -438,
+   "w": 600,
+   "h": 60,
+   "text": "A mind map. What is done is struck through.",
+   "color": "#757575",
+   "fontSize": 18
+  },
+  {
+   "id": "moving-3",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": -150,
+   "y": -70,
+   "w": 300,
+   "h": 140,
+   "text": "We're moving!",
+   "runs": [
+    {
+     "insert": "We're moving!",
+     "attributes": {
+      "bold": true
+     }
+    }
+   ],
+   "color": "#fff176",
+   "fontSize": 30,
+   "lineColor": "#f9a825",
+   "lineWidth": 4
+  },
+  {
+   "id": "moving-4",
+   "kind": "shape",
+   "shape": "rect",
+   "x": -470,
+   "y": -306,
+   "w": 220,
+   "h": 72,
+   "text": "Old apartment",
+   "runs": [
+    {
+     "insert": "Old apartment",
+     "attributes": {
+      "bold": true
+     }
+    }
+   ],
+   "color": "#ffccbc",
+   "fontSize": 24,
+   "lineColor": "#d84315",
+   "lineWidth": 2
+  },
+  {
+   "id": "moving-5",
+   "kind": "icon",
+   "x": -382,
+   "y": -356,
+   "w": 44,
+   "h": 44,
+   "path": "",
+   "evenOddPath": "M7 7A5 5 0 1 0 11.6 14H15V17H18V14H22V10H11.6A5 5 0 0 0 7 7ZM7 10A2 2 0 1 1 7 14A2 2 0 1 1 7 10Z",
+   "vx": 0,
+   "vy": 0,
+   "vw": 24,
+   "vh": 24,
+   "color": "#d84315"
+  },
+  {
+   "id": "moving-6",
+   "kind": "connector",
+   "from": "moving-3",
+   "to": "moving-4",
+   "color": "#d84315",
+   "route": "rounded",
+   "ends": "none"
+  },
+  {
+   "id": "moving-7",
+   "kind": "shape",
+   "shape": "rect",
+   "x": -810,
+   "y": -363,
+   "w": 250,
+   "h": 50,
+   "text": "Give notice",
+   "runs": [
+    {
+     "insert": "Give notice",
+     "attributes": {
+      "strike": true
+     }
+    }
+   ],
+   "color": "#ffffff",
+   "fontSize": 20,
+   "lineColor": "#d84315",
+   "lineWidth": 1.5
+  },
+  {
+   "id": "moving-8",
+   "kind": "connector",
+   "from": "moving-4",
+   "to": "moving-7",
+   "color": "#d84315",
+   "route": "rounded",
+   "ends": "none"
+  },
+  {
+   "id": "moving-9",
+   "kind": "shape",
+   "shape": "rect",
+   "x": -810,
+   "y": -295,
+   "w": 250,
+   "h": 50,
+   "text": "Paint the walls",
+   "runs": [
+    {
+     "insert": "Paint the walls",
+     "attributes": {
+      "strike": true
+     }
+    }
+   ],
+   "color": "#ffffff",
+   "fontSize": 20,
+   "lineColor": "#d84315",
+   "lineWidth": 1.5
+  },
+  {
+   "id": "moving-10",
+   "kind": "connector",
+   "from": "moving-4",
+   "to": "moving-9",
+   "color": "#d84315",
+   "route": "rounded",
+   "ends": "none"
+  },
+  {
+   "id": "moving-11",
+   "kind": "shape",
+   "shape": "rect",
+   "x": -810,
+   "y": -227,
+   "w": 250,
+   "h": 50,
+   "text": "Find all the keys",
+   "color": "#ffffff",
+   "fontSize": 20,
+   "lineColor": "#d84315",
+   "lineWidth": 1.5
+  },
+  {
+   "id": "moving-12",
+   "kind": "connector",
+   "from": "moving-4",
+   "to": "moving-11",
+   "color": "#d84315",
+   "route": "rounded",
+   "ends": "none"
+  },
+  {
+   "id": "moving-13",
+   "kind": "shape",
+   "shape": "rect",
+   "x": -470,
+   "y": -36,
+   "w": 220,
+   "h": 72,
+   "text": "Boxes",
+   "runs": [
+    {
+     "insert": "Boxes",
+     "attributes": {
+      "bold": true
+     }
+    }
+   ],
+   "color": "#ffe0b2",
+   "fontSize": 24,
+   "lineColor": "#ef6c00",
+   "lineWidth": 2
+  },
+  {
+   "id": "moving-14",
+   "kind": "icon",
+   "x": -382,
+   "y": -86,
+   "w": 44,
+   "h": 44,
+   "path": "M3 4H21V9H3Z\nM4 10.5H20V20H4Z",
+   "evenOddPath": "",
+   "vx": 0,
+   "vy": 0,
+   "vw": 24,
+   "vh": 24,
+   "color": "#ef6c00"
+  },
+  {
+   "id": "moving-15",
+   "kind": "connector",
+   "from": "moving-3",
+   "to": "moving-13",
+   "color": "#ef6c00",
+   "route": "rounded",
+   "ends": "none"
+  },
+  {
+   "id": "moving-16",
+   "kind": "shape",
+   "shape": "rect",
+   "x": -810,
+   "y": -93,
+   "w": 250,
+   "h": 50,
+   "text": "Books",
+   "runs": [
+    {
+     "insert": "Books",
+     "attributes": {
+      "strike": true
+     }
+    }
+   ],
+   "color": "#ffffff",
+   "fontSize": 20,
+   "lineColor": "#ef6c00",
+   "lineWidth": 1.5
+  },
+  {
+   "id": "moving-17",
+   "kind": "connector",
+   "from": "moving-13",
+   "to": "moving-16",
+   "color": "#ef6c00",
+   "route": "rounded",
+   "ends": "none"
+  },
+  {
+   "id": "moving-18",
+   "kind": "shape",
+   "shape": "rect",
+   "x": -810,
+   "y": -25,
+   "w": 250,
+   "h": 50,
+   "text": "Kitchen",
+   "color": "#ffffff",
+   "fontSize": 20,
+   "lineColor": "#ef6c00",
+   "lineWidth": 1.5
+  },
+  {
+   "id": "moving-19",
+   "kind": "connector",
+   "from": "moving-13",
+   "to": "moving-18",
+   "color": "#ef6c00",
+   "route": "rounded",
+   "ends": "none"
+  },
+  {
+   "id": "moving-20",
+   "kind": "shape",
+   "shape": "rect",
+   "x": -810,
+   "y": 43,
+   "w": 250,
+   "h": 50,
+   "text": "“Misc” 1 to 14",
+   "color": "#ffffff",
+   "fontSize": 20,
+   "lineColor": "#ef6c00",
+   "lineWidth": 1.5
+  },
+  {
+   "id": "moving-21",
+   "kind": "connector",
+   "from": "moving-13",
+   "to": "moving-20",
+   "color": "#ef6c00",
+   "route": "rounded",
+   "ends": "none"
+  },
+  {
+   "id": "moving-22",
+   "kind": "shape",
+   "shape": "rect",
+   "x": -470,
+   "y": 234,
+   "w": 220,
+   "h": 72,
+   "text": "Paperwork",
+   "runs": [
+    {
+     "insert": "Paperwork",
+     "attributes": {
+      "bold": true
+     }
+    }
+   ],
+   "color": "#e1bee7",
+   "fontSize": 24,
+   "lineColor": "#7b1fa2",
+   "lineWidth": 2
+  },
+  {
+   "id": "moving-23",
+   "kind": "icon",
+   "x": -382,
+   "y": 184,
+   "w": 44,
+   "h": 44,
+   "path": "",
+   "evenOddPath": "M5 2H15L20 7V22H5ZM8 10H17V12H8ZM8 14H17V16H8Z",
+   "vx": 0,
+   "vy": 0,
+   "vw": 24,
+   "vh": 24,
+   "color": "#7b1fa2"
+  },
+  {
+   "id": "moving-24",
+   "kind": "connector",
+   "from": "moving-3",
+   "to": "moving-22",
+   "color": "#7b1fa2",
+   "route": "rounded",
+   "ends": "none"
+  },
+  {
+   "id": "moving-25",
+   "kind": "shape",
+   "shape": "rect",
+   "x": -810,
+   "y": 177,
+   "w": 250,
+   "h": 50,
+   "text": "New address",
+   "runs": [
+    {
+     "insert": "New address",
+     "attributes": {
+      "strike": true
+     }
+    }
+   ],
+   "color": "#ffffff",
+   "fontSize": 20,
+   "lineColor": "#7b1fa2",
+   "lineWidth": 1.5
+  },
+  {
+   "id": "moving-26",
+   "kind": "connector",
+   "from": "moving-22",
+   "to": "moving-25",
+   "color": "#7b1fa2",
+   "route": "rounded",
+   "ends": "none"
+  },
+  {
+   "id": "moving-27",
+   "kind": "shape",
+   "shape": "rect",
+   "x": -810,
+   "y": 245,
+   "w": 250,
+   "h": 50,
+   "text": "Internet",
+   "color": "#ffffff",
+   "fontSize": 20,
+   "lineColor": "#7b1fa2",
+   "lineWidth": 1.5
+  },
+  {
+   "id": "moving-28",
+   "kind": "connector",
+   "from": "moving-22",
+   "to": "moving-27",
+   "color": "#7b1fa2",
+   "route": "rounded",
+   "ends": "none"
+  },
+  {
+   "id": "moving-29",
+   "kind": "shape",
+   "shape": "rect",
+   "x": -810,
+   "y": 313,
+   "w": 250,
+   "h": 50,
+   "text": "Insurance",
+   "color": "#ffffff",
+   "fontSize": 20,
+   "lineColor": "#7b1fa2",
+   "lineWidth": 1.5
+  },
+  {
+   "id": "moving-30",
+   "kind": "connector",
+   "from": "moving-22",
+   "to": "moving-29",
+   "color": "#7b1fa2",
+   "route": "rounded",
+   "ends": "none"
+  },
+  {
+   "id": "moving-31",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 250,
+   "y": -306,
+   "w": 220,
+   "h": 72,
+   "text": "Moving day",
+   "runs": [
+    {
+     "insert": "Moving day",
+     "attributes": {
+      "bold": true
+     }
+    }
+   ],
+   "color": "#bbdefb",
+   "fontSize": 24,
+   "lineColor": "#1565c0",
+   "lineWidth": 2
+  },
+  {
+   "id": "moving-32",
+   "kind": "icon",
+   "x": 338,
+   "y": -356,
+   "w": 44,
+   "h": 44,
+   "path": "M1 5H14V16H1Z\nM15 8H19L23 12V16H15Z\nM3 18A3 3 0 1 0 9 18A3 3 0 1 0 3 18Z\nM15 18A3 3 0 1 0 21 18A3 3 0 1 0 15 18Z",
+   "evenOddPath": "",
+   "vx": 0,
+   "vy": 0,
+   "vw": 24,
+   "vh": 24,
+   "color": "#1565c0"
+  },
+  {
+   "id": "moving-33",
+   "kind": "connector",
+   "from": "moving-3",
+   "to": "moving-31",
+   "color": "#1565c0",
+   "route": "rounded",
+   "ends": "none"
+  },
+  {
+   "id": "moving-34",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 560,
+   "y": -363,
+   "w": 250,
+   "h": 50,
+   "text": "Rent a van",
+   "runs": [
+    {
+     "insert": "Rent a van",
+     "attributes": {
+      "strike": true
+     }
+    }
+   ],
+   "color": "#ffffff",
+   "fontSize": 20,
+   "lineColor": "#1565c0",
+   "lineWidth": 1.5
+  },
+  {
+   "id": "moving-35",
+   "kind": "connector",
+   "from": "moving-31",
+   "to": "moving-34",
+   "color": "#1565c0",
+   "route": "rounded",
+   "ends": "none"
+  },
+  {
+   "id": "moving-36",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 560,
+   "y": -295,
+   "w": 250,
+   "h": 50,
+   "text": "Ask strong friends",
+   "color": "#ffffff",
+   "fontSize": 20,
+   "lineColor": "#1565c0",
+   "lineWidth": 1.5
+  },
+  {
+   "id": "moving-37",
+   "kind": "connector",
+   "from": "moving-31",
+   "to": "moving-36",
+   "color": "#1565c0",
+   "route": "rounded",
+   "ends": "none"
+  },
+  {
+   "id": "moving-38",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 560,
+   "y": -227,
+   "w": 250,
+   "h": 50,
+   "text": "Pizza for everyone",
+   "color": "#ffffff",
+   "fontSize": 20,
+   "lineColor": "#1565c0",
+   "lineWidth": 1.5
+  },
+  {
+   "id": "moving-39",
+   "kind": "connector",
+   "from": "moving-31",
+   "to": "moving-38",
+   "color": "#1565c0",
+   "route": "rounded",
+   "ends": "none"
+  },
+  {
+   "id": "moving-40",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 250,
+   "y": -36,
+   "w": 220,
+   "h": 72,
+   "text": "New home",
+   "runs": [
+    {
+     "insert": "New home",
+     "attributes": {
+      "bold": true
+     }
+    }
+   ],
+   "color": "#c8e6c9",
+   "fontSize": 24,
+   "lineColor": "#2e7d32",
+   "lineWidth": 2
+  },
+  {
+   "id": "moving-41",
+   "kind": "icon",
+   "x": 338,
+   "y": -86,
+   "w": 44,
+   "h": 44,
+   "path": "M12 3L2 12H5V21H10V15H14V21H19V12H22Z",
+   "evenOddPath": "",
+   "vx": 0,
+   "vy": 0,
+   "vw": 24,
+   "vh": 24,
+   "color": "#2e7d32"
+  },
+  {
+   "id": "moving-42",
+   "kind": "connector",
+   "from": "moving-3",
+   "to": "moving-40",
+   "color": "#2e7d32",
+   "route": "rounded",
+   "ends": "none"
+  },
+  {
+   "id": "moving-43",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 560,
+   "y": -93,
+   "w": 250,
+   "h": 50,
+   "text": "Measure the sofa",
+   "color": "#ffffff",
+   "fontSize": 20,
+   "lineColor": "#2e7d32",
+   "lineWidth": 1.5
+  },
+  {
+   "id": "moving-44",
+   "kind": "connector",
+   "from": "moving-40",
+   "to": "moving-43",
+   "color": "#2e7d32",
+   "route": "rounded",
+   "ends": "none"
+  },
+  {
+   "id": "moving-45",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 560,
+   "y": -25,
+   "w": 250,
+   "h": 50,
+   "text": "Measure the door",
+   "color": "#ffffff",
+   "fontSize": 20,
+   "lineColor": "#2e7d32",
+   "lineWidth": 1.5
+  },
+  {
+   "id": "moving-46",
+   "kind": "connector",
+   "from": "moving-40",
+   "to": "moving-45",
+   "color": "#2e7d32",
+   "route": "rounded",
+   "ends": "none"
+  },
+  {
+   "id": "moving-47",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 560,
+   "y": 43,
+   "w": 250,
+   "h": 50,
+   "text": "Coffee machine first",
+   "color": "#ffffff",
+   "fontSize": 20,
+   "lineColor": "#2e7d32",
+   "lineWidth": 1.5
+  },
+  {
+   "id": "moving-48",
+   "kind": "connector",
+   "from": "moving-40",
+   "to": "moving-47",
+   "color": "#2e7d32",
+   "route": "rounded",
+   "ends": "none"
+  },
+  {
+   "id": "moving-49",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 250,
+   "y": 234,
+   "w": 220,
+   "h": 72,
+   "text": "Goodbyes",
+   "runs": [
+    {
+     "insert": "Goodbyes",
+     "attributes": {
+      "bold": true
+     }
+    }
+   ],
+   "color": "#f8bbd0",
+   "fontSize": 24,
+   "lineColor": "#c2185b",
+   "lineWidth": 2
+  },
+  {
+   "id": "moving-50",
+   "kind": "icon",
+   "x": 338,
+   "y": 184,
+   "w": 44,
+   "h": 44,
+   "path": "M12 21C5 15 2 12 2 8A5 5 0 0 1 12 6A5 5 0 0 1 22 8C22 12 19 15 12 21Z",
+   "evenOddPath": "",
+   "vx": 0,
+   "vy": 0,
+   "vw": 24,
+   "vh": 24,
+   "color": "#c2185b"
+  },
+  {
+   "id": "moving-51",
+   "kind": "connector",
+   "from": "moving-3",
+   "to": "moving-49",
+   "color": "#c2185b",
+   "route": "rounded",
+   "ends": "none"
+  },
+  {
+   "id": "moving-52",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 560,
+   "y": 177,
+   "w": 250,
+   "h": 50,
+   "text": "Farewell party",
+   "color": "#ffffff",
+   "fontSize": 20,
+   "lineColor": "#c2185b",
+   "lineWidth": 1.5
+  },
+  {
+   "id": "moving-53",
+   "kind": "connector",
+   "from": "moving-49",
+   "to": "moving-52",
+   "color": "#c2185b",
+   "route": "rounded",
+   "ends": "none"
+  },
+  {
+   "id": "moving-54",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 560,
+   "y": 245,
+   "w": 250,
+   "h": 50,
+   "text": "Return Tom's drill",
+   "color": "#ffffff",
+   "fontSize": 20,
+   "lineColor": "#c2185b",
+   "lineWidth": 1.5
+  },
+  {
+   "id": "moving-55",
+   "kind": "connector",
+   "from": "moving-49",
+   "to": "moving-54",
+   "color": "#c2185b",
+   "route": "rounded",
+   "ends": "none"
+  },
+  {
+   "id": "moving-56",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 560,
+   "y": 313,
+   "w": 250,
+   "h": 50,
+   "text": "Water the plants",
+   "color": "#ffffff",
+   "fontSize": 20,
+   "lineColor": "#c2185b",
+   "lineWidth": 1.5
+  },
+  {
+   "id": "moving-57",
+   "kind": "connector",
+   "from": "moving-49",
+   "to": "moving-56",
+   "color": "#c2185b",
+   "route": "rounded",
+   "ends": "none"
+  }
+ ]
+}

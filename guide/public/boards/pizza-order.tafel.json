@@ -1,0 +1,461 @@
+{
+ "format": "tafel",
+ "version": 1,
+ "name": "Ordering a pizza",
+ "items": [
+  {
+   "id": "pizza-order-1",
+   "kind": "text",
+   "x": 0,
+   "y": -170,
+   "w": 1400,
+   "h": 60,
+   "text": "Ordering a pizza",
+   "runs": [
+    {
+     "insert": "Ordering a pizza",
+     "attributes": {
+      "bold": true
+     }
+    }
+   ],
+   "color": "#212121",
+   "fontSize": 40
+  },
+  {
+   "id": "pizza-order-2",
+   "kind": "text",
+   "x": 0,
+   "y": -108,
+   "w": 1400,
+   "h": 60,
+   "text": "A BPMN process with two parties. After OMG, “BPMN 2.0 by Example” (2010).",
+   "color": "#757575",
+   "fontSize": 18
+  },
+  {
+   "id": "pizza-order-3",
+   "kind": "frame",
+   "x": 0,
+   "y": 0,
+   "w": 1500,
+   "h": 290,
+   "text": "Customer",
+   "color": "#e3f2fd",
+   "fillOpacity": 1
+  },
+  {
+   "id": "pizza-order-4",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 50,
+   "y": 183,
+   "w": 48,
+   "h": 48,
+   "text": "",
+   "color": "#c8e6c9",
+   "fontSize": 18,
+   "lineColor": "#2e7d32",
+   "lineWidth": 2
+  },
+  {
+   "id": "pizza-order-5",
+   "kind": "text",
+   "x": 44.8,
+   "y": 151,
+   "w": 70.4,
+   "h": 28,
+   "text": "Hungry",
+   "color": "#212121",
+   "fontSize": 17
+  },
+  {
+   "id": "pizza-order-6",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 170,
+   "y": 165,
+   "w": 170,
+   "h": 84,
+   "text": "Order a pizza",
+   "color": "#fff9c4",
+   "fontSize": 20
+  },
+  {
+   "id": "pizza-order-7",
+   "kind": "shape",
+   "shape": "diamond",
+   "x": 440,
+   "y": 175,
+   "w": 64,
+   "h": 64,
+   "text": "",
+   "color": "#ffffff",
+   "fontSize": 20,
+   "lineWidth": 2
+  },
+  {
+   "id": "pizza-order-8",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 590,
+   "y": 53,
+   "w": 48,
+   "h": 48,
+   "text": "",
+   "color": "#ffe0b2",
+   "fontSize": 18,
+   "lineColor": "#ef6c00",
+   "lineWidth": 3
+  },
+  {
+   "id": "pizza-order-9",
+   "kind": "text",
+   "x": 568,
+   "y": 21,
+   "w": 104,
+   "h": 28,
+   "text": "60 minutes",
+   "color": "#212121",
+   "fontSize": 17
+  },
+  {
+   "id": "pizza-order-10",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 740,
+   "y": 35,
+   "w": 170,
+   "h": 84,
+   "text": "Ask where it is",
+   "color": "#fff9c4",
+   "fontSize": 20
+  },
+  {
+   "id": "pizza-order-11",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 590,
+   "y": 183,
+   "w": 48,
+   "h": 48,
+   "text": "",
+   "color": "#ffe0b2",
+   "fontSize": 18,
+   "lineColor": "#ef6c00",
+   "lineWidth": 3
+  },
+  {
+   "id": "pizza-order-12",
+   "kind": "text",
+   "x": 555.4,
+   "y": 151,
+   "w": 129.2,
+   "h": 28,
+   "text": "Pizza is here",
+   "color": "#212121",
+   "fontSize": 17
+  },
+  {
+   "id": "pizza-order-13",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 960,
+   "y": 165,
+   "w": 170,
+   "h": 84,
+   "text": "Pay",
+   "color": "#fff9c4",
+   "fontSize": 20
+  },
+  {
+   "id": "pizza-order-14",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 1190,
+   "y": 165,
+   "w": 170,
+   "h": 84,
+   "text": "Eat",
+   "color": "#fff9c4",
+   "fontSize": 20
+  },
+  {
+   "id": "pizza-order-15",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 1405,
+   "y": 183,
+   "w": 48,
+   "h": 48,
+   "text": "",
+   "color": "#ffccbc",
+   "fontSize": 18,
+   "lineColor": "#b71c1c",
+   "lineWidth": 6
+  },
+  {
+   "id": "pizza-order-16",
+   "kind": "text",
+   "x": 1404,
+   "y": 151,
+   "w": 62,
+   "h": 28,
+   "text": "Happy",
+   "color": "#212121",
+   "fontSize": 17
+  },
+  {
+   "id": "pizza-order-17",
+   "kind": "connector",
+   "from": "pizza-order-4",
+   "to": "pizza-order-6",
+   "color": "#212121",
+   "route": "angled"
+  },
+  {
+   "id": "pizza-order-18",
+   "kind": "connector",
+   "from": "pizza-order-6",
+   "to": "pizza-order-7",
+   "color": "#212121",
+   "route": "angled"
+  },
+  {
+   "id": "pizza-order-19",
+   "kind": "connector",
+   "from": "pizza-order-7",
+   "to": "pizza-order-8",
+   "color": "#212121",
+   "route": "angled"
+  },
+  {
+   "id": "pizza-order-20",
+   "kind": "connector",
+   "from": "pizza-order-8",
+   "to": "pizza-order-10",
+   "color": "#212121",
+   "route": "angled"
+  },
+  {
+   "id": "pizza-order-21",
+   "kind": "connector",
+   "from": "pizza-order-7",
+   "to": "pizza-order-11",
+   "color": "#212121",
+   "route": "angled"
+  },
+  {
+   "id": "pizza-order-22",
+   "kind": "connector",
+   "from": "pizza-order-11",
+   "to": "pizza-order-13",
+   "color": "#212121",
+   "route": "angled"
+  },
+  {
+   "id": "pizza-order-23",
+   "kind": "connector",
+   "from": "pizza-order-13",
+   "to": "pizza-order-14",
+   "color": "#212121",
+   "route": "angled"
+  },
+  {
+   "id": "pizza-order-24",
+   "kind": "connector",
+   "from": "pizza-order-14",
+   "to": "pizza-order-15",
+   "color": "#212121",
+   "route": "angled"
+  },
+  {
+   "id": "pizza-order-25",
+   "kind": "frame",
+   "x": 0,
+   "y": 390,
+   "w": 1500,
+   "h": 540,
+   "text": "Pizzeria",
+   "color": "#fff3e0",
+   "fillOpacity": 1
+  },
+  {
+   "id": "pizza-order-26",
+   "kind": "frame",
+   "x": 30,
+   "y": 440,
+   "w": 1440,
+   "h": 120,
+   "text": "Clerk",
+   "color": "#ffffff",
+   "fillOpacity": 1
+  },
+  {
+   "id": "pizza-order-27",
+   "kind": "frame",
+   "x": 30,
+   "y": 610,
+   "w": 1440,
+   "h": 120,
+   "text": "Chef",
+   "color": "#ffffff",
+   "fillOpacity": 1
+  },
+  {
+   "id": "pizza-order-28",
+   "kind": "frame",
+   "x": 30,
+   "y": 780,
+   "w": 1440,
+   "h": 120,
+   "text": "Delivery",
+   "color": "#ffffff",
+   "fillOpacity": 1
+  },
+  {
+   "id": "pizza-order-29",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 231,
+   "y": 476,
+   "w": 48,
+   "h": 48,
+   "text": "",
+   "color": "#c8e6c9",
+   "fontSize": 18,
+   "lineColor": "#2e7d32",
+   "lineWidth": 2
+  },
+  {
+   "id": "pizza-order-30",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 740,
+   "y": 458,
+   "w": 170,
+   "h": 84,
+   "text": "“It's on its way!”",
+   "color": "#fff9c4",
+   "fontSize": 20
+  },
+  {
+   "id": "pizza-order-31",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 300,
+   "y": 628,
+   "w": 170,
+   "h": 84,
+   "text": "Bake the pizza",
+   "color": "#fff9c4",
+   "fontSize": 20
+  },
+  {
+   "id": "pizza-order-32",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 529,
+   "y": 798,
+   "w": 170,
+   "h": 84,
+   "text": "Deliver it",
+   "color": "#fff9c4",
+   "fontSize": 20
+  },
+  {
+   "id": "pizza-order-33",
+   "kind": "shape",
+   "shape": "rect",
+   "x": 960,
+   "y": 798,
+   "w": 170,
+   "h": 84,
+   "text": "Take payment",
+   "color": "#fff9c4",
+   "fontSize": 20
+  },
+  {
+   "id": "pizza-order-34",
+   "kind": "shape",
+   "shape": "ellipse",
+   "x": 1405,
+   "y": 816,
+   "w": 48,
+   "h": 48,
+   "text": "",
+   "color": "#ffccbc",
+   "fontSize": 18,
+   "lineColor": "#b71c1c",
+   "lineWidth": 6
+  },
+  {
+   "id": "pizza-order-35",
+   "kind": "connector",
+   "from": "pizza-order-29",
+   "to": "pizza-order-31",
+   "color": "#212121",
+   "route": "angled"
+  },
+  {
+   "id": "pizza-order-36",
+   "kind": "connector",
+   "from": "pizza-order-31",
+   "to": "pizza-order-32",
+   "color": "#212121",
+   "route": "angled"
+  },
+  {
+   "id": "pizza-order-37",
+   "kind": "connector",
+   "from": "pizza-order-32",
+   "to": "pizza-order-33",
+   "color": "#212121",
+   "route": "angled"
+  },
+  {
+   "id": "pizza-order-38",
+   "kind": "connector",
+   "from": "pizza-order-33",
+   "to": "pizza-order-34",
+   "color": "#212121",
+   "route": "angled"
+  },
+  {
+   "id": "pizza-order-39",
+   "kind": "connector",
+   "from": "pizza-order-6",
+   "to": "pizza-order-29",
+   "color": "#1e88e5",
+   "route": "angled",
+   "label": "order"
+  },
+  {
+   "id": "pizza-order-40",
+   "kind": "connector",
+   "from": "pizza-order-10",
+   "to": "pizza-order-30",
+   "color": "#1e88e5",
+   "route": "angled",
+   "label": "Where is my pizza?"
+  },
+  {
+   "id": "pizza-order-41",
+   "kind": "connector",
+   "from": "pizza-order-32",
+   "to": "pizza-order-11",
+   "color": "#1e88e5",
+   "route": "angled",
+   "label": "pizza"
+  },
+  {
+   "id": "pizza-order-42",
+   "kind": "connector",
+   "from": "pizza-order-13",
+   "to": "pizza-order-33",
+   "color": "#1e88e5",
+   "route": "angled",
+   "label": "money"
+  }
+ ]
+}

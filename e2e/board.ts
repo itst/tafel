@@ -1,0 +1,57 @@
+import { expect, type Locator, type Page } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+import { BoardDoc } from "../src/boardDoc";
+import { fromBase64 } from "../src/base64";
+import type { Item } from "../src/model";
+import type { Relay } from "../test/relay";
+
+export const addressOf = (relay: Relay): string => `http://127.0.0.1:${relay.port}/`;
+
+/** A new blank board, its name no longer being edited. */
+export async function openBoard(page: Page, relay: Relay): Promise<void> {
+  await page.goto(addressOf(relay));
+  await page.locator("#boards-button").click();
+  await page.locator('#boards-menu [data-action="new-board"]').click();
+  await page.locator('#new-dialog button[value="blank"]').click();
+  await expect(page.getByRole("textbox", { name: /^(Board name|Name des Boards)$/ })).toBeFocused();
+  await page.keyboard.press("Escape");
+}
+
+/** Adds a note with its shortcut, its middle at `x`, `y`, and leaves it selected. */
+export async function addNote(page: Page, x: number, y: number, text: string): Promise<Locator> {
+  await page.keyboard.press("n");
+  await page.mouse.click(x, y);
+  await page.keyboard.type(text);
+  await page.keyboard.press("Escape");
+  return page.locator(".item.sticky", { hasText: text });
+}
+
+/** The open board's items as this browser has stored them, which happens a moment after an edit. */
+export async function storedItems(page: Page): Promise<Item[]> {
+  const state = await page.evaluate(async () => {
+    const result = <T>(request: IDBRequest<T>): Promise<T> =>
+      new Promise((resolve, reject) => {
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    const db = await result(indexedDB.open("tafel"));
+    const record = (await result(db.transaction("boards").objectStore("boards").get(localStorage.getItem("tafel:last-board")!))) as { state: Uint8Array };
+    db.close();
+    return btoa(Array.from(record.state, (byte) => String.fromCharCode(byte)).join(""));
+  });
+  return new BoardDoc(fromBase64(state)).items;
+}
+
+/** Reloads once `kind` is stored with `fields`; a reload before that could lose the edit a test has just made. */
+export async function reloadOnceStored(page: Page, kind: Item["kind"], fields: object): Promise<void> {
+  await expect.poll(() => storedItems(page)).toContainEqual(expect.objectContaining({ kind, ...fields }));
+  await page.reload();
+}
+
+/** What the Boards menu's export named `format` downloads. */
+export async function exported(page: Page, format: "json" | "png" | "svg"): Promise<Buffer> {
+  await page.locator("#boards-button").click();
+  const download = page.waitForEvent("download");
+  await page.locator(`[data-action="export-${format}"]`).click();
+  return readFile(await (await download).path());
+}

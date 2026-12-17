@@ -20,6 +20,19 @@ Ein neues leeres Board fragt gleich nach einem Namen.
 
 **Board umbenennen…** ändert den Namen des Boards, auf dem du gerade bist. Bei einem geteilten Board sehen alle den neuen Namen; der Server sieht ihn nie.
 
+## Ein Board duplizieren
+
+**Board duplizieren…** öffnet eine Kopie des Boards, auf dem du gerade bist. Sie heißt „Kopie von …“, und ihr Name lässt sich gleich ändern. Die Kopie behält die Ansicht und was du für die Teilnehmenden eingestellt hast: den Startrahmen, verborgene Rahmen, **Layout sperren** und die Werkzeuge, die sie nutzen dürfen. Sie beginnt ohne Stimmen, ohne privates Schreiben und ohne Verlauf zum Rückgängigmachen, und sie ist nicht geteilt: Sie bleibt in diesem Browser, bis du sie teilst, mit eigenem Link und Passwort. Änderungen an ihr lassen das Original, wie es war.
+
+Hat das Board Haftnotizen, fragt Tafel, was kopiert werden soll:
+
+- **Alle** kopiert das Board, wie es ist.
+- **Ohne Haftnotizen** lässt alle Haftnotizen weg, dazu Pfeile, denen ein Ende fehlen würde. Texte, Formen, Rahmen, Zeichnungen und Bilder bleiben. **Gesperrte Haftnotizen behalten** behält die gesperrten, etwa vorbereitete Beispiele.
+
+Die Zahlen sagen, wie viele Haftnotizen es gibt und wie viele davon gesperrt sind. Sieh sie dir an, bevor du wählst: Gesperrte Haftnotizen können auch Notizen der letzten Gruppe sein, zum Beispiel wenn du sie gesperrt hast, damit sie an ihrem Platz bleiben.
+
+Auf einem geteilten Board, an dem du ohne Moderation teilnimmst, lässt die Kopie weg, was in verborgenen Rahmen liegt.
+
 ## Ein Board löschen
 
 **Board löschen…** entfernt das Board, auf dem du gerade bist, nach einer Rückfrage aus diesem Browser. Das lässt sich nicht rückgängig machen. Exportiere das Board also vorher, wenn du es vielleicht noch brauchst.

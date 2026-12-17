@@ -25,3 +25,7 @@ Wähle Überschriften, Anleitungen und Rahmen aus und dann **Sperren** (Strg/⌘
 ## Das Board benennen
 
 Gib dem Board einen Namen, den alle wiedererkennen: **Boards** › **Board umbenennen…**.
+
+## Für die nächste Gruppe aufheben
+
+Du führst dieselbe Session noch einmal durch? Behalte das vorbereitete Board, wie es ist, und wähle vor jeder Gruppe **Boards** › **Board duplizieren…**. Die Kopie behält Startrahmen, verborgene Rahmen, **Layout sperren** und die gewählten Werkzeuge, du musst sie nur noch teilen. Nach einer Session gibt dir **Ohne Haftnotizen** eine frische Kopie ohne die Notizen der letzten Gruppe. Siehe [Ein Board duplizieren](/de/files/your-boards#ein-board-duplizieren).

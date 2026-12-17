@@ -1001,6 +1001,10 @@ dialog label.check {
   font-weight: normal;
 }
 
+dialog label.duplicate-locked {
+  margin-left: 24px;
+}
+
 dialog select {
   border: 1px solid var(--ui-border);
   border-radius: 6px;

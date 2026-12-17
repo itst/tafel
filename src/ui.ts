@@ -35,6 +35,7 @@ import { STANDARD_FAMILY } from "./itemStyles";
 import { nextStep, parseAngle } from "./rotation";
 import { familyOf, onRelayFonts, relayFonts } from "./relayFonts";
 import { userGuideUrl } from "./userGuide";
+import { setupDuplicateDialog } from "./duplicateDialog";
 
 const MORE_COLORS_HOVER_MS = 500;
 const MORE_COLORS_LEAVE_MS = 250;
@@ -120,6 +121,18 @@ function setupActions(workspace: Workspace, controller: Controller, renderer: Re
       newDialog.showModal();
     },
     "rename-board": () => boards.startRename(),
+    "duplicate-board": setupDuplicateDialog(
+      {
+        get items() {
+          return store.items;
+        },
+        get concealed() {
+          return store.concealed;
+        },
+        duplicate: (kept) => workspace.duplicate(kept),
+      },
+      () => boards.startRename(),
+    ),
     "delete-board": async () => {
       if (confirm(t("Delete the board “{name}”? This can't be undone.", { name: store.name }))) await workspace.remove(workspace.current.id);
     },

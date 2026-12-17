@@ -6,7 +6,7 @@
 
 Von links nach rechts:
 
-- **Boards** öffnet das Menü für deine Boards: zu einem anderen Board wechseln, ein **Neues Board…** beginnen, umbenennen, löschen, importieren und exportieren. Siehe [Deine Boards](/de/files/your-boards).
+- **Boards** öffnet das Menü für deine Boards: zu einem anderen Board wechseln, ein **Neues Board…** beginnen, umbenennen, duplizieren, löschen, importieren und exportieren. Siehe [Deine Boards](/de/files/your-boards).
 - Der **Name** des Boards, auf dem du gerade bist.
 - Die **Leute** auf dem Board, wenn es geteilt ist.
 - **Moderieren**, **Anleiten** und **Timer** auf geteilten Boards. Siehe [Die Gruppe anleiten](/de/workshop/guide-the-room).

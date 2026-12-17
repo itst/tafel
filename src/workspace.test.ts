@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Awareness, applyAwarenessUpdate, encodeAwarenessUpdate } from "y-protocols/awareness";
 import * as Y from "yjs";
 import type { BoardRecord } from "./db";
-import { createBoxItem } from "./model";
+import { createBoxItem, type Item } from "./model";
 import { addMinute, startTimer, stopTimer } from "./moderation";
 import { WeakPasswordError, Workspace } from "./workspace";
 import { MAX_WRITING_MS } from "./writing";
@@ -313,5 +313,97 @@ describe("sharing again under a new link", () => {
     await workspace.reshare("another long password", "");
     expect(workspace.facilitation.writing).toBeUndefined();
     expect(connections.at(-1)!.shouldHold()).toBe(false);
+  });
+});
+
+describe("duplicating a board", () => {
+  beforeEach(() => {
+    stored.clear();
+    connections.length = 0;
+    localStorage.clear();
+    sessionStorage.clear();
+    Object.assign(relay, { deletes: true, refuses: undefined, deleted: [] });
+  });
+
+  const prepared = async (): Promise<{ workspace: Workspace; frame: Item; hiddenFrame: Item; secret: Item }> => {
+    const workspace = await load();
+    const frame = createBoxItem("frame", { x: 0, y: 0, w: 500, h: 500 });
+    const hiddenFrame = createBoxItem("frame", { x: 600, y: 0, w: 500, h: 500 });
+    const secret = createBoxItem("sticky", { x: 650, y: 50, w: 100, h: 100 }, "Secret");
+    workspace.store.commit([frame, hiddenFrame, ...workspace.store.items, secret]);
+    const { settings } = workspace.facilitation;
+    settings.setStart(frame.id);
+    settings.setHidden(hiddenFrame.id, true);
+    settings.setLayoutLocked(true);
+    settings.setTools(["sticky"]);
+    workspace.store.setView({ x: 12, y: 34, zoom: 0.5 });
+    return { workspace, frame, hiddenFrame, secret };
+  };
+
+  it("opens a local copy named after the original, with its items, view and session settings", async () => {
+    const { workspace, frame, hiddenFrame } = await prepared();
+    const original = workspace.current.id;
+    const items = workspace.store.items;
+    await workspace.duplicate("all");
+    expect(workspace.current.id).not.toBe(original);
+    expect(workspace.store.name).toBe("Copy of First");
+    expect(workspace.store.items).toEqual(items);
+    expect(workspace.store.view).toEqual({ x: 12, y: 34, zoom: 0.5 });
+    expect(workspace.facilitation.settings.settings).toEqual({
+      start: frame.id,
+      hidden: new Set([hiddenFrame.id]),
+      layoutLocked: true,
+      tools: new Set(["sticky"]),
+    });
+    expect(workspace.list.map((board) => board.id).sort()).toEqual([original, workspace.current.id].sort());
+    expect(stored.has(workspace.current.id)).toBe(true);
+    workspace.store.undo();
+    expect(workspace.store.items).toEqual(items);
+  });
+
+  it("leaves the original alone when the copy changes", async () => {
+    const { workspace } = await prepared();
+    const original = workspace.current.id;
+    const items = workspace.store.items;
+    await workspace.duplicate("all");
+    workspace.store.commit([]);
+    workspace.store.rename("Next group");
+    await workspace.open(original);
+    expect(workspace.store.items).toEqual(items);
+    expect(workspace.store.name).toBe("First");
+  });
+
+  it("leaves out sticky notes as asked", async () => {
+    const { workspace, frame, hiddenFrame } = await prepared();
+    await workspace.duplicate("none");
+    expect(workspace.store.items.map((item) => item.id)).toEqual([frame.id, hiddenFrame.id]);
+  });
+
+  it("is not shared and carries no votes, results or private writing phase", async () => {
+    const workspace = await load();
+    await workspace.share("correct horse battery", "");
+    workspace.facilitation.setModerating(true);
+    workspace.facilitation.voting.start({ votesPerPerson: 3, allowStacking: true }, Date.now());
+    workspace.facilitation.voting.end(Date.now());
+    workspace.facilitation.voting.start({ votesPerPerson: 3, allowStacking: true }, Date.now());
+    workspace.facilitation.voting.cast(workspace.voterId(workspace.facilitation.voting.round!.id), workspace.store.items[0].id);
+    workspace.facilitation.settings.startWriting(undefined, Date.now());
+    const sharedConnections = connections.length;
+
+    await workspace.duplicate("all");
+    expect(workspace.shared).toBe(false);
+    expect(workspace.current.keys).toBeUndefined();
+    expect(connections).toHaveLength(sharedConnections);
+    expect(workspace.facilitation.voting.round).toBeUndefined();
+    expect(workspace.facilitation.voting.results).toEqual([]);
+    expect(workspace.facilitation.writing).toBeUndefined();
+  });
+
+  it("leaves out what a participant cannot see", async () => {
+    const { workspace, secret } = await prepared();
+    await workspace.share("correct horse battery", "");
+    expect(workspace.store.concealed.has(secret.id)).toBe(true);
+    await workspace.duplicate("all");
+    expect(workspace.store.items.map((item) => item.id)).not.toContain(secret.id);
   });
 });

@@ -25,3 +25,7 @@ Select headings, instructions and frames, and choose **Lock** (Ctrl/⌘ Shift L)
 ## Rename the board
 
 Give the board a name everyone recognizes: **Boards** › **Rename board…**.
+
+## Keep it for the next group
+
+Running the same session again? Keep the prepared board as it is, and before each group choose **Boards** › **Duplicate board…**. The copy keeps the start frame, hidden frames, **Lock layout** and the tools you chose, so you only share it. After a session, **Without sticky notes** gives you a fresh copy without the last group's notes. See [Duplicate a board](/files/your-boards#duplicate-a-board).

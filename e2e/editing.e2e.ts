@@ -179,3 +179,24 @@ test("exports a board with an image and imports it again unchanged", async ({ pa
   await expect(page.locator("#board-title")).toContainText("Copy");
   await expect.poll(() => storedItems(page)).toEqual(items);
 });
+
+test("duplicates the board without the notes of the last group, keeping locked ones, and asks for a name", async ({ page }) => {
+  await addNote(page, 400, 300, "prepared");
+  await action(page, "lock").click();
+  await addNote(page, 800, 300, "idea");
+  await page.locator("#boards-button").click();
+  await page.locator('#boards-menu [data-action="duplicate-board"]').click();
+  const dialog = page.locator("#duplicate-dialog");
+  await expect(dialog).toContainText("Without sticky notes (2)");
+  await dialog.getByLabel("Without sticky notes (2)").check();
+  await expect(dialog.getByLabel("Keep locked sticky notes (1)")).toBeChecked();
+  await dialog.getByRole("button", { name: "Duplicate" }).click();
+  const name = page.getByRole("textbox", { name: "Board name" });
+  await expect(name).toBeFocused();
+  await expect(name).toHaveValue("Copy of Untitled board");
+  await page.keyboard.press("Escape");
+  await expect(notes(page)).toHaveText(["prepared"]);
+  await page.locator("#boards-button").click();
+  await expect(page.locator("#board-list")).toContainText("Untitled board");
+  await expect(page.locator("#board-list")).toContainText("Copy of Untitled board");
+});

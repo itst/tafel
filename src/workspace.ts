@@ -2,6 +2,7 @@ import { Awareness } from "y-protocols/awareness";
 import { BoardDoc } from "./boardDoc";
 import { deriveKeys, MIN_PASSWORD_LENGTH } from "./crypto";
 import { deleteBoard, loadBoard, loadBoards, saveBoard, saveMerged, type BoardInfo, type BoardRecord } from "./db";
+import { duplicateItems, type KeptStickies } from "./duplicate";
 import { Facilitation } from "./facilitation";
 import { newId, type Item, type Point } from "./model";
 import { parseModeration } from "./moderation";
@@ -235,6 +236,26 @@ export class Workspace {
   async create(name = t("Untitled board"), items: Item[] = []): Promise<void> {
     const board = BoardDoc.fromItems(name, items);
     const record = this.register(newInfo(board), board);
+    await this.switchTo(this.startSession(record, board));
+  }
+
+  /**
+   * Opens a local copy of the open board named "Copy of …", with the items `duplicateItems` keeps, the same view and
+   * the session settings (start frame, hidden frames, layout lock, tools). Votes, a private writing phase, the undo
+   * history and the sharing stay behind. What is concealed from this person stays behind too.
+   */
+  async duplicate(kept: KeptStickies): Promise<void> {
+    const original = this.session;
+    const items = duplicateItems(this.store.items, kept, this.store.concealed);
+    const board = BoardDoc.fromItems(t("Copy of {name}", { name: original.board.name }), items);
+    const { start, hidden, layoutLocked, tools } = original.facilitation.settings.settings;
+    const settings = new SessionDoc(board);
+    settings.setStart(start);
+    for (const id of hidden) settings.setHidden(id, true);
+    settings.setLayoutLocked(layoutLocked);
+    settings.setTools(tools && [...tools]);
+    settings.destroy();
+    const record = this.register({ ...newInfo(board), view: { ...this.store.view } }, board);
     await this.switchTo(this.startSession(record, board));
   }
 

@@ -23,6 +23,7 @@
           <hr />
           <button data-action="new-board" role="menuitem" title="New board, blank or from a template">New board…</button>
           <button data-action="rename-board" role="menuitem">Rename board…</button>
+          <button data-action="duplicate-board" role="menuitem" title="A local copy of this board, for another group">Duplicate board…</button>
           <button data-action="delete-board" role="menuitem" class="danger-text" title="Delete this board">Delete board…</button>
           <hr />
           <button data-action="import" role="menuitem" title="Import a .tafel.json or Conceptboard board">Import board…</button>
@@ -535,6 +536,19 @@
         <div id="template-list"></div>
         <div class="dialog-actions">
           <button value="cancel" formnovalidate>Cancel</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="duplicate-dialog">
+      <form method="dialog">
+        <h2>Duplicate board</h2>
+        <label class="check"><input name="stickies" type="radio" value="all" checked /> Everything</label>
+        <label class="check"><input name="stickies" type="radio" value="none" /> <span id="duplicate-without"></span></label>
+        <label class="check duplicate-locked" title="Locked sticky notes may be prepared ones, or the last group's notes"><input name="locked" type="checkbox" checked /> <span id="duplicate-keep-locked"></span></label>
+        <div class="dialog-actions">
+          <button value="cancel" formnovalidate>Cancel</button>
+          <button value="duplicate" class="primary">Duplicate</button>
         </div>
       </form>
     </dialog>

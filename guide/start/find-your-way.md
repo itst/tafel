@@ -6,7 +6,7 @@
 
 From left to right:
 
-- **Boards** opens the menu for your boards: switch to another board, start a **New board…**, rename, delete, import and export. See [Your boards](/files/your-boards).
+- **Boards** opens the menu for your boards: switch to another board, start a **New board…**, rename, duplicate, delete, import and export. See [Your boards](/files/your-boards).
 - The **name** of the board you are on.
 - The **people** on the board, when it is shared.
 - **Moderate**, **Guide** and **Timer**, on shared boards. See [Guide the room](/workshop/guide-the-room).

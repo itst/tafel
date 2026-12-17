@@ -20,6 +20,19 @@ A new blank board asks for a name right away.
 
 **Rename board…** changes the name of the board you are on. On a shared board, the new name is shared too; the server never sees it.
 
+## Duplicate a board
+
+**Duplicate board…** opens a copy of the board you are on, named “Copy of …”, with its name ready to be changed. The copy keeps the view and what you set for participants: the start frame, hidden frames, **Lock layout** and the tools they may use. It starts without votes, without private writing and without undo history, and it is not shared: it stays in this browser until you share it, under its own link and password. Changing it leaves the original as it was.
+
+If the board has sticky notes, Tafel asks what to copy:
+
+- **Everything** copies the board as it is.
+- **Without sticky notes** leaves out every sticky note, and arrows that would lose an end. Texts, shapes, frames, drawings and pictures stay. **Keep locked sticky notes** keeps the locked ones, such as prepared examples.
+
+The numbers say how many sticky notes there are, and how many of them are locked. Look at them before you choose: locked sticky notes can also be notes the last group wrote, for example if you locked them to keep them in place.
+
+On a shared board you join without moderating, the copy leaves out what is in hidden frames.
+
 ## Delete a board
 
 **Delete board…** removes the board you are on from this browser, after asking. This cannot be undone, so export the board first if you might need it again.

@@ -18,6 +18,10 @@ Choose **Start** next to a frame in the **Frames** panel. The board then opens t
 
 **Guide** › **Bring everyone here** moves everyone else's view to what you see now, once. Someone who is typing is not interrupted.
 
+## Bring everyone to a frame
+
+Click or tap a frame in the **Frames** panel. You go there, and so does everyone else, once, as with **Bring everyone here**. To look at a frame without taking the group along, move there yourself, or switch off **Moderate** first.
+
 ## Hide frames until their turn
 
 Choose **Hide** next to a frame in the **Frames** panel. Participants then see the frame covered, and nothing that lies fully inside it, including arrows to those items. They cannot select the frame or add anything inside it, and their SVG, PNG and PDF exports leave it out too.

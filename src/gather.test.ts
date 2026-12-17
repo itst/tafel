@@ -9,6 +9,13 @@ describe("parseGather", () => {
     expect(parseGather(JSON.parse(JSON.stringify(gather)))).toEqual(gather);
   });
 
+  it("keeps whether it calls to a frame, and takes anything but true for no", () => {
+    const gather = newGather(box, 1_000, true);
+    expect(parseGather(JSON.parse(JSON.stringify(gather)))).toMatchObject({ box, frame: true });
+    expect(parseGather({ ...gather, frame: "yes" })).toMatchObject({ box, frame: false });
+    expect(parseGather({ id: gather.id, at: gather.at, box })).toMatchObject({ box, frame: false });
+  });
+
   it("rejects a gather with an empty box or a text for a number", () => {
     expect(parseGather({ id: "a", at: 1, box: { ...box, w: 0 } })).toBeUndefined();
     expect(parseGather({ id: "a", at: "1", box })).toBeUndefined();

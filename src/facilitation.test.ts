@@ -114,6 +114,15 @@ describe("Facilitation", () => {
     expect(presence().gather).toBeNull();
   });
 
+  it("says when it asks everyone to gather at a frame", () => {
+    const { facilitation, presence } = open();
+    facilitation.setModerating(true);
+    facilitation.gather(BOX, true);
+    expect(presence().gather).toMatchObject({ box: BOX, frame: true });
+    facilitation.gather(BOX);
+    expect(presence().gather).toMatchObject({ box: BOX, frame: false });
+  });
+
   it("takes a gather request back when moderation ends", () => {
     const { facilitation, presence } = open();
     facilitation.setModerating(true);

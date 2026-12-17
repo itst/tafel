@@ -164,6 +164,27 @@ people("a note reaches the other page, and private writing stays private until i
   await expect(guest.locator("#writing")).toBeHidden();
 });
 
+people("a moderator's click in the Frames panel brings everyone to that frame, anyone else's click only themselves", async ({ session: { host, guest } }) => {
+  await host.locator("#frames-toggle").click();
+  const entries = host.locator("#frames-list button[data-id]");
+  const id = await entries.last().getAttribute("data-id");
+  const onGuest = guest.locator(`.item.frame[data-id="${id}"]`);
+  await expect(onGuest).not.toBeInViewport();
+
+  await entries.last().click();
+  await host.waitForTimeout(1000);
+  await expect(onGuest).not.toBeInViewport();
+  await expect(guest.locator("#toast")).toBeHidden();
+
+  await moderate(host);
+  await entries.last().click();
+  await expect(guest.locator("#toast")).toHaveText("Fay brought everyone here");
+  await expect(onGuest).toBeInViewport();
+  const zoom = parseInt(await guest.locator("#zoom-label").innerText(), 10);
+  expect(zoom).toBeGreaterThanOrEqual(50);
+  expect(zoom).toBeLessThanOrEqual(100);
+});
+
 people("a participant votes and sees the result", async ({ session: { host, guest } }) => {
   await addNote(guest, { x: 200, y: 400 }, "An idea from Pat");
   await expect(host.getByText("An idea from Pat")).toBeAttached();

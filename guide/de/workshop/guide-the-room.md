@@ -18,6 +18,10 @@ Wähle im Panel **Rahmen** neben einem Rahmen **Start**. Das Board öffnet sich 
 
 **Anleiten** › **Alle hierher holen** bringt die Ansicht aller anderen einmal dorthin, wo du gerade bist. Wer gerade tippt, wird nicht unterbrochen.
 
+## Alle zu einem Rahmen holen
+
+Klicke oder tippe im Panel **Rahmen** auf einen Rahmen. Du springst dorthin und alle anderen einmal mit, wie bei **Alle hierher holen**. Willst du dir einen Rahmen ansehen, ohne die Gruppe mitzunehmen, bewege dich selbst dorthin oder schalte vorher **Moderieren** aus.
+
 ## Rahmen verbergen, bis sie dran sind
 
 Wähle im Panel **Rahmen** neben einem Rahmen **Verbergen**. Die Teilnehmenden sehen den Rahmen dann nur noch verdeckt. Was ganz darin liegt, sehen sie nicht, auch keine Pfeile dorthin. Sie können den Rahmen nicht auswählen und nichts darin hinzufügen, und auch ihre SVG-, PNG- und PDF-Exporte lassen ihn aus.

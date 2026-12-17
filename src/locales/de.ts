@@ -17,6 +17,7 @@ export const de: Dictionary = {
   "Timer": "Timer",
   "Guide ▾": "Anleiten ▾",
   "Bring everyone here": "Alle hierher holen",
+  "Bring everyone to “{title}”": "Alle zu „{title}“ holen",
   "Lock layout": "Layout sperren",
   "Spread out notes": "Notizen verteilen",
   "Participants' tools": "Werkzeuge der Teilnehmenden",

@@ -24,4 +24,4 @@ With **See-through**, a frame's fill becomes transparent, so a picture or a grid
 
 **Frames** (bottom right, or Shift F) lists the board's frames, like a table of contents. Click or tap one to go there.
 
-On a shared board, moderators use the same list to choose where people arrive and to hide frames until their turn. See [Guide the room](/workshop/guide-the-room).
+On a shared board, a moderator's click brings everyone to the frame. Moderators also use the list to choose where people arrive and to hide frames until their turn. See [Guide the room](/workshop/guide-the-room).

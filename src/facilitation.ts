@@ -115,11 +115,11 @@ export class Facilitation {
     if (this.own.moderating) this.settings.endWriting();
   }
 
-  /** Asks everyone else on the board to look at `box` (board coordinates); only while moderating. */
-  gather(box: Box): void {
+  /** Asks everyone else on the board to look at `box` (board coordinates), a frame's if `frame`; only while moderating. */
+  gather(box: Box, frame = false): void {
     if (!this.own.moderating) return;
     clearTimeout(this.gatherExpiry);
-    this.awareness.setLocalStateField("gather", newGather(box, Date.now()));
+    this.awareness.setLocalStateField("gather", newGather(box, Date.now(), frame));
     this.gatherExpiry = setTimeout(() => this.awareness.setLocalStateField("gather", null), GATHER_TTL_MS);
   }
 

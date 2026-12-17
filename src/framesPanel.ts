@@ -21,7 +21,8 @@ const writeOpen = (open: boolean): void => write(OPEN_KEY, open ? "open" : undef
 
 /**
  * The Frames panel: the open board's frames as a table of contents, with jump-to and "you are here". While moderating
- * a shared board, each frame can be made the one the board opens on for people who join.
+ * a shared board, jumping to a frame brings everyone else there too, and each frame can be made the one the board
+ * opens on for people who join.
  */
 export function setupFramesPanel(workspace: Workspace, controller: Controller): void {
   const { store } = workspace;
@@ -75,7 +76,7 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller): 
     const button = document.createElement("button");
     button.type = "button";
     button.dataset.id = entry.id;
-    button.title = entry.title;
+    button.title = moderating() ? t("Bring everyone to “{title}”", { title: entry.title }) : entry.title;
     const swatch = document.createElement("span");
     swatch.className = "frame-swatch";
     swatch.style.background = entry.color;
@@ -156,7 +157,9 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller): 
     if (hide) return workspace.facilitation.settings.setHidden(hide, !store.hiddenFrames.has(hide));
     const id = (e.target as Element).closest<HTMLButtonElement>("button[data-id]")?.dataset.id;
     const item = id ? store.find(id) : undefined;
-    if (item?.kind === "frame") controller.fitBox(frameBox(item), JUMP_MAX_ZOOM, inset());
+    if (item?.kind !== "frame") return;
+    controller.fitBox(frameBox(item), JUMP_MAX_ZOOM, inset());
+    if (moderating()) workspace.facilitation.gather(frameBox(item), true);
   });
   showAll.addEventListener("click", () => workspace.facilitation.settings.showAll());
   toggle.addEventListener("click", () => setOpen(!isOpen()));

@@ -1,8 +1,8 @@
 import { newId, type Box } from "./model";
 import { isItemId, isNumber, isPlainObject } from "./sanitize";
 
-/** A moderator's call to look at `box` (board coordinates), sent in presence. */
-export type Gather = { id: string; at: number; box: Box };
+/** A moderator's call to look at `box` (board coordinates), sent in presence; `frame` when it is a frame's box, not a view. */
+export type Gather = { id: string; at: number; box: Box; frame: boolean };
 
 /** How long a gather stays in the moderator's presence, and how old one may be to still move someone. */
 export const GATHER_TTL_MS = 10_000;
@@ -10,8 +10,8 @@ export const GATHER_TTL_MS = 10_000;
 const MAX_COORDINATE = 1e9;
 const MAX_TIME = Number.MAX_SAFE_INTEGER;
 
-export function newGather(box: Box, now: number): Gather {
-  return { id: newId(), at: now, box: { x: box.x, y: box.y, w: box.w, h: box.h } };
+export function newGather(box: Box, now: number, frame = false): Gather {
+  return { id: newId(), at: now, box: { x: box.x, y: box.y, w: box.w, h: box.h }, frame };
 }
 
 /** A well-formed gather rebuilt from untrusted input, or undefined. Never throws. */
@@ -20,7 +20,7 @@ export function parseGather(value: unknown): Gather | undefined {
   const { x, y, w, h } = value.box;
   if (!isNumber(x, -MAX_COORDINATE, MAX_COORDINATE) || !isNumber(y, -MAX_COORDINATE, MAX_COORDINATE)) return undefined;
   if (!isNumber(w, 0, MAX_COORDINATE) || !isNumber(h, 0, MAX_COORDINATE) || w === 0 || h === 0) return undefined;
-  return { id: value.id, at: value.at, box: { x, y, w, h } };
+  return { id: value.id, at: value.at, box: { x, y, w, h }, frame: value.frame === true };
 }
 
 /**

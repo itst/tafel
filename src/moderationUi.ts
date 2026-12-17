@@ -341,7 +341,8 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
     const gather = gatherToFollow(store.peers, new Set(seen), Date.now(), MAX_CLOCK_SKEW_MS);
     if (!gather) return;
     write(seenGathersKey(), JSON.stringify([...seen, gather.id].slice(-MAX_SEEN_GATHERS)), "session");
-    controller.fitBox(gather.box, GATHER_MAX_ZOOM);
+    if (gather.frame) controller.fitBox(gather.box, JUMP_MAX_ZOOM, 0, READABLE_ZOOM);
+    else controller.fitBox(gather.box, GATHER_MAX_ZOOM);
     const from = store.peers.find((peer) => peer.gather?.id === gather.id);
     controller.notify(from ? t("{name} brought everyone here", { name: from.name }) : t("A moderator brought everyone here"));
   };

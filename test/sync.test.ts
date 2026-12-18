@@ -85,6 +85,48 @@ describe("SyncClient with the relay", () => {
     await expect(intruder.ready).rejects.toBe("denied");
   });
 
+  it("still sends the last changes when the board is closed right after them", async () => {
+    const board = boardId();
+    const a = peer(board, true);
+    await a.client.ready;
+    const b = peer(board, false);
+    await b.client.ready;
+    a.doc.getText("t").insert(0, "last words");
+    a.client.destroy();
+    await vi.waitFor(() => expect(text(b.doc)).toBe("last words"));
+  });
+
+  it("keeps back what private writing holds when the board is closed", async () => {
+    const board = boardId();
+    const a = peer(board, true, new Y.Doc(), () => true);
+    await a.client.ready;
+    const b = peer(board, false);
+    await b.client.ready;
+    a.doc.getText("t").insert(0, "private");
+    a.client.destroy();
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(text(b.doc)).toBe("");
+  });
+
+  it("is not ready to share a board whose content the relay did not take", async () => {
+    await relay.stop();
+    relay = await startRelay({ env: { MAX_ROOM_BYTES: "10" } });
+    vi.stubGlobal("location", new URL(`http://127.0.0.1:${relay.port}/`));
+    const a = peer(boardId(), true);
+    a.doc.getText("t").insert(0, "too much for this relay");
+    await expect(a.client.ready).rejects.toBe("full");
+  });
+
+  it("is ready once the relay confirmed the board's content", async () => {
+    const board = boardId();
+    const a = peer(board, true);
+    a.doc.getText("t").insert(0, "hello");
+    await a.client.ready;
+    const reader = await connect(relay.port, { board, verifier: toBase64(keys.verifier) });
+    expect((await reader.next()).entries).toHaveLength(1);
+    reader.socket.close();
+  });
+
   it("batches rapid edits into few log entries", async () => {
     const board = boardId();
     const a = peer(board, true);

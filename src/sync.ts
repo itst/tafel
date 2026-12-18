@@ -95,6 +95,8 @@ function syncUrl(): string {
  * Everything sent is AES-GCM encrypted; the server only stores and forwards opaque blobs.
  * With a `createToken` (empty if the server needs none) the board is created on the server if it is missing, but only
  * until the first successful login: a board the server deleted later must not come back by reconnecting.
+ * `ready` settles once the relay let this client in and confirmed what the client had to add, e.g. the whole board
+ * when it is shared: until then the link would lead to an empty board.
  * When the relay answers `full`, a change was not stored: the client keeps it, compacts the log if that is its job
  * (the snapshot carries the change and makes room), disconnects and logs in again later, which sends what is missing.
  */
@@ -179,13 +181,19 @@ export class SyncClient {
     return this.currentStatus;
   }
 
+  /**
+   * Stops syncing. Changes still waiting to go out are sent first, so the others get the last 100 ms of work too;
+   * what a hold keeps back stays back. Nothing more is taken from the relay.
+   */
   destroy(): void {
     this.closed = true;
     clearTimeout(this.retryTimer);
-    clearTimeout(this.outboxTimer);
     this.doc.off("update", this.onDocUpdate);
     this.awareness.off("update", this.onAwarenessUpdate);
-    this.socket?.close();
+    const socket = this.socket;
+    if (socket) socket.onmessage = null;
+    this.flushOutbox();
+    this.enqueue(() => socket?.close());
   }
 
   private connect(): void {
@@ -226,7 +234,6 @@ export class SyncClient {
       case "welcome":
         this.lastChange = typeof message.lastChange === "number" && Number.isFinite(message.lastChange) ? message.lastChange : undefined;
         await this.onWelcome(message.entries, message.awareness);
-        this.settle = undefined;
         break;
       case "update":
         this.noteChange();
@@ -236,6 +243,7 @@ export class SyncClient {
         if (this.damaged) await this.compactIfDue();
         break;
       case "ack":
+        this.confirmed();
         this.track(message.seq);
         break;
       case "awareness":
@@ -293,11 +301,17 @@ export class SyncClient {
     this.outbox = [];
     this.retryMs = MIN_RETRY_MS;
     this.setStatus("online");
-    this.settle?.resolve();
     this.held = this.shouldHold() ? (missing ? [missing] : []) : undefined;
+    if (!missing || this.held) this.confirmed();
     if (missing && !this.held) await this.sendUpdate(missing);
     await this.sendSealed("awareness", encodeAwarenessUpdate(this.awareness, [this.doc.clientID]) as Uint8Array<ArrayBuffer>);
     await this.compactIfDue();
+  }
+
+  /** The relay has everything this client had to add on login. The first ack is for that, as the relay answers in order. */
+  private confirmed(): void {
+    this.settle?.resolve();
+    this.settle = undefined;
   }
 
   private track(seq: number): void {

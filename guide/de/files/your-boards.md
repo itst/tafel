@@ -35,7 +35,7 @@ Auf einem geteilten Board, an dem du ohne Moderation teilnimmst, lässt die Kopi
 
 ## Ein Board löschen
 
-**Board löschen…** entfernt das Board, auf dem du gerade bist, nach einer Rückfrage aus diesem Browser. Das lässt sich nicht rückgängig machen. Exportiere das Board also vorher, wenn du es vielleicht noch brauchst.
+**Board löschen…** entfernt das Board, auf dem du gerade bist, nach einer Rückfrage aus diesem Browser. Das lässt sich nicht rückgängig machen. Exportiere das Board also vorher, wenn du es vielleicht noch brauchst. Ist das Board in einem anderen Tab dieses Browsers geöffnet, sagt dieser Tab das und zeigt ein anderes Board.
 
 Bei einem geteilten Board löschst du damit nur deine eigene Kopie. Für alle anderen bleibt das Board auf dem Server. Wie du alle ausschließt, steht unter [Das Passwort ändern](/de/privacy/change-password).
 

@@ -623,3 +623,80 @@ describe("when this browser cannot store a board", () => {
     expect(stored.has(second)).toBe(true);
   });
 });
+
+describe("a board deleted in another tab of this browser", () => {
+  beforeEach(() => {
+    stored.clear();
+    connections.length = 0;
+    localStorage.clear();
+  });
+
+  /** Two tabs with the boards "First" and "Second", the second one open in `here`. */
+  const twoTabs = async (): Promise<{ here: Workspace; there: Workspace; first: string; second: string }> => {
+    const there = await load();
+    const first = there.current.id;
+    await there.create("Second");
+    const second = there.current.id;
+    await there.open(first);
+    const here = await load();
+    await here.open(second);
+    return { here, there, first, second };
+  };
+
+  it("makes way for another board and is not saved back", async () => {
+    const { here, there, first, second } = await twoTabs();
+    here.store.rename("Still typing");
+    await there.remove(second);
+    await vi.waitFor(() => expect(here.current.id).toBe(first));
+    expect(here.has(second)).toBe(false);
+    await here.saveNow();
+    expect([...stored.keys()]).toEqual([first]);
+  });
+
+  it("stays deleted when the other tab was just saving it", async () => {
+    const { here, there, first, second } = await twoTabs();
+    let commit!: () => void;
+    vi.mocked(saveMerged).mockImplementationOnce(async (id, update) => {
+      await new Promise<void>((resolve) => (commit = resolve));
+      stored.set(id, update(stored.get(id) as BoardRecord));
+    });
+    here.store.rename("Still typing");
+    const saving = here.saveNow();
+    await vi.waitFor(() => expect(commit).toBeDefined());
+    await there.remove(second);
+    commit();
+    await saving;
+    await vi.waitFor(() => expect(here.current.id).toBe(first));
+    expect([...stored.keys()]).toEqual([first]);
+  });
+
+  it("tells the person which board went, after an open text edit was committed", async () => {
+    const { here, there, second } = await twoTabs();
+    const seen: string[] = [];
+    here.beforeLeave(() => seen.push("leaving"));
+    here.onDeletedElsewhere((name) => seen.push(name));
+    await there.remove(second);
+    await vi.waitFor(() => expect(seen).toEqual(["leaving", "Second"]));
+  });
+
+  it("leaves the list of a tab that shows another board", async () => {
+    const { here, there, first, second } = await twoTabs();
+    const told = vi.fn();
+    there.onDeletedElsewhere(told);
+    await here.open(first);
+    await here.remove(second);
+    await vi.waitFor(() => expect(there.has(second)).toBe(false));
+    expect(there.current.id).toBe(first);
+    expect(told).not.toHaveBeenCalled();
+  });
+
+  it("opens the same new board in both tabs when it was the only one", async () => {
+    const there = await load();
+    const here = await load();
+    const only = there.current.id;
+    await there.remove(only);
+    await vi.waitFor(() => expect(here.current.id).toBe(there.current.id));
+    expect(here.list.map((board) => board.id)).toEqual([there.current.id]);
+    expect([...stored.keys()]).toEqual([there.current.id]);
+  });
+});

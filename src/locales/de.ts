@@ -103,6 +103,7 @@ export const de: Dictionary = {
     "Tafel konnte das Board nicht lesen: Dieser Browser hat es nicht zugelassen. Versuche es gleich noch einmal.",
   "The board is shared, but Tafel could not save that in this browser, maybe because storage is full. Keep this tab open and make room: until the board is saved, reloading would leave you with an unshared copy.":
     "Das Board ist geteilt, aber Tafel konnte das nicht in diesem Browser speichern, vielleicht weil der Speicher voll ist. Lass diesen Tab offen und schaffe Platz: Solange das Board nicht gespeichert ist, bliebe dir nach dem Neuladen nur eine ungeteilte Kopie.",
+  "“{name}” was deleted in another tab.": "„{name}“ wurde in einem anderen Tab gelöscht.",
   "Tafel could not open your boards": "Tafel konnte deine Boards nicht öffnen",
   "Your boards are kept in this browser, and it did not let Tafel read them. Check that the browser may store data for this site and that the device has free space, then try again.":
     "Deine Boards liegen in diesem Browser, und er hat Tafel nicht darauf zugreifen lassen. Prüfe, ob der Browser für diese Website Daten speichern darf und ob auf dem Gerät Speicherplatz frei ist, und versuche es dann erneut.",

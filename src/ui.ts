@@ -46,6 +46,7 @@ export function setupUi(workspace: Workspace, controller: Controller, renderer: 
   controller.onNotice(showToast);
   workspace.onSaveError(() => showToast(t("Tafel could not save this board in this browser, maybe because storage is full. Export it to keep a copy.")));
   workspace.onReadError(() => showToast(t("Tafel could not read the board: this browser did not let it. Try again in a moment.")));
+  workspace.onDeletedElsewhere((name) => showToast(t("“{name}” was deleted in another tab.", { name })));
   workspace.confirmLeaving((name) =>
     confirm(t("The latest changes to “{name}” could not be saved in this browser. Leave this board anyway and lose them?", { name })),
   );

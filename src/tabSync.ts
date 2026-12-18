@@ -53,3 +53,24 @@ export class TabSync {
     this.channel.postMessage(message);
   }
 }
+
+type DeletionMessage = { type: "deleted"; id: string; replacement?: unknown };
+
+/**
+ * Tells the other tabs of this browser that the person deleted a board, with the empty board stored in its place
+ * when it was the only one, so no tab saves the deleted board back or makes a second replacement.
+ */
+export class DeletionNotices<Replacement> {
+  private readonly channel = new BroadcastChannel("tafel:deleted-boards");
+
+  constructor(deleted: (id: string, replacement: Replacement | undefined) => void) {
+    this.channel.onmessage = ({ data }: MessageEvent<Partial<DeletionMessage> | null>) => {
+      if (data?.type === "deleted" && typeof data.id === "string") deleted(data.id, data.replacement as Replacement | undefined);
+    };
+  }
+
+  announce(id: string, replacement: Replacement | undefined): void {
+    const message: DeletionMessage = { type: "deleted", id, ...(replacement ? { replacement } : {}) };
+    this.channel.postMessage(message);
+  }
+}

@@ -14,7 +14,7 @@ import { isColor, peerName, point } from "./sanitize";
 import { read, write } from "./storage";
 import { Store, type Peer } from "./store";
 import { SyncClient, syncAvailable, type SyncStatus } from "./sync";
-import { TabSync } from "./tabSync";
+import { DeletionNotices, TabSync } from "./tabSync";
 import { parseGather } from "./gather";
 import { SessionDoc } from "./sessionDoc";
 import { VoterIds } from "./voterIds";
@@ -105,6 +105,10 @@ export class Workspace {
   private readonly leaving = new Listeners();
   private readonly saveErrors = new Listeners();
   private readonly readErrors = new Listeners();
+  private readonly deletedElsewhere = new Listeners<[name: string]>();
+  private readonly deletions = new DeletionNotices<BoardInfo>((id, replacement) => {
+    this.removeLikeOtherTab(id, replacement).catch((error: unknown) => console.error("Tafel could not close a board deleted in another tab", error));
+  });
   private readonly moderationChanges = new Listeners();
   private readonly settingsChanges = new Listeners();
 
@@ -211,6 +215,11 @@ export class Workspace {
     this.readErrors.add(listener);
   }
 
+  /** Runs `listener` with the open board's name when it made way because the person deleted it in another tab. */
+  onDeletedElsewhere(listener: (name: string) => void): void {
+    this.deletedElsewhere.add(listener);
+  }
+
   /**
    * `ask` decides, e.g. by asking the person, whether to leave a board whose latest changes could not be saved and so
    * lose them. Without it nobody leaves such a board.
@@ -308,15 +317,38 @@ export class Workspace {
 
   /**
    * Deletes a board from this browser. The open board makes way for the one changed last, or for a new empty board
-   * when it was the only one. Throws `SaveError` and leaves everything as it was when storage fails.
+   * when it was the only one. Throws `SaveError` and leaves everything as it was when storage fails. The other tabs
+   * of this browser do the same (`removeLikeOtherTab`): a tab left showing the board would store it again.
    */
   async remove(id: string): Promise<void> {
+    if (!this.records.has(id)) return;
+    this.deletions.announce(id, await this.discard(id));
+  }
+
+  /**
+   * Follows a deletion in another tab. `replacement` is the empty board that tab stored in place of its only board,
+   * to open here too. The board is deleted again here, since a save of this tab may have stored it back meanwhile,
+   * and what was not saved of it goes with it. A text being edited is committed first (`beforeLeave`), so the
+   * editor is not left on a board that is gone.
+   */
+  private async removeLikeOtherTab(id: string, replacement: BoardInfo | undefined): Promise<void> {
+    if (replacement && !this.records.has(replacement.id)) this.records.set(replacement.id, replacement);
     const record = this.records.get(id);
-    if (!record) return;
+    if (!record) return this.emit();
+    const open = this.current.id === id;
+    if (open) this.leaving.emit();
+    if ((await completed(this.discard(id))) && open) this.deletedElsewhere.emit(record.name);
+  }
+
+  /** Deletes a board as `remove` describes; returns the new empty board's info when it stored one in its place. */
+  private async discard(id: string): Promise<BoardInfo | undefined> {
+    const record = this.records.get(id);
+    if (!record) return undefined;
     if (this.current.id !== id) {
       await this.reported(deleteBoard(id));
       this.records.delete(id);
-      return this.emit();
+      this.emit();
+      return undefined;
     }
     const leaving = this.session;
     const next = await this.successor(id);
@@ -332,6 +364,7 @@ export class Workspace {
     leaving.unsaved = undefined;
     this.records.set(next.record.id, next.record);
     await this.switchTo(this.startSession(next.record, next.board));
+    return next.fresh ? { ...next.record } : undefined;
   }
 
   /** The board to open in place of the board `id`: the stored one changed last, else a `fresh` empty one, not stored yet. */

@@ -35,7 +35,7 @@ On a shared board you join without moderating, the copy leaves out what is in hi
 
 ## Delete a board
 
-**Delete board…** removes the board you are on from this browser, after asking. This cannot be undone, so export the board first if you might need it again.
+**Delete board…** removes the board you are on from this browser, after asking. This cannot be undone, so export the board first if you might need it again. If the board is open in another tab of this browser, that tab says so and shows another board.
 
 On a shared board, this deletes only your copy. The board stays on the server for everyone else. To cut everyone off, see [Change the password](/privacy/change-password).
 

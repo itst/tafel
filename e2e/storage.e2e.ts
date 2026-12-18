@@ -166,3 +166,21 @@ test("says so when another board cannot be read, and stays on the open one", asy
   await expect(page.locator("#toast")).toContainText("could not read");
   await expect(page.locator('#board-list [aria-checked="true"]')).toHaveAttribute("data-board", open!);
 });
+
+test("a board deleted in one tab closes in the other and stays deleted", async ({ page, context }) => {
+  await openBoard(page, relay);
+  const other = await context.newPage();
+  await visit(other, addressOf(relay));
+  await expect(boardEntries(other)).toHaveCount(2);
+  page.once("dialog", (dialog) => void dialog.accept());
+  await page.locator("#boards-button").click();
+  await page.locator('[data-action="delete-board"]').click();
+  await expect(boardEntries(page)).toHaveCount(1);
+  await expect(other.locator("#toast")).toContainText("was deleted in another tab");
+  await expect(boardEntries(other)).toHaveCount(1);
+  await other.mouse.move(600, 400);
+  await other.mouse.wheel(0, 300);
+  await other.waitForTimeout(1000);
+  await reload(page);
+  await expect(boardEntries(page)).toHaveCount(1);
+});

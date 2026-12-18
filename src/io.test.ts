@@ -49,4 +49,12 @@ describe("a file with one board", () => {
     const items = [note("a")];
     expect(await readAll(fileOf([JSON.stringify({ format: "tafel", version: 1, name: "One", items })]))).toEqual([{ name: "One", items, skipped: 0 }]);
   });
+
+  it("keeps the first of several items with the same id and counts the others as not imported", async () => {
+    const first = note("a");
+    const items = [first, { ...note("b"), id: first.id }, note("c")];
+    const [board] = await readAll(fileOf([JSON.stringify({ format: "tafel", version: 1, name: "One", items })]));
+    expect(board.items).toEqual([items[0], items[2]]);
+    expect(board.skipped).toBe(1);
+  });
 });

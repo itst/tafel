@@ -93,9 +93,17 @@ export async function readBoard(data: unknown, source: string): Promise<Imported
   return finishImport(cleaned, board.name, source, board.items.length);
 }
 
-/** Keeps the valid items and checks the board limits; throws if the board is too large. */
+/**
+ * Keeps the valid items, of several with one id the first (a board holds an id once, so the others would vanish
+ * without a word), and checks the board limits; throws if the board is too large.
+ */
 function finishImport(cleaned: (Item | undefined)[], name: unknown, source: string, total: number): ImportedBoard {
-  const items = cleaned.filter((item): item is Item => item !== undefined && isValidItem(item));
+  const seen = new Set<string>();
+  const items = cleaned.filter((item): item is Item => {
+    if (item === undefined || !isValidItem(item) || seen.has(item.id)) return false;
+    seen.add(item.id);
+    return true;
+  });
   if (withinBoardLimits(items) !== items) {
     throw new Error(
       t("{source} is too large to import: boards can hold at most {items} items and {megabytes} MB.", { source, items: MAX_BOARD_ITEMS, megabytes: MAX_BOARD_BYTES / 1024 / 1024 }),

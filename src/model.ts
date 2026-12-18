@@ -1,16 +1,59 @@
 import { HANDWRITING } from "../shared/protocol";
 import { t } from "./i18n";
-import { outerBox } from "./rotation";
-export type Point = { x: number; y: number };
-export type Box = { x: number; y: number; w: number; h: number };
-/**
- * A box and the degrees it is turned clockwise around its middle; absent means straight. `x`, `y`, `w` and `h` are
- * those before turning: what an item covers on the board is its `outerBox` (`rotation.ts`).
- */
-export type Placed = Box & { angle?: number };
-export type View = { x: number; y: number; zoom: number };
+import {
+  type Box,
+  type BoxItem,
+  type ConnectorEnds,
+  type ConnectorItem,
+  type ConnectorRoute,
+  type FrameItem,
+  hasText,
+  type Item,
+  outerBox,
+  type Outlined,
+  type Placed,
+  type Point,
+  SHAPE_KINDS,
+  type ShapeItem,
+  type ShapeKind,
+  type StickyItem,
+  type TextItem,
+} from "../shared/boardItems";
+export {
+  type Box,
+  type BoxItem,
+  CONNECTOR_ROUTES,
+  type ConnectorEnds,
+  type ConnectorItem,
+  type ConnectorRoute,
+  containsBox,
+  fillOpacityOf,
+  type Format,
+  type Formats,
+  type FrameItem,
+  hasText,
+  type IconItem,
+  type ImageItem,
+  type InkItem,
+  intersects,
+  isBoxItem,
+  type Item,
+  LEGACY_FRAME_OPACITY,
+  MAX_LINE_WIDTH,
+  MIN_FILL_OPACITY,
+  type Outlined,
+  type Placed,
+  type Point,
+  type Run,
+  SHAPE_KINDS,
+  type ShapeItem,
+  type ShapeKind,
+  type StickyItem,
+  type TextBearingItem,
+  type TextItem,
+} from "../shared/boardItems";
 
-type Boxed = Placed & { id: string; locked?: true; group?: string };
+export type View = { x: number; y: number; zoom: number };
 
 const BUILT_IN = ["standard", "serif", "hand", "mono"] as const;
 const NAMED = "name:";
@@ -21,96 +64,14 @@ const NAMED = "name:";
 export type Font = (typeof BUILT_IN)[number] | `${typeof NAMED}${string}`;
 const isNamed = (font: string): font is `${typeof NAMED}${string}` => font.startsWith(NAMED);
 export const namedFont = (name: string): Font => `${NAMED}${name}`;
-/** How a part of a label's text can be formatted. */
-export type Format = "bold" | "italic" | "strike";
-export type Formats = { [K in Format]?: true };
-/**
- * A piece of a label's text and its formats, as in the Delta format of Yjs and Quill. An item has `runs` only if some
- * of its text is formatted, and they count only while together they hold exactly that text (`runsOf` in `runs.ts`).
- */
-export type Run = { insert: string; attributes?: Formats };
-/**
- * `font` is only ever "mono", and every other font but the standard one is in `typeface`: pages from before there were
- * others hide items with a `font` they do not know. Read both with `fontOf`.
- */
-type Labelled = { text: string; color: string; fontSize: number; font?: "mono"; typeface?: string; runs?: Run[] };
-export type StickyItem = Boxed & Labelled & { kind: "sticky" };
-export type TextItem = Boxed & Labelled & { kind: "text" };
-export type ShapeKind = "rect" | "ellipse" | "triangle" | "diamond" | "cylinder" | "chevron" | "speech" | "cloud" | "star";
-/** Every shape, in the order the shape picker shows them: basic, diagram and workshop shapes, three of each. */
-export const SHAPE_KINDS: readonly ShapeKind[] = ["rect", "ellipse", "triangle", "diamond", "cylinder", "chevron", "speech", "cloud", "star"];
 export const isShapeKind = (value: unknown): value is ShapeKind => SHAPE_KINDS.some((shape) => shape === value);
-/**
- * The line around a shape or frame; what is absent has the default look. `lineWidth` 0 means no line. `lineStyle` is a
- * string, so that a page shows an item with a style only later versions know, with a solid line.
- */
-export type Outlined = { lineColor?: string; lineWidth?: number; lineStyle?: "dashed" | (string & {}) };
 export const DEFAULT_LINE_WIDTH = 1.5;
-export const MAX_LINE_WIDTH = 40;
 export const isOutlined = (item: Item): item is ShapeItem | FrameItem => item.kind === "shape" || item.kind === "frame";
 export const lineWidthOf = (item: Outlined): number => item.lineWidth ?? DEFAULT_LINE_WIDTH;
-/** `fillOpacity` (0.1–1) makes the fill see-through, the outline and label stay opaque; absent means opaque. */
-export type ShapeItem = Boxed & Labelled & Outlined & { kind: "shape"; shape: ShapeKind; fillOpacity?: number };
-export const MIN_FILL_OPACITY = 0.1;
 export const SEE_THROUGH_OPACITY = 0.5;
-/**
- * `fillOpacity` (0.1–1) as for shapes, but absent means `LEGACY_FRAME_OPACITY`, the fixed see-through fill frames
- * had before they could be opaque, so frames saved back then keep their look; new frames store 1.
- */
-export type FrameItem = Boxed & Outlined & { kind: "frame"; text: string; color: string; fillOpacity?: number };
-export const LEGACY_FRAME_OPACITY = 0.6;
-/** The fill opacity a shape or frame is drawn with; see `ShapeItem` and `FrameItem` for what absent means. */
-export const fillOpacityOf = (item: ShapeItem | FrameItem): number =>
-  item.fillOpacity ?? (item.kind === "frame" ? LEGACY_FRAME_OPACITY : 1);
-export type InkItem = Boxed & {
-  kind: "ink";
-  path: string;
-  vw: number;
-  vh: number;
-  color: string;
-  width: number;
-};
-export type ImageItem = Boxed & { kind: "image"; src: string };
-/**
- * A drawing in one color, read from an SVG (`readIcon`). `path` and `evenOddPath` hold its path data by fill rule,
- * one path per line (`hasIconPaths`), at least one of them not empty; `vx`, `vy`, `vw`, `vh` is the area of it shown.
- */
-export type IconItem = Boxed & {
-  kind: "icon";
-  path: string;
-  evenOddPath: string;
-  vx: number;
-  vy: number;
-  vw: number;
-  vh: number;
-  color: string;
-};
-export type ConnectorRoute = "straight" | "angled" | "rounded";
-export const CONNECTOR_ROUTES: readonly ConnectorRoute[] = ["straight", "angled", "rounded"];
-/** Where a connector has arrowheads: at `to` (the default, not stored), at both ends, or none (an undirected line). */
-export type ConnectorEnds = "end" | "both" | "none";
-export type ConnectorItem = {
-  id: string;
-  kind: "connector";
-  from: string;
-  to: string;
-  color: string;
-  locked?: true;
-  route?: ConnectorRoute;
-  ends?: Exclude<ConnectorEnds, "end">;
-  label?: string;
-  /** The formats in `label`; see `Run`. */
-  runs?: Run[];
-  /** Where someone put the label, as a fraction of the connector's length from `from`; absent means placed automatically. */
-  labelAt?: number;
-};
 
 export const routeOf = (connector: ConnectorItem): ConnectorRoute => connector.route ?? "straight";
 export const endsOf = (connector: ConnectorItem): ConnectorEnds => connector.ends ?? "end";
-
-export type BoxItem = StickyItem | TextItem | ShapeItem | FrameItem | InkItem | ImageItem | IconItem;
-export type TextBearingItem = StickyItem | TextItem | ShapeItem | FrameItem;
-export type Item = BoxItem | ConnectorItem;
 
 export type CreatableKind = "sticky" | "text" | "frame" | ShapeKind;
 export type Tool = "select" | CreatableKind | "pen" | "connector";
@@ -228,11 +189,6 @@ export const isLocked = (item: Item): boolean => item.locked === true;
 /** Whether `item` keeps its proportions when resized: a stretched picture looks wrong. */
 export const keepsAspect = (item: Item): boolean => item.kind === "image" || item.kind === "icon";
 
-export const isBoxItem = (item: Item): item is BoxItem => item.kind !== "connector";
-
-export const hasText = (item: Item): item is TextBearingItem =>
-  item.kind === "sticky" || item.kind === "text" || item.kind === "shape" || item.kind === "frame";
-
 /** The text or label of `item`, empty when it has none. */
 export const textOf = (item: Item): string => (item.kind === "connector" ? (item.label ?? "") : hasText(item) ? item.text : "");
 
@@ -310,18 +266,6 @@ export function boxFromPoints(a: Point, b: Point): Box {
     w: Math.abs(a.x - b.x),
     h: Math.abs(a.y - b.y),
   };
-}
-
-/** Whether `inner` lies fully inside `outer`, each measured by the box around it. */
-export function containsBox(outer: Placed, inner: Placed): boolean {
-  const [a, b] = [outerBox(outer), outerBox(inner)];
-  return b.x >= a.x && b.y >= a.y && b.x + b.w <= a.x + a.w && b.y + b.h <= a.y + a.h;
-}
-
-/** Whether the boxes around `first` and `second` overlap. */
-export function intersects(first: Placed, second: Placed): boolean {
-  const [a, b] = [outerBox(first), outerBox(second)];
-  return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 }
 
 export function boundsOf(placed: Placed[]): Box | undefined {

@@ -1,8 +1,7 @@
-import type { Box } from "./model";
+import { type Box, hasIconPaths } from "../shared/boardItems";
+export { hasIconPaths, iconPathCount, iconPaths, MAX_ICON_PATH, MAX_ICON_PATHS } from "../shared/boardItems";
 
 export const SVG_TYPE = "image/svg+xml";
-export const MAX_ICON_PATH = 200_000;
-export const MAX_ICON_PATHS = 500;
 
 /** What an icon is drawn from: path data by fill rule, one path per line, and the one color they share. */
 export type IconSource = { path: string; evenOddPath: string; color: string; viewBox?: Box };
@@ -11,7 +10,6 @@ type Attribute = { name: string; value: string; start: number; end: number };
 type Tag = { name: string; attributes: Attribute[]; closing: boolean; empty: boolean; start: number; end: number };
 type Paint = { fill: string; rule: string };
 
-const ICON_PATHS = /^[Mm][MmLlHhVvCcSsQqTtAaZz0-9eE.,+\- ]*(?:\n[Mm][MmLlHhVvCcSsQqTtAaZz0-9eE.,+\- ]*)*$/;
 const DECLARATION = /﻿?(?:<\?xml\s[^<>]*\?>)?/y;
 const BLANKS = /(?:\s+|<!--[\s\S]*?-->)*/y;
 const PROLOG = /﻿?(?:\s+|<\?[\s\S]*?\?>|<!--[\s\S]*?-->|<!DOCTYPE[^[>]*(?:\[[\s\S]*?\]\s*)?>)*/y;
@@ -23,25 +21,6 @@ const ROOT_ATTRIBUTES: ReadonlySet<string> = new Set(["x", "y", "width", "height
 const LENGTH = /^(\d+(?:\.\d*)?|\.\d+)(px|pt)?$/;
 const NUMBER = /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i;
 const PX_PER_PT = 4 / 3;
-
-/** Path data in the form icons store it: lines of plain path commands and numbers, each starting with a move. Empty is valid. */
-const isIconPath = (value: unknown): value is string =>
-  typeof value === "string" && value.length <= MAX_ICON_PATH && (value === "" || ICON_PATHS.test(value));
-
-/** The single paths in an icon's path data. */
-export const iconPaths = (data: string): string[] => (data === "" ? [] : data.split("\n"));
-
-/** How many paths an icon draws, under both fill rules. */
-export const iconPathCount = (icon: Pick<IconSource, "path" | "evenOddPath">): number =>
-  iconPaths(icon.path).length + iconPaths(icon.evenOddPath).length;
-
-/** Whether both fields hold checked path data, together of at least one and at most `MAX_ICON_PATHS` paths. */
-export function hasIconPaths(icon: { path?: unknown; evenOddPath?: unknown }): boolean {
-  const { path, evenOddPath } = icon;
-  if (!isIconPath(path) || !isIconPath(evenOddPath)) return false;
-  const count = iconPathCount({ path, evenOddPath });
-  return count > 0 && count <= MAX_ICON_PATHS;
-}
 
 function matchAt(pattern: RegExp, source: string, at: number): RegExpExecArray | null {
   pattern.lastIndex = at;

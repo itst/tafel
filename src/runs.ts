@@ -1,16 +1,13 @@
-import { hasText, textOf, type ConnectorItem, type Format, type Formats, type Item, type Run, type ShapeItem, type StickyItem, type TextItem } from "./model";
+import { type Format, FORMATS, type Formats, type FormattableItem, isFormattable, type Item, type Run } from "../shared/boardItems";
+import { textOf } from "./model";
+export { FORMATS, type FormattableItem, isFormattable } from "../shared/boardItems";
 
-/** Every format text can have, in the order their tags are nested, outermost first. */
-export const FORMATS: readonly Format[] = ["bold", "italic", "strike"];
 
 /** A label's text and, if any of it is formatted, the runs that say how. */
 export type LabelContent = { text: string; runs?: Run[] };
 /** A run whose formats may also be set to false, as they are while text is being read. */
 export type LooseRun = { insert: string; attributes?: Partial<Record<Format, boolean>> };
 
-/** The items whose text can be formatted: all with text but frames, whose titles appear as plain text in lists. */
-export type FormattableItem = StickyItem | TextItem | ShapeItem | ConnectorItem;
-export const isFormattable = (item: Item): item is FormattableItem => item.kind === "connector" || (hasText(item) && item.kind !== "frame");
 
 const has = (run: LooseRun, format: Format): boolean => run.attributes?.[format] === true;
 const sameFormats = (a: LooseRun, b: LooseRun): boolean => FORMATS.every((format) => has(a, format) === has(b, format));

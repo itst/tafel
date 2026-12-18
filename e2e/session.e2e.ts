@@ -180,6 +180,8 @@ people("a moderator's click in the Frames panel brings everyone to that frame, a
   await entries.last().click();
   await expect(guest.locator("#toast")).toHaveText("Fay brought everyone here");
   await expect(onGuest).toBeInViewport();
+  await guest.locator("#frames-toggle").click();
+  for (const page of [host, guest]) await expect(page.locator("#frames-list [aria-current]")).toHaveAttribute("data-id", id!);
   const zoom = parseInt(await guest.locator("#zoom-label").innerText(), 10);
   expect(zoom).toBeGreaterThanOrEqual(50);
   expect(zoom).toBeLessThanOrEqual(100);

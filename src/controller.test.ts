@@ -2,8 +2,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BoardDoc } from "./boardDoc";
 import { Controller } from "./controller";
+import { currentFrame } from "./frameIndex";
 import * as images from "./images";
-import { createBoxItem, createConnector, textOf, type BoxItem, type ConnectorItem, type IconItem, type Item } from "./model";
+import { createBoxItem, createConnector, textOf, type BoxItem, type ConnectorItem, type FrameItem, type IconItem, type Item } from "./model";
 import { Renderer } from "./render";
 import { Store } from "./store";
 
@@ -785,5 +786,39 @@ describe("zooming with the wheel or a trackpad pinch outside the board", () => {
     expect(scroll(toolbar, { metaKey: true })).toBe(false);
     expect(scroll(toolbar)).toBe(true);
     expect(store.view).toEqual(view);
+  });
+});
+
+describe("going to a frame", () => {
+  const frame = (id: string, box: { x: number; y: number; w: number; h: number }): FrameItem => ({ ...(createBoxItem("frame", box) as FrameItem), id });
+  const cluster = frame("cluster", { x: 960, y: 270, w: 1880, h: 980 });
+  const top3 = frame("top3", { x: 960, y: 1320, w: 1880, h: 260 });
+
+  /** A short frame below a large one, as in the Brainstorm template, in a window with a size (happy-dom has no layout). */
+  const atTop3 = () => {
+    const board = setup();
+    Object.defineProperty(board.renderer.svg, "clientWidth", { value: 1440 });
+    Object.defineProperty(board.renderer.svg, "clientHeight", { value: 850 });
+    board.store.commit([cluster, top3]);
+    board.controller.goToFrame(top3);
+    return board;
+  };
+
+  it("is at the frame it went to, even when a larger one covers more of the view", () => {
+    const { store, controller } = atTop3();
+    expect(currentFrame(store.items, controller.visibleWorldBox())).toBe(cluster.id);
+    expect(controller.frameInView()).toBe(top3.id);
+  });
+
+  it("goes by what is in view once the view changes", () => {
+    const { store, controller } = atTop3();
+    store.setView({ ...store.view, y: store.view.y + 1 });
+    expect(controller.frameInView()).toBe(cluster.id);
+  });
+
+  it("forgets a frame that was deleted", () => {
+    const { store, controller } = atTop3();
+    store.commit(store.items.filter((item) => item.id !== top3.id));
+    expect(controller.frameInView()).toBe(cluster.id);
   });
 });

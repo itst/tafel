@@ -2,7 +2,7 @@ import { $ } from "./dom";
 import { read, write } from "./storage";
 import type { Controller } from "./controller";
 import { isTypingTarget } from "./keys";
-import { currentFrame, frameItems, frameOutline, sameFrames, type FrameEntry } from "./frameIndex";
+import { frameItems, frameOutline, sameFrames, type FrameEntry } from "./frameIndex";
 import { frameBox, type FrameItem } from "./model";
 import { startFrame } from "./session";
 import type { Workspace } from "./workspace";
@@ -10,7 +10,6 @@ import { t } from "./i18n";
 
 const OPEN_KEY = "tafel:frames-panel";
 const PANEL_MARGIN = 12;
-export const JUMP_MAX_ZOOM = 1;
 
 const entryKey = (entries: FrameEntry[]): string =>
   JSON.stringify(entries.map(({ id, title, color, depth }) => [id, title, color, depth]));
@@ -115,7 +114,7 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller): 
   };
 
   const renderCurrent = (): void => {
-    const id = currentFrame(frames, controller.visibleWorldBox(inset()));
+    const id = controller.frameInView(inset());
     if (id === currentId) return;
     currentId = id;
     const follow = !userIsInList();
@@ -158,7 +157,7 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller): 
     const id = (e.target as Element).closest<HTMLButtonElement>("button[data-id]")?.dataset.id;
     const item = id ? store.find(id) : undefined;
     if (item?.kind !== "frame") return;
-    controller.fitBox(frameBox(item), JUMP_MAX_ZOOM, inset());
+    controller.goToFrame(item, inset());
     if (moderating()) workspace.facilitation.gather(frameBox(item), true);
   });
   showAll.addEventListener("click", () => workspace.facilitation.settings.showAll());

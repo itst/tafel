@@ -2,8 +2,7 @@ import { $, setHidden, setText } from "./dom";
 import type { Controller } from "./controller";
 import { READABLE_ZOOM } from "./fit";
 import { firstFrame, frameTitle } from "./frameIndex";
-import { JUMP_MAX_ZOOM } from "./framesPanel";
-import { frameBox, type FrameItem } from "./model";
+import type { FrameItem } from "./model";
 import { startFrame } from "./session";
 import type { Renderer } from "./render";
 import { parseDraftLink } from "../shared/drafts";
@@ -288,7 +287,7 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
     try {
       await workspace.join(pendingJoin, field(joinForm, "password").value);
       const start = arrivalFrame();
-      if (start) controller.fitBox(frameBox(start), JUMP_MAX_ZOOM, 0, READABLE_ZOOM);
+      if (start) controller.goToFrame(start, 0, READABLE_ZOOM);
       else controller.fitToContent();
       joinDialog.close("joined");
     } catch (error) {

@@ -18,10 +18,10 @@ import { servedByServer } from "./sync";
 import { $, frameOptions, setHidden, setText } from "./dom";
 import { TOOLSETS, toolsetName, type ToolsetName } from "./toolset";
 import { arrangeGrid, spreadInFrame } from "./arrange";
-import { currentFrame, frameItems } from "./frameIndex";
+import { frameItems } from "./frameIndex";
 import { frameBox } from "./model";
-import { READABLE_ZOOM } from "./fit";
-import { JUMP_MAX_ZOOM } from "./framesPanel";
+import { JUMP_MAX_ZOOM, READABLE_ZOOM } from "./fit";
+import { sameBox } from "./ops";
 import { notesToSpread, type WritingPhase } from "./writing";
 import { read, write } from "./storage";
 import { setupVotingPanel } from "./votingUi";
@@ -118,9 +118,7 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
   let update = (): void => {};
   const batch = latestPerFrame<void>(() => update());
   const schedule = (): void => batch.push();
-  const updateVoting = setupVotingPanel(workspace, renderer, schedule, () =>
-    currentFrame(frameItems(workspace.store.items), controller.visibleWorldBox()),
-  );
+  const updateVoting = setupVotingPanel(workspace, renderer, schedule, () => controller.frameInView());
 
   // Timer
 
@@ -219,13 +217,12 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
   minutesField.max = String(MAX_TIMER_MS / MINUTE_MS);
   const frameLabel = $<HTMLElement>("#timer-frame");
   const frameField = timerForm.elements.namedItem("frame") as HTMLSelectElement;
-  const viewedFrame = (): string | undefined => currentFrame(frameItems(store.items), controller.visibleWorldBox());
   privateField.addEventListener("change", () => setHidden(frameLabel, !privateField.checked));
   const openTimerDialog = (): void => {
     if (!moderating()) return;
     timerForm.reset();
     frameField.replaceChildren(...frameOptions(store.items));
-    frameField.value = viewedFrame() ?? "";
+    frameField.value = controller.frameInView() ?? "";
     setHidden(frameLabel, true);
     privateField.disabled = workspace.facilitation.voting.round !== undefined;
     timerDialog.returnValue = "";
@@ -246,7 +243,7 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
 
   writingEnd.addEventListener("click", () => workspace.facilitation.endWriting());
   $<HTMLButtonElement>("#spread-item").addEventListener("click", () => {
-    const frame = currentFrame(frameItems(store.items), controller.visibleWorldBox());
+    const frame = controller.frameInView();
     const ids = notesToSpread(store.items, frame);
     if (ids.size < 2) return controller.notify(t("There are no notes to spread out here"));
     store.commit(frame === undefined ? arrangeGrid(store.items, ids) : spreadInFrame(store.items, ids, frame));
@@ -331,7 +328,7 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
     const frame = phase.frame === undefined ? undefined : store.find(phase.frame);
     if (seen.includes(phase.id) || frame?.kind !== "frame" || controller.isEditingText()) return;
     write(seenGathersKey(), JSON.stringify([...seen, phase.id].slice(-MAX_SEEN_GATHERS)), "session");
-    controller.fitBox(frameBox(frame), JUMP_MAX_ZOOM, 0, READABLE_ZOOM);
+    controller.goToFrame(frame, 0, READABLE_ZOOM);
   };
 
   /** Moves the view to a moderator's gather once; waits while a label is being edited, so typing is not interrupted. */
@@ -341,7 +338,9 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
     const gather = gatherToFollow(store.peers, new Set(seen), Date.now(), MAX_CLOCK_SKEW_MS);
     if (!gather) return;
     write(seenGathersKey(), JSON.stringify([...seen, gather.id].slice(-MAX_SEEN_GATHERS)), "session");
-    if (gather.frame) controller.fitBox(gather.box, JUMP_MAX_ZOOM, 0, READABLE_ZOOM);
+    const frame = gather.frame ? frameItems(store.items).find((item) => sameBox(frameBox(item), gather.box)) : undefined;
+    if (frame) controller.goToFrame(frame, 0, READABLE_ZOOM);
+    else if (gather.frame) controller.fitBox(gather.box, JUMP_MAX_ZOOM, 0, READABLE_ZOOM);
     else controller.fitBox(gather.box, GATHER_MAX_ZOOM);
     const from = store.peers.find((peer) => peer.gather?.id === gather.id);
     controller.notify(from ? t("{name} brought everyone here", { name: from.name }) : t("A moderator brought everyone here"));

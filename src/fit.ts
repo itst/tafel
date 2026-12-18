@@ -32,6 +32,9 @@ export function fitArea(width: number, height: number, covered: Insets, panel = 
  */
 export const READABLE_ZOOM = 0.5;
 
+/** The largest zoom someone going to a frame sees it at, so a small frame does not fill the window. */
+export const JUMP_MAX_ZOOM = 1;
+
 /**
  * The view showing `box` centred in `area` (screen px), as large as fits within `minZoom`..`maxZoom`. Along an axis
  * where `box` does not fit even at `minZoom`, the view shows the box's start (left or top) instead of its middle,

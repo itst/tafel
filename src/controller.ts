@@ -22,6 +22,7 @@ import {
   type ConnectorRoute,
   type CreatableKind,
   type Format,
+  type FrameItem,
   type InkItem,
   type Item,
   type Point,
@@ -77,7 +78,8 @@ import {
   type Tap,
 } from "./touch";
 import { ClipboardCommands } from "./clipboardCommands";
-import { fitArea, fitView, MIN_FIT_WIDTH, NO_INSETS, type Insets } from "./fit";
+import { currentFrame } from "./frameIndex";
+import { fitArea, fitView, JUMP_MAX_ZOOM, MIN_FIT_WIDTH, NO_INSETS, type Insets } from "./fit";
 import { classifyImageFiles, placeImages, reencodeNotices } from "./imageImport";
 import { isTypingTarget, keyCommand, type KeyCommand } from "./keys";
 import { pressGesture, pressItem } from "./press";
@@ -205,6 +207,8 @@ export class Controller {
   private longPress?: ReturnType<typeof setTimeout>;
   private trackpadPinch?: { zoom: number };
   private coveredEdges: () => Insets = () => NO_INSETS;
+  /** The frame last gone to, and the view that showed it. */
+  private visited?: { id: string; view: View };
   /** The kind of pointer that last pressed the canvas. */
   private lastPressType = "mouse";
   /** Set once an Apple Pencil (or other pen) touches the canvas; from then on fingers pan in the pen tool. */
@@ -343,6 +347,23 @@ export class Controller {
     const area = fitArea(clientWidth, clientHeight, this.coveredEdges(), insetRight);
     if (area.w <= 0 || area.h <= 0) return;
     this.store.setView(fitView(box, area, minZoom, maxZoom));
+  }
+
+  /** Goes to `frame`, fitted as by `fitBox`; until the view changes, it is the one `frameInView` answers. */
+  goToFrame(frame: FrameItem, insetRight = 0, minZoom = MIN_ZOOM): void {
+    this.fitBox(frameBox(frame), JUMP_MAX_ZOOM, insetRight, minZoom);
+    this.visited = { id: frame.id, view: this.store.view };
+  }
+
+  /**
+   * The id of the frame this person is at: the last one gone to while the view is unchanged, else the one that fills
+   * the view (`currentFrame`), which for a short frame beside a large one would be the large one.
+   */
+  frameInView(insetRight = 0): string | undefined {
+    const { visited, store } = this;
+    const { x, y, zoom } = store.view;
+    if (visited && visited.view.x === x && visited.view.y === y && visited.view.zoom === zoom && store.find(visited.id)?.kind === "frame") return visited.id;
+    return currentFrame(store.items, this.visibleWorldBox(insetRight));
   }
 
   /** The board area, in world coordinates, shown in the canvas left of `insetRight` screen px (see `fitBox`). */

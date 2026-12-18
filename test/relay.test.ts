@@ -1,4 +1,5 @@
 import { request } from "node:http";
+import { createConnection } from "node:net";
 import { cp, mkdir, mkdtemp, readdir, readFile, rm, stat, symlink, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -1330,5 +1331,31 @@ describe("HEAD requests", () => {
       await withDist.stop();
       await rm(dist, { recursive: true, force: true });
     }
+  });
+});
+
+describe("malformed input from anyone", () => {
+  const upgrade = (path: string): string =>
+    `GET ${path} HTTP/1.1\r\nHost: 127.0.0.1\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\n\r\n`;
+
+  /** Sends `request`, then `after` once the relay has answered, and waits until the relay closes the connection. */
+  const exchange = (request: string, after?: Buffer): Promise<void> =>
+    new Promise((closed, failed) => {
+      const socket = createConnection(relay.port, "127.0.0.1", () => socket.write(request));
+      socket.once("data", () => after && socket.write(after));
+      socket.on("close", () => closed());
+      socket.on("error", failed);
+    });
+
+  const answers = async (): Promise<number> => (await fetch(`http://127.0.0.1:${relay.port}/config`)).status;
+
+  it("closes a connection that sends an invalid frame and keeps running", async () => {
+    await exchange(upgrade("/sync"), Buffer.from([0xf1, 0x80, 0, 0, 0, 0]));
+    expect(await answers()).toBe(200);
+  });
+
+  it("refuses an upgrade request whose path is no address and keeps running", async () => {
+    await exchange(upgrade("//"));
+    expect(await answers()).toBe(200);
   });
 });

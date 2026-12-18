@@ -1050,12 +1050,21 @@ const sockets = new WebSocketServer({ noServer: true, maxPayload: MAX_MESSAGE_BY
 const pingDeadlines = new WeakMap<WebSocket, number>();
 sockets.on("connection", (socket: WebSocket, request: IncomingMessage) => {
   socket.on("pong", () => pingDeadlines.delete(socket));
+  socket.on("error", () => socket.terminate());
   handleConnection(socket, request);
 });
 
+/** The path a WebSocket is asked for, or nothing when the request names no address: anyone can send that. */
+function upgradePath(url = "/"): string {
+  try {
+    return new URL(url, "http://localhost").pathname;
+  } catch {
+    return "";
+  }
+}
+
 server.on("upgrade", (request, socket, head) => {
-  const path = new URL(request.url ?? "/", "http://localhost").pathname;
-  if (!path.endsWith("/sync")) {
+  if (!upgradePath(request.url).endsWith("/sync")) {
     socket.destroy();
     return;
   }

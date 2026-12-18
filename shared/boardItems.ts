@@ -51,8 +51,9 @@ export const MIN_FILL_OPACITY = 0.1;
 /**
  * `fillOpacity` (0.1–1) as for shapes, but absent means `LEGACY_FRAME_OPACITY`, the fixed see-through fill frames
  * had before they could be opaque, so frames saved back then keep their look; new frames store 1.
+ * `order` is the place among the frames listed beside it, counted from 0; absent means by position.
  */
-export type FrameItem = Boxed & Outlined & { kind: "frame"; text: string; color: string; fillOpacity?: number };
+export type FrameItem = Boxed & Outlined & { kind: "frame"; text: string; color: string; fillOpacity?: number; order?: number };
 export const LEGACY_FRAME_OPACITY = 0.6;
 /** The fill opacity a shape or frame is drawn with; see `ShapeItem` and `FrameItem` for what absent means. */
 export const fillOpacityOf = (item: ShapeItem | FrameItem): number =>
@@ -194,6 +195,7 @@ const MAX_TEXT = 20_000;
 const MAX_NAME = 200;
 export const MAX_COORDINATE = 10_000_000;
 const MAX_EXTENT = 1_000_000;
+const MAX_ORDER = 1e9;
 const MAX_PATH = 2_000_000;
 const COLOR = /^#[0-9a-f]{6}$/i;
 const INK_PATH = /^[MQLl0-9.\-e ]*$/;
@@ -327,6 +329,7 @@ function check(item: Record<string, unknown>): boolean {
         isText(item.text, MAX_TEXT) &&
         isColor(item.color) &&
         (item.fillOpacity === undefined || isNumber(item.fillOpacity, MIN_FILL_OPACITY, 1)) &&
+        (item.order === undefined || isNumber(item.order, 0, MAX_ORDER)) &&
         isOutlined(item)
       );
     case "ink":
@@ -411,7 +414,7 @@ export const ITEM_FIELDS: { [K in Item["kind"]]: FieldsOf<K> } = {
   sticky: { kind: true, ...BOXED, ...LABELLED },
   text: { kind: true, ...BOXED, ...LABELLED },
   shape: { kind: true, shape: true, ...BOXED, ...LABELLED, ...OUTLINED, fillOpacity: true },
-  frame: { kind: true, ...BOXED, text: true, color: true, ...OUTLINED, fillOpacity: true },
+  frame: { kind: true, ...BOXED, text: true, color: true, ...OUTLINED, fillOpacity: true, order: true },
   ink: { kind: true, ...BOXED, path: true, vw: true, vh: true, color: true, width: true },
   image: { kind: true, ...BOXED, src: true },
   icon: { kind: true, ...BOXED, path: true, evenOddPath: true, vx: true, vy: true, vw: true, vh: true, color: true },

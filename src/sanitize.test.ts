@@ -84,6 +84,12 @@ describe("isValidItem: item options", () => {
     expect(isValidItem({ ...frame, fillOpacity: 1.5 })).toBe(false);
     expect(isValidItem({ ...frame, fillOpacity: "1" })).toBe(false);
   });
+
+  it("accepts a frame's place in the list only as a number from 0", () => {
+    const frame = { id: "f", kind: "frame", x: 0, y: 0, w: 400, h: 300, text: "Area", color: "#505ade" };
+    for (const order of [undefined, 0, 12]) expect(isValidItem({ ...frame, order })).toBe(true);
+    for (const order of [-1, NaN, Infinity, "1", null]) expect(isValidItem({ ...frame, order })).toBe(false);
+  });
 });
 
 it("accepts a connector's label position only within the connector", () => {

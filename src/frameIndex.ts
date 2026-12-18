@@ -6,6 +6,8 @@ export type FrameEntry = {
   title: string;
   color: string;
   depth: number;
+  /** The frame around it, if any. */
+  parent?: string;
 };
 
 type Node = { frame: FrameItem; box: Box; index: number; children: Node[] };
@@ -43,8 +45,14 @@ function readingOrder(nodes: Node[]): Node[] {
   return rows.flatMap((row) => row.sort((a, b) => a.box.x - b.box.x || a.index - b.index));
 }
 
+/** Siblings in the order people gave them; those without one follow, in reading order. */
+function listOrder(nodes: Node[]): Node[] {
+  const given = (node: Node): number => node.frame.order ?? Number.MAX_VALUE;
+  return readingOrder(nodes).sort((a, b) => given(a) - given(b));
+}
+
 /**
- * The board's frames as a table of contents in reading order. A frame is nested under the smallest frame that
+ * The board's frames as a table of contents, in the order people gave them, else in reading order. A frame is nested under the smallest frame that
  * contains it (title bands included) and has a strictly larger area, so identical frames stay siblings.
  */
 export function frameOutline(items: Item[]): FrameEntry[] {
@@ -61,15 +69,16 @@ export function frameOutline(items: Item[]): FrameEntry[] {
     (parent ? parent.children : roots).push(node);
   }
   const entries: FrameEntry[] = [];
-  const visit = (siblings: Node[], depth: number): void => {
-    for (const node of readingOrder(siblings)) {
+  const visit = (siblings: Node[], depth: number, parent?: string): void => {
+    for (const node of listOrder(siblings)) {
       entries.push({
         id: node.frame.id,
         title: frameTitle(node.frame),
         color: node.frame.color,
         depth,
+        ...(parent === undefined ? {} : { parent }),
       });
-      visit(node.children, depth + 1);
+      visit(node.children, depth + 1, node.frame.id);
     }
   };
   visit(roots, 0);
@@ -77,7 +86,27 @@ export function frameOutline(items: Item[]): FrameEntry[] {
 }
 
 /**
- * The frame a board starts with: the first in reading order that holds no other frame, so a frame drawn around all
+ * The items with frame `id` listed before its sibling `before`, or last among its siblings. All siblings get their
+ * place as `order`, so later moves on the board do not change the list. The same array when the list would not change
+ * or `before` is no sibling.
+ */
+export function moveFrame(items: Item[], id: string, before: string | undefined): Item[] {
+  const outline = frameOutline(items);
+  const moved = outline.find((entry) => entry.id === id);
+  if (!moved || before === id) return items;
+  const siblings = outline.filter((entry) => entry.parent === moved.parent).map((entry) => entry.id);
+  const others = siblings.filter((sibling) => sibling !== id);
+  const at = before === undefined ? others.length : others.indexOf(before);
+  if (at < 0 || siblings[at] === id) return items;
+  const places = new Map([...others.slice(0, at), id, ...others.slice(at)].map((sibling, place) => [sibling, place]));
+  return items.map((item) => {
+    const order = places.get(item.id);
+    return item.kind !== "frame" || order === undefined || item.order === order ? item : { ...item, order };
+  });
+}
+
+/**
+ * The frame a board starts with: the first in the list that holds no other frame, so a frame drawn around all
  * the others does not count. Undefined on a board without frames.
  */
 export function firstFrame(items: Item[]): FrameItem | undefined {

@@ -35,6 +35,7 @@ describe("checkBoard", () => {
     ["an arrow to nothing", [note("a", 0, 0), arrow("c", "a", "b")], /"c".*"b" does not exist/],
     ["an arrow to an arrow", [note("a", 0, 0), arrow("c", "a", "a"), arrow("d", "a", "c")], /"d".*"c" is an arrow/],
     ["a photo", [{ id: "p", kind: "image", x: 0, y: 0, w: 9, h: 9, src: "data:" }], /photos are not possible/],
+    ["a frame's order that is no number", [{ id: "f", kind: "frame", x: 0, y: 0, w: 400, h: 300, text: "Area", color: "#505ade", order: "1" }], /"f" \(frame\): order must be a number, 0 or more, got "1"/],
     ["an unknown kind", [{ id: "p", kind: "table" }], /kind must be one of/],
     ["a missing field", [note("a", 0, 0, { text: undefined })], /"a" \(sticky\): text must be a text.*, but is missing/],
     ["a pen path with line breaks", [{ id: "i", kind: "ink", x: 0, y: 0, w: 9, h: 9, vw: 9, vh: 9, path: "M0 0L1 1\nM2 2L3 3", color: "#212121", width: 3 }], /"i" \(ink\): path must be one line/],

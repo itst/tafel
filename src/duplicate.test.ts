@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { duplicateItems, stickyCounts } from "./duplicate";
-import { createBoxItem, createConnector, type Item } from "./model";
+import { createBoxItem, createConnector, type FrameItem, type Item } from "./model";
 
 const NONE: ReadonlySet<string> = new Set();
 const box = { x: 0, y: 0, w: 100, h: 100 };
@@ -31,6 +31,12 @@ describe("duplicateItems", () => {
   it("keeps everything, in order and with the same ids", () => {
     const { items } = board();
     expect(duplicateItems(items, "all", NONE)).toEqual(items);
+  });
+
+  it("keeps the order people gave the frames", () => {
+    const { frame } = board();
+    const sorted = { ...(frame as FrameItem), order: 3 };
+    expect(duplicateItems([sorted], "none", NONE)).toEqual([sorted]);
   });
 
   it("leaves out every sticky note and the arrows that lose an end, but keeps text, shapes and frames", () => {

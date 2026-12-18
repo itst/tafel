@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { currentFrame, firstFrame, frameItems, frameOutline, frameTitle, sameFrames } from "./frameIndex";
+import { currentFrame, firstFrame, frameItems, frameOutline, frameTitle, moveFrame, sameFrames } from "./frameIndex";
 import { createBoxItem, type FrameItem, type Item } from "./model";
 
 const frame = (id: string, x: number, y: number, w: number, h: number, text = ""): FrameItem => ({
@@ -78,6 +78,55 @@ describe("frameOutline", () => {
   it("carries the title and color of each frame", () => {
     const f = { ...frame("a", 0, 0, 500, 500, "  Ideas "), color: "#ffcc80" };
     expect(frameOutline([f])).toEqual([{ id: "a", title: "Ideas", color: "#ffcc80", depth: 0 }]);
+  });
+});
+
+describe("the order of frames", () => {
+  const row = (...names: string[]): FrameItem[] => names.map((name, i) => frame(name, i * 200, 0, 100, 100));
+
+  it("is the one people gave them, then the position", () => {
+    const [a, b, c, d] = row("a", "b", "c", "d");
+    expect(ids([{ ...a, order: 1 }, b, { ...c, order: 0 }, d])).toEqual(["c", "a", "b", "d"]);
+    expect(ids([{ ...a, order: 5 }, { ...b, order: 5 }])).toEqual(["a", "b"]);
+  });
+
+  it("changes by moving a frame before another or to the end", () => {
+    const items = row("a", "b", "c");
+    expect(ids(moveFrame(items, "c", "a"))).toEqual(["c", "a", "b"]);
+    expect(ids(moveFrame(items, "a", undefined))).toEqual(["b", "c", "a"]);
+  });
+
+  it("stays when frames move on the board, and new frames go to the end", () => {
+    const sorted = moveFrame(row("a", "b"), "b", "a") as FrameItem[];
+    const moved = sorted.map((f) => (f.id === "b" ? { ...f, x: 5000 } : f));
+    expect(ids([...moved, frame("new", -900, 0, 100, 100)])).toEqual(["b", "a", "new"]);
+  });
+
+  it("changes nothing but `order`, and only where it has to", () => {
+    const sorted = moveFrame(row("a", "b", "c"), "c", "b") as FrameItem[];
+    expect(sorted.map(({ order: _order, ...rest }) => rest)).toEqual(row("a", "b", "c"));
+    expect(moveFrame(sorted, "b", undefined)).toBe(sorted);
+    const swapped = moveFrame(sorted, "b", "c");
+    expect(swapped.find((item) => item.id === "a")).toBe(sorted.find((item) => item.id === "a"));
+  });
+
+  it("stays by position when a frame is dropped where it was", () => {
+    const items = row("a", "b");
+    expect(moveFrame(items, "a", "b")).toBe(items);
+    expect(moveFrame(items, "a", "a")).toBe(items);
+  });
+
+  it("keeps inner frames with the frame around them", () => {
+    const items = [frame("out", 0, 0, 900, 400), frame("x", 100, 100, 100, 100), frame("y", 300, 100, 100, 100), frame("z", 1000, 0, 100, 100)];
+    expect(frameOutline(items).map((entry) => entry.parent)).toEqual([undefined, "out", "out", undefined]);
+    expect(ids(moveFrame(items, "out", undefined))).toEqual(["z", "out", "x", "y"]);
+    expect(ids(moveFrame(items, "y", "x"))).toEqual(["out", "y", "x", "z"]);
+    expect(moveFrame(items, "y", "z")).toBe(items);
+    expect(moveFrame(items, "gone", "z")).toBe(items);
+  });
+
+  it("decides where people arrive", () => {
+    expect(firstFrame(moveFrame(row("a", "b"), "b", "a"))?.id).toBe("b");
   });
 });
 

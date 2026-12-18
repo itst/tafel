@@ -24,7 +24,7 @@ Every item has `id` (short, unique, at most 64 characters, such as `cart`) and `
 | `sticky` | `text`, `color`, `fontSize` | `runs`, `typeface`, `font`, `angle`, `group`, `locked` | 160 × 160, `fontSize` 18 |
 | `text` | `text`, `color` (of the letters), `fontSize` | as `sticky` | one line: `h` = 1.5 × `fontSize` |
 | `shape` | `shape`, `text` (may be `""`), `color` (fill), `fontSize` | as `sticky`, and `fillOpacity`, `lineColor`, `lineWidth`, `lineStyle` | below |
-| `frame` | `text` (title), `color` (fill) | `fillOpacity`, `lineColor`, `lineWidth`, `lineStyle`, `group`, `locked` | 920 × 440 |
+| `frame` | `text` (title), `color` (fill) | `order`, `fillOpacity`, `lineColor`, `lineWidth`, `lineStyle`, `group`, `locked` | 920 × 440 |
 | `connector` | `from`, `to` (ids), `color` | `route`, `ends`, `label`, `runs`, `labelAt`, `locked` | – |
 | `icon` | `path`, `evenOddPath`, `vx`, `vy`, `vw`, `vh`, `color` | `angle`, `group`, `locked` | any |
 | `ink` | `path`, `vw`, `vh`, `color`, `width` | `angle`, `group`, `locked` | any |
@@ -66,12 +66,12 @@ A letter is about 0.55 × `fontSize` wide, a line 1.25 × `fontSize` high. Stick
 **Title:** a text at `x` 0, `y` -200, `fontSize` 56, and one line under it at `y` -112, `fontSize` 24, `#757575`, which says what the board is for. The first frame's box starts at `y` 0. Without frames, the first items do.
 
 **Workshop boards**
-- Columns every 960 px: frames 920 wide with 40 px between them (`x` 0, 960, 1920). Below a frame leave 70 px before the next box, because its title needs 48.
-- Number the frames in the order of work, with the time: `1 · Set the stage (5 min)`.
+- Columns every 960 px: frames 920 wide with 40 px between them (`x` 0, 960, 1920). Below a frame leave 70 px before the next box, for its title.
+- Number the frames in the order of work, with the time: `1 · Set the stage (5 min)`. Tafel lists them row by row; if that is not this order, give every frame an `order`: 0, 1, 2 …
 - In each frame put a short instruction at the top: a text 20 px from the left and 16 from the top, `fontSize` 20, `#616161`.
-- **Leave the rest of the frame empty** for the group's stickies. 920 × 440 holds about 10 of them, 920 × 800 about 20. Do not invent the group's answers. One example sticky is enough, if any.
+- **Leave the rest of the frame empty** for the group's stickies. 920 × 440 holds about 10 of them, 920 × 800 about 20. Do not invent the group's answers. At most one example sticky.
 - End with frames for decisions and actions (who, what, by when).
-- A metaphor such as a sailboat, mountain or garden deserves a picture. Build it from a few large shapes and icons with `lineWidth` 0, in a frame or area of its own, so that people recognize it. Put no frames or instructions over it.
+- A metaphor such as a sailboat or garden deserves a picture. Build it from a few large shapes and icons with `lineWidth` 0, in a frame or area of its own. Put no frames or instructions over it.
 
 **Flows**
 - One main direction, from left to right or from top to bottom. Give every step a cell in a grid, its middle in the cell's middle. Cells of 340 × 220 suit shapes of 240 × 100.
@@ -79,8 +79,8 @@ A letter is about 0.55 × `fontSize` wide, a line 1.25 × `fontSize` high. Stick
 - The normal case runs in one straight line. Branches and errors go to the side, in the column of the step they leave.
 - Shapes: `ellipse` start and end, `rect` step, `diamond` decision with a question, `cylinder` stored data, `cloud` outside system.
 - Every arrow that leaves a decision has a label. Keep loops back short, and leave a free row or column for them.
-- More than 8 steps in a line become hard to read: break them into rows or group them in frames, one per phase or system.
-- An arrow may cross a frame's border, but plan so that arrows rarely cross each other. Connect to the items, not to the frame.
+- Break more than 8 steps in a line into rows or group them in frames, one per phase or system.
+- Arrows may cross a frame's border, but should rarely cross each other. Connect to the items, not to the frame.
 - When you describe existing code, read it first. Show what it really does, use its own names, and say in the line below the title which part you show. Do not guess.
 
 **Matrices and timelines:** draw axes as thin shapes or connectors between two small texts, and label both ends. Give all fields of a matrix the same size.

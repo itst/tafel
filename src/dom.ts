@@ -18,7 +18,7 @@ export const setHidden = (el: HTMLElement, hidden: boolean): void => {
   if (el.hidden !== hidden) el.hidden = hidden;
 };
 
-/** The choices of a frame picker: the whole board (an empty value), then the board's frames in reading order. */
+/** The choices of a frame picker: the whole board (an empty value), then the board's frames as the Frames panel lists them. */
 export const frameOptions = (items: Item[]): HTMLOptionElement[] =>
   [{ id: "", title: t("Whole board") }, ...frameOutline(items)].map(({ id, title }) => {
     const option = document.createElement("option");

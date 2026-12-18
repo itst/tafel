@@ -67,6 +67,7 @@ const RULES: Record<string, Rule> = {
   lineColor: optional(COLOR),
   lineWidth: optional(number(0, 40)),
   fillOpacity: optional(number(0.1, 1)),
+  order: optional(number(0, 1e9, "a number, 0 or more")),
   angle: optional(number(0, 360)),
   labelAt: optional(number(0, 1)),
   route: optional(oneOf(CONNECTOR_ROUTES)),

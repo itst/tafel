@@ -1434,3 +1434,59 @@ describe("a request that fails", () => {
     }
   });
 });
+
+describe("what the boards one address has open may hold together", () => {
+  let small: Relay;
+  beforeEach(async () => {
+    small = await startRelay({ env: { MAX_ADDRESS_BYTES: "300", TRUST_PROXY: "1" } });
+  });
+  afterEach(async () => {
+    await small.stop();
+  });
+
+  const from = (address: string): WebSocket.ClientOptions => ({ headers: { "x-forwarded-for": address } });
+  const open = async (id: string, address = "198.51.100.7"): Promise<RawClient> => {
+    const client = await connect(small.port, { board: id, verifier: verifierOf("secret") }, from(address));
+    expect((await client.next()).t).toBe("welcome");
+    return client;
+  };
+  const boards = async (...logs: string[]): Promise<string[]> =>
+    Promise.all(
+      logs.map(async (log) => {
+        const id = boardId();
+        await writeBoard(small.dataDir, id, "secret", log);
+        return id;
+      }),
+    );
+  const data = "x".repeat(200);
+
+  it("refuses an update that takes them past the limit, but not one from another address", async () => {
+    const [one, two] = await boards("", "");
+    const first = await open(one);
+    const second = await open(two);
+    first.send({ t: "update", data });
+    expect(await first.next()).toEqual({ t: "ack", seq: 1 });
+    second.send({ t: "update", data });
+    expect(await second.next()).toEqual({ t: "full" });
+    const other = await open(two, "203.0.113.9");
+    other.send({ t: "update", data });
+    expect(await other.next()).toEqual({ t: "ack", seq: 1 });
+    for (const client of [first, second, other]) client.socket.close();
+  });
+
+  it("lets nobody open a board that would take them past it, until they closed another", async () => {
+    const log = `${JSON.stringify({ seq: 1, data })}\n`;
+    const [one, two] = await boards(log, log);
+    const first = await open(one);
+    expect(await answerTo(small.port, { board: two, verifier: verifierOf("secret") }, from("198.51.100.7"))).toBe("full");
+    first.socket.close();
+    await first.closed;
+    await expect.poll(() => answerTo(small.port, { board: two, verifier: verifierOf("secret") }, from("198.51.100.7"))).toBe("welcome");
+  });
+
+  it("counts a board once, however many of the address have it open", async () => {
+    const [one] = await boards(entry(1).repeat(8));
+    const clients = [await open(one), await open(one), await open(one)];
+    for (const client of clients) client.socket.close();
+  });
+});

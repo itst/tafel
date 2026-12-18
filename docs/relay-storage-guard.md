@@ -17,6 +17,7 @@ The relay stores what clients send and cannot read it, so it cannot judge it. Th
 | Free disk space | `MIN_FREE_BYTES`, 1 GB | No update is stored and no board created; boards can still be opened and compacted |
 | Log size per board | `MAX_ROOM_BYTES`, 4 × the largest message (400 MB) | Updates to that board are refused until someone compacts it |
 | New boards per address and hour | `MAX_NEW_BOARDS_PER_HOUR`, 30 | Creating is refused; only counted while no create token is required |
+| What the boards one address has open hold together | `MAX_ADDRESS_BYTES`, 2 GB | That address opens no further board and its updates are refused; measured before a board is loaded, by the size of its log |
 
 In each case the relay answers `full`. The client keeps the change, compacts at once if it is the board's compactor, tells the person in words and logs in again every 30 seconds.
 
@@ -31,5 +32,5 @@ In each case the relay answers `full`. The client keeps the change, compacts at 
 ## Still open
 
 - Someone with many addresses can create boards up to the disk reserve. Only a create token or limiting who reaches the server stops that.
-- Several large boards in use at once can still exhaust memory: 400 MB each is a bound per board, not for the relay. Closing this means not holding logs in memory (streaming the welcome from disk) or a bound on boards in use.
+- Several large boards in use at once can still exhaust memory when they are opened from many addresses: `MAX_ADDRESS_BYTES` bounds one address, not the relay. Closing this means not holding logs in memory (streaming the welcome from disk) or a bound on boards in use.
 - `MAX_ROOM_BYTES` is not in the README, since nobody should need to change it.

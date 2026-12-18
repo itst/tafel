@@ -56,6 +56,12 @@ const DISK_CHECK_MS = 5000;
  * fits one message.
  */
 const MAX_ROOM_BYTES = wholeNumber("MAX_ROOM_BYTES", 4 * MAX_MESSAGE_BYTES, 1);
+/**
+ * The most the boards one address has open may hold together, in bytes of their logs; 0 sets no limit. Boards in use
+ * are in memory, so without it one address could create board after board, fill each to `MAX_ROOM_BYTES` and keep
+ * them all open. An address is whoever shares it: an office behind one, or everyone when `TRUST_PROXY` is wrong.
+ */
+const MAX_ADDRESS_BYTES = wholeNumber("MAX_ADDRESS_BYTES", 2 * 1024 ** 3);
 /** Boards one address may create per hour while no create token is required; 0 sets no limit. */
 const MAX_NEW_BOARDS_PER_HOUR = wholeNumber("MAX_NEW_BOARDS_PER_HOUR", 30);
 const HOUR_MS = 60 * 60 * 1000;
@@ -207,6 +213,48 @@ const addressFailures: Failures = new Map();
 const adminFailures: Failures = new Map();
 /** When which address created a board, while creating needs no token. */
 const creations: Failures = new Map();
+
+/** What each address has open: per board, how many of its connections and how to tell what the board holds now. */
+const holdings = new Map<string, Map<string, { connections: number; bytes: () => number }>>();
+
+/** The bytes the boards `address` has open hold together, leaving out `except`. */
+function heldBy(address: string, except: string): number {
+  let bytes = 0;
+  for (const [board, held] of holdings.get(address) ?? []) if (board !== except) bytes += held.bytes();
+  return bytes;
+}
+
+/** Whether `address` may have `board` open while it holds `bytes`, going by what else the address has open. */
+const hasRoomFor = (address: string, board: string, bytes: number): boolean =>
+  MAX_ADDRESS_BYTES === 0 || heldBy(address, board) + bytes <= MAX_ADDRESS_BYTES;
+
+/** Counts one more connection of `address` to `board`; `bytes` tells what the board holds, once known for sure. */
+function hold(address: string, board: string, bytes?: () => number): void {
+  const boards = holdings.get(address) ?? new Map<string, { connections: number; bytes: () => number }>();
+  holdings.set(address, boards);
+  const held = boards.get(board) ?? { connections: 0, bytes: () => 0 };
+  boards.set(board, { connections: held.connections + 1, bytes: bytes ?? held.bytes });
+}
+
+function release(address: string, board: string): void {
+  const boards = holdings.get(address);
+  const held = boards?.get(board);
+  if (!boards || !held) return;
+  if (held.connections > 1) boards.set(board, { ...held, connections: held.connections - 1 });
+  else boards.delete(board);
+  if (boards.size === 0) holdings.delete(address);
+}
+
+/** What a board holds, or will once loaded: its room's count, else the size of its log, 0 without one. */
+async function boardBytes(id: string): Promise<number> {
+  const room = await rooms.get(id)?.room.catch(() => undefined);
+  if (room) return room.bytes;
+  try {
+    return (await stat(logPath(id))).size;
+  } catch {
+    return 0;
+  }
+}
 
 const metaPath = (id: string): string => join(DATA_DIR, `${id}.json`);
 const logPath = (id: string): string => join(DATA_DIR, `${id}.log`);
@@ -677,6 +725,8 @@ function handleConnection(socket: WebSocket, request: IncomingMessage): void {
   const address = clientAddress(request);
   let login: Login | undefined;
   let client: Client | undefined;
+  /** The board this connection counts for among what its address has open (see `holdings`), until it closes. */
+  let held: string | undefined;
   const helloTimer = setTimeout(() => socket.close(1008, "no hello"), HELLO_TIMEOUT_MS);
   /**
    * The socket accepts messages up to `MAX_MESSAGE_BYTES` and buffers each until it is complete, so until login the
@@ -698,7 +748,12 @@ function handleConnection(socket: WebSocket, request: IncomingMessage): void {
     if (!login || !client) {
       if (message.t !== "hello" || client) return;
       client = { socket, clientId: Number(message.client), welcomeBytes: 0 };
-      const accepted = await authenticate(socket, address, message);
+      const accepted = await authenticate(socket, address, message, (board, bytes) => {
+        if (socket.readyState !== socket.OPEN || !hasRoomFor(address, board, bytes)) return false;
+        hold(address, board, () => bytes);
+        held = board;
+        return true;
+      });
       if (!accepted) return;
       if (takingDown.has(message.board)) refuse(socket, "missing");
       if (socket.readyState !== socket.OPEN) return leaveSlot(message.board, accepted.slot);
@@ -707,6 +762,9 @@ function handleConnection(socket: WebSocket, request: IncomingMessage): void {
         return leaveSlot(message.board, accepted.slot);
       }
       login = accepted;
+      const { room: joined } = accepted;
+      release(address, joined.id);
+      hold(address, joined.id, () => joined.bytes);
       clearTimeout(helloTimer);
       request.socket.off("data", limitBeforeLogin);
       admit(login.room, client);
@@ -717,7 +775,8 @@ function handleConnection(socket: WebSocket, request: IncomingMessage): void {
     switch (message.t) {
       case "update": {
         const data = String(message.data);
-        if (client.refused || diskFull() || room.bytes + data.length > MAX_ROOM_BYTES) return refuseUpdate(client);
+        const grown = room.bytes + data.length;
+        if (client.refused || diskFull() || grown > MAX_ROOM_BYTES || !hasRoomFor(address, room.id, grown)) return refuseUpdate(client);
         const entry: Entry = { seq: ++room.lastSeq, data };
         room.bytes += data.length;
         room.entries.push(entry);
@@ -762,6 +821,7 @@ function handleConnection(socket: WebSocket, request: IncomingMessage): void {
 
   socket.on("close", () => {
     clearTimeout(helloTimer);
+    if (held !== undefined) release(address, held);
     if (!login || !client) return;
     const { room, slot } = login;
     room.clients.delete(client);
@@ -770,11 +830,15 @@ function handleConnection(socket: WebSocket, request: IncomingMessage): void {
   });
 }
 
-/** Checks a hello. On success the caller holds the returned slot and must leave it; otherwise the client was refused. */
+/**
+ * Checks a hello. On success the caller holds the returned slot and must leave it; otherwise the client was refused.
+ * `reserve` is asked before the board is loaded whether the address has room for what it holds (see `holdings`).
+ */
 async function authenticate(
   socket: WebSocket,
   address: string,
   hello: Extract<ClientMessage, { t: "hello" }>,
+  reserve: (board: string, bytes: number) => boolean,
 ): Promise<Login | undefined> {
   if (!BOARD_ID.test(String(hello.board)) || typeof hello.verifier !== "string") return refuse(socket, "denied");
   if (loginLimited(address, hello.board)) return refuse(socket, "limited");
@@ -783,6 +847,7 @@ async function authenticate(
     recordWrongPassword(address, hello.board);
     return refuse(socket, "denied");
   }
+  if (!reserve(hello.board, await boardBytes(hello.board))) return refuse(socket, "full");
   if (takingDown.has(hello.board)) return refuse(socket, "missing");
   const slot = enterSlot(hello.board);
   let room: Room | undefined;

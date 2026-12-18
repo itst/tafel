@@ -8,6 +8,8 @@ export type BoardInfo = {
   view: View;
   updatedAt: number;
   keys?: BoardKeys;
+  /** The draft of an AI assistant this board was opened from; `openedAt` is the board's `updatedAt` at that moment. */
+  draft?: { id: string; revision: number; openedAt: number; noticeClosed?: true };
 };
 
 /** A board as persisted in this browser: its info plus the encoded Yjs document. */
@@ -64,6 +66,24 @@ export const saveBoard = async (board: BoardRecord): Promise<void> => {
 export const deleteBoard = async (id: string): Promise<void> => {
   await run("readwrite", (store) => store.delete(id));
 };
+
+/** Deletes a board unless it was saved after `updatedAt`, e.g. by another tab. Says whether it is gone. */
+export async function deleteUnchanged(id: string, updatedAt: number): Promise<boolean> {
+  const db = await database();
+  return new Promise((resolve, reject) => {
+    const transaction = db.transaction(STORE_NAME, "readwrite");
+    const store = transaction.objectStore(STORE_NAME);
+    const request = store.get(id) as IDBRequest<BoardRecord | undefined>;
+    let gone = true;
+    request.onsuccess = () => {
+      if (request.result && request.result.updatedAt !== updatedAt) gone = false;
+      else store.delete(id);
+    };
+    transaction.oncomplete = () => resolve(gone);
+    transaction.onerror = () => reject(transaction.error);
+    transaction.onabort = () => reject(transaction.error);
+  });
+}
 
 export const loadBoard = (id: string): Promise<BoardRecord | undefined> =>
   run("readonly", (store) => store.get(id) as IDBRequest<BoardRecord | undefined>);

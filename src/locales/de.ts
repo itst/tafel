@@ -549,4 +549,11 @@ export const de: Dictionary = {
   "Help": "Hilfe",
   "Shortcuts are paused while you type or while a dialog is open.": "Tastenkürzel pausieren, während du tippst oder ein Dialog offen ist.",
   "Close": "Schließen",
+  "This board is only in this browser. To invite others, share it.": "Dieses Board ist nur in diesem Browser. Teile es, um andere einzuladen.",
+  "Share…": "Teilen…",
+  "This draft has expired or been removed. Ask your assistant for a new one.": "Dieser Entwurf ist abgelaufen oder wurde gelöscht. Bitte deinen Assistenten um einen neuen.",
+  "This link is incomplete. Copy the whole link from your assistant.": "Dieser Link ist unvollständig. Kopiere den ganzen Link von deinem Assistenten.",
+  "The draft could not be loaded. Check your connection and open the link again.": "Der Entwurf konnte nicht geladen werden. Prüfe deine Verbindung und öffne den Link noch einmal.",
+  "The draft has changed. Your own version is still in the Boards menu.": "Der Entwurf wurde geändert. Deine eigene Version findest du weiter im Menü „Boards“.",
+  "Boards from an assistant need an HTTPS address. Open the link with https:// instead of http://.": "Boards von einem Assistenten brauchen eine HTTPS-Adresse. Öffne den Link mit https:// statt http://.",
 };

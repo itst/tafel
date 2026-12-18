@@ -1402,12 +1402,17 @@ dialog input {
   z-index: 3;
 }
 
-#server-notice #server-status {
+#server-notice #server-status,
+#server-notice #draft-notice {
   white-space: normal;
 }
 
-#server-status .link-button {
+#server-notice .link-button {
   font-weight: 600;
+}
+
+#draft-notice .link-button {
+  margin-left: 8px;
 }
 
 @media (max-width: 640px) {

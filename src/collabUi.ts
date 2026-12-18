@@ -6,6 +6,7 @@ import { JUMP_MAX_ZOOM } from "./framesPanel";
 import { frameBox, type FrameItem } from "./model";
 import { startFrame } from "./session";
 import type { Renderer } from "./render";
+import { parseDraftLink } from "../shared/drafts";
 import { BOARD_ID } from "../shared/protocol";
 import { expiryMessage, expiryWarning } from "./expiry";
 import { offerRelayFonts } from "./relayFonts";
@@ -53,6 +54,14 @@ const SHARE_ERRORS: Partial<Record<SyncStatus, string>> = {
 const OFFLINE_ERROR = t("Could not reach the server.");
 const WEAK_PASSWORD_ERROR = t("The password needs at least {count} characters.", { count: MIN_PASSWORD_LENGTH });
 const INSECURE_ERROR = t("Sharing needs an HTTPS address. Open Tafel via https:// instead of http://.");
+
+const INSECURE_DRAFT = t("Boards from an assistant need an HTTPS address. Open the link with https:// instead of http://.");
+const INCOMPLETE_DRAFT = t("This link is incomplete. Copy the whole link from your assistant.");
+const DRAFT_MESSAGES = {
+  kept: t("The draft has changed. Your own version is still in the Boards menu."),
+  missing: t("This draft has expired or been removed. Ask your assistant for a new one."),
+  unreachable: t("The draft could not be loaded. Check your connection and open the link again."),
+};
 
 const EXPIRY_DATE = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
 const EXPIRY_CHECK_MS = 60 * 60 * 1000;
@@ -105,6 +114,7 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
   const statusLine = $<HTMLElement>("#server-status");
   const statusText = $<HTMLElement>("#server-status-text");
   const statusShare = $<HTMLButtonElement>("#server-status-share");
+  const draftLine = $<HTMLElement>("#draft-notice");
   let config: ServerConfig = {};
   let away: Away | undefined;
   let awayTimer: ReturnType<typeof setTimeout> | undefined;
@@ -132,6 +142,7 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
     setText(expiryLine, warning);
     if (expiryLine.title !== warning) expiryLine.title = warning;
     setHidden(expiryLine, !warning);
+    setHidden(draftLine, !workspace.draftNotice);
     setHidden(noticeBar, [...noticeBar.children].every((line) => (line as HTMLElement).hidden));
   };
 
@@ -212,6 +223,8 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
     shareDialog.showModal();
   });
   statusShare.addEventListener("click", openShareAgain);
+  $<HTMLButtonElement>("#draft-share").addEventListener("click", () => shareButton.click());
+  $<HTMLButtonElement>("#draft-close").addEventListener("click", () => void workspace.closeDraftNotice());
   $<HTMLButtonElement>("#share-dialog [data-share-again]").addEventListener("click", () => showSetup(true));
 
   setupForm.addEventListener("submit", async (e) => {
@@ -291,7 +304,29 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
     if (joinDialog.returnValue !== "joined") syncHash();
   });
 
+  /** Opens the board behind an assistant's link. The key leaves the address at once, so nobody reads it there. */
+  const openDraftLink = async (link: string): Promise<void> => {
+    if (joinDialog.open) joinDialog.close();
+    syncHash();
+    const ref = parseDraftLink(link);
+    if (!ref) return controller.notify(INCOMPLETE_DRAFT);
+    if (!syncAvailable()) return controller.notify(INSECURE_DRAFT);
+    controller.finishEditing();
+    const result = await workspace.openDraft(ref);
+    if (result === "created" || result === "kept") controller.fitToContent();
+    if (result !== "created" && result !== "reopened") controller.notify(DRAFT_MESSAGES[result]);
+  };
+  let openingDraft = Promise.resolve();
+
   const handleHash = async (): Promise<void> => {
+    const { hash } = location;
+    if (hash.startsWith("#draft=")) {
+      openingDraft = openingDraft.then(() => openDraftLink(hash)).catch((error: unknown) => {
+        console.error("Tafel could not open the draft", error);
+        controller.notify(DRAFT_MESSAGES.unreachable);
+      });
+      return;
+    }
     const id = boardFromHash();
     if (!id || id === workspace.current.id) return;
     if (workspace.has(id)) await workspace.open(id);

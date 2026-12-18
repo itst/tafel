@@ -1,9 +1,12 @@
 import { Awareness } from "y-protocols/awareness";
 import { BoardDoc } from "./boardDoc";
 import { deriveKeys, MIN_PASSWORD_LENGTH } from "./crypto";
-import { deleteBoard, loadBoard, loadBoards, saveBoard, saveMerged, type BoardInfo, type BoardRecord } from "./db";
+import type { DraftRef } from "../shared/drafts";
+import { deleteBoard, deleteUnchanged, loadBoard, loadBoards, saveBoard, saveMerged, type BoardInfo, type BoardRecord } from "./db";
+import { chooseOpening, fetchDraft } from "./drafts";
 import { duplicateItems, type KeptStickies } from "./duplicate";
 import { Facilitation } from "./facilitation";
+import { readBoard } from "./io";
 import { newId, type Item, type Point } from "./model";
 import { parseModeration } from "./moderation";
 import { Listeners } from "./listeners";
@@ -315,6 +318,57 @@ export class Workspace {
     await this.dropUntouchedStarter();
   }
 
+  /**
+   * Opens the draft an AI assistant prepared as a board of this browser, or the board opened from it before while the
+   * draft is the same or gone. A newer draft replaces a board nobody has worked on since; one that was changed or
+   * shared is `kept` beside the new one. What other tabs did counts, so it looks at the stored boards.
+   */
+  async openDraft(ref: DraftRef): Promise<"created" | "kept" | "reopened" | "missing" | "unreachable"> {
+    const draft = await fetchDraft(ref);
+    await this.flush();
+    const copies = (await loadBoards())
+      .filter((board) => board.draft?.id === ref.id)
+      .map(({ state: _state, ...info }) => ({ ...info, shared: info.keys !== undefined }));
+    const opening = chooseOpening(copies, typeof draft === "string" ? undefined : draft.revision);
+    if ("open" in opening) {
+      const { shared: _shared, ...info } = copies.find(({ id }) => id === opening.open)!;
+      if (!this.records.has(info.id)) this.records.set(info.id, info);
+      await this.open(info.id);
+      return "reopened";
+    }
+    if (typeof draft === "string") return draft;
+    if ("expired" in opening) return "missing";
+    const { name, items } = await readBoard(draft, draft.name);
+    const board = BoardDoc.fromItems(name, items);
+    const info = newInfo(board);
+    const record = this.register({ ...info, draft: { id: ref.id, revision: draft.revision, openedAt: info.updatedAt } }, board);
+    await this.switchTo(this.startSession(record, board));
+    await this.dropUntouchedStarter();
+    const replaced = copies.find(({ id }) => id === opening.replace);
+    if (replaced && (await deleteUnchanged(replaced.id, replaced.updatedAt))) {
+      this.records.delete(replaced.id);
+      copies.splice(copies.indexOf(replaced), 1);
+      this.emit();
+    }
+    return copies.length > 0 ? "kept" : "created";
+  }
+
+  /** Whether to say that the open board, opened from a draft, is only in this browser. */
+  get draftNotice(): boolean {
+    const { draft, keys } = this.current;
+    return draft !== undefined && !draft.noticeClosed && !keys;
+  }
+
+  /** Remembers that the notice was closed, without counting as a change to the board. */
+  async closeDraftNotice(): Promise<void> {
+    const { record, board } = this.session;
+    if (!record.draft) return;
+    const draft = { ...record.draft, noticeClosed: true as const };
+    record.draft = draft;
+    this.emit();
+    await saveMerged(record.id, (stored) => (stored ? { ...stored, draft } : withState(record, board)));
+  }
+
   private async dropUntouchedStarter(): Promise<void> {
     const starter = this.starter;
     this.starter = undefined;
@@ -341,7 +395,8 @@ export class Workspace {
     const settings = new SessionDoc(board);
     settings.endWriting();
     settings.destroy();
-    const record = this.register({ ...newInfo(board), view: old.record.view }, board);
+    const { view, draft } = old.record;
+    const record = this.register({ ...newInfo(board), view, ...(draft ? { draft } : {}) }, board);
     await this.switchTo(this.startSession(record, board));
     if (old.facilitation.moderation.moderating) this.facilitation.setModerating(true);
     await this.share(password, createToken);

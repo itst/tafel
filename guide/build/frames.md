@@ -24,4 +24,10 @@ With **See-through**, a frame's fill becomes transparent, so a picture or a grid
 
 **Frames** (bottom right, or Shift F) lists the board's frames, like a table of contents. Click or tap one to go there.
 
+To change the order, drag a frame by the dots at its left. With the keyboard, select the frame in the list and press Alt ↑ or Alt ↓. Nothing moves on the board itself, and **Undo** takes the change back.
+
+- Until you change the order, the list goes by position, row by row. Afterwards frames keep their place in the list, and new frames go to the end.
+- Frames inside a frame move along with it, and you can put them in order among themselves.
+- On a shared board, moderators set the order, and everyone sees it.
+
 On a shared board, a moderator's click brings everyone to the frame. Moderators also use the list to choose where people arrive and to hide frames until their turn. See [Guide the room](/workshop/guide-the-room).

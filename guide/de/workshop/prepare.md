@@ -13,7 +13,7 @@ Die Workshop-Vorlagen sind: Check-in & Arbeitsvereinbarungen, Brainstorming → 
 
 Ein **Rahmen** ist ein Bereich des Boards, der Dinge zusammenhält: Verschiebst du einen Rahmen, bewegt sich alles darin mit. In einem Workshop bewährt sich ein Rahmen pro Schritt.
 
-- Das Panel **Rahmen** (unten rechts, oder Umschalt F) listet alle Rahmen wie ein Inhaltsverzeichnis. Ein Klick bringt dich hin.
+- Das Panel **Rahmen** (unten rechts, oder Umschalt F) listet alle Rahmen wie ein Inhaltsverzeichnis. Ein Klick bringt dich hin. Zieh die Rahmen in die Reihenfolge deines Workshops.
 - Rahmen lassen sich verschachteln und können durchscheinend sein.
 
 Während der Sitzung führst du die Gruppe dann durch die Rahmen: Du kannst die Rahmen späterer Schritte verbergen, festlegen, wo die Leute ankommen, und Abstimmung oder privates Schreiben auf einen Rahmen beschränken.

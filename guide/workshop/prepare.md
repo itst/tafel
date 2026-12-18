@@ -13,7 +13,7 @@ The workshop templates are: check-in, brainstorm, retrospective, Lean Coffee, im
 
 A **frame** is an area of the board that holds things together: moving a frame moves everything inside it. In a workshop, one frame per step works well.
 
-- The **Frames** panel (bottom right, or Shift F) lists all frames like a table of contents. Click one to go there.
+- The **Frames** panel (bottom right, or Shift F) lists all frames like a table of contents. Click one to go there. Drag the frames into the order of your session.
 - Frames can be nested and can have a see-through fill.
 
 Later, during the session, frames are what you guide people through: you can hide the frames of later steps, set the frame people arrive at, and limit voting or private writing to one frame.

@@ -24,4 +24,10 @@ Mit **Durchscheinend** wird die Füllung eines Rahmens transparent, sodass ein B
 
 **Rahmen** (unten rechts, oder Umschalt F) listet die Rahmen des Boards auf, wie ein Inhaltsverzeichnis. Ein Klick oder Tipp bringt dich hin.
 
+Um die Reihenfolge zu ändern, zieh einen Rahmen an den Punkten links. Mit der Tastatur: Rahmen in der Liste auswählen und Alt ↑ oder Alt ↓ drücken. Auf dem Board selbst bewegt sich dabei nichts, und **Rückgängig** nimmt die Änderung zurück.
+
+- Solange du nichts änderst, richtet sich die Liste nach der Position, Reihe für Reihe. Danach behalten die Rahmen ihren Platz in der Liste, und neue kommen ans Ende.
+- Rahmen in einem Rahmen ziehen mit ihm um, und du kannst sie untereinander ordnen.
+- Auf einem geteilten Board legt die Moderation die Reihenfolge fest, und alle sehen sie.
+
 Auf einem geteilten Board holt ein Klick der Moderation alle zu dem Rahmen. In derselben Liste legt die Moderation auch fest, wo die Leute ankommen, und verbirgt Rahmen, bis sie an der Reihe sind. Siehe [Die Gruppe anleiten](/de/workshop/guide-the-room).

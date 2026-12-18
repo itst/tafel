@@ -36,6 +36,10 @@ Die Kopien der Boards in deinem Browser sind nicht verschlüsselt. Alle, die den
 
 Bilder, die du hinzufügst, werden neu codiert, bevor sie aufs Board kommen. Das entfernt versteckte Metadaten, etwa den Ort, an dem ein Foto aufgenommen wurde. Tafel speichert Bilder nur als PNG oder JPEG im Board selbst und lädt nie Bilder von anderen Websites.
 
+## Boards, die ein KI-Assistent vorbereitet
+
+Wenn der Server es erlaubt, kann ein [KI-Assistent ein Board vorbereiten](/de/build/with-an-assistant). So ein Entwurf ist nicht geschützt wie ein geteiltes Board: Der Server sieht den Inhalt, während der Assistent ihn schreibt, der Anbieter des Assistenten sieht ihn auch, und alle, die den Link vom Assistenten haben, können ihn öffnen, bis er abläuft. Sobald du auf **Teilen** klickst, schützt dein Passwort das geteilte Board wie jedes andere.
+
 ## Schutz gegen Raten
 
 Nach 10 falschen Passwörtern für ein Board innerhalb von 10 Minuten muss die Adresse, von der sie kamen, 10 Minuten warten, bevor sie es bei diesem Board wieder versuchen kann. Andere Boards bleiben für sie offen, damit die Tippfehler einer Person nicht einen ganzen Raum aussperren.

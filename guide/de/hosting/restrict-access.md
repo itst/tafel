@@ -64,3 +64,7 @@ In beiden Fällen legst du fest, wer die Seite laden und sich verbinden kann, un
 - Das ersetzt nicht das Passwort des Boards: Alle, die durchgelassen werden, brauchen es trotzdem für jedes Board, und der Server kann weiterhin kein Board lesen.
 - Die Anmeldung gilt auch für Gäste. Willst du ein Board mit jemandem außerhalb deiner Organisation teilen, musst du diese Person also durchlassen.
 - Nichts davon sagt Tafel, wer jemand ist. Die angezeigten Namen bleiben, was die Leute eintippen.
+
+## KI-Assistenten
+
+Wenn du [KI-Assistenten Boards vorbereiten lässt](./assistants), gelten diese Regeln auch für sie. Assistenten im Browser, etwa Claude und ChatGPT, verbinden sich von den Rechnern ihres Anbieters aus. Eine Netzregel oder eine Anmeldung vor Tafel sperrt sie also aus. Assistenten auf dem eigenen Computer, etwa Claude Code, kommen aus eurem Netz durch eine Netzregel, aber nicht an einer Anmeldeseite vorbei.

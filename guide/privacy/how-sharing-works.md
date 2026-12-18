@@ -36,6 +36,10 @@ The copies of boards in your browser are not encrypted. Anyone who uses the same
 
 Images you add are re-encoded before they go on the board. This removes hidden metadata, such as the place where a photo was taken. Tafel stores images only as PNG or JPEG, inside the board itself, and never loads pictures from other sites.
 
+## Boards an AI assistant prepares
+
+If the server allows it, an [AI assistant can prepare a board](/build/with-an-assistant). Such a draft is not protected like a shared board: the server sees its content while the assistant writes it, the assistant's provider sees it too, and anyone with the assistant's link can open it until it expires. Once you press **Share**, the shared board is protected by your password like any other.
+
 ## Protection against guessing
 
 After 10 wrong passwords for one board within 10 minutes, the address they came from has to wait 10 minutes before it can try that board again. Other boards stay open to it, so one person's typing mistakes do not lock a whole room out.

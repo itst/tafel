@@ -51,6 +51,16 @@ See [Export and import](/files/export-and-import).
 
 There is no fixed limit on the number of people on a board.
 
+## Boards an AI assistant prepares
+
+| | Limit |
+| --- | --- |
+| Items in one draft | 1,000 |
+| Size of one draft | 256 KB, without photos |
+| How long the link works | 24 hours after the last change |
+
+See [With an AI assistant](/build/with-an-assistant).
+
 ## Servers
 
 Whoever runs a server can change some of these, such as how long shared boards are kept and how many new boards may be shared per hour. See [Settings reference](/hosting/settings).

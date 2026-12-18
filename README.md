@@ -11,6 +11,7 @@ Tafel is made for facilitators, trainers, teachers and team leads who run sessio
 - **Private writing**: everyone writes without seeing the others' notes until the time is up.
 - **Dot voting** with hidden votes and a ranked result.
 - **End-to-end encrypted sharing** through a small server you can host yourself.
+- **Boards from your AI assistant**: ask Claude, ChatGPT or a coding assistant for a board, and open it by its link (MCP, optional on your own server).
 - **Works offline and on phones and tablets**, with touch and pen. Boards export to JSON, SVG, PNG and PDF.
 
 Tafel comes in two forms, built from the same code:
@@ -37,6 +38,16 @@ Open the link you were sent, type a name and the password, and you are on the bo
 
 On a Tafel server, open **Boards** › **New board…** and pick a template, then **Share** the board with a password of at least 12 characters. Send the link and, separately, the password. Switch on **Moderate** to run a timer, private writing and dot voting, and to guide people from frame to frame. See [Run a workshop](https://itst.github.io/tafel/workshop/what-you-need).
 
+## Have an AI assistant prepare a board
+
+A Tafel server can offer an MCP endpoint. Connect your assistant to it and ask, for example, "Prepare a sailboat retrospective in Tafel for my team, in shades of blue and green" or "Prepare the checkout flow in this repository as a Tafel board". You get a link that opens the board. In Claude Code:
+
+```sh
+claude mcp add --transport http tafel https://example.com/tafel/mcp
+```
+
+It is off until whoever runs the server sets `MCP_ADDRESS`. See [With an AI assistant](https://itst.github.io/tafel/build/with-an-assistant) and [Boards from AI assistants](https://itst.github.io/tafel/hosting/assistants).
+
 ## Host it for your team
 
 You need a Linux server that a domain name points to, Node.js 22.18 or newer, and a reverse proxy that provides HTTPS. To try it first:
@@ -50,7 +61,7 @@ Then open `http://127.0.0.1:8787`. Installing it for real, with systemd, Caddy o
 
 ## Security
 
-Shared boards are encrypted in the browser with the board's password (AES-256-GCM, key from PBKDF2-SHA256 with 600,000 iterations). The server stores only ciphertext and never learns the password; it sees board ids, the size and timing of changes, and IP addresses. Moderation features hide things in the interface only, not from people who have the password. See [Sharing and privacy](https://itst.github.io/tafel/privacy/how-sharing-works) for what is protected and what is not, and "Security model" in `AGENTS.md` for the details.
+Shared boards are encrypted in the browser with the board's password (AES-256-GCM, key from PBKDF2-SHA256 with 600,000 iterations). The server stores only ciphertext and never learns the password; it sees board ids, the size and timing of changes, and IP addresses. Boards that an AI assistant prepares are the exception: the server sees such a draft while the assistant writes it, until you share the board. Moderation features hide things in the interface only, not from people who have the password. See [Sharing and privacy](https://itst.github.io/tafel/privacy/how-sharing-works) for what is protected and what is not, and "Security model" in `AGENTS.md` for the details.
 
 ## Develop
 

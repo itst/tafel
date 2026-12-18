@@ -51,6 +51,16 @@ Siehe [Exportieren und importieren](/de/files/export-and-import).
 
 Die Zahl der Leute auf einem Board ist nicht fest begrenzt.
 
+## Boards, die ein KI-Assistent vorbereitet
+
+| | Grenze |
+| --- | --- |
+| Elemente in einem Entwurf | 1.000 |
+| Größe eines Entwurfs | 256 KB, ohne Fotos |
+| Wie lange der Link funktioniert | 24 Stunden nach der letzten Änderung |
+
+Siehe [Mit einem KI-Assistenten](/de/build/with-an-assistant).
+
 ## Server
 
 Wer einen Server betreibt, kann manches davon ändern, etwa wie lange geteilte Boards aufbewahrt werden und wie viele neue Boards pro Stunde geteilt werden dürfen. Siehe [Alle Einstellungen](/de/hosting/settings).

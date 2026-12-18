@@ -64,3 +64,7 @@ Either way, this decides who can load the page and connect, and so who can share
 - It does not replace the board password: everyone let through still needs it for each board, and the server still cannot read any board.
 - The sign-in applies to guests too, so sharing a board with someone outside your organization means letting them through.
 - Nothing here tells Tafel who a person is. Display names stay whatever people type.
+
+## AI assistants
+
+If you let [AI assistants prepare boards](./assistants), these rules apply to them too. Assistants in the browser, such as Claude and ChatGPT, connect from their provider's computers, so a network rule or a sign-in in front of Tafel locks them out. Assistants on a person's own computer, such as Claude Code, get through a network rule from inside your network, but cannot pass a sign-in page.

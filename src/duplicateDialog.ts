@@ -1,4 +1,5 @@
 import { $, setHidden, setText } from "./dom";
+import { completed } from "./workspace";
 import { stickyCounts, type KeptStickies } from "./duplicate";
 import { t } from "./i18n";
 import type { Item } from "./model";
@@ -27,8 +28,7 @@ export function setupDuplicateDialog(source: DuplicateSource, done: () => void):
   form.addEventListener("change", showLocked);
 
   const run = async (kept: KeptStickies): Promise<void> => {
-    await source.duplicate(kept);
-    done();
+    if (await completed(source.duplicate(kept))) done();
   };
 
   dialog.addEventListener("close", () => {

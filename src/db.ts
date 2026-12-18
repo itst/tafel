@@ -37,56 +37,99 @@ export async function requestPersistentStorage(): Promise<void> {
   }
 }
 
+/** Opens the database once. After a failed attempt, or once the browser closed it, the next call opens it again. */
 function database(): Promise<IDBDatabase> {
-  connection ??= new Promise((resolve, reject) => {
+  if (connection) return connection;
+  const opening = new Promise<IDBDatabase>((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, 1);
     request.onupgradeneeded = () => request.result.createObjectStore(STORE_NAME, { keyPath: "id" });
-    request.onsuccess = () => resolve(request.result);
+    request.onsuccess = () => {
+      const db = request.result;
+      db.onclose = db.onversionchange = () => {
+        db.close();
+        if (connection === opening) connection = undefined;
+      };
+      resolve(db);
+    };
     request.onerror = () => reject(request.error);
   });
-  return connection;
+  connection = opening;
+  opening.catch(() => {
+    if (connection === opening) connection = undefined;
+  });
+  return opening;
 }
 
-async function run<T>(mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+/**
+ * Runs `first` in one transaction and resolves with its result once the transaction is committed: a write can still
+ * fail after its request succeeded, e.g. when storage is full, and then nothing of the transaction is stored.
+ * `then` gets the result inside the same transaction, so nothing else can write in between. When `first` or `then`
+ * throws, the transaction is aborted: left alone, the browser would commit what was requested before the throw.
+ */
+async function transact<T>(
+  mode: IDBTransactionMode,
+  first: (store: IDBObjectStore) => IDBRequest<T>,
+  then?: (store: IDBObjectStore, result: T) => void,
+): Promise<T> {
   const db = await database();
   return new Promise((resolve, reject) => {
-    const request = action(db.transaction(STORE_NAME, mode).objectStore(STORE_NAME));
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
+    const transaction = db.transaction(STORE_NAME, mode);
+    const store = transaction.objectStore(STORE_NAME);
+    let request: IDBRequest<T>;
+    try {
+      request = first(store);
+    } catch (error) {
+      transaction.abort();
+      return reject(error);
+    }
+    let thrown: unknown;
+    if (then) {
+      request.onsuccess = () => {
+        try {
+          then(store, request.result);
+        } catch (error) {
+          thrown = error;
+          transaction.abort();
+        }
+      };
+    }
+    transaction.oncomplete = () => resolve(request.result);
+    transaction.onabort = () => reject(thrown ?? transaction.error ?? new DOMException("The transaction was aborted", "AbortError"));
   });
 }
 
 export const loadBoards = (): Promise<BoardRecord[]> =>
-  run("readonly", (store) => store.getAll() as IDBRequest<BoardRecord[]>);
+  transact("readonly", (store) => store.getAll() as IDBRequest<BoardRecord[]>);
 
 export const saveBoard = async (board: BoardRecord): Promise<void> => {
-  await run("readwrite", (store) => store.put(board));
+  await transact("readwrite", (store) => store.put(board));
 };
 
-export const deleteBoard = async (id: string): Promise<void> => {
-  await run("readwrite", (store) => store.delete(id));
+/** Deletes a board. With a `replacement`, a board this browser does not have yet, both happen or neither does. */
+export const deleteBoard = async (id: string, replacement?: BoardRecord): Promise<void> => {
+  await transact("readwrite", (store) => {
+    const deletion = store.delete(id);
+    if (replacement) store.add(replacement);
+    return deletion;
+  });
 };
 
 /** Deletes a board unless it was saved after `updatedAt`, e.g. by another tab. Says whether it is gone. */
 export async function deleteUnchanged(id: string, updatedAt: number): Promise<boolean> {
-  const db = await database();
-  return new Promise((resolve, reject) => {
-    const transaction = db.transaction(STORE_NAME, "readwrite");
-    const store = transaction.objectStore(STORE_NAME);
-    const request = store.get(id) as IDBRequest<BoardRecord | undefined>;
-    let gone = true;
-    request.onsuccess = () => {
-      if (request.result && request.result.updatedAt !== updatedAt) gone = false;
+  let gone = true;
+  await transact(
+    "readwrite",
+    (store) => store.get(id) as IDBRequest<BoardRecord | undefined>,
+    (store, stored) => {
+      if (stored && stored.updatedAt !== updatedAt) gone = false;
       else store.delete(id);
-    };
-    transaction.oncomplete = () => resolve(gone);
-    transaction.onerror = () => reject(transaction.error);
-    transaction.onabort = () => reject(transaction.error);
-  });
+    },
+  );
+  return gone;
 }
 
 export const loadBoard = (id: string): Promise<BoardRecord | undefined> =>
-  run("readonly", (store) => store.get(id) as IDBRequest<BoardRecord | undefined>);
+  transact("readonly", (store) => store.get(id) as IDBRequest<BoardRecord | undefined>);
 
 /**
  * Saves the record `update` returns, given what is stored now, in one transaction: another tab cannot write in
@@ -96,14 +139,9 @@ export async function saveMerged(
   id: string,
   update: (stored: BoardRecord | undefined) => BoardRecord,
 ): Promise<void> {
-  const db = await database();
-  return new Promise((resolve, reject) => {
-    const transaction = db.transaction(STORE_NAME, "readwrite");
-    const store = transaction.objectStore(STORE_NAME);
-    const request = store.get(id);
-    request.onsuccess = () => store.put(update(request.result as BoardRecord | undefined));
-    transaction.oncomplete = () => resolve();
-    transaction.onerror = () => reject(transaction.error);
-    transaction.onabort = () => reject(transaction.error);
-  });
+  await transact(
+    "readwrite",
+    (store) => store.get(id) as IDBRequest<BoardRecord | undefined>,
+    (store, stored) => store.put(update(stored)),
+  );
 }

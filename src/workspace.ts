@@ -33,6 +33,8 @@ type Session = {
   tabs: TabSync;
   facilitation: Facilitation;
   sync?: SyncClient;
+  /** What changed since the last save: only the view, or the board itself (which saves the view too). */
+  unsaved?: "view" | "state";
 };
 type AwarenessState = { name?: unknown; color?: unknown; cursor?: unknown; moderating?: unknown; timer?: unknown; gather?: unknown };
 
@@ -46,6 +48,30 @@ export class WeakPasswordError extends Error {
 const requireStrongPassword = (password: string): void => {
   if (password.length < MIN_PASSWORD_LENGTH) throw new WeakPasswordError();
 };
+
+/**
+ * Thrown when a board could not be stored in this browser, or when the person chose to stay on a board whose changes
+ * could not be. `onSaveError` listeners have heard of the failure by then, so there is nothing more to report.
+ */
+export class SaveError extends Error {
+  constructor() {
+    super("The board could not be saved in this browser");
+  }
+}
+
+/** Whether `action` went through; false when it ended in a `SaveError`, which needs no message of its own. */
+export async function completed(action: Promise<unknown>): Promise<boolean> {
+  try {
+    await action;
+    return true;
+  } catch (error) {
+    if (error instanceof SaveError) return false;
+    throw error;
+  }
+}
+
+/** A `SaveError` for boards this browser did not let Tafel read; `onReadError` listeners have heard of it. */
+export class ReadError extends SaveError {}
 
 export class SyncError extends Error {
   constructor(readonly status: SyncStatus) {
@@ -70,12 +96,15 @@ export class Workspace {
   /** The board `load`'s `starter` made on this page load, and when it was saved: unchanged since, nobody worked on it. */
   private starter?: { id: string; updatedAt: number };
   private session: Session;
-  /** What changed since the last save: only the view, or the board itself (which saves the view too). */
-  private unsaved?: "view" | "state";
+  /** The saves under way, one after the other, so leaving a board waits for all of them. Never rejects. */
+  private saving: Promise<unknown> = Promise.resolve();
+  /** Asked when the open board, called `name`, cannot be saved and is about to be left: whether to lose its changes. */
+  private mayLoseChanges: (name: string) => boolean = () => false;
   private saveTimer?: ReturnType<typeof setTimeout>;
   private readonly changes = new Listeners();
   private readonly leaving = new Listeners();
   private readonly saveErrors = new Listeners();
+  private readonly readErrors = new Listeners();
   private readonly moderationChanges = new Listeners();
   private readonly settingsChanges = new Listeners();
 
@@ -177,10 +206,23 @@ export class Workspace {
     this.saveErrors.add(listener);
   }
 
+  /** Runs `listener` whenever this browser does not let Tafel read a stored board. */
+  onReadError(listener: () => void): void {
+    this.readErrors.add(listener);
+  }
+
+  /**
+   * `ask` decides, e.g. by asking the person, whether to leave a board whose latest changes could not be saved and so
+   * lose them. Without it nobody leaves such a board.
+   */
+  confirmLeaving(ask: (name: string) => boolean): void {
+    this.mayLoseChanges = ask;
+  }
+
   /** Saves the open board now, merged with what other tabs saved, e.g. before reloading the page. Throws if saving fails. */
   async saveNow(): Promise<void> {
-    this.unsaved = "state";
-    if (!(await this.flush())) throw new Error("Saving the board failed");
+    this.session.unsaved = "state";
+    if (!(await this.flush())) throw new SaveError();
   }
 
   setCursor(cursor: Point | undefined): void {
@@ -223,11 +265,15 @@ export class Workspace {
     return this.voterIds.of(this.current.id, round);
   }
 
-  /** Opens a board with its saved state; a board another tab has deleted meanwhile leaves the list instead. */
+  /**
+   * Opens a board with its saved state; a board another tab has deleted meanwhile leaves the list instead. Like
+   * everything that opens a board, it throws `SaveError` and stays when the open board cannot be saved (see `leave`),
+   * and `ReadError` when the board cannot be read.
+   */
   async open(id: string): Promise<void> {
     const record = this.records.get(id);
     if (!record || record.id === this.current.id) return;
-    const stored = await loadBoard(id);
+    const stored = await this.read(loadBoard(id));
     if (!stored) {
       this.records.delete(id);
       return this.emit();
@@ -238,8 +284,7 @@ export class Workspace {
 
   async create(name = t("Untitled board"), items: Item[] = []): Promise<void> {
     const board = BoardDoc.fromItems(name, items);
-    const record = this.register(newInfo(board), board);
-    await this.switchTo(this.startSession(record, board));
+    await this.openNew(newInfo(board), board);
   }
 
   /**
@@ -258,32 +303,67 @@ export class Workspace {
     settings.setLayoutLocked(layoutLocked);
     settings.setTools(tools && [...tools]);
     settings.destroy();
-    const record = this.register({ ...newInfo(board), view: { ...this.store.view } }, board);
-    await this.switchTo(this.startSession(record, board));
+    await this.openNew({ ...newInfo(board), view: { ...this.store.view } }, board);
   }
 
+  /**
+   * Deletes a board from this browser. The open board makes way for the one changed last, or for a new empty board
+   * when it was the only one. Throws `SaveError` and leaves everything as it was when storage fails.
+   */
   async remove(id: string): Promise<void> {
+    const record = this.records.get(id);
+    if (!record) return;
+    if (this.current.id !== id) {
+      await this.reported(deleteBoard(id));
+      this.records.delete(id);
+      return this.emit();
+    }
+    const leaving = this.session;
+    const next = await this.successor(id);
     this.records.delete(id);
-    await deleteBoard(id);
-    if (this.current.id !== id) return this.emit();
-    this.unsaved = undefined;
-    const next = [...this.records.values()].sort((a, b) => b.updatedAt - a.updatedAt)[0];
-    if (next) await this.open(next.id);
-    else await this.create();
+    await this.saving;
+    try {
+      await this.reported(deleteBoard(id, next.fresh ? withState(next.record, next.board) : undefined));
+    } catch (error) {
+      this.records.set(id, record);
+      next.board.destroy();
+      throw error;
+    }
+    leaving.unsaved = undefined;
+    this.records.set(next.record.id, next.record);
+    await this.switchTo(this.startSession(next.record, next.board));
+  }
+
+  /** The board to open in place of the board `id`: the stored one changed last, else a `fresh` empty one, not stored yet. */
+  private async successor(id: string): Promise<{ record: BoardInfo; board: BoardDoc; fresh: boolean }> {
+    const others = [...this.records.values()].filter((record) => record.id !== id).sort((a, b) => b.updatedAt - a.updatedAt);
+    for (const record of others) {
+      const stored = await this.read(loadBoard(record.id));
+      if (!stored) {
+        this.records.delete(record.id);
+        continue;
+      }
+      record.keys ??= stored.keys;
+      return { record, board: new BoardDoc(stored.state), fresh: false };
+    }
+    const board = BoardDoc.fromItems(t("Untitled board"), []);
+    return { record: newInfo(board), board, fresh: true };
   }
 
   /**
    * Uploads the open board to the relay, encrypted with a key derived from `password`.
    * `createToken` is only needed when the server restricts board creation. Throws `SyncError` on failure, and
-   * `WeakPasswordError` for a password that is too short.
+   * `WeakPasswordError` for a password that is too short. False when the board is shared but this browser could not
+   * store that: it stays shared in this tab and unsaved, and a reload before the next save opens it as a local board.
    */
-  async share(password: string, createToken: string): Promise<void> {
+  async share(password: string, createToken: string): Promise<boolean> {
     requireStrongPassword(password);
     write(CREATE_TOKEN_KEY, createToken);
     const session = this.session;
     session.record.keys = await deriveKeys(password, session.record.id);
     session.sync = this.connect(session, createToken);
     this.emit();
+    let refused: SyncError | undefined;
     try {
       await session.sync.ready;
     } catch (status) {
@@ -291,10 +371,12 @@ export class Workspace {
       session.sync = undefined;
       session.record.keys = undefined;
       this.emit();
-      throw new SyncError(status as SyncStatus);
-    } finally {
-      await this.save(session);
+      refused = new SyncError(status as SyncStatus);
     }
+    this.markUnsaved(session, "state");
+    const stored = await this.flush(session);
+    if (refused) throw refused;
+    return stored;
   }
 
   /**
@@ -313,8 +395,14 @@ export class Workspace {
       throw new SyncError(status as SyncStatus);
     }
     record.name = board.name;
-    this.register(record, board);
-    await this.switchTo(session);
+    let lossAccepted: boolean;
+    try {
+      lossAccepted = await this.register(record, board);
+    } catch (error) {
+      this.endSession(session);
+      throw error;
+    }
+    await this.switchTo(session, lossAccepted);
     await this.dropUntouchedStarter();
   }
 
@@ -326,7 +414,7 @@ export class Workspace {
   async openDraft(ref: DraftRef): Promise<"created" | "kept" | "reopened" | "missing" | "unreachable"> {
     const draft = await fetchDraft(ref);
     await this.flush();
-    const copies = (await loadBoards())
+    const copies = (await this.read(loadBoards()))
       .filter((board) => board.draft?.id === ref.id)
       .map(({ state: _state, ...info }) => ({ ...info, shared: info.keys !== undefined }));
     const opening = chooseOpening(copies, typeof draft === "string" ? undefined : draft.revision);
@@ -341,11 +429,10 @@ export class Workspace {
     const { name, items } = await readBoard(draft, draft.name);
     const board = BoardDoc.fromItems(name, items);
     const info = newInfo(board);
-    const record = this.register({ ...info, draft: { id: ref.id, revision: draft.revision, openedAt: info.updatedAt } }, board);
-    await this.switchTo(this.startSession(record, board));
+    await this.openNew({ ...info, draft: { id: ref.id, revision: draft.revision, openedAt: info.updatedAt } }, board);
     await this.dropUntouchedStarter();
     const replaced = copies.find(({ id }) => id === opening.replace);
-    if (replaced && (await deleteUnchanged(replaced.id, replaced.updatedAt))) {
+    if (replaced && (await this.reported(deleteUnchanged(replaced.id, replaced.updatedAt)).catch(() => false))) {
       this.records.delete(replaced.id);
       copies.splice(copies.indexOf(replaced), 1);
       this.emit();
@@ -366,7 +453,7 @@ export class Workspace {
     const draft = { ...record.draft, noticeClosed: true as const };
     record.draft = draft;
     this.emit();
-    await saveMerged(record.id, (stored) => (stored ? { ...stored, draft } : withState(record, board)));
+    await this.reported(saveMerged(record.id, (stored) => (stored ? { ...stored, draft } : withState(record, board)))).catch(() => undefined);
   }
 
   private async dropUntouchedStarter(): Promise<void> {
@@ -374,8 +461,8 @@ export class Workspace {
     this.starter = undefined;
     const record = starter && this.records.get(starter.id);
     if (!starter || !record || record.keys || record.updatedAt !== starter.updatedAt) return;
+    if (!(await completed(this.reported(deleteBoard(starter.id))))) return;
     this.records.delete(starter.id);
-    await deleteBoard(starter.id);
     this.emit();
   }
 
@@ -384,26 +471,35 @@ export class Workspace {
    * to delete the old board for everyone, copies the board under a new id and shares the copy. `oldDeleted` is false
    * when the relay did not delete (an older relay, or no connection): the old link then works until it expires.
    * A moderator stays one on the copy. If sharing the copy fails, it stays open as a local board, the old record
-   * stays too, and the error is thrown.
+   * stays too, and the error is thrown. The copy is stored in this browser before the relay is asked to delete: when
+   * it cannot be, `SaveError` is thrown and the old link goes on working. The old record goes only once the copy is
+   * `stored` with its new keys (see `share`); until then it is this browser's only stored trace of the shared board.
    */
-  async reshare(password: string, createToken: string): Promise<{ oldDeleted: boolean }> {
+  async reshare(password: string, createToken: string): Promise<{ oldDeleted: boolean; stored: boolean }> {
     const old = this.session;
     if (!old.sync) throw new Error("Only a shared board can be shared again");
     requireStrongPassword(password);
-    const oldDeleted = await old.sync.deleteBoard();
     const board = new BoardDoc(old.board.encode());
     const settings = new SessionDoc(board);
     settings.endWriting();
     settings.destroy();
     const { view, draft } = old.record;
-    const record = this.register({ ...newInfo(board), view, ...(draft ? { draft } : {}) }, board);
-    await this.switchTo(this.startSession(record, board));
+    const record = { ...newInfo(board), view, ...(draft ? { draft } : {}) };
+    let lossAccepted: boolean;
+    try {
+      lossAccepted = await this.register(record, board);
+    } catch (error) {
+      board.destroy();
+      throw error;
+    }
+    const oldDeleted = await old.sync.deleteBoard();
+    board.merge(old.board.encode());
+    await this.switchTo(this.startSession(record, board), lossAccepted);
     if (old.facilitation.moderation.moderating) this.facilitation.setModerating(true);
-    await this.share(password, createToken);
-    this.records.delete(old.record.id);
-    await deleteBoard(old.record.id);
+    const stored = await this.share(password, createToken);
+    if (stored && (await completed(this.reported(deleteBoard(old.record.id))))) this.records.delete(old.record.id);
     this.emit();
-    return { oldDeleted };
+    return { oldDeleted, stored };
   }
 
   private startSession(record: BoardInfo, board: BoardDoc): Session {
@@ -470,8 +566,30 @@ export class Workspace {
     session.board.destroy();
   }
 
-  private async switchTo(session: Session): Promise<void> {
-    await this.flush();
+  /**
+   * Saves the open board before it is left, again for every change that arrived while it was being saved. When that
+   * fails, `mayLoseChanges` decides, unless the loss was accepted before: staying throws `SaveError`. The changes stay
+   * unsaved either way, so they are only lost once the board is in fact left. Says whether the loss is accepted.
+   */
+  private async leave(lossAccepted = false): Promise<boolean> {
+    const session = this.session;
+    while (await this.flush()) if (!session.unsaved || !this.records.has(session.record.id)) return lossAccepted;
+    if (!lossAccepted && !this.mayLoseChanges(session.board.name)) throw new SaveError();
+    return true;
+  }
+
+  /**
+   * Opens `session` in place of the open board, unless that one cannot be left (see `leave`): then `session` ends.
+   * With `lossAccepted`, the person already agreed to lose what the open board could not save.
+   */
+  private async switchTo(session: Session, lossAccepted = false): Promise<void> {
+    try {
+      await this.leave(lossAccepted);
+    } catch (error) {
+      if (session !== this.session) this.endSession(session);
+      this.emit();
+      throw error;
+    }
     const previous = this.session;
     this.session = session;
     this.store.open(session.record.id, session.board, session.record.view);
@@ -522,10 +640,49 @@ export class Workspace {
     return peers;
   }
 
-  private register(record: BoardInfo, board: BoardDoc): BoardInfo {
+  /**
+   * Stores a new board and lists it. A board is never listed before it is stored: when it cannot be, or the open
+   * board cannot be left, this throws `SaveError` and nothing changed. Says whether the person accepted to lose what
+   * the open board could not save, for the `switchTo` that follows.
+   */
+  private async register(record: BoardInfo, board: BoardDoc): Promise<boolean> {
+    const lossAccepted = await this.leave();
+    await this.reported(saveBoard(withState(record, board)));
     this.records.set(record.id, record);
-    saveBoard(withState(record, board)).catch((error: unknown) => this.saveFailed(error));
-    return record;
+    return lossAccepted;
+  }
+
+  /** Stores a new board (see `register`) and opens it. */
+  private async openNew(record: BoardInfo, board: BoardDoc): Promise<void> {
+    let lossAccepted: boolean;
+    try {
+      lossAccepted = await this.register(record, board);
+    } catch (error) {
+      board.destroy();
+      throw error;
+    }
+    await this.switchTo(this.startSession(record, board), lossAccepted);
+  }
+
+  /** `reading`, whose failure is reported to `onReadError` listeners and thrown as `ReadError`. */
+  private async read<T>(reading: Promise<T>): Promise<T> {
+    try {
+      return await reading;
+    } catch (error) {
+      console.error("Tafel could not read the boards in this browser", error);
+      this.readErrors.emit();
+      throw new ReadError();
+    }
+  }
+
+  /** `write`, whose failure is reported as a failed save and thrown as `SaveError`. */
+  private async reported<T>(write: Promise<T>): Promise<T> {
+    try {
+      return await write;
+    } catch (error) {
+      this.saveFailed(error);
+      throw new SaveError();
+    }
   }
 
   private saveOnLeave(): void {
@@ -534,26 +691,35 @@ export class Workspace {
   }
 
   private scheduleSave(change: "view" | "state"): void {
-    this.markUnsaved(change);
+    this.markUnsaved(this.session, change);
     clearTimeout(this.saveTimer);
     this.saveTimer = setTimeout(() => void this.flush(), SAVE_DELAY_MS);
   }
 
-  private markUnsaved(change: "view" | "state"): void {
-    if (this.unsaved !== "state") this.unsaved = change;
+  private markUnsaved(session: Session, change: "view" | "state"): void {
+    if (session.unsaved !== "state") session.unsaved = change;
   }
 
-  /** Saves what changed; on failure keeps it unsaved, so the next change retries, and reports it. False if it failed. */
-  private async flush(): Promise<boolean> {
-    clearTimeout(this.saveTimer);
-    const change = this.unsaved;
-    this.unsaved = undefined;
-    if (!change || !this.records.has(this.session.record.id)) return true;
+  /**
+   * Saves what changed on `session`, after the saves already under way. On failure it keeps the change unsaved, so
+   * the next save retries, and reports it. False if it failed.
+   */
+  private flush(session: Session = this.session): Promise<boolean> {
+    if (session === this.session) clearTimeout(this.saveTimer);
+    const saved = this.saving.then(() => this.saveChanges(session));
+    this.saving = saved;
+    return saved;
+  }
+
+  private async saveChanges(session: Session): Promise<boolean> {
+    const change = session.unsaved;
+    if (!change || !this.records.has(session.record.id)) return true;
+    session.unsaved = undefined;
     try {
-      await this.save(this.session, change === "view");
+      await this.save(session, change === "view");
       return true;
     } catch (error) {
-      this.markUnsaved(change);
+      this.markUnsaved(session, change);
       this.saveFailed(error);
       return false;
     }

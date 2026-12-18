@@ -62,6 +62,22 @@ Dein Server verlangt zum Teilen ein **Zugangstoken des Servers**, und das eingeg
 
 Ein Balken bietet **Neu laden** an, wenn eine neue Version von Tafel auf dem Server ist. Neu laden ist unbedenklich: Deine Boards und Änderungen bleiben erhalten.
 
+### Tafel konnte deine Boards nicht öffnen
+
+Tafel speichert deine Boards in deinem Browser, und der Browser hat Tafel nicht darauf zugreifen lassen. Prüfe, ob der Browser für diese Website Daten speichern darf (manche verhindern das in privaten Fenstern oder durch eine Einstellung) und ob auf dem Gerät Speicherplatz frei ist, und wähle dann **Erneut versuchen**. Lösche nicht die Daten der Website: Damit wären die Boards gelöscht.
+
+### Tafel konnte dieses Board nicht speichern
+
+Der Browser hat das Board nicht gespeichert, meist weil sein Speicher voll ist. Deine Änderungen sind noch auf dem Bildschirm: Exportiere das Board, um eine Kopie zu behalten, und schaffe dann Platz, zum Beispiel indem du Boards löschst, die du nicht mehr brauchst. Mit deiner nächsten Änderung versucht Tafel es erneut.
+
+Solange ein Board nicht gespeichert werden kann, fragt Tafel nach, bevor du es für ein anderes Board verlässt. Wähle **Abbrechen**, um zu bleiben und es erst zu exportieren; wenn du es verlässt, gehen die nicht gespeicherten Änderungen verloren. Ein neues Board, das nicht gespeichert werden kann, wird nicht angelegt.
+
+Passiert das, während du ein Board teilst, funktioniert der Link, aber der Dialog warnt, dass der Browser nicht speichern konnte, dass das Board geteilt ist. Lass den Tab offen und schaffe Platz: Nach einem Neuladen vor dem nächsten Speichern würde dieser Browser eine ungeteilte Kopie zeigen.
+
+### Tafel konnte das Board nicht lesen
+
+Der Browser hat Tafel ein gespeichertes Board nicht lesen lassen, deshalb bleibt das Board offen, auf dem du warst. Versuche es gleich noch einmal. Wenn es immer wieder passiert, exportiere das offene Board, bevor du neu lädst.
+
 ### Meine Boards sind weg
 
 Boards werden in deinem Browser gespeichert. Deshalb fehlen sie in einem anderen Browser, auf einem anderen Gerät und in einem privaten Fenster. Auf iPad und iPhone hat außerdem die App auf dem Home-Bildschirm ihre eigenen Boards, getrennt von Safari. Browser können gespeicherte Daten auch löschen; siehe [Eine eigene Kopie behalten](/de/privacy/deletion#eine-eigene-kopie-behalten). Exportiere Boards, die du behalten möchtest.

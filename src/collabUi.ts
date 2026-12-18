@@ -13,7 +13,7 @@ import { serverConfig, servedByServer, syncAvailable, type ServerConfig, type Sy
 import { MIN_PASSWORD_LENGTH } from "./crypto";
 import { showMovedBar } from "./movedBar";
 import { AWAY_NOTICE_MS, awaySince, sharedAgainOnly, statusNotice, type Away } from "./syncStatus";
-import { SyncError, WeakPasswordError, type Workspace } from "./workspace";
+import { completed, ReadError, SaveError, SyncError, WeakPasswordError, type Workspace } from "./workspace";
 import { locale, t, tn } from "./i18n";
 
 const CURSOR_THROTTLE_MS = 50;
@@ -50,6 +50,9 @@ const SHARE_ERRORS: Partial<Record<SyncStatus, string>> = {
   limited: LIMITED_ERROR,
 };
 
+/** Shown in the share and join dialogs, which cover the toast that says the same. */
+const READ_FAILED = t("Tafel could not read the board: this browser did not let it. Try again in a moment.");
+const SAVE_FAILED = t("Tafel could not save this board in this browser, maybe because storage is full. Export it to keep a copy.");
 const OFFLINE_ERROR = t("Could not reach the server.");
 const WEAK_PASSWORD_ERROR = t("The password needs at least {count} characters.", { count: MIN_PASSWORD_LENGTH });
 const INSECURE_ERROR = t("Sharing needs an HTTPS address. Open Tafel via https:// instead of http://.");
@@ -183,9 +186,12 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
   /** The frame people see first when they join: the one a moderator chose with Start, else the board's first. */
   const arrivalFrame = (): FrameItem | undefined =>
     startFrame(workspace.store.items, workspace.facilitation.settings.settings.start) ?? firstFrame(workspace.store.items);
-  const showLink = (): void => {
+  const shareUnsaved = $<HTMLElement>("#share-unsaved");
+  /** Shows the link; `stored` is false when this browser could not store that the board is shared. */
+  const showLink = (stored = true): void => {
     setupForm.hidden = true;
     linkForm.hidden = false;
+    shareUnsaved.hidden = stored;
     field(linkForm, "link").value = workspace.shareLink;
     const frame = arrivalFrame();
     setText(arrivalHint, frame ? t("People who join arrive at the frame “{frame}”. To choose another, moderate and press Start next to it in the Frames panel.", { frame: frameTitle(frame) }) : "");
@@ -238,15 +244,16 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
       const password = field(setupForm, "password").value;
       if (sharingAgain && workspace.current.keys) {
         const linkDead = sharedAgainOnly(workspace.status);
-        const { oldDeleted } = await workspace.reshare(password, token);
+        const { oldDeleted, stored } = await workspace.reshare(password, token);
         if (!oldDeleted && !linkDead) controller.notify(t("This server keeps the old link until it expires."));
+        showLink(stored);
       } else {
-        await workspace.share(password, token);
+        showLink(await workspace.share(password, token));
       }
-      showLink();
     } catch (error) {
-      if (!(error instanceof SyncError || error instanceof WeakPasswordError)) throw error;
-      shareError.textContent = error instanceof WeakPasswordError ? WEAK_PASSWORD_ERROR : (SHARE_ERRORS[error.status] ?? OFFLINE_ERROR);
+      if (!(error instanceof SyncError || error instanceof WeakPasswordError || error instanceof SaveError)) throw error;
+      shareError.textContent =
+        error instanceof ReadError ? READ_FAILED : error instanceof SaveError ? SAVE_FAILED : error instanceof WeakPasswordError ? WEAK_PASSWORD_ERROR : (SHARE_ERRORS[error.status] ?? OFFLINE_ERROR);
       shareError.hidden = false;
     } finally {
       submit.disabled = false;
@@ -291,8 +298,8 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
       else controller.fitToContent();
       joinDialog.close("joined");
     } catch (error) {
-      if (!(error instanceof SyncError)) throw error;
-      joinError.textContent = JOIN_ERRORS[error.status] ?? OFFLINE_ERROR;
+      if (!(error instanceof SyncError || error instanceof SaveError)) throw error;
+      joinError.textContent = error instanceof ReadError ? READ_FAILED : error instanceof SaveError ? SAVE_FAILED : (JOIN_ERRORS[error.status] ?? OFFLINE_ERROR);
       joinError.hidden = false;
     } finally {
       submit.disabled = false;
@@ -315,12 +322,12 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
     if (result === "created" || result === "kept") controller.fitToContent();
     if (result !== "created" && result !== "reopened") controller.notify(DRAFT_MESSAGES[result]);
   };
-  let openingDraft = Promise.resolve();
+  let openingDraft: Promise<unknown> = Promise.resolve();
 
   const handleHash = async (): Promise<void> => {
     const { hash } = location;
     if (hash.startsWith("#draft=")) {
-      openingDraft = openingDraft.then(() => openDraftLink(hash)).catch((error: unknown) => {
+      openingDraft = openingDraft.then(() => completed(openDraftLink(hash))).catch((error: unknown) => {
         console.error("Tafel could not open the draft", error);
         controller.notify(DRAFT_MESSAGES.unreachable);
       });
@@ -328,8 +335,8 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
     }
     const id = boardFromHash();
     if (!id || id === workspace.current.id) return;
-    if (workspace.has(id)) await workspace.open(id);
-    else openJoinDialog(id);
+    if (!workspace.has(id)) openJoinDialog(id);
+    else if (!(await completed(workspace.open(id)))) syncHash();
   };
   window.addEventListener("hashchange", () => void handleHash());
 

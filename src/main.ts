@@ -21,7 +21,25 @@ if (redirect) {
 
 localizePage(document);
 
-const workspace = await Workspace.load(welcome.load);
+/**
+ * Reads the boards of this browser. When that fails, e.g. because the browser blocks storage for this site, a dialog
+ * says so and tries again on request: without it the page would stay empty and silent.
+ */
+async function loadWorkspace(): Promise<Workspace> {
+  const dialog = document.querySelector<HTMLDialogElement>("#storage-dialog")!;
+  dialog.addEventListener("cancel", (event) => event.preventDefault());
+  for (;;) {
+    try {
+      return await Workspace.load(welcome.load);
+    } catch (error) {
+      console.error("Tafel could not open the boards in this browser", error);
+      dialog.showModal();
+      await new Promise((closed) => dialog.addEventListener("close", closed, { once: true }));
+    }
+  }
+}
+
+const workspace = await loadWorkspace();
 const renderer = new Renderer(document.querySelector<HTMLElement>("#stage")!);
 const controller = new Controller(workspace.store, renderer);
 workspace.beforeLeave(() => controller.finishEditing());

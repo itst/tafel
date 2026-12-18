@@ -530,6 +530,17 @@
       </form>
     </dialog>
 
+    <dialog id="storage-dialog" aria-labelledby="storage-heading">
+      <form method="dialog">
+        <h2 id="storage-heading">Tafel could not open your boards</h2>
+        <p>Your boards are kept in this browser, and it did not let Tafel read them. Check that the browser may store data for this site and that the device has free space, then try again.</p>
+        <p>Do not clear this site's data: that deletes the boards.</p>
+        <div class="dialog-actions">
+          <button class="primary">Try again</button>
+        </div>
+      </form>
+    </dialog>
+
     <dialog id="new-dialog">
       <form method="dialog">
         <h2>New board</h2>
@@ -581,6 +592,10 @@
         <h2>Share link</h2>
         <p class="hint">Send the password separately from the link. It cannot be recovered.</p>
         <input name="link" readonly />
+        <p class="error" id="share-unsaved" hidden>
+          The board is shared, but Tafel could not save that in this browser, maybe because storage is full. Keep this
+          tab open and make room: until the board is saved, reloading would leave you with an unshared copy.
+        </p>
         <p class="hint" id="share-arrival" hidden></p>
         <p class="hint"><button type="button" class="link-button" data-share-again title="Give the board a new link and password; the old ones stop working">Share again with a new password…</button></p>
         <p class="hint privacy-policy" hidden><a target="_blank" rel="noopener">Privacy policy</a></p>

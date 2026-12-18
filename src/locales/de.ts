@@ -97,6 +97,17 @@ export const de: Dictionary = {
   "Delete the board “{name}”? This can't be undone.": "Das Board „{name}“ löschen? Das lässt sich nicht rückgängig machen.",
   "Tafel could not save this board in this browser, maybe because storage is full. Export it to keep a copy.":
     "Tafel konnte dieses Board nicht in diesem Browser speichern, vielleicht weil der Speicher voll ist. Exportiere es, um eine Kopie zu behalten.",
+  "The latest changes to “{name}” could not be saved in this browser. Leave this board anyway and lose them?":
+    "Die letzten Änderungen an „{name}“ konnten nicht in diesem Browser gespeichert werden. Dieses Board trotzdem verlassen und sie verlieren?",
+  "Tafel could not read the board: this browser did not let it. Try again in a moment.":
+    "Tafel konnte das Board nicht lesen: Dieser Browser hat es nicht zugelassen. Versuche es gleich noch einmal.",
+  "The board is shared, but Tafel could not save that in this browser, maybe because storage is full. Keep this tab open and make room: until the board is saved, reloading would leave you with an unshared copy.":
+    "Das Board ist geteilt, aber Tafel konnte das nicht in diesem Browser speichern, vielleicht weil der Speicher voll ist. Lass diesen Tab offen und schaffe Platz: Solange das Board nicht gespeichert ist, bliebe dir nach dem Neuladen nur eine ungeteilte Kopie.",
+  "Tafel could not open your boards": "Tafel konnte deine Boards nicht öffnen",
+  "Your boards are kept in this browser, and it did not let Tafel read them. Check that the browser may store data for this site and that the device has free space, then try again.":
+    "Deine Boards liegen in diesem Browser, und er hat Tafel nicht darauf zugreifen lassen. Prüfe, ob der Browser für diese Website Daten speichern darf und ob auf dem Gerät Speicherplatz frei ist, und versuche es dann erneut.",
+  "Do not clear this site's data: that deletes the boards.": "Lösche nicht die Daten dieser Website: Damit wären die Boards gelöscht.",
+  "Try again": "Erneut versuchen",
   "The board is empty: there is nothing to export.": "Das Board ist leer: Es gibt nichts zu exportieren.",
   "Export failed. Try Export SVG instead, or a smaller board.": "Der Export ist fehlgeschlagen. Versuche stattdessen den SVG-Export oder ein kleineres Board.",
   "{count} items in {file} could not be imported.":

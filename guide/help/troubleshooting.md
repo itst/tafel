@@ -62,6 +62,22 @@ Your server requires a **Server access token** to share boards, and the one you 
 
 A bar offers **Reload** when a new version of Tafel is on the server. Reloading is safe: your boards and changes are kept.
 
+### Tafel could not open your boards
+
+Tafel keeps your boards in your browser, and the browser did not let it read them. Check that the browser may store data for this site (some block it in private windows or by a setting) and that the device has free space, then choose **Try again**. Do not clear the site's data: that deletes the boards.
+
+### Tafel could not save this board
+
+The browser refused to store the board, usually because its storage is full. Your changes are still on the screen: export the board to keep a copy, then make room, for example by deleting boards you no longer need. Tafel tries again with your next change.
+
+While a board cannot be saved, Tafel asks before you leave it for another board. Choose **Cancel** to stay and export it first; if you leave, the changes that were not saved are lost. A new board that cannot be stored is not created.
+
+If this happens while you share a board, the link works, but the dialog warns that the browser could not save that the board is shared. Keep the tab open and make room: after a reload before the next save, this browser would show an unshared copy.
+
+### Tafel could not read the board
+
+The browser did not let Tafel read a stored board, so the board you were on stays open. Try again in a moment. If it keeps happening, export the open board before you reload.
+
 ### My boards are gone
 
 Boards are stored in your browser. They are not there in another browser, on another device, in a private window, or in the Home Screen app on iPad and iPhone, which keeps boards separate from Safari. Browsers may also clear stored data; see [Keep your own copy](/privacy/deletion#keep-your-own-copy). Export boards you want to keep.

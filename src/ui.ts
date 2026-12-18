@@ -28,7 +28,7 @@ import { templates } from "./templates";
 import { setupBoardsMenu, type BoardsMenu, type BoardsSource } from "./boardsMenu";
 import { setupMenu } from "./menu";
 import { createToast, type ShowToast } from "./toast";
-import type { Workspace } from "./workspace";
+import { completed, type Workspace } from "./workspace";
 import { language, LANGUAGES, rememberLanguage, t, tn, type Language } from "./i18n";
 import { saveThenReload } from "./updateBar";
 import { STANDARD_FAMILY } from "./itemStyles";
@@ -44,8 +44,10 @@ const MORE_COLORS_LEAVE_MS = 250;
 export function setupUi(workspace: Workspace, controller: Controller, renderer: Renderer): void {
   const showToast = createToast($<HTMLElement>("#toast"));
   controller.onNotice(showToast);
-  workspace.onSaveError(() =>
-    showToast(t("Tafel could not save this board in this browser, maybe because storage is full. Export it to keep a copy.")),
+  workspace.onSaveError(() => showToast(t("Tafel could not save this board in this browser, maybe because storage is full. Export it to keep a copy.")));
+  workspace.onReadError(() => showToast(t("Tafel could not read the board: this browser did not let it. Try again in a moment.")));
+  workspace.confirmLeaving((name) =>
+    confirm(t("The latest changes to “{name}” could not be saved in this browser. Leave this board anyway and lose them?", { name })),
   );
   measureCoveredEdges(controller, renderer);
   const boards = setupBoardsMenu(boardsSource(workspace));
@@ -134,7 +136,7 @@ function setupActions(workspace: Workspace, controller: Controller, renderer: Re
       () => boards.startRename(),
     ),
     "delete-board": async () => {
-      if (confirm(t("Delete the board “{name}”? This can't be undone.", { name: store.name }))) await workspace.remove(workspace.current.id);
+      if (confirm(t("Delete the board “{name}”? This can't be undone.", { name: store.name }))) await completed(workspace.remove(workspace.current.id));
     },
     undo: () => store.undo(),
     edit: () => controller.editSelection(),
@@ -218,7 +220,7 @@ function boardsSource(workspace: Workspace): BoardsSource {
     get name() {
       return workspace.store.name;
     },
-    open: (id) => void workspace.open(id),
+    open: (id) => void completed(workspace.open(id)),
     rename: (name) => workspace.store.rename(name),
     onChange: (listener) => workspace.onChange(listener),
   };
@@ -648,15 +650,13 @@ function setupBoardControls(workspace: Workspace, controller: Controller, showTo
   newDialog.addEventListener("close", async () => {
     const choice = newDialog.returnValue;
     if (choice === "blank") {
-      await workspace.create();
-      boards.startRename();
+      if (await completed(workspace.create())) boards.startRename();
       return;
     }
     const template = templates[Number(choice)];
     if (!template) return;
     const board = await template.load();
-    await workspace.create(board.name, board.items);
-    controller.fitToContent();
+    if (await completed(workspace.create(board.name, board.items))) controller.fitToContent();
   });
 
   importInput.addEventListener("change", async () => {
@@ -667,7 +667,7 @@ function setupBoardControls(workspace: Workspace, controller: Controller, showTo
       for (const read of (await boardsIn(file).catch((error: Error) => alert(error.message))) ?? []) {
         const board = await read().catch((error: Error) => alert(error.message));
         if (!board) continue;
-        await workspace.create(board.name, board.items);
+        if (!(await completed(workspace.create(board.name, board.items)))) return;
         skipped += board.skipped;
       }
       if (skipped > 0) {

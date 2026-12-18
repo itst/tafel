@@ -2,10 +2,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Awareness, applyAwarenessUpdate, encodeAwarenessUpdate } from "y-protocols/awareness";
 import * as Y from "yjs";
-import type { BoardRecord } from "./db";
+import { deleteBoard, loadBoard, saveBoard, saveMerged, type BoardRecord } from "./db";
 import { createBoxItem, type Item } from "./model";
 import { addMinute, startTimer, stopTimer } from "./moderation";
-import { WeakPasswordError, Workspace } from "./workspace";
+import { ReadError, SaveError, WeakPasswordError, Workspace } from "./workspace";
 import { MAX_WRITING_MS } from "./writing";
 
 const { stored, connections, relay } = vi.hoisted(() => ({
@@ -16,10 +16,13 @@ const { stored, connections, relay } = vi.hoisted(() => ({
 
 vi.mock("./db", () => ({
   loadBoards: async () => [...stored.values()],
-  loadBoard: async (id: string) => stored.get(id),
-  saveBoard: async (board: BoardRecord) => void stored.set(board.id, board),
-  deleteBoard: async (id: string) => void stored.delete(id),
-  saveMerged: async (id: string, update: (record: unknown) => unknown) => void stored.set(id, update(stored.get(id))),
+  loadBoard: vi.fn(async (id: string) => stored.get(id)),
+  saveBoard: vi.fn(async (board: BoardRecord) => void stored.set(board.id, board)),
+  deleteBoard: vi.fn(async (id: string, replacement?: BoardRecord) => {
+    stored.delete(id);
+    if (replacement) stored.set(replacement.id, replacement);
+  }),
+  saveMerged: vi.fn(async (id: string, update: (record: unknown) => unknown) => void stored.set(id, update(stored.get(id)))),
 }));
 
 vi.mock("./sync", () => ({
@@ -261,7 +264,7 @@ describe("sharing again under a new link", () => {
     const workspace = await sharedBoard();
     const old = workspace.current.id;
     const items = workspace.store.items;
-    expect(await workspace.reshare("another long password", "token")).toEqual({ oldDeleted: true });
+    expect(await workspace.reshare("another long password", "token")).toEqual({ oldDeleted: true, stored: true });
     expect(relay.deleted).toEqual([old]);
     expect(workspace.current.id).not.toBe(old);
     expect(workspace.current.keys).toBeDefined();
@@ -285,7 +288,7 @@ describe("sharing again under a new link", () => {
   it("says when the server kept the old board", async () => {
     const workspace = await sharedBoard();
     relay.deletes = false;
-    expect(await workspace.reshare("another long password", "")).toEqual({ oldDeleted: false });
+    expect(await workspace.reshare("another long password", "")).toEqual({ oldDeleted: false, stored: true });
   });
 
   it("does nothing on a board that is not shared", async () => {
@@ -405,5 +408,218 @@ describe("duplicating a board", () => {
     expect(workspace.store.concealed.has(secret.id)).toBe(true);
     await workspace.duplicate("all");
     expect(workspace.store.items.map((item) => item.id)).not.toContain(secret.id);
+  });
+});
+
+describe("when this browser cannot store a board", () => {
+  beforeEach(() => {
+    stored.clear();
+    connections.length = 0;
+    relay.deleted.length = 0;
+    localStorage.clear();
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+  });
+  afterEach(() => vi.restoreAllMocks());
+
+  const full = (): Promise<never> => Promise.reject(new Error("Full"));
+  const storedName = (id: string): string => (stored.get(id) as BoardRecord).name;
+
+  /** A workspace with two boards, the second one open and renamed without that being stored. */
+  const withUnsavedWork = async (): Promise<{ workspace: Workspace; first: string; second: string }> => {
+    const workspace = await load();
+    const first = workspace.current.id;
+    await workspace.create("Second");
+    workspace.store.rename("Unsaved work");
+    return { workspace, first, second: workspace.current.id };
+  };
+
+  it("stays on a board whose changes could not be saved, and saves them once storage works again", async () => {
+    const { workspace, first, second } = await withUnsavedWork();
+    const reported = vi.fn();
+    workspace.onSaveError(reported);
+    vi.mocked(saveMerged).mockImplementationOnce(full);
+    await expect(workspace.open(first)).rejects.toBeInstanceOf(SaveError);
+    expect(workspace.current.id).toBe(second);
+    expect(workspace.store.name).toBe("Unsaved work");
+    expect(reported).toHaveBeenCalledTimes(1);
+    await workspace.open(first);
+    expect(workspace.current.id).toBe(first);
+    expect(storedName(second)).toBe("Unsaved work");
+  });
+
+  it("stays when a save that was already under way fails while another board is opened", async () => {
+    const { workspace, first, second } = await withUnsavedWork();
+    let fail!: (error: Error) => void;
+    vi.mocked(saveMerged).mockImplementationOnce(() => new Promise((_, reject) => (fail = reject)));
+    const saving = workspace.saveNow();
+    const opening = workspace.open(first);
+    await vi.waitFor(() => expect(fail).toBeDefined());
+    vi.mocked(saveMerged).mockImplementationOnce(full);
+    fail(new Error("Late"));
+    await expect(saving).rejects.toThrow();
+    await expect(opening).rejects.toBeInstanceOf(SaveError);
+    expect(workspace.current.id).toBe(second);
+  });
+
+  it("leaves such a board when the person agrees to lose the changes", async () => {
+    const { workspace, first } = await withUnsavedWork();
+    const asked: string[] = [];
+    workspace.confirmLeaving((name) => {
+      asked.push(name);
+      return true;
+    });
+    vi.mocked(saveMerged).mockImplementationOnce(full);
+    await workspace.open(first);
+    expect(workspace.current.id).toBe(first);
+    expect(asked).toEqual(["Unsaved work"]);
+  });
+
+  it("does not carry one board's unsaved changes over to the next board", async () => {
+    const { workspace, first, second } = await withUnsavedWork();
+    workspace.confirmLeaving(() => true);
+    vi.mocked(saveMerged).mockImplementationOnce(full);
+    await workspace.open(first);
+    vi.mocked(saveMerged).mockClear();
+    await workspace.open(second);
+    expect(saveMerged).not.toHaveBeenCalled();
+  });
+
+  it("neither lists nor opens a new board that could not be stored", async () => {
+    const workspace = await load();
+    const original = workspace.current;
+    const reported = vi.fn();
+    workspace.onSaveError(reported);
+    vi.mocked(saveBoard).mockImplementationOnce(full);
+    await expect(workspace.create("New")).rejects.toBeInstanceOf(SaveError);
+    expect(workspace.current).toBe(original);
+    expect(workspace.list).toEqual([original]);
+    expect(reported).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps a board listed and open when deleting it fails", async () => {
+    const { workspace, second } = await withUnsavedWork();
+    vi.mocked(deleteBoard).mockImplementationOnce(full);
+    await expect(workspace.remove(second)).rejects.toBeInstanceOf(SaveError);
+    expect(workspace.current.id).toBe(second);
+    expect(workspace.has(second)).toBe(true);
+    await workspace.saveNow();
+    expect(storedName(second)).toBe("Unsaved work");
+  });
+
+  it("replaces the last board in one step, so a failure leaves it as it was", async () => {
+    const workspace = await load();
+    const original = workspace.current.id;
+    vi.mocked(deleteBoard).mockImplementationOnce(full);
+    await expect(workspace.remove(original)).rejects.toBeInstanceOf(SaveError);
+    expect(workspace.list.map((board) => board.id)).toEqual([original]);
+    expect(saveBoard).toHaveBeenCalledTimes(1);
+    await workspace.remove(original);
+    expect(workspace.current.id).not.toBe(original);
+    expect([...stored.keys()]).toEqual([workspace.current.id]);
+  });
+
+  it("still opens a joined board when the untouched starter board cannot be deleted", async () => {
+    const workspace = await load();
+    const starter = workspace.current.id;
+    vi.mocked(deleteBoard).mockImplementationOnce(full);
+    await workspace.join("22222222-2222-4222-8222-222222222222", "correct horse battery");
+    expect(workspace.current.id).toBe("22222222-2222-4222-8222-222222222222");
+    expect(workspace.has(starter)).toBe(true);
+  });
+
+  it("keeps the old shared board on the relay when its copy cannot be stored", async () => {
+    const workspace = await load();
+    const original = workspace.current.id;
+    await workspace.share("correct horse battery", "");
+    vi.mocked(saveBoard).mockImplementationOnce(full);
+    await expect(workspace.reshare("another long password", "")).rejects.toBeInstanceOf(SaveError);
+    expect(relay.deleted).toEqual([]);
+    expect(workspace.current.id).toBe(original);
+    expect(workspace.shared).toBe(true);
+  });
+
+  it("reports why sharing failed even when the board cannot be saved afterwards", async () => {
+    const workspace = await load();
+    relay.refuses = "denied";
+    vi.mocked(saveMerged).mockImplementationOnce(full);
+    await expect(workspace.share("correct horse battery", "")).rejects.toMatchObject({ status: "denied" });
+    relay.refuses = undefined;
+  });
+
+  it("saves a change made while the board was being saved before it opens another board", async () => {
+    const { workspace, first, second } = await withUnsavedWork();
+    let commit!: () => void;
+    vi.mocked(saveMerged).mockImplementationOnce(async (id, update) => {
+      stored.set(id, update(stored.get(id) as BoardRecord));
+      await new Promise<void>((resolve) => (commit = resolve));
+    });
+    const opening = workspace.open(first);
+    await vi.waitFor(() => expect(commit).toBeDefined());
+    workspace.store.rename("Late edit");
+    commit();
+    await opening;
+    expect(workspace.current.id).toBe(first);
+    expect(storedName(second)).toBe("Late edit");
+  });
+
+  it("keeps changes unsaved when the person agreed to lose them for a new board that could not be stored", async () => {
+    const { workspace, first, second } = await withUnsavedWork();
+    workspace.confirmLeaving(() => true);
+    vi.mocked(saveMerged).mockImplementationOnce(full);
+    vi.mocked(saveBoard).mockImplementationOnce(full);
+    await expect(workspace.create("Third")).rejects.toBeInstanceOf(SaveError);
+    expect(workspace.current.id).toBe(second);
+    await workspace.open(first);
+    expect(storedName(second)).toBe("Unsaved work");
+  });
+
+  it("asks only once before it leaves an unsavable board for a new one", async () => {
+    const { workspace, second } = await withUnsavedWork();
+    const ask = vi.fn(() => true);
+    workspace.confirmLeaving(ask);
+    vi.mocked(saveMerged).mockImplementation(full);
+    await workspace.create("Third");
+    vi.mocked(saveMerged).mockRestore();
+    expect(workspace.current.id).not.toBe(second);
+    expect(ask).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the old record of a board shared again while the new link's key is not stored", async () => {
+    const workspace = await load();
+    await workspace.share("correct horse battery", "");
+    const old = workspace.current.id;
+    vi.mocked(saveMerged).mockImplementationOnce(full);
+    expect(await workspace.reshare("another long password", "")).toEqual({ oldDeleted: true, stored: false });
+    expect(workspace.current.id).not.toBe(old);
+    expect(workspace.shared).toBe(true);
+    expect(stored.has(old)).toBe(true);
+    expect(workspace.has(old)).toBe(true);
+    await workspace.saveNow();
+    expect((stored.get(workspace.current.id) as BoardRecord).keys).toBeDefined();
+  });
+
+  it("says when a board is shared but that could not be stored", async () => {
+    const workspace = await load();
+    vi.mocked(saveMerged).mockImplementationOnce(full);
+    expect(await workspace.share("correct horse battery", "")).toBe(false);
+    expect(await (await load()).share("correct horse battery", "")).toBe(true);
+  });
+
+  it("stays on the open board and says so when another board cannot be read", async () => {
+    const { workspace, first, second } = await withUnsavedWork();
+    const reported = vi.fn();
+    workspace.onReadError(reported);
+    vi.mocked(loadBoard).mockImplementationOnce(full);
+    await expect(workspace.open(first)).rejects.toBeInstanceOf(ReadError);
+    expect(workspace.current.id).toBe(second);
+    expect(reported).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the open board when the one to follow it cannot be read", async () => {
+    const { workspace, second } = await withUnsavedWork();
+    vi.mocked(loadBoard).mockImplementationOnce(full);
+    await expect(workspace.remove(second)).rejects.toBeInstanceOf(ReadError);
+    expect(workspace.current.id).toBe(second);
+    expect(stored.has(second)).toBe(true);
   });
 });

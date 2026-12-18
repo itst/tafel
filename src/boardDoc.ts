@@ -21,7 +21,8 @@ function contentDiffers(a: BoxItem, b: BoxItem): boolean {
 /**
  * Board content as a Yjs document, exposed as an immutable, z-ordered `Item[]`.
  * Image data lives once in the `assets` map so moving an image does not resend its pixels. Removing the last image
- * that uses an asset removes the asset in the same transaction, so undo brings both back.
+ * that uses an asset removes the asset in the same transaction, so undo brings both back. A new image writes the data
+ * of its asset again, so it keeps it when someone else removes the asset at the same time.
  *
  * A moved item's box lives in the `geometry` map, so a move sends neither the item's text nor its drawing and does
  * not overwrite what others change in it. An entry there wins over the box in `items`, which then stays as it was
@@ -136,7 +137,7 @@ export class BoardDoc {
     const { id } = item;
     if (!before || !isBoxItem(before) || !isBoxItem(item)) {
       if (this.geometry.has(id)) this.geometry.delete(id);
-      this.itemMap.set(id, this.toStored(item));
+      this.itemMap.set(id, this.toStored(item, !before));
       return;
     }
     const moved = !sameBox(before, item);
@@ -203,15 +204,17 @@ export class BoardDoc {
     return withinBoardLimits(result);
   }
 
-  private toStored(item: Item): StoredItem {
+  /**
+   * A `fresh` image, one this board did not hold, writes its data again even when an asset has it: someone else may be
+   * removing that asset right now with the last image they see using it, and only data written since survives that.
+   */
+  private toStored(item: Item, fresh = false): StoredItem {
     if (item.kind !== "image") return item;
     const { src, ...rest } = item;
-    let asset = this.assetIds.get(src);
-    if (!asset) {
-      asset = newId();
-      this.assets.set(asset, src);
-      this.assetIds.set(src, asset);
-    }
+    const known = this.assetIds.get(src);
+    const asset = known ?? newId();
+    if (!known || fresh) this.assets.set(asset, src);
+    this.assetIds.set(src, asset);
     return { ...rest, asset };
   }
 

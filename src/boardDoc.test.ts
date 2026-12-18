@@ -91,6 +91,21 @@ describe("BoardDoc image assets", () => {
     expect(assetCount(board)).toBe(0);
   });
 
+  it("keeps the data of an image someone copied while someone else deleted the original", () => {
+    const original = BoardDoc.fromItems("Board", [image()]);
+    const deleting = new BoardDoc(original.encode());
+    const copying = new BoardDoc(original.encode());
+    deleting.apply([]);
+    copying.apply([...copying.items, { ...copying.items[0], id: crypto.randomUUID() }]);
+    const [deleted, copied] = [deleting.encode(), copying.encode()];
+    deleting.merge(copied);
+    copying.merge(deleted);
+    const reloaded = new BoardDoc(copying.encode());
+    expect(deleting.items).toEqual([expect.objectContaining({ kind: "image", src: PNG })]);
+    expect(reloaded.items).toEqual(deleting.items);
+    expect(assetCount(reloaded)).toBe(1);
+  });
+
   it("reuses data added again after its asset was removed", () => {
     const board = BoardDoc.fromItems("Board", [image()]);
     board.apply([]);

@@ -1,6 +1,6 @@
 /** @vitest-environment happy-dom */
 import { describe, expect, it } from "vitest";
-import { frameItems } from "./frameIndex";
+import { frameItems, frameOutline } from "./frameIndex";
 import { LANGUAGES } from "./i18n";
 import { DEFAULT_SIZES, FRAME_TITLE_HEIGHT, isBoxItem, type Box, type BoxItem } from "./model";
 import { isValidItem } from "./sanitize";
@@ -92,6 +92,19 @@ describe("the layout of the templates", () => {
       const title = { x: frame.x, y: frame.y - FRAME_TITLE_HEIGHT, w: frame.w, h: FRAME_TITLE_HEIGHT };
       expect(items.filter((item) => overlap(item, title)).map((item) => item.id), frame.text).toEqual([]);
     }
+  });
+});
+
+describe("the order of the frames", () => {
+  const collected = ["Decisions", "Actions: who / what / by when", "Parking lot"];
+
+  const all = [...english.map((template) => ["en", template.file, template] as const), ...perLanguage.map(([language, file, template]) => [language, file, template] as const)];
+  it.each(all.filter(([, file]) => file !== welcome.file))("%s/%s: what is collected along the way comes last", async (_language, file, template) => {
+    const source = await english.find((candidate) => candidate.file === file)!.load();
+    const ids = collected.map((title) => frameItems(source.items).find((frame) => frame.text === title)?.id);
+    expect(ids).not.toContain(undefined);
+    const { items } = await template.load();
+    expect(frameOutline(items).slice(-3).map((entry) => entry.id)).toEqual(ids);
   });
 });
 

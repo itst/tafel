@@ -33,7 +33,8 @@
    "w": 1880,
    "h": 440,
    "text": "1 · Stakeholder (10 min)",
-   "color": "#eceff1"
+   "color": "#eceff1",
+   "order": 0
   },
   {
    "id": "3b9a7aca-17f7-43f3-a6cd-70fc2b06a2e9",
@@ -76,7 +77,8 @@
    "w": 920,
    "h": 620,
    "text": "Zufrieden halten: viel Macht, wenig Interesse",
-   "color": "#fffde7"
+   "color": "#fffde7",
+   "order": 1
   },
   {
    "id": "284f1662-87ff-421f-96e5-0dbddbf4824a",
@@ -97,7 +99,8 @@
    "w": 920,
    "h": 620,
    "text": "Eng einbinden: viel Macht, viel Interesse",
-   "color": "#ffebee"
+   "color": "#ffebee",
+   "order": 2
   },
   {
    "id": "93c9687a-d10c-43d6-83ed-2ead09275b36",
@@ -118,7 +121,8 @@
    "w": 920,
    "h": 620,
    "text": "Beobachten: wenig Macht, wenig Interesse",
-   "color": "#eceff1"
+   "color": "#eceff1",
+   "order": 3
   },
   {
    "id": "ac5854df-5d53-482e-8392-2addae8e3536",
@@ -139,7 +143,8 @@
    "w": 920,
    "h": 620,
    "text": "Informiert halten: wenig Macht, viel Interesse",
-   "color": "#e3f2fd"
+   "color": "#e3f2fd",
+   "order": 4
   },
   {
    "id": "9ae33feb-c030-43b1-a55b-36b1c41de392",
@@ -182,7 +187,8 @@
    "w": 920,
    "h": 600,
    "text": "Entscheidungen",
-   "color": "#e8f5e9"
+   "color": "#e8f5e9",
+   "order": 5
   },
   {
    "id": "353bfa1d-7598-43ef-af2f-16649d2a0d69",
@@ -203,7 +209,8 @@
    "w": 920,
    "h": 600,
    "text": "Maßnahmen: wer / was / bis wann",
-   "color": "#e8f5e9"
+   "color": "#e8f5e9",
+   "order": 6
   },
   {
    "id": "d903b082-dbf0-4262-98f5-1b459b182bd2",
@@ -224,7 +231,8 @@
    "w": 920,
    "h": 600,
    "text": "Themenspeicher",
-   "color": "#fff8e1"
+   "color": "#fff8e1",
+   "order": 7
   },
   {
    "id": "a82cb455-1697-4f26-ae29-715670294001",

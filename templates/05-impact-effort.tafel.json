@@ -33,7 +33,8 @@
    "w": 1880,
    "h": 440,
    "text": "Ideas",
-   "color": "#eceff1"
+   "color": "#eceff1",
+   "order": 0
   },
   {
    "id": "823ce851-a935-4de3-8dd2-098836b0dc9a",
@@ -65,7 +66,8 @@
    "w": 920,
    "h": 620,
    "text": "Quick wins: high impact, low effort",
-   "color": "#e8f5e9"
+   "color": "#e8f5e9",
+   "order": 1
   },
   {
    "id": "cffae4af-d858-45f8-a57d-eff23dece7e1",
@@ -86,7 +88,8 @@
    "w": 920,
    "h": 620,
    "text": "Big bets: high impact, high effort",
-   "color": "#e3f2fd"
+   "color": "#e3f2fd",
+   "order": 2
   },
   {
    "id": "3dc34646-9125-4658-8f24-b18bcea7da78",
@@ -107,7 +110,8 @@
    "w": 920,
    "h": 620,
    "text": "Fill-ins: low impact, low effort",
-   "color": "#fffde7"
+   "color": "#fffde7",
+   "order": 3
   },
   {
    "id": "82be053e-853e-445f-93c1-022450604b4c",
@@ -128,7 +132,8 @@
    "w": 920,
    "h": 620,
    "text": "Money pits: low impact, high effort",
-   "color": "#ffebee"
+   "color": "#ffebee",
+   "order": 4
   },
   {
    "id": "c58c38da-9947-4d4d-b9c2-ab0ce8ff1b49",
@@ -171,7 +176,8 @@
    "w": 920,
    "h": 590,
    "text": "Decisions",
-   "color": "#e8f5e9"
+   "color": "#e8f5e9",
+   "order": 5
   },
   {
    "id": "d1f3ce3a-2bba-43ad-9381-ca972eff836d",
@@ -192,7 +198,8 @@
    "w": 920,
    "h": 590,
    "text": "Actions: who / what / by when",
-   "color": "#e8f5e9"
+   "color": "#e8f5e9",
+   "order": 6
   },
   {
    "id": "af1a4159-cf0c-49ac-b795-dd0bfdb4f401",
@@ -213,7 +220,8 @@
    "w": 920,
    "h": 590,
    "text": "Parking lot",
-   "color": "#fff8e1"
+   "color": "#fff8e1",
+   "order": 7
   },
   {
    "id": "b6e0e333-627a-4f92-9a01-4090426188d3",

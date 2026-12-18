@@ -132,7 +132,8 @@
    "w": 1880,
    "h": 620,
    "text": "Release 1: the smallest journey that works end to end",
-   "color": "#e8f5e9"
+   "color": "#e8f5e9",
+   "order": 0
   },
   {
    "id": "70b61769-6eda-4d61-9d5b-7ed50d211bd4",
@@ -153,7 +154,8 @@
    "w": 1880,
    "h": 440,
    "text": "Release 2",
-   "color": "#eceff1"
+   "color": "#eceff1",
+   "order": 1
   },
   {
    "id": "93e1ea4c-39c1-4fd4-97ef-01129ca1b937",
@@ -174,7 +176,8 @@
    "w": 1880,
    "h": 440,
    "text": "Later",
-   "color": "#eceff1"
+   "color": "#eceff1",
+   "order": 2
   },
   {
    "id": "ce6c74f6-2234-4fc4-92ed-225bd88709c1",
@@ -195,7 +198,8 @@
    "w": 920,
    "h": 500,
    "text": "Decisions",
-   "color": "#e8f5e9"
+   "color": "#e8f5e9",
+   "order": 3
   },
   {
    "id": "9aa45825-bfd3-4455-b573-8d9e3105694b",
@@ -216,7 +220,8 @@
    "w": 920,
    "h": 500,
    "text": "Actions: who / what / by when",
-   "color": "#e8f5e9"
+   "color": "#e8f5e9",
+   "order": 4
   },
   {
    "id": "8041f553-473a-4394-85a6-c9d8f12c2b1e",
@@ -237,7 +242,8 @@
    "w": 920,
    "h": 500,
    "text": "Parking lot",
-   "color": "#fff8e1"
+   "color": "#fff8e1",
+   "order": 5
   },
   {
    "id": "9834d943-afad-4f8a-b3d1-23e0a002cb84",

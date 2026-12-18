@@ -33,7 +33,8 @@
    "w": 1880,
    "h": 880,
    "text": "1 · Fischgräte (20 min)",
-   "color": "#eceff1"
+   "color": "#eceff1",
+   "order": 0
   },
   {
    "id": "497bc836-50fc-4a63-bc6a-2093a83848c7",
@@ -142,7 +143,8 @@
    "w": 1880,
    "h": 260,
    "text": "2 · 5-mal Warum (15 min)",
-   "color": "#eceff1"
+   "color": "#eceff1",
+   "order": 1
   },
   {
    "id": "23c243ad-c259-41fe-b81b-19957b041f9d",
@@ -270,7 +272,8 @@
    "w": 1880,
    "h": 440,
    "text": "3 · Gegenmaßnahmen (10 min)",
-   "color": "#eceff1"
+   "color": "#eceff1",
+   "order": 2
   },
   {
    "id": "302e0634-8ee5-47a7-8cf8-16694bcf3c00",
@@ -291,7 +294,8 @@
    "w": 920,
    "h": 526,
    "text": "Entscheidungen",
-   "color": "#e8f5e9"
+   "color": "#e8f5e9",
+   "order": 3
   },
   {
    "id": "b925ddba-5a59-4a63-ad18-3d4012299c9c",
@@ -312,7 +316,8 @@
    "w": 920,
    "h": 526,
    "text": "Maßnahmen: wer / was / bis wann",
-   "color": "#e8f5e9"
+   "color": "#e8f5e9",
+   "order": 4
   },
   {
    "id": "975ad85f-96b2-40d0-b0bd-48f575eedf6b",
@@ -333,7 +338,8 @@
    "w": 920,
    "h": 526,
    "text": "Themenspeicher",
-   "color": "#fff8e1"
+   "color": "#fff8e1",
+   "order": 5
   },
   {
    "id": "8cd5d640-77b7-4088-a3f9-b2be065b0d13",

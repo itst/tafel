@@ -11,6 +11,8 @@ const MAX_BODY_BYTES = 512 * 1024;
 const MAX_RECEIVED_BYTES = 16 * 1024 * 1024;
 const TOO_LARGE = "The request is too large: a board may have at most 256 KB. Use fewer items or shorter paths.";
 const MAX_RUNNING = 100;
+/** Of those, how many one address may have running: hosted assistants share a few addresses, but none needs them all. */
+const MAX_RUNNING_PER_ADDRESS = 25;
 const BODY_TIMEOUT_MS = 30_000;
 const PARSE_ERROR = -32700;
 
@@ -193,11 +195,16 @@ function parsed(text: string): { message: unknown } | undefined {
   }
 }
 
-/** Answers requests to `/mcp`. Any domain may lead to it, but browsers are refused unless they come from `address`, so no other website can have one send requests. */
-export function mcpEndpoint(options: Options): (request: IncomingMessage, response: ServerResponse) => Promise<void> {
+/**
+ * Answers requests to `/mcp`. Any domain may lead to it, but browsers are refused unless they come from `address`, so
+ * no other website can have one send requests. `client` is the address a request came from: one address cannot take
+ * all the requests that may run at once, e.g. by sending bodies slowly.
+ */
+export function mcpEndpoint(options: Options): (request: IncomingMessage, response: ServerResponse, client: string) => Promise<void> {
   const server = tools(options);
   const host = hostname(options.address);
   let running = 0;
+  const runningFrom = new Map<string, number>();
 
   async function respond(request: IncomingMessage, response: ServerResponse): Promise<void> {
     const send = (status: number, body?: object, headers: Record<string, string> = {}): void => {
@@ -215,10 +222,17 @@ export function mcpEndpoint(options: Options): (request: IncomingMessage, respon
     send(status, result);
   }
 
-  return async (request, response) => {
-    if (running >= MAX_RUNNING) return void response.writeHead(503, { "retry-after": "5", connection: "close" }).end();
+  return async (request, response, client) => {
+    const own = runningFrom.get(client) ?? 0;
+    if (running >= MAX_RUNNING || own >= MAX_RUNNING_PER_ADDRESS) return void response.writeHead(503, { "retry-after": "5", connection: "close" }).end();
     running++;
-    response.once("close", () => running--);
+    runningFrom.set(client, own + 1);
+    response.once("close", () => {
+      running--;
+      const left = (runningFrom.get(client) ?? 1) - 1;
+      if (left > 0) runningFrom.set(client, left);
+      else runningFrom.delete(client);
+    });
     await respond(request, response);
   };
 }

@@ -1082,7 +1082,7 @@ async function respond(request: IncomingMessage, response: ServerResponse): Prom
     );
     return;
   }
-  if (assistants && MCP_PATH.test(path)) return assistants.respond(request, response);
+  if (assistants && MCP_PATH.test(path)) return assistants.respond(request, response, clientAddress(request));
   const draft = assistants && DRAFT_PATH.exec(path);
   if (reading && draft) {
     const sealed = await assistants?.drafts.sealed(draft[1]);

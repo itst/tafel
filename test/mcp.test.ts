@@ -196,19 +196,42 @@ describe("MCP endpoint", () => {
     }
   });
 
-  it("answers 503 to the 101st request at once, and works again after", async () => {
-    const half = `POST /mcp HTTP/1.1\r\nHost: 127.0.0.1\r\nContent-Type: application/json\r\nContent-Length: 1000\r\n\r\n{`;
-    const sockets: Socket[] = [];
-    for (let i = 0; i < 100; i++) {
-      const socket = openSocket(relay.port, "127.0.0.1");
-      socket.on("error", () => undefined);
-      await new Promise<void>((sent) => socket.write(half, () => sent()));
-      sockets.push(socket);
-    }
-    const ping = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" });
-    await expect.poll(async () => (await fetch(url(), { method: "POST", body: ping })).status).toBe(503);
-    for (const socket of sockets) socket.destroy();
-    await expect.poll(async () => (await fetch(url(), { method: "POST", body: ping })).status).toBe(200);
+  describe("too many requests at once", () => {
+    let proxied: Relay;
+    beforeAll(async () => {
+      proxied = await startRelay({ env: { MCP: "on", PUBLIC_URL: ADDRESS, TRUST_PROXY: "1" } });
+    });
+    afterAll(() => proxied.stop());
+
+    /** Starts `count` requests from `address` and leaves each without the rest of its body. */
+    const unfinished = async (count: number, address: (index: number) => string): Promise<Socket[]> => {
+      const sockets: Socket[] = [];
+      for (let i = 0; i < count; i++) {
+        const half = `POST /mcp HTTP/1.1\r\nHost: 127.0.0.1\r\nX-Forwarded-For: ${address(i)}\r\nContent-Type: application/json\r\nContent-Length: 1000\r\n\r\n{`;
+        const socket = openSocket(proxied.port, "127.0.0.1");
+        socket.on("error", () => undefined);
+        await new Promise<void>((sent) => socket.write(half, () => sent()));
+        sockets.push(socket);
+      }
+      return sockets;
+    };
+    const ping = async (address: string): Promise<number> =>
+      (await fetch(url("mcp", proxied), { method: "POST", headers: { "x-forwarded-for": address }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }) })).status;
+
+    it("answers 503 to the 101st request at once, and works again after", async () => {
+      const sockets = await unfinished(100, (index) => `198.51.100.${index % 5}`);
+      await expect.poll(() => ping("203.0.113.9")).toBe(503);
+      for (const socket of sockets) socket.destroy();
+      await expect.poll(() => ping("203.0.113.9")).toBe(200);
+    });
+
+    it("answers 503 to the 26th request of one address, while others are still served", async () => {
+      const sockets = await unfinished(25, () => "198.51.100.7");
+      await expect.poll(() => ping("198.51.100.7")).toBe(503);
+      expect(await ping("203.0.113.9")).toBe(200);
+      for (const socket of sockets) socket.destroy();
+      await expect.poll(() => ping("198.51.100.7")).toBe(200);
+    });
   });
 
   it("logs neither id, key nor text", async () => {

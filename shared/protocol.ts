@@ -14,6 +14,13 @@ export const MAX_BOARD_BYTES = 50 * 1024 * 1024;
  */
 export const MAX_MESSAGE_BYTES = 2 * MAX_BOARD_BYTES;
 
+/**
+ * The longest presence message the relay takes, in characters of its `data`; it closes a connection that sends more. A real one (name, color,
+ * cursor, timer, sealed and base64-encoded) has a few hundred. The relay holds each client's last one in memory and
+ * puts all of them into every welcome, outside the board's size limit.
+ */
+export const MAX_PRESENCE_BYTES = 16 * 1024;
+
 /** One stored log entry: `data` is base64 of `iv || AES-GCM ciphertext` of a Yjs update. */
 export type Entry = { seq: number; data: string };
 

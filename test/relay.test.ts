@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import WebSocket from "ws";
+import { MAX_PRESENCE_BYTES } from "../shared/protocol";
 import { boardId, connect, slowProxy, startRelay, verifierOf, writeBoard, type RawClient, type Relay } from "./relay";
 
 let relay: Relay;
@@ -1357,5 +1358,79 @@ describe("malformed input from anyone", () => {
   it("refuses an upgrade request whose path is no address and keeps running", async () => {
     await exchange(upgrade("//"));
     expect(await answers()).toBe(200);
+  });
+});
+
+describe("what a participant may send", () => {
+  const joinBoard = (id: string) => connect(relay.port, { board: id, verifier: verifierOf("secret") });
+
+  it("closes a connection that sends presence larger than any real one, and passes none of it on", async () => {
+    const id = boardId();
+    await writeBoard(relay.dataDir, id, "secret", "");
+    const sender = await joinBoard(id);
+    const reader = await joinBoard(id);
+    await sender.next();
+    await reader.next();
+    sender.send({ t: "awareness", data: "small" });
+    expect(await reader.next()).toEqual({ t: "awareness", data: "small" });
+    sender.send({ t: "awareness", data: "x".repeat(MAX_PRESENCE_BYTES + 1) });
+    await sender.closed;
+    expect(await reader.next()).toEqual({ t: "leave", client: 1 });
+    const late = await joinBoard(id);
+    expect((await late.next()).awareness).toEqual([]);
+    reader.socket.close();
+    late.socket.close();
+  });
+
+  it("ignores a compaction up to a position that is no whole number", async () => {
+    const id = boardId();
+    await writeBoard(relay.dataDir, id, "secret", "");
+    const client = await joinBoard(id);
+    await client.next();
+    for (let seq = 1; seq <= 2; seq++) client.send({ t: "update", data: `data-${seq}` });
+    client.send({ t: "compact", upTo: 1.5, data: "snapshot" });
+    client.send({ t: "update", data: "data-3" });
+    for (let seq = 1; seq <= 3; seq++) expect(await client.next()).toEqual({ t: "ack", seq });
+    const reader = await joinBoard(id);
+    expect((await reader.next()).entries).toEqual([1, 2, 3].map((seq) => ({ seq, data: `data-${seq}` })));
+    client.socket.close();
+    reader.socket.close();
+  });
+});
+
+describe("a wrong password", () => {
+  it("is turned away before the board's log is read", async () => {
+    const id = boardId();
+    await writeBoard(relay.dataDir, id, "secret", "");
+    const log = join(relay.dataDir, `${id}.log`);
+    await rm(log);
+    await mkdir(log);
+    expect(await answerTo(relay.port, { board: id, verifier: verifierOf("wrong") })).toBe("denied");
+  });
+
+  it("is still turned away while the board is open", async () => {
+    const id = boardId();
+    await writeBoard(relay.dataDir, id, "secret", "");
+    const member = await connect(relay.port, { board: id, verifier: verifierOf("secret") });
+    await member.next();
+    expect(await answerTo(relay.port, { board: id, verifier: verifierOf("wrong") })).toBe("denied");
+    member.socket.close();
+  });
+});
+
+describe("a request that fails", () => {
+  it("is logged without the id of a draft in its address", async () => {
+    const dist = await mkdtemp(join(tmpdir(), "tafel-dist-"));
+    const bare = await startRelay({ distDir: dist });
+    try {
+      const response = await fetch(`http://127.0.0.1:${bare.port}/drafts/0123456789abcdef/?also=secret`);
+      expect(response.status).toBe(500);
+      await expect.poll(() => bare.output()).toContain("/drafts/…");
+      expect(bare.output()).not.toContain("0123456789abcdef");
+      expect(bare.output()).not.toContain("secret");
+    } finally {
+      await bare.stop();
+      await rm(dist, { recursive: true, force: true });
+    }
   });
 });

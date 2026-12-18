@@ -4,7 +4,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { WebSocketServer, type RawData, type WebSocket } from "ws";
-import { BOARD_ID, MAX_MESSAGE_BYTES, MAX_NOTICE, parseVersion, webAddress, type ClientMessage, type Entry, type ServerMessage, type Version } from "../shared/protocol.ts";
+import { BOARD_ID, MAX_MESSAGE_BYTES, MAX_NOTICE, MAX_PRESENCE_BYTES, parseVersion, webAddress, type ClientMessage, type Entry, type ServerMessage, type Version } from "../shared/protocol.ts";
 import { openDraftStore } from "./draftStore.ts";
 import { exampleDirs, loadExamples } from "./examples.ts";
 import { findFonts, findHandwriting, type Fonts } from "./fonts.ts";
@@ -728,12 +728,16 @@ function handleConnection(socket: WebSocket, request: IncomingMessage): void {
         break;
       }
       case "awareness":
+        if (String(message.data).length > MAX_PRESENCE_BYTES) {
+          socket.close(1009, "presence too large");
+          break;
+        }
         client.awareness = String(message.data);
         broadcast(room, client, { t: "awareness", data: client.awareness });
         break;
       case "compact": {
         const upTo = Number(message.upTo);
-        if (!(upTo > 0 && upTo <= room.lastSeq)) break;
+        if (!(Number.isInteger(upTo) && upTo > 0 && upTo <= room.lastSeq)) break;
         room.entries = [{ seq: upTo, data: String(message.data) }, ...room.entries.filter((entry) => entry.seq > upTo)];
         room.bytes = room.entries.reduce((sum, entry) => sum + entry.data.length, 0);
         rewriteLog(room);
@@ -774,6 +778,11 @@ async function authenticate(
 ): Promise<Login | undefined> {
   if (!BOARD_ID.test(String(hello.board)) || typeof hello.verifier !== "string") return refuse(socket, "denied");
   if (loginLimited(address, hello.board)) return refuse(socket, "limited");
+  if (!rooms.has(hello.board) && (await storedWithAnotherPassword(hello.board, hashVerifier(hello.verifier)))) {
+    if (loginLimited(address, hello.board)) return refuse(socket, "limited");
+    recordWrongPassword(address, hello.board);
+    return refuse(socket, "denied");
+  }
   if (takingDown.has(hello.board)) return refuse(socket, "missing");
   const slot = enterSlot(hello.board);
   let room: Room | undefined;
@@ -783,6 +792,22 @@ async function authenticate(
     if (!room) void leaveSlot(hello.board, slot);
   }
   return room && { room, slot };
+}
+
+/**
+ * Whether a board that is not in memory is stored with another password than the one hashed to `verifierHash`, going
+ * by its small metadata file alone: a wrong password must not make the relay read a log of hundreds of megabytes.
+ * False when in doubt (no board, unreadable metadata), so `checkLogin` decides as before; it checks the password again.
+ */
+async function storedWithAnotherPassword(id: string, verifierHash: Buffer): Promise<boolean> {
+  try {
+    const meta: { verifierHash?: unknown } = JSON.parse(await readFile(metaPath(id), "utf8"));
+    if (typeof meta.verifierHash !== "string") return false;
+    const stored = Buffer.from(meta.verifierHash, "hex");
+    return stored.length !== verifierHash.length || !timingSafeEqual(stored, verifierHash);
+  } catch {
+    return false;
+  }
 }
 
 /** The room `hello` may join. Failures are counted again after loading, since many logins can wait for one load. */
@@ -1034,9 +1059,15 @@ async function openToAssistants() {
 }
 const assistants = await openToAssistants();
 
+/** The path of a request as the log may show it: without its query, and without what follows `drafts/`, a draft's id. */
+function loggedPath(url = "/"): string {
+  if (!URL.canParse(url, "http://localhost")) return "an address that is none";
+  return new URL(url, "http://localhost").pathname.replace(/\/drafts\/.*$/, "/drafts/…");
+}
+
 const server = createServer((request, response) =>
   respond(request, response).catch((error: unknown) => {
-    console.error(`Tafel: request for ${request.url} failed`, error);
+    console.error(`Tafel: request for ${loggedPath(request.url)} failed`, error);
     if (!response.headersSent) response.writeHead(500, BASE_HEADERS);
     response.end();
   }),

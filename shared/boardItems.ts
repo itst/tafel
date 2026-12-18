@@ -400,3 +400,20 @@ export function boardName(value: unknown, fallback: string): string {
   return typeof value === "string" && value.trim() ? value.trim().slice(0, MAX_NAME) : fallback;
 }
 
+
+type FieldsOf<K extends Item["kind"]> = { [F in keyof Required<Extract<Item, { kind: K }>>]: true };
+const BOXED = { id: true, x: true, y: true, w: true, h: true, angle: true, locked: true, group: true } as const;
+const LABELLED = { text: true, color: true, fontSize: true, font: true, typeface: true, runs: true } as const;
+const OUTLINED = { lineColor: true, lineWidth: true, lineStyle: true } as const;
+
+/** Every field of every kind of item; a new kind or field does not compile until it is added here. */
+export const ITEM_FIELDS: { [K in Item["kind"]]: FieldsOf<K> } = {
+  sticky: { kind: true, ...BOXED, ...LABELLED },
+  text: { kind: true, ...BOXED, ...LABELLED },
+  shape: { kind: true, shape: true, ...BOXED, ...LABELLED, ...OUTLINED, fillOpacity: true },
+  frame: { kind: true, ...BOXED, text: true, color: true, ...OUTLINED, fillOpacity: true },
+  ink: { kind: true, ...BOXED, path: true, vw: true, vh: true, color: true, width: true },
+  image: { kind: true, ...BOXED, src: true },
+  icon: { kind: true, ...BOXED, path: true, evenOddPath: true, vx: true, vy: true, vw: true, vh: true, color: true },
+  connector: { kind: true, id: true, from: true, to: true, color: true, locked: true, route: true, ends: true, label: true, runs: true, labelAt: true },
+};

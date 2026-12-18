@@ -15,7 +15,7 @@ const LINK = /http:\/\/127\.0\.0\.1\/tafel\/#draft=\S+/;
 
 let relay: Relay;
 beforeAll(async () => {
-  relay = await startRelay({ env: { MCP_ADDRESS: ADDRESS } });
+  relay = await startRelay({ env: { MCP: "on", PUBLIC_URL: ADDRESS } });
 });
 afterAll(() => relay.stop());
 
@@ -61,8 +61,8 @@ const statusWith = (headers: Record<string, string>): Promise<number | undefined
   });
 
 describe("switching MCP on and off", () => {
-  it("is off without MCP_ADDRESS, and then keeps no drafts", async () => {
-    const off = await startRelay();
+  it.each<Record<string, string>>([{}, { MCP: "off" }])("is off with %j, whatever PUBLIC_URL says, and then keeps no drafts", async (env) => {
+    const off = await startRelay({ env: { PUBLIC_URL: ADDRESS, ...env } });
     try {
       const drafts = join(off.dataDir, "drafts");
       await mkdir(drafts);
@@ -76,8 +76,13 @@ describe("switching MCP on and off", () => {
     }
   });
 
-  it.each(["tafel.example.org", "ftp://example.org/", ""])("refuses to start with MCP_ADDRESS=%j", async (address) => {
-    await expect(startRelay({ env: { MCP_ADDRESS: address } })).rejects.toThrow(/MCP_ADDRESS/);
+  it.each(["tafel.example.org", "ftp://example.org/", ""])("refuses to start with PUBLIC_URL=%j", async (address) => {
+    await expect(startRelay({ env: { PUBLIC_URL: address } })).rejects.toThrow(/PUBLIC_URL must be/);
+  });
+
+  it("refuses to start with MCP on but no PUBLIC_URL, and with another value for MCP", async () => {
+    await expect(startRelay({ env: { MCP: "on" } })).rejects.toThrow(/MCP=on needs PUBLIC_URL/);
+    await expect(startRelay({ env: { MCP: "https://example.org/", PUBLIC_URL: ADDRESS } })).rejects.toThrow(/MCP must be "on" or "off"/);
   });
 });
 
@@ -103,7 +108,7 @@ describe("MCP endpoint", () => {
     expect((await call("read_guide")).text).toContain("# How to write a Tafel board");
   });
 
-  it("creates a draft whose link starts with MCP_ADDRESS and opens with its key", async () => {
+  it("creates a draft whose link starts with PUBLIC_URL and opens with its key", async () => {
     const { ref } = await createDraft();
     const response = await sealedDraft(ref);
     expect(response.headers.get("cache-control")).toBe("no-store");
@@ -166,18 +171,23 @@ describe("MCP endpoint", () => {
     for (const id of ["nope", "../guide", "__proto__", undefined]) expect((await call("read_example", { id })).isError).toBe(true);
   });
 
-  it("answers 413 above 512 KB, 400 to what is not JSON, 403 for a foreign Host or Origin, and goes on working", async () => {
+  it("answers 413 above 512 KB, 400 to what is not JSON, 403 for a foreign Origin, and goes on working", async () => {
     for (const size of [600 * 1024, 5 * 1024 * 1024]) {
       const tooLarge = await post("x".repeat(size));
       expect(tooLarge.status).toBe(413);
       expect(tooLarge.json.error.message).toMatch(/at most 256 KB/);
     }
     expect((await post("{")).status).toBe(400);
-    expect(await statusWith({ host: "evil.example" })).toBe(403);
     expect(await statusWith({ origin: "https://evil.example" })).toBe(403);
     expect(await statusWith({ origin: "null" })).toBe(403);
     expect(await statusWith({ origin: `http://127.0.0.1:${relay.port}` })).toBe(200);
     expect((await fetch(url())).status).toBe(405);
+  });
+
+  it("answers at every domain that leads to it, with links to PUBLIC_URL", async () => {
+    expect(await statusWith({ host: "other.example" })).toBe(200);
+    expect(await statusWith({ host: "evil.example", origin: "https://evil.example" })).toBe(403);
+    expect((await createDraft()).link.startsWith(ADDRESS)).toBe(true);
   });
 
   it("asks nobody to sign in", async () => {

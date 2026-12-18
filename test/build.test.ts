@@ -84,7 +84,7 @@ describe("relay bundle", () => {
   });
 
   it("brings the guide and the examples for AI assistants along", async () => {
-    const open = await startRelay({ server: join(first!.dir, "server.js"), env: { MCP_ADDRESS: "http://127.0.0.1/" } });
+    const open = await startRelay({ server: join(first!.dir, "server.js"), env: { MCP: "on", PUBLIC_URL: "http://127.0.0.1/" } });
     try {
       const call = async (name: string, args: object = {}): Promise<string> => {
         const body = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } });

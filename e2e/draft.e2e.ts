@@ -7,7 +7,7 @@ import { addNote, addressOf, openBoard, phone, reload, storedItems, visit } from
 
 let relay: Relay;
 test.beforeAll(async () => {
-  relay = await startRelay({ server: resolve(import.meta.dirname, "../dist/server.js"), env: { MCP_ADDRESS: "http://127.0.0.1/" } });
+  relay = await startRelay({ server: resolve(import.meta.dirname, "../dist/server.js"), env: { MCP: "on", PUBLIC_URL: "http://127.0.0.1/" } });
 });
 test.afterAll(() => relay.stop());
 

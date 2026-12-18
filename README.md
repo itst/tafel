@@ -46,7 +46,7 @@ A Tafel server can offer an MCP endpoint. Connect your assistant to it and ask, 
 claude mcp add --transport http tafel https://example.com/tafel/mcp
 ```
 
-It is off until whoever runs the server sets `MCP_ADDRESS`. See [With an AI assistant](https://itst.github.io/tafel/build/with-an-assistant) and [Boards from AI assistants](https://itst.github.io/tafel/hosting/assistants).
+It is off until whoever runs the server sets `MCP=on` and `PUBLIC_URL`. See [With an AI assistant](https://itst.github.io/tafel/build/with-an-assistant) and [Boards from AI assistants](https://itst.github.io/tafel/hosting/assistants).
 
 ## Host it for your team
 

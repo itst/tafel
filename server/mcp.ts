@@ -193,7 +193,7 @@ function parsed(text: string): { message: unknown } | undefined {
   }
 }
 
-/** Answers requests to `/mcp`. Only requests for the host of `address` are taken, so no other website can have a browser send some. */
+/** Answers requests to `/mcp`. Any domain may lead to it, but browsers are refused unless they come from `address`, so no other website can have one send requests. */
 export function mcpEndpoint(options: Options): (request: IncomingMessage, response: ServerResponse) => Promise<void> {
   const server = tools(options);
   const host = hostname(options.address);
@@ -205,7 +205,7 @@ export function mcpEndpoint(options: Options): (request: IncomingMessage, respon
       response.end(body && JSON.stringify(body));
     };
     const { origin } = request.headers;
-    if (hostname(`http://${request.headers.host}`) !== host || (origin !== undefined && hostname(origin) !== host)) return send(403);
+    if (origin !== undefined && hostname(origin) !== host) return send(403);
     if (request.method !== "POST") return send(405, undefined, { allow: "POST" });
     const body = await readBody(request);
     if (body === 413) return send(413, failure(413, INVALID_REQUEST, TOO_LARGE).body, { connection: "close" });

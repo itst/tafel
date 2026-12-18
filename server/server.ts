@@ -141,12 +141,18 @@ if (process.env.PRIVACY_URL && !PRIVACY_URL) {
   throw new Error(`PRIVACY_URL must be a full address such as https://example.org/privacy.html, got "${process.env.PRIVACY_URL}"`);
 }
 /**
- * This relay's public address. Set, it lets AI assistants prepare boards over `/mcp` (Model Context Protocol) and is
- * the start of the links they get; unset, neither `/mcp` nor `drafts/` exists.
+ * The address at which people open this Tafel, the start of every link the relay hands out. It cannot find it out
+ * itself: behind a proxy it sees neither the path nor which of several domains boards should open at.
  */
-const MCP_ADDRESS = webAddress(process.env.MCP_ADDRESS)?.replace(/[?#].*$/, "").replace(/\/*$/, "/");
-if (process.env.MCP_ADDRESS !== undefined && !MCP_ADDRESS) {
-  throw new Error(`MCP_ADDRESS must be the full address of this Tafel such as https://example.org/tafel/, got "${process.env.MCP_ADDRESS}"`);
+const PUBLIC_URL = webAddress(process.env.PUBLIC_URL)?.replace(/[?#].*$/, "").replace(/\/*$/, "/");
+if (process.env.PUBLIC_URL !== undefined && !PUBLIC_URL) {
+  throw new Error(`PUBLIC_URL must be the full address at which people open Tafel, such as https://example.org/tafel/, got "${process.env.PUBLIC_URL}"`);
+}
+/** "on" lets AI assistants prepare boards over `/mcp` (Model Context Protocol); otherwise neither `/mcp` nor `drafts/` exists. */
+const MCP = process.env.MCP ?? "off";
+if (MCP !== "on" && MCP !== "off") throw new Error(`MCP must be "on" or "off", got "${MCP}"`);
+if (MCP === "on" && !PUBLIC_URL) {
+  throw new Error("MCP=on needs PUBLIC_URL, the address at which people open Tafel, such as https://example.org/tafel/, for the links to the boards");
 }
 const DRAFTS_DIR = join(DATA_DIR, "drafts");
 /** Not where clients look up how to sign in, which may end in `/mcp` too: a 404 there tells them that nobody has to. */
@@ -1014,9 +1020,9 @@ await mkdir(DATA_DIR, { recursive: true });
 await checkDisk();
 setInterval(() => void checkDisk(), DISK_CHECK_MS).unref();
 
-/** What AI assistants reach, if `MCP_ADDRESS` is set. Otherwise drafts from a time when it was are deleted, since they were promised to expire. */
+/** What AI assistants reach, if `MCP` is on. Otherwise drafts from a time when it was are deleted, since they were promised to expire. */
 async function openToAssistants() {
-  if (!MCP_ADDRESS) {
+  if (MCP === "off" || !PUBLIC_URL) {
     await rm(DRAFTS_DIR, { recursive: true, force: true });
     return undefined;
   }
@@ -1024,7 +1030,7 @@ async function openToAssistants() {
   await drafts.prune();
   const examples = await loadExamples(exampleDirs(import.meta.dirname));
   const { label, build } = await liveVersion();
-  return { drafts, respond: mcpEndpoint({ address: MCP_ADDRESS, drafts, examples, version: label ?? build ?? "unknown" }) };
+  return { drafts, respond: mcpEndpoint({ address: PUBLIC_URL, drafts, examples, version: label ?? build ?? "unknown" }) };
 }
 const assistants = await openToAssistants();
 

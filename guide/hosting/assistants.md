@@ -6,19 +6,18 @@ This is off until you switch it on. Tafel itself calls no AI service, and nothin
 
 ## Switch it on
 
-Set `MCP_ADDRESS` in `/etc/tafel.env` to the address at which people open Tafel, and restart the relay:
+Add these two lines to `/etc/tafel.env` and restart the relay:
 
 ```sh
-MCP_ADDRESS=https://example.com/tafel/
+PUBLIC_URL=https://example.com/tafel/
+MCP=on
 ```
 
-Assistants then connect to `https://example.com/tafel/mcp`. A reverse proxy that already passes everything under `/tafel/` to the relay needs no change.
+`PUBLIC_URL` is the address at which people open Tafel. The links that assistants hand out begin with it. Use an `https://` address, since browsers open these boards only over HTTPS, as they do shared ones.
 
-- The address must be complete, or the relay refuses to start. The links that assistants hand out begin with it.
-- Use an `https://` address. Browsers open these boards only over HTTPS, as they do shared ones.
-- The relay answers only requests for this host. If `/mcp` answers 403, the proxy does not pass on the `Host` line; see [Behind nginx](./nginx).
+Assistants connect to the same address plus `mcp`: `https://example.com/tafel/mcp`. To try it, connect one and ask it for a small board.
 
-To try it, connect an assistant and ask it for a small board.
+If several domains lead to your server, assistants can connect at each of them. The links always begin with `PUBLIC_URL`, because browsers keep boards separately for each domain.
 
 ## Who can use it
 
@@ -50,4 +49,4 @@ When less than `MIN_FREE_BYTES` is free, no drafts are stored. Someone can use u
 
 ## Switch it off
 
-Remove `MCP_ADDRESS` and restart the relay. It deletes all drafts as it starts, and `/mcp` no longer exists. Boards that people have opened or shared stay as they are.
+Remove `MCP=on` and restart the relay. It deletes all drafts as it starts, and `/mcp` no longer exists. Boards that people have opened or shared stay as they are.

@@ -6,19 +6,18 @@ Das ist ausgeschaltet, bis du es einschaltest. Tafel selbst ruft keinen KI-Diens
 
 ## Einschalten
 
-Setze `MCP_ADDRESS` in `/etc/tafel.env` auf die Adresse, unter der die Leute Tafel öffnen, und starte das Relay neu:
+Füge diese zwei Zeilen in `/etc/tafel.env` ein und starte das Relay neu:
 
 ```sh
-MCP_ADDRESS=https://example.com/tafel/
+PUBLIC_URL=https://example.com/tafel/
+MCP=on
 ```
 
-Assistenten verbinden sich dann mit `https://example.com/tafel/mcp`. Ein Reverse Proxy, der schon alles unter `/tafel/` an das Relay weitergibt, braucht keine Änderung.
+`PUBLIC_URL` ist die Adresse, unter der die Leute Tafel öffnen. Mit ihr beginnen die Links, die Assistenten ausgeben. Nimm eine Adresse mit `https://`, denn Browser öffnen diese Boards nur über HTTPS, genau wie geteilte.
 
-- Die Adresse muss vollständig sein, sonst startet das Relay nicht. Die Links, die Assistenten ausgeben, beginnen mit ihr.
-- Nimm eine Adresse mit `https://`. Browser öffnen diese Boards nur über HTTPS, genau wie geteilte.
-- Das Relay beantwortet nur Anfragen für diesen Host. Antwortet `/mcp` mit 403, gibt der Proxy die Zeile `Host` nicht weiter; siehe [Hinter nginx](./nginx).
+Assistenten verbinden sich mit derselben Adresse plus `mcp`: `https://example.com/tafel/mcp`. Zum Ausprobieren verbinde einen und bitte ihn um ein kleines Board.
 
-Zum Ausprobieren verbinde einen Assistenten und bitte ihn um ein kleines Board.
+Führen mehrere Domains zu deinem Server, können sich Assistenten über jede davon verbinden. Die Links beginnen immer mit `PUBLIC_URL`, weil Browser Boards für jede Domain getrennt aufbewahren.
 
 ## Wer es nutzen kann
 
@@ -50,4 +49,4 @@ Ist weniger als `MIN_FREE_BYTES` frei, werden keine Entwürfe gespeichert. Jeman
 
 ## Ausschalten
 
-Entferne `MCP_ADDRESS` und starte das Relay neu. Beim Start löscht es alle Entwürfe, und `/mcp` gibt es nicht mehr. Boards, die Leute geöffnet oder geteilt haben, bleiben, wie sie sind.
+Entferne `MCP=on` und starte das Relay neu. Beim Start löscht es alle Entwürfe, und `/mcp` gibt es nicht mehr. Boards, die Leute geöffnet oder geteilt haben, bleiben, wie sie sind.

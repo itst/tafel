@@ -1,7 +1,7 @@
 import type { FrameEntry } from "./frameIndex";
 import { t } from "./i18n";
 
-/** Within this distance (px) of the list's upper or lower edge, a drag scrolls it. */
+/** Within this distance (px) of the list's upper or lower edge, a drag toward that edge scrolls it. */
 const SCROLL_EDGE = 24;
 const SCROLL_STEP = 8;
 
@@ -75,7 +75,9 @@ export function setupFrameOrder(list: HTMLOListElement, host: FrameOrderHost): {
 
     const scrollAtEdge = (): void => {
       const { top, bottom } = list.getBoundingClientRect();
-      const step = pointerY < top + SCROLL_EDGE ? -SCROLL_STEP : pointerY > bottom - SCROLL_EDGE ? SCROLL_STEP : 0;
+      const up = pointerY < top + SCROLL_EDGE && pointerY < press.clientY;
+      const down = pointerY > bottom - SCROLL_EDGE && pointerY > press.clientY;
+      const step = up ? -SCROLL_STEP : down ? SCROLL_STEP : 0;
       if (moved && step !== 0) {
         list.scrollTop += step;
         aim();

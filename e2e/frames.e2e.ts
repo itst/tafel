@@ -170,6 +170,25 @@ test.describe("in a low window", () => {
     await page.mouse.up();
     await expect(titles(page).last()).toHaveText(QUESTION);
   });
+
+  test("a drag from the last visible entry upward does not scroll the list down", async ({ page }) => {
+    await openBrainstorm(page);
+    const list = page.locator("#frames-list");
+    const area = (await list.boundingBox())!;
+    const bottom = area.y + area.height;
+    const rows = await page.locator("#frames-list li").evaluateAll((items) => items.map((item) => item.getBoundingClientRect().top));
+    const last = rows.findLastIndex((top) => top < bottom - 14);
+    const handle = page.locator("#frames-list .frame-handle").nth(last);
+    const x = (await handle.boundingBox())!.x + 8;
+    await page.mouse.move(x, bottom - 8);
+    await page.mouse.down();
+    await page.mouse.move(x, bottom - 14, { steps: 3 });
+    await expect(page.locator(".frame-drop")).toBeAttached();
+    await page.waitForTimeout(300);
+    expect(await list.evaluate((el) => el.scrollTop)).toBe(0);
+    await page.keyboard.press("Escape");
+    await page.mouse.up();
+  });
 });
 
 test("a finger sorts by the handle and scrolls elsewhere", async ({ browser, browserName }) => {

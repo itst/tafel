@@ -11,8 +11,9 @@ const SERVER = resolve(import.meta.dirname, "../server/server.ts");
 /**
  * Loaded into every relay started here: it exits once the process that started it is gone, however that ended, as the
  * channel between the two closes then. Without it, the relays of an aborted test run would go on forever. It kills itself
- * because `process.exit()` first waits for work Node does in the background: with `NODE_USE_SYSTEM_CA=1` on a Mac it
- * reads the keychain at startup, which takes seconds while many relays start at once.
+ * because `process.exit()` first waits for work Node does in the background. For the same reason relays start without
+ * `NODE_USE_SYSTEM_CA`: on a Mac it reads the keychain, which takes seconds while many start at once, and a relay that
+ * refuses to start would exit only after that.
  */
 const STOP_WITH_PARENT = `data:text/javascript,${encodeURIComponent('process.once("disconnect", () => process.kill(process.pid, "SIGKILL"));')}`;
 
@@ -58,7 +59,7 @@ async function spawnRelayProcess(
   server: string = SERVER,
 ): Promise<{ port: number; output: () => string; kill: () => Promise<void> }> {
   const child: ChildProcess = spawn(process.execPath, ["--import", STOP_WITH_PARENT, server], {
-    env: { ...process.env, PORT: "0", HOST: "127.0.0.1", DATA_DIR: dir, ...(distDir ? { DIST_DIR: distDir } : {}), ...env },
+    env: { ...process.env, NODE_USE_SYSTEM_CA: "0", PORT: "0", HOST: "127.0.0.1", DATA_DIR: dir, ...(distDir ? { DIST_DIR: distDir } : {}), ...env },
     stdio: ["ignore", "pipe", "pipe", "ipc"],
   });
   let output = "";

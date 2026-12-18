@@ -5,7 +5,10 @@ import { existsSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { WebSocketServer, type RawData, type WebSocket } from "ws";
 import { BOARD_ID, MAX_MESSAGE_BYTES, MAX_NOTICE, parseVersion, webAddress, type ClientMessage, type Entry, type ServerMessage, type Version } from "../shared/protocol.ts";
+import { openDraftStore } from "./draftStore.ts";
+import { exampleDirs, loadExamples } from "./examples.ts";
 import { findFonts, findHandwriting, type Fonts } from "./fonts.ts";
+import { mcpEndpoint } from "./mcp.ts";
 
 const PORT = Number(process.env.PORT ?? 8787);
 const HOST = process.env.HOST ?? "127.0.0.1";
@@ -137,6 +140,16 @@ const PRIVACY_URL = webAddress(process.env.PRIVACY_URL);
 if (process.env.PRIVACY_URL && !PRIVACY_URL) {
   throw new Error(`PRIVACY_URL must be a full address such as https://example.org/privacy.html, got "${process.env.PRIVACY_URL}"`);
 }
+/**
+ * This relay's public address. Set, it lets AI assistants prepare boards over `/mcp` (Model Context Protocol) and is
+ * the start of the links they get; unset, neither `/mcp` nor `drafts/` exists.
+ */
+const MCP_ADDRESS = webAddress(process.env.MCP_ADDRESS)?.replace(/[?#].*$/, "").replace(/\/*$/, "/");
+if (process.env.MCP_ADDRESS !== undefined && !MCP_ADDRESS) {
+  throw new Error(`MCP_ADDRESS must be the full address of this Tafel such as https://example.org/tafel/, got "${process.env.MCP_ADDRESS}"`);
+}
+const DRAFTS_DIR = join(DATA_DIR, "drafts");
+const DRAFT_PATH = /\/drafts\/([^/]+)$/;
 /** Fonts of whoever runs this relay, for the font menu; see `findFonts`. */
 const FONTS: Fonts = process.env.FONTS_DIR ? await findFonts(resolve(process.env.FONTS_DIR), console.log) : { offered: [], files: new Map() };
 const HANDWRITING_FONT = await findHandwriting(join(DIST_DIR, "handwriting"), FONTS.files);
@@ -543,6 +556,7 @@ function keepRemovingInactiveBoards(): void {
   setTimeout(async () => {
     await removeInactiveBoards().catch((error: unknown) => console.error("Looking for inactive boards failed", error));
     await purgeTrash().catch((error: unknown) => console.error("Emptying the trash failed", error));
+    await assistants?.drafts.prune().catch((error: NodeJS.ErrnoException) => console.error(`Deleting expired drafts failed: ${error.code}`));
     keepRemovingInactiveBoards();
   }, PRUNE_INTERVAL_MS);
 }
@@ -970,6 +984,14 @@ async function respond(request: IncomingMessage, response: ServerResponse): Prom
     );
     return;
   }
+  if (assistants && /\/mcp\/?$/.test(path)) return assistants.respond(request, response);
+  const draft = assistants && DRAFT_PATH.exec(path);
+  if (reading && draft) {
+    const sealed = await assistants?.drafts.sealed(draft[1]);
+    response.writeHead(sealed ? 200 : 404, { ...BASE_HEADERS, "cache-control": "no-store", ...(sealed ? { "content-type": "application/octet-stream" } : {}) });
+    response.end(sealed);
+    return;
+  }
   const admin = ADMIN_TOKEN === undefined ? null : ADMIN_PATH.exec(path);
   if (admin) return respondToAdmin(request, response, admin[1], admin[2] !== undefined);
   if (!reading || !(path.endsWith("/") || path.endsWith("/index.html"))) {
@@ -989,6 +1011,20 @@ async function respond(request: IncomingMessage, response: ServerResponse): Prom
 await mkdir(DATA_DIR, { recursive: true });
 await checkDisk();
 setInterval(() => void checkDisk(), DISK_CHECK_MS).unref();
+
+/** What AI assistants reach, if `MCP_ADDRESS` is set. Otherwise drafts from a time when it was are deleted, since they were promised to expire. */
+async function openToAssistants() {
+  if (!MCP_ADDRESS) {
+    await rm(DRAFTS_DIR, { recursive: true, force: true });
+    return undefined;
+  }
+  const drafts = await openDraftStore({ dir: DRAFTS_DIR, hasRoom: () => !diskFull() });
+  await drafts.prune();
+  const examples = await loadExamples(exampleDirs(import.meta.dirname));
+  const { label, build } = await liveVersion();
+  return { drafts, respond: mcpEndpoint({ address: MCP_ADDRESS, drafts, examples, version: label ?? build ?? "unknown" }) };
+}
+const assistants = await openToAssistants();
 
 const server = createServer((request, response) =>
   respond(request, response).catch((error: unknown) => {

@@ -1,0 +1,19 @@
+[
+  { "id": "check-in", "file": "templates/01-check-in.tafel.json", "shows": "a workshop opening: check-in, expectations and working agreements" },
+  { "id": "brainstorm", "file": "templates/02-brainstorm.tafel.json", "shows": "collecting ideas, grouping them and voting" },
+  { "id": "retrospective", "file": "templates/03-retrospective.tafel.json", "shows": "a retrospective with numbered steps, large frames to write into, decisions and actions" },
+  { "id": "lean-coffee", "file": "templates/04-lean-coffee.tafel.json", "shows": "a meeting whose topics the group chooses, as columns" },
+  { "id": "impact-effort", "file": "templates/05-impact-effort.tafel.json", "shows": "a 2 by 2 matrix with labeled axes" },
+  { "id": "now-next-later", "file": "templates/06-now-next-later.tafel.json", "shows": "a roadmap in three columns" },
+  { "id": "journey-map", "file": "templates/07-journey-map.tafel.json", "shows": "a user journey as a row of steps with releases below" },
+  { "id": "root-cause", "file": "templates/08-root-cause.tafel.json", "shows": "finding a root cause with shapes and arrows to fill in" },
+  { "id": "pre-mortem", "file": "templates/09-pre-mortem.tafel.json", "shows": "collecting and weighing risks" },
+  { "id": "decision", "file": "templates/10-decision.tafel.json", "shows": "comparing options by criteria in a table made of shapes" },
+  { "id": "stakeholder-map", "file": "templates/11-stakeholder-map.tafel.json", "shows": "a map of people by influence and interest" },
+  { "id": "does-it-move", "file": "boards/does-it-move.tafel.json", "shows": "a very small decision flow with diamonds and labeled arrows" },
+  { "id": "pizza-order", "file": "boards/pizza-order.tafel.json", "shows": "a business process with two parties, events and loops" },
+  { "id": "kubernetes", "file": "boards/kubernetes.tafel.json", "shows": "a software architecture with frames in frames and data stores" },
+  { "id": "tls-handshake", "file": "boards/tls-handshake.tafel.json", "shows": "messages between two systems over time" },
+  { "id": "can-you-hear-me", "file": "boards/can-you-hear-me.tafel.json", "shows": "a Venn diagram of three circles" },
+  { "id": "water-cycle", "file": "boards/water-cycle.tafel.json", "shows": "a picture made of shapes, pen lines and arrows" }
+]

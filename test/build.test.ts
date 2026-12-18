@@ -78,6 +78,27 @@ describe("relay bundle", () => {
     expect(await readFile(join(first!.dir, "THIRD-PARTY-LICENSES.txt"), "utf8")).toMatch(/^ws \d+\.\d+\.\d+, MIT License$/m);
   });
 
+  it("ships nothing else of others, also with the endpoint for AI assistants", async () => {
+    const licenses = await readFile(join(first!.dir, "THIRD-PARTY-LICENSES.txt"), "utf8");
+    expect(licenses.match(/^\S+ \d+\.\d+\.\d+, .* License$/gm)).toHaveLength(1);
+  });
+
+  it("brings the guide and the examples for AI assistants along", async () => {
+    const open = await startRelay({ server: join(first!.dir, "server.js"), env: { MCP_ADDRESS: "http://127.0.0.1/" } });
+    try {
+      const call = async (name: string, args: object = {}): Promise<string> => {
+        const body = JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: args } });
+        const response = await fetch(`http://127.0.0.1:${open.port}/mcp`, { method: "POST", body });
+        return ((await response.json()) as { result: { content: { text: string }[] } }).result.content[0].text;
+      };
+      expect(await call("read_guide")).toContain("# How to write a Tafel board");
+      expect(await call("list_examples")).toContain("kubernetes (en)");
+      expect(await call("read_example", { id: "retrospective", language: "de" })).toContain('"items"');
+    } finally {
+      await open.stop();
+    }
+  });
+
   it("starts from a folder without node_modules", () => {
     expect(relay!.port).toBeGreaterThan(0);
   });

@@ -1,5 +1,17 @@
+import { existsSync, readFileSync } from "node:fs";
 import { defineConfig, type Plugin } from "vite";
 import { packageOf, readNotice } from "./licenses.ts";
+
+/** What `server/examples.ts` reads beside the bundle: the guide for AI assistants and the example boards, with their translations. */
+function assistantFiles(): [fileName: string, file: string][] {
+  const examples = JSON.parse(readFileSync("mcp/examples.json", "utf8")) as { file: string }[];
+  const boards = examples.flatMap(({ file }): [string, string][] => {
+    if (file.startsWith("boards/")) return [[file, `guide/public/${file}`]];
+    const german = file.replace("templates/", "templates/de/");
+    return existsSync(german) ? [[file, file], [german, german]] : [[file, file]];
+  });
+  return [["guide.md", "mcp/guide.md"], ["examples.json", "mcp/examples.json"], ...boards];
+}
 
 /**
  * Emits what a deployment needs besides the bundle: a package.json that makes server.js an ES module wherever it runs,
@@ -21,6 +33,7 @@ function deploymentFiles(): Plugin {
       );
       this.emitFile({ type: "asset", fileName: "THIRD-PARTY-LICENSES.txt", source: `${notices.join("\n\n\n")}\n` });
       this.emitFile({ type: "asset", fileName: "package.json", source: '{"type":"module"}' });
+      for (const [fileName, file] of assistantFiles()) this.emitFile({ type: "asset", fileName: `mcp/${fileName}`, source: readFileSync(file, "utf8") });
     },
   };
 }

@@ -28,6 +28,8 @@ The server sees:
 
 It cannot see the content, the board's name or anyone's display name.
 
+It also cannot change what is on a board or add to it: browsers reject anything that was not encrypted with the password. What it can do is hold changes back or pass on old ones again. So a server that is not run honestly could show you a board that lacks someone's latest changes, or show someone as present who has left.
+
 ## What stays unencrypted
 
 The copies of boards in your browser are not encrypted. Anyone who uses the same browser on the same device can open them. On a shared computer, delete your boards when you are done (**Boards** › **Delete board…**).

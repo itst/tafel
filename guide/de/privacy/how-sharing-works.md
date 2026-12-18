@@ -28,6 +28,8 @@ Der Server sieht:
 
 Den Inhalt, den Namen des Boards und die Namen, die die Leute eingeben, sieht er nicht.
 
+Er kann auch nichts auf einem Board ändern oder hinzufügen: Browser verwerfen alles, was nicht mit dem Passwort verschlüsselt wurde. Er kann aber Änderungen zurückhalten oder alte noch einmal weitergeben. Ein Server, der nicht ehrlich betrieben wird, könnte dir also ein Board zeigen, dem die letzten Änderungen von jemandem fehlen, oder jemanden als anwesend zeigen, der schon gegangen ist.
+
 ## Was unverschlüsselt bleibt
 
 Die Kopien der Boards in deinem Browser sind nicht verschlüsselt. Alle, die denselben Browser auf demselben Gerät benutzen, können sie öffnen. Lösche deine Boards auf einem gemeinsam genutzten Computer, wenn du fertig bist (**Boards** › **Board löschen…**).

@@ -164,7 +164,7 @@ describe("SyncClient with the relay", () => {
     await vi.waitFor(async () => expect(await logLines(board)).toHaveLength(1));
     a.client.destroy();
     await storeUnreadable(board);
-    expect((await logLines(board)).join()).toContain(UNREADABLE);
+    await vi.waitFor(async () => expect((await logLines(board)).join()).toContain(UNREADABLE));
 
     const b = peer(board, false);
     await b.client.ready;

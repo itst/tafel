@@ -2,7 +2,8 @@ import { $ } from "./dom";
 import { read, write } from "./storage";
 import type { Controller } from "./controller";
 import { isTypingTarget } from "./keys";
-import { frameItems, frameOutline, sameFrames, type FrameEntry } from "./frameIndex";
+import { frameItems, frameOutline, moveFrame, sameFrames, type FrameEntry } from "./frameIndex";
+import { frameHandle, setupFrameOrder } from "./frameOrder";
 import { frameBox, type FrameItem } from "./model";
 import { startFrame } from "./session";
 import type { Workspace } from "./workspace";
@@ -31,6 +32,7 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller): 
   const toggle = $<HTMLButtonElement>("#frames-toggle");
   const showAll = $<HTMLButtonElement>("#frames-show-all");
   let frames: FrameItem[] = [];
+  let entries: FrameEntry[] = [];
   let shownKey: string | undefined;
   let shownSession: string | undefined;
   let currentId: string | undefined;
@@ -41,9 +43,11 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller): 
   const userIsInList = (): boolean => panel.matches(":hover") || panel.contains(document.activeElement);
 
   const moderating = (): boolean => workspace.shared && workspace.facilitation.moderation.moderating;
+  /** Frames are put in order for everyone, so on a shared board only by moderators. */
+  const sortable = (): boolean => !workspace.facilitation.guided;
   const startId = (): string | undefined => startFrame(frames, workspace.facilitation.settings.settings.start)?.id;
   const hiddenIds = (): string[] => [...store.hiddenFrames].sort();
-  const sessionKey = (): string => JSON.stringify([moderating(), startId(), hiddenIds()]);
+  const sessionKey = (): string => JSON.stringify([moderating(), sortable(), startId(), hiddenIds()]);
 
   const hideButton = (entry: FrameEntry): HTMLButtonElement => {
     const button = document.createElement("button");
@@ -83,6 +87,8 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller): 
     title.className = "frame-title";
     title.textContent = entry.title;
     button.append(swatch, title);
+    li.dataset.frame = entry.id;
+    if (sortable()) li.append(frameHandle());
     li.append(button);
     if (store.hiddenFrames.has(entry.id)) {
       li.classList.add("frame-hidden");
@@ -98,7 +104,7 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller): 
     frames = next;
     const session = sessionKey();
     if (unchanged && session === shownSession) return;
-    const entries = frameOutline(frames);
+    entries = frameOutline(frames);
     const key = entryKey(entries);
     if (key === shownKey && session === shownSession) return;
     shownKey = key;
@@ -107,6 +113,7 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller): 
     const focusedId = list.contains(document.activeElement)
       ? (document.activeElement as HTMLElement).dataset.id
       : undefined;
+    list.classList.toggle("sortable", sortable());
     list.replaceChildren(...entries.map(entryButton));
     if (focusedId) list.querySelector<HTMLButtonElement>(`button[data-id="${CSS.escape(focusedId)}"]`)?.focus();
     empty.hidden = entries.length > 0;
@@ -128,7 +135,7 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller): 
 
   const update = (): void => {
     pending = false;
-    if (!isOpen()) return;
+    if (!isOpen() || order.dragging) return;
     renderList();
     renderCurrent();
   };
@@ -148,6 +155,13 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller): 
     currentId = undefined;
     update();
   };
+
+  const order = setupFrameOrder(list, {
+    entries: () => entries,
+    allowed: sortable,
+    move: (id, before) => store.commit(moveFrame(store.items, id, before)),
+    done: update,
+  });
 
   list.addEventListener("click", (e) => {
     const start = (e.target as Element).closest<HTMLButtonElement>("button[data-start]")?.dataset.start;

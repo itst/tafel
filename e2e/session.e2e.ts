@@ -187,6 +187,54 @@ people("a moderator's click in the Frames panel brings everyone to that frame, a
   expect(zoom).toBeLessThanOrEqual(100);
 });
 
+people("only moderators put the frames of a shared board in order, and everyone sees it", async ({ session: { host, guest } }) => {
+  const titles = (page: Page): Locator => page.locator("#frames-list .frame-title");
+  for (const page of [host, guest]) await page.locator("#frames-toggle").click();
+  const before = await titles(host).allInnerTexts();
+  for (const page of [host, guest]) {
+    await expect(page.locator(".frame-handle")).toHaveCount(0);
+    await page.locator("#frames-list button[data-id]").first().focus();
+    await page.keyboard.press("Alt+ArrowDown");
+  }
+  await host.waitForTimeout(500);
+  for (const page of [host, guest]) await expect(titles(page)).toHaveText(before);
+
+  await moderate(host);
+  await host.locator("#frames-list button[data-id]").first().focus();
+  await host.keyboard.press("Alt+ArrowDown");
+  const sorted = [before[1], before[0], ...before.slice(2)];
+  for (const page of [host, guest]) await expect(titles(page)).toHaveText(sorted);
+  await expect(guest.locator(".frame-handle")).toHaveCount(0);
+});
+
+people("someone else's changes do not disturb a drag in the Frames panel", async ({ session: { host, guest } }) => {
+  await moderate(host);
+  await host.locator("#frames-toggle").click();
+  const titles = host.locator("#frames-list .frame-title");
+  const [first, second, third, ...rest] = await titles.allInnerTexts();
+  const rows = host.locator("#frames-list li");
+  await rows.last().hover();
+  const handle = (await rows.last().locator(".frame-handle").boundingBox())!;
+  const target = (await rows.nth(1).boundingBox())!;
+  await host.mouse.move(handle.x + handle.width / 2, handle.y + handle.height / 2);
+  await host.mouse.down();
+  await host.mouse.move(handle.x + handle.width / 2, target.y + 3, { steps: 6 });
+
+  const id = await rows.nth(2).locator("button[data-id]").getAttribute("data-id");
+  await guest.locator("#frames-toggle").click();
+  await guest.locator(`#frames-list button[data-id="${id}"]`).click();
+  await guest.locator("#frames-toggle").click();
+  const title = (await guest.locator(`.item.frame[data-id="${id}"] .label`).first().boundingBox())!;
+  await guest.touchscreen.tap(title.x + 20, title.y + title.height / 2);
+  await guest.keyboard.press("Delete");
+  await expect(host.locator(`.item.frame[data-id="${id}"]`)).toHaveCount(0);
+  await expect(titles).toHaveCount(rest.length + 3);
+
+  await host.mouse.up();
+  await expect(titles).toHaveText([first, rest.at(-1)!, second, ...rest.slice(0, -1)]);
+  await expect(titles.filter({ hasText: third })).toHaveCount(0);
+});
+
 people("a participant votes and sees the result", async ({ session: { host, guest } }) => {
   await addNote(guest, { x: 200, y: 400 }, "An idea from Pat");
   await expect(host.getByText("An idea from Pat")).toBeAttached();

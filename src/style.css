@@ -1674,6 +1674,8 @@ kbd {
 }
 
 #frames-list {
+  --handle-width: 18px;
+  position: relative;
   margin: 0;
   padding: 0 6px 8px;
   list-style: none;
@@ -1706,6 +1708,7 @@ kbd {
 }
 
 #frames-list li {
+  position: relative;
   display: flex;
   align-items: center;
 }
@@ -1713,6 +1716,58 @@ kbd {
 #frames-list button[data-id] {
   flex: 1;
   min-width: 0;
+}
+
+#frames-list.sortable button[data-id] {
+  padding-left: calc(var(--handle-width) + min(var(--depth), 6) * 16px);
+}
+
+.frame-handle {
+  position: absolute;
+  left: calc(min(var(--depth), 6) * 16px);
+  width: var(--handle-width);
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.frame-handle::before {
+  content: "";
+  width: 10px;
+  height: 15px;
+  background: radial-gradient(circle, var(--ui-muted) 1.1px, transparent 1.4px) 0 0 / 5px 5px;
+}
+
+#frames-list li:focus-within .frame-handle,
+#frames-list .dragged .frame-handle {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  #frames-list li:hover .frame-handle {
+    opacity: 1;
+  }
+}
+
+#frames-list .dragged {
+  opacity: 0.5;
+}
+
+.frame-drop {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+  pointer-events: none;
 }
 
 #frames-list .frame-action {
@@ -1930,6 +1985,14 @@ kbd {
 
   .frames-panel {
     bottom: calc(76px + var(--safe-bottom));
+  }
+
+  #frames-list {
+    --handle-width: 30px;
+  }
+
+  #frames-list .frame-handle {
+    opacity: 1;
   }
 }
 

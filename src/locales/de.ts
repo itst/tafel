@@ -297,6 +297,7 @@ export const de: Dictionary = {
   "Zoom in (Ctrl/⌘ +)": "Vergrößern (Strg/⌘ +)",
   "Fit content (Shift 1)": "Inhalt einpassen (Umschalt 1)",
   "Frames (Shift F)": "Rahmen (Umschalt F)",
+  "Drag to change the order (or Alt ↑ / ↓)": "Ziehen, um die Reihenfolge zu ändern (oder Alt ↑ / ↓)",
   "Double-click or double-tap anywhere to add a sticky note, or open <0>Boards</0> and choose <1>New board…</1> to start from a template.":
     "Doppelklicke oder doppeltippe irgendwo, um eine Haftnotiz anzulegen, oder öffne <0>Boards</0> und wähle <1>Neues Board…</1>, um mit einer Vorlage zu beginnen.",
   "Share again…": "Neu teilen…",
@@ -529,6 +530,7 @@ export const de: Dictionary = {
   "Reset zoom to 100%": "Zoom auf 100% zurücksetzen",
   "Fit content": "Inhalt einpassen",
   "Show or hide frames": "Rahmen ein- oder ausblenden",
+  "Move a frame in the list": "Rahmen in der Liste verschieben",
   "Touch and stylus": "Touch und Eingabestift",
   "drag on an empty spot, or drag with two fingers": "an einer leeren Stelle ziehen, oder mit zwei Fingern ziehen",
   "pinch with two fingers": "zwei Finger auf- oder zuziehen",

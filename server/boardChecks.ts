@@ -204,7 +204,8 @@ function colorWarning(item: Labelled, backgrounds: (ShapeItem | FrameItem)[]): s
   if (item.kind !== "text") {
     return contrast(channels(DARK_TEXT), fillOf(item)) < MIN_FILL_CONTRAST ? `${named(item)}: the fill ${item.color} is too dark for its dark text.` : undefined;
   }
-  const behind = backgrounds.filter((one) => containsBox(one, roomOf(item))).sort((a, b) => a.w * a.h - b.w * b.h)[0];
+  const room = roomOf(item);
+  const behind = backgrounds.filter((one) => containsBox(one, room)).sort((a, b) => a.w * a.h - b.w * b.h)[0];
   const background = behind ? fillOf(behind) : [1, 1, 1];
   return contrast(channels(item.color), background) < MIN_TEXT_CONTRAST
     ? `${named(item)}: the letters in ${item.color} are hard to read on ${behind ? `"${behind.id}"` : "the board"}.`
@@ -272,7 +273,7 @@ export function checkBoard(name: unknown, items: unknown): CheckResult {
   if (typeof name !== "string" || name.trim() === "" || name.length > MAX_NAME) return { errors: [`name must be a text of 1 to ${MAX_NAME} characters.`] };
   if (!Array.isArray(items)) return { errors: ["items must be a list of items."] };
   if (items.length > MAX_DRAFT_ITEMS) return { errors: [`A draft can have at most ${MAX_DRAFT_ITEMS} items, got ${items.length}.`] };
-  const bytes = Buffer.byteLength(JSON.stringify({ name, items }));
+  const bytes = new TextEncoder().encode(JSON.stringify({ name, items })).length;
   if (bytes > MAX_DRAFT_BYTES) return { errors: [`A draft can have at most ${MAX_DRAFT_BYTES / 1024} KB, got ${Math.ceil(bytes / 1024)} KB.`] };
   const errors = findErrors(items);
   if (errors.length > 0) return { errors: shortened(errors) };

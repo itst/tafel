@@ -1,3 +1,4 @@
+import { checkBoard } from "../server/boardChecks.ts";
 import { expect, it } from "vitest";
 import { expandGroups } from "./groups";
 import { createBoxItem, type Box, type BoxItem, type Point } from "./model";
@@ -70,4 +71,16 @@ it("reads large style sheets made to be slow in under 500 ms", () => {
   const start = performance.now();
   for (const sheet of sheets) pastedRuns("x", `<style>${sheet}</style><b class="${"a ".repeat(50_000)}">x</b>`);
   expect(performance.now() - start).toBeLessThan(500);
+});
+
+it("checks an assistant's board made to be slow in under 250 ms", () => {
+  const board = (make: (i: number) => object) => Array.from({ length: 1000 }, (_, i) => ({ id: `n${i}`, x: i % 7, y: i % 5, fontSize: 18, ...make(i) }));
+  const text = (letters: number) => ({ kind: "text", w: 160, h: 40, text: "word ".repeat(letters / 5), color: "#222222" });
+  const shape = { kind: "shape", shape: "rect", w: 900, h: 90_000, text: "", color: "#ffffff" };
+  const boards = [board((i) => (i < 12 ? text(9500) : shape)), board((i) => (i % 2 ? text(200) : shape)), board(() => ({ ...text(100), kind: "sticky", h: 160 }))];
+  for (const items of boards) {
+    const start = performance.now();
+    expect(checkBoard("Slow", items)).toHaveProperty("warnings");
+    expect(performance.now() - start).toBeLessThan(250);
+  }
 });

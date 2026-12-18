@@ -14,7 +14,7 @@ const SERVER_KEY = "io.modelcontextprotocol/serverInfo";
 /** How long a client may keep the list of tools, in milliseconds. */
 const LIST_TTL_MS = 5 * 60 * 1000;
 
-const INVALID_REQUEST = -32600;
+export const INVALID_REQUEST = -32600;
 const METHOD_NOT_FOUND = -32601;
 const INVALID_PARAMS = -32602;
 const HEADER_MISMATCH = -32020;

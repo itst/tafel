@@ -149,6 +149,8 @@ if (process.env.MCP_ADDRESS !== undefined && !MCP_ADDRESS) {
   throw new Error(`MCP_ADDRESS must be the full address of this Tafel such as https://example.org/tafel/, got "${process.env.MCP_ADDRESS}"`);
 }
 const DRAFTS_DIR = join(DATA_DIR, "drafts");
+/** Not where clients look up how to sign in, which may end in `/mcp` too: a 404 there tells them that nobody has to. */
+const MCP_PATH = /^(?!.*\/\.well-known\/).*\/mcp\/?$/;
 const DRAFT_PATH = /\/drafts\/([^/]+)$/;
 /** Fonts of whoever runs this relay, for the font menu; see `findFonts`. */
 const FONTS: Fonts = process.env.FONTS_DIR ? await findFonts(resolve(process.env.FONTS_DIR), console.log) : { offered: [], files: new Map() };
@@ -984,7 +986,7 @@ async function respond(request: IncomingMessage, response: ServerResponse): Prom
     );
     return;
   }
-  if (assistants && /\/mcp\/?$/.test(path)) return assistants.respond(request, response);
+  if (assistants && MCP_PATH.test(path)) return assistants.respond(request, response);
   const draft = assistants && DRAFT_PATH.exec(path);
   if (reading && draft) {
     const sealed = await assistants?.drafts.sealed(draft[1]);

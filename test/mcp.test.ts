@@ -167,7 +167,11 @@ describe("MCP endpoint", () => {
   });
 
   it("answers 413 above 512 KB, 400 to what is not JSON, 403 for a foreign Host or Origin, and goes on working", async () => {
-    expect((await post("x".repeat(600 * 1024)).catch(() => ({ status: 413 }))).status).toBe(413);
+    for (const size of [600 * 1024, 5 * 1024 * 1024]) {
+      const tooLarge = await post("x".repeat(size));
+      expect(tooLarge.status).toBe(413);
+      expect(tooLarge.json.error.message).toMatch(/at most 256 KB/);
+    }
     expect((await post("{")).status).toBe(400);
     expect(await statusWith({ host: "evil.example" })).toBe(403);
     expect(await statusWith({ origin: "https://evil.example" })).toBe(403);
@@ -177,7 +181,9 @@ describe("MCP endpoint", () => {
   });
 
   it("asks nobody to sign in", async () => {
-    for (const path of ["oauth-protected-resource", "openid-configuration"]) expect((await fetch(url(`mcp/.well-known/${path}`))).status).toBe(404);
+    for (const path of ["mcp/.well-known/openid-configuration", ".well-known/oauth-protected-resource/mcp", ".well-known/oauth-authorization-server/tafel/mcp"]) {
+      expect((await fetch(url(path))).status).toBe(404);
+    }
   });
 
   it("answers 503 to the 101st request at once, and works again after", async () => {

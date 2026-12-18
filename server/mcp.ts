@@ -3,10 +3,13 @@ import { draftHash, parseDraftLink, type DraftRef } from "../shared/drafts.ts";
 import { checkBoard, type Changes } from "./boardChecks.ts";
 import { DRAFT_LIFETIME_MS, type DraftStore } from "./draftStore.ts";
 import type { Examples } from "./examples.ts";
-import { answer, failure, type McpServer, type Tool, type ToolResult } from "./mcpProtocol.ts";
+import { answer, failure, INVALID_REQUEST, type McpServer, type Tool, type ToolResult } from "./mcpProtocol.ts";
 
 /** Room for a draft of `MAX_DRAFT_BYTES` whose JSON is written less compactly. */
 const MAX_BODY_BYTES = 512 * 1024;
+/** Up to this size a body that is too large is still received, since a client that cannot finish sending may never read the answer. */
+const MAX_RECEIVED_BYTES = 16 * 1024 * 1024;
+const TOO_LARGE = "The request is too large: a board may have at most 256 KB. Use fewer items or shorter paths.";
 const MAX_RUNNING = 100;
 const BODY_TIMEOUT_MS = 30_000;
 const PARSE_ERROR = -32700;
@@ -170,10 +173,10 @@ async function readBody(request: IncomingMessage): Promise<string | 408 | 413> {
   try {
     for await (const chunk of request as AsyncIterable<Buffer>) {
       size += chunk.length;
-      if (size > MAX_BODY_BYTES) return 413;
-      chunks.push(chunk);
+      if (size > MAX_RECEIVED_BYTES) return 413;
+      if (size <= MAX_BODY_BYTES) chunks.push(chunk);
     }
-    return Buffer.concat(chunks).toString("utf8");
+    return size > MAX_BODY_BYTES ? 413 : Buffer.concat(chunks).toString("utf8");
   } catch (error) {
     if (late || request.destroyed) return 408;
     throw error;
@@ -205,7 +208,8 @@ export function mcpEndpoint(options: Options): (request: IncomingMessage, respon
     if (hostname(`http://${request.headers.host}`) !== host || (origin !== undefined && hostname(origin) !== host)) return send(403);
     if (request.method !== "POST") return send(405, undefined, { allow: "POST" });
     const body = await readBody(request);
-    if (typeof body === "number") return send(body, undefined, { connection: "close" });
+    if (body === 413) return send(413, failure(413, INVALID_REQUEST, TOO_LARGE).body, { connection: "close" });
+    if (body === 408) return send(408, undefined, { connection: "close" });
     const content = parsed(body);
     const { status, body: result } = content ? await answer(content.message, request.headers, server) : failure(400, PARSE_ERROR, "The body is not JSON");
     send(status, result);

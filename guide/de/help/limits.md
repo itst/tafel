@@ -14,7 +14,7 @@ Was Tafel fassen kann, auf einen Blick.
 | Zoom | 10 % bis 400 % |
 | Kleinstes Element | 20 × 20 Pixel |
 
-Ist ein Board voll, sagt Tafel Bescheid. Entferne etwas, etwa große Bilder, oder beginne ein neues Board. Eine Datei mit mehr, als ein Board fasst, wird nicht importiert.
+Ist ein Board voll, sagt Tafel Bescheid. Entferne etwas, etwa große Bilder, oder beginne ein neues Board. Eine Datei mit mehr, als ein Board fasst, wird nicht importiert. Füllen zwei Personen ein geteiltes Board im selben Moment, kann es mehr enthalten als erlaubt: Tafel blendet dann die Elemente über der Grenze aus, lässt sie in Exporten weg und sagt, wie viele es sind. Entferne etwas, dann werden sie wieder angezeigt.
 
 Die Zahl der Boards ist nicht begrenzt, außer durch den Platz, den dein Browser Tafel gibt.
 

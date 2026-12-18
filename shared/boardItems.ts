@@ -373,13 +373,35 @@ function runSize({ insert, attributes = {} }: Run): number {
   return later.reduce((sum, [name, value]) => sum + name.length + String(value).length, insert.length + RUN_OVERHEAD_BYTES);
 }
 
-/** Approximate stored size of an item, dominated by image data, text and paths; each path of an icon also counts as an element to draw. */
+const laterFieldSizes = new WeakMap<Item, number>();
+
+/**
+ * Approximate stored size of the fields this version does not know: a later one's, which are kept, or anything a
+ * modified client wrote. Counted so a board cannot be filled past its limit with them. Remembered per item.
+ */
+function laterFieldsSize(item: Item): number {
+  const known = laterFieldSizes.get(item);
+  if (known !== undefined) return known;
+  const fields: Record<string, true> = ITEM_FIELDS[item.kind];
+  let size = 0;
+  for (const [name, value] of Object.entries(item)) {
+    if (!Object.hasOwn(fields, name)) size += name.length + (JSON.stringify(value)?.length ?? 0);
+  }
+  laterFieldSizes.set(item, size);
+  return size;
+}
+
+/**
+ * Approximate stored size of an item, dominated by image data, text and paths; each path of an icon also counts as an
+ * element to draw, and fields this version does not know count with what they hold.
+ */
 export function itemSize(item: Item): number {
-  if (item.kind === "icon") return item.path.length + item.evenOddPath.length + (1 + iconPathCount(item)) * ITEM_OVERHEAD_BYTES;
+  const later = laterFieldsSize(item);
+  if (item.kind === "icon") return item.path.length + item.evenOddPath.length + (1 + iconPathCount(item)) * ITEM_OVERHEAD_BYTES + later;
   const content =
     item.kind === "image" ? item.src : item.kind === "ink" ? item.path : item.kind === "connector" ? (item.label ?? "") : item.text;
   const runs = isFormattable(item) && item.runs ? item.runs.reduce((sum, run) => sum + runSize(run), 0) : 0;
-  return content.length + runs + ITEM_OVERHEAD_BYTES;
+  return content.length + runs + ITEM_OVERHEAD_BYTES + later;
 }
 
 /**

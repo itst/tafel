@@ -250,6 +250,10 @@ export const de: Dictionary = {
   "That area is hidden for now": "Dieser Bereich ist vorerst verborgen",
   "The moderator has switched that tool off for now": "Die Moderation hat dieses Werkzeug vorerst abgeschaltet",
   "The moderator has limited the tools for now": "Die Moderation hat die Werkzeuge vorerst eingeschränkt",
+  "This board holds more than it can show: {count} items are hidden and missing from exports. Remove something to see them.": {
+    one: "Dieses Board enthält mehr, als es zeigen kann: 1 Element ist ausgeblendet und fehlt in Exporten. Entferne etwas, um es zu sehen.",
+    other: "Dieses Board enthält mehr, als es zeigen kann: {count} Elemente sind ausgeblendet und fehlen in Exporten. Entferne etwas, um sie zu sehen.",
+  },
   "This board is full (at most {items} items and {megabytes} MB). Remove something or start a new board.":
     "Dieses Board ist voll (höchstens {items} Elemente und {megabytes} MB). Entferne etwas oder beginne ein neues Board.",
   "Someone deleted the item you were editing.": "Jemand hat das Element gelöscht, das du gerade bearbeitet hast.",

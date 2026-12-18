@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { MAX_BOARD_ITEMS } from "../shared/protocol";
 import { BoardDoc } from "./boardDoc";
 import { createBoxItem, type Item, type StickyItem } from "./model";
 import { runsOf } from "./runs";
@@ -7,6 +8,21 @@ const note = (text: string): Item => createBoxItem("sticky", { x: 0, y: 0, w: 10
 const texts = (board: BoardDoc): string[] => board.items.map((item) => ("text" in item ? item.text : "")).sort();
 
 describe("BoardDoc.merge", () => {
+  it("says how many items are held beyond the limit after two full copies were merged, and shows them once there is room", () => {
+    const original = BoardDoc.fromItems("Board", Array.from({ length: MAX_BOARD_ITEMS - 1 }, (_, index) => note(String(index))));
+    const here = new BoardDoc(original.encode());
+    const there = new BoardDoc(original.encode());
+    expect(here.overLimit).toBe(0);
+    here.apply([...here.items, note("mine")]);
+    there.apply([...there.items, note("theirs"), note("theirs too")]);
+    here.merge(there.encode());
+    expect(here.items).toHaveLength(MAX_BOARD_ITEMS);
+    expect(here.overLimit).toBe(2);
+    here.apply(here.items.slice(3));
+    expect(here.items).toHaveLength(MAX_BOARD_ITEMS - 1);
+    expect(here.overLimit).toBe(0);
+  });
+
   it("combines edits made to two copies of one board", () => {
     const original = BoardDoc.fromItems("Board", [note("shared")]);
     const tab = new BoardDoc(original.encode());

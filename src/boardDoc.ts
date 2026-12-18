@@ -41,6 +41,7 @@ export class BoardDoc {
   private readonly resolved = new WeakMap<StoredItem, { box: Box | undefined; item: Item }>();
   private cache: Item[] = [];
   private dirty = true;
+  private beyond = 0;
 
   /** Without `createGeometry` a board writes like the release before this one, which only updated existing entries. */
   constructor(
@@ -85,6 +86,15 @@ export class BoardDoc {
       this.dirty = false;
     }
     return this.cache;
+  }
+
+  /**
+   * How many valid items the board holds beyond its limits: two people can each fill it and then merge. They stay in
+   * the document, are left out of `items`, and come back once others are removed.
+   */
+  get overLimit(): number {
+    void this.items;
+    return this.beyond;
   }
 
   get name(): string {
@@ -201,7 +211,9 @@ export class BoardDoc {
     for (const id of this.order.toArray()) include(id);
     const unordered = [...this.itemMap.keys()].filter((id) => !seen.has(id));
     for (const id of unordered.sort()) include(id);
-    return withinBoardLimits(result);
+    const shown = withinBoardLimits(result);
+    this.beyond = result.length - shown.length;
+    return shown;
   }
 
   /**

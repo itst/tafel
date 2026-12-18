@@ -63,6 +63,11 @@ export class Store {
     return this.board.name;
   }
 
+  /** How many items the board holds beyond its limits and so does not show (see `BoardDoc.overLimit`). */
+  get overLimit(): number {
+    return this.board.overLimit;
+  }
+
   /** The board's items, those being dragged at their current position. */
   get items(): Item[] {
     const { items } = this.board;

@@ -19,6 +19,12 @@ describe("connector routes and labels", () => {
 });
 
 describe("itemSize", () => {
+  it("counts fields this version does not know, so a board cannot be filled past its limit with them", () => {
+    const later = { ...connector("c"), later: { notes: ["x".repeat(10_000)] } } as unknown as Item;
+    expect(isValidItem(later)).toBe(true);
+    expect(itemSize(later)).toBeGreaterThan(itemSize(connector("c")) + 9_999);
+  });
+
   it("counts a connector's label", () => {
     expect(itemSize({ ...connector("c"), label: "x".repeat(10_000) })).toBeGreaterThan(itemSize(connector("c")) + 9_999);
   });
@@ -190,11 +196,11 @@ describe("formatted text", () => {
     expect(itemSize(item as unknown as Item)).toBeGreaterThan(5000 * 8 * (32 + 64));
   });
 
-  it.each([5, {}, [null], [{}]])("ignores %j in place of runs on items whose text has no formats", (runs) => {
+  it.each([5, {}, [null], [{}]])("counts %j in place of runs on items whose text has no formats like any field it does not know", (runs) => {
     const frame = { id: "f", kind: "frame", x: 0, y: 0, w: 100, h: 100, text: "Frame", color: "#ffffff" };
     const item = { ...frame, runs };
     expect(isValidItem(item)).toBe(true);
-    expect(itemSize(item as unknown as Item)).toBe(itemSize(frame as Item));
+    expect(itemSize(item as unknown as Item)).toBe(itemSize(frame as Item) + "runs".length + JSON.stringify(runs).length);
     expect(withinBoardLimits([item as unknown as Item])).toHaveLength(1);
   });
 });

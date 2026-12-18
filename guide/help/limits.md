@@ -14,7 +14,7 @@ What Tafel can hold, at a glance.
 | Zoom | 10% to 400% |
 | Smallest item | 20 × 20 pixels |
 
-When a board is full, Tafel says so. Remove something, such as large pictures, or start a new board. A file with more than a board holds is not imported.
+When a board is full, Tafel says so. Remove something, such as large pictures, or start a new board. A file with more than a board holds is not imported. If two people fill a shared board at the same moment, it can end up holding more than the limit: Tafel then hides the items beyond it, leaves them out of exports and says how many there are. Remove something and they are shown again.
 
 There is no limit on the number of boards, other than the space your browser gives Tafel.
 

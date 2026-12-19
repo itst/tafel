@@ -34,6 +34,7 @@ test("the font panel fits on a small phone, also in German", async ({ browser })
   const context = await browser.newContext({ ...phone(browser, 360, 667), locale: "de-DE" });
   const page = await context.newPage();
   await openNote(page, 180, 560, "Idee");
+  await page.locator("#bar-more").click();
   await page.locator("#font-toggle").click();
   const box = (await page.locator(".font-panel").boundingBox())!;
   expect(box.x).toBeGreaterThanOrEqual(0);

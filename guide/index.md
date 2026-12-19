@@ -15,7 +15,7 @@ hero:
 
 features:
   - title: I got a link
-    details: Open it, type your name and the password, and you are on the board. No account, nothing to install, a phone works.
+    details: Open it, type your name and the password, and you are on the board. No account, nothing to install, a phone is enough.
     link: /take-part/join
   - title: I work on my own
     details: Open Tafel in your browser or as a single file, and build boards and diagrams with notes, shapes, arrows and frames.

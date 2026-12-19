@@ -331,6 +331,7 @@ function setupContextBar(store: Store, controller: Controller, renderer: Rendere
   const renderRoute = setupRouteButtons(controller);
   const renderOptions = setupItemOptions(controller);
   const renderFormats = setupFormatButtons(controller);
+  const renderMore = setupMore(store, contextBar);
 
   const renderSelection = whenChanged(
     (_items: Item[], _selection: ReadonlySet<string>, _tool: Tool, _route: ConnectorRoute, _ends: ConnectorEnds) => {
@@ -349,6 +350,7 @@ function setupContextBar(store: Store, controller: Controller, renderer: Rendere
       const routeHidden = renderRoute(state);
       const optionsHidden = renderOptions(state);
       const formatsHidden = renderFormats();
+      renderMore();
       contextBar.hidden = fillSwatches.hidden && strokeSwatches.hidden && selectionActions.hidden && routeHidden && optionsHidden && formatsHidden;
       emptyHint.hidden = store.items.length > 0;
     },
@@ -359,6 +361,29 @@ function setupContextBar(store: Store, controller: Controller, renderer: Rendere
   };
   controller.onToolChange(render);
   store.subscribe(render);
+}
+
+/**
+ * In small windows the bar of a selection is short: colors, Edit, Delete and More, which shows the rest until the
+ * selection changes. The styles decide which windows are small. A press on More does not take the focus from a label
+ * being edited, which would end the edit. Returns the render function.
+ */
+function setupMore(store: Store, contextBar: HTMLElement): () => void {
+  const button = $<HTMLButtonElement>("#bar-more");
+  let expanded = false;
+  let lastSelection = store.selection;
+  const render = (): void => {
+    if (store.selection !== lastSelection) expanded = false;
+    lastSelection = store.selection;
+    button.setAttribute("aria-expanded", String(expanded));
+    contextBar.classList.toggle("short", store.selection.size > 0 && !expanded);
+  };
+  for (const press of ["pointerdown", "mousedown"]) button.addEventListener(press, (e) => e.preventDefault());
+  button.addEventListener("click", () => {
+    expanded = !expanded;
+    render();
+  });
+  return render;
 }
 
 /** The text size of the selection, with buttons that step it; returns the render function. */

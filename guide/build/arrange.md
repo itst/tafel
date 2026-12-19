@@ -4,7 +4,7 @@
 
 - **One item:** click or tap it.
 - **Several items:** Shift-click them. Or drag across an empty area with the mouse to select everything inside the box.
-- **On touch screens:** touch and hold an empty spot, then drag. Or select one item, tap **Select several**, and tap others to add or remove them.
+- **On touch screens:** touch and hold an empty spot, then drag. Or select one item, tap **Select several**, and tap others to add or remove them. In a small window, **Select several** is behind **More**.
 - **Everything:** Ctrl/⌘ A, or **Select all** at the bottom of the tools on touch screens.
 
 ## Move and resize

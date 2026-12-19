@@ -22,7 +22,7 @@ Tafel encrypts the board in your browser with the password. The server cannot re
 
 ## What participants do
 
-They open the link, type a name and the password, and are on the board. They need no account and install nothing; a phone works. You can send them the page [Join a board](/take-part/join).
+They open the link, type a name and the password, and are on the board. They need no account and install nothing; a phone is enough. You can send them the page [Join a board](/take-part/join).
 
 ## Is the board live?
 

@@ -4,7 +4,7 @@
 
 - **Ein Element:** anklicken oder antippen.
 - **Mehrere Elemente:** mit Umschalt-Klick. Oder zieh mit der Maus über eine leere Fläche, um alles im Auswahlrechteck auszuwählen.
-- **Auf Touchscreens:** eine leere Stelle gedrückt halten und ziehen. Oder ein Element auswählen, **Mehrere auswählen** tippen und weitere antippen, um sie hinzuzufügen oder zu entfernen.
+- **Auf Touchscreens:** eine leere Stelle gedrückt halten und ziehen. Oder ein Element auswählen, **Mehrere auswählen** tippen und weitere antippen, um sie hinzuzufügen oder zu entfernen. In einem kleinen Fenster steht **Mehrere auswählen** unter **Mehr**.
 - **Alles:** Strg/⌘ A, oder auf Touchscreens **Alles auswählen** unten bei den Werkzeugen.
 
 ## Verschieben und Größe ändern

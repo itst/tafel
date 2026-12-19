@@ -226,6 +226,8 @@ export const de: Dictionary = {
   "Duplicate": "Duplizieren",
   "Duplicate (Ctrl/⌘ D)": "Duplizieren (Strg/⌘ D)",
   "Delete (Del)": "Löschen (Entf)",
+  "More": "Mehr",
+  "Everything else for the selection": "Alles Weitere für die Auswahl",
   "More colors": "Mehr Farben",
   "Rectangle: steps, boxes, components (R)": "Rechteck: Schritte, Kästen, Komponenten (R)",
   "Ellipse: start and end, states, clusters (O)": "Ellipse: Start und Ende, Zustände, Cluster (O)",
@@ -416,8 +418,8 @@ export const de: Dictionary = {
     "Tafel ist ein Whiteboard, um Ideen zu sammeln, zu planen und Workshops durchzuführen, allein oder gemeinsam mit anderen. Es läuft in deinem Browser: kein Konto, keine Anmeldung, nichts zu installieren. Es funktioniert mit Maus und Tastatur ebenso wie mit den Fingern und einem Eingabestift.",
   "<0>Private by design</0> Your boards stay on your device. Shared boards are end-to-end encrypted with a password only you and your team know.":
     "<0>Von Grund auf privat</0> Deine Boards bleiben auf deinem Gerät. Geteilte Boards sind Ende-zu-Ende-verschlüsselt, mit einem Passwort, das nur du und dein Team kennen.",
-  "<0>Made for touch</0> Pan, pinch and tap on an iPad, an Android tablet or a phone. Draw with Apple Pencil or S Pen.":
-    "<0>Für Touch gemacht</0> Verschieben, Zoomen und Tippen auf einem iPad, einem Android-Tablet oder einem Telefon. Zeichnen mit Apple Pencil oder S Pen.",
+  "<0>Made for touch</0> Pan, pinch and tap on an iPad or an Android tablet, and draw with Apple Pencil or S Pen. A phone is enough to take part.":
+    "<0>Für Touch gemacht</0> Verschieben, Zoomen und Tippen auf einem iPad oder Android-Tablet, Zeichnen mit Apple Pencil oder S Pen. Zum Mitmachen reicht ein Smartphone.",
   "<0>Ready for workshops</0> Start from a template with steps and timeboxes laid out, and work on it together, live.":
     "<0>Bereit für Workshops</0> Beginne mit einer Vorlage, in der Schritte und Zeitfenster schon angelegt sind, und arbeitet gemeinsam daran, live.",
   "What you can do": "Was du tun kannst",

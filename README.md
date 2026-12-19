@@ -12,7 +12,7 @@ Tafel is made for facilitators, trainers, teachers and team leads who run sessio
 - **Dot voting** with hidden votes and a ranked result.
 - **End-to-end encrypted sharing** through a small server you can host yourself.
 - **Boards from your AI assistant**: ask Claude, ChatGPT or a coding assistant for a board, and open it by its link (MCP, optional on your own server).
-- **Works offline and on phones and tablets**, with touch and pen. Boards export to JSON, SVG, PNG and PDF.
+- **Works offline and on tablets**, with touch and pen. A phone is enough to take part in a session. Boards export to JSON, SVG, PNG and PDF.
 
 Tafel comes in two forms, built from the same code:
 

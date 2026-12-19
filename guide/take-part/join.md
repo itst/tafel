@@ -5,7 +5,7 @@ Someone has invited you to a Tafel board. You need two things from them:
 - **the link** to the board, and
 - **the password**, which usually comes separately, for example by chat or phone.
 
-You do not need an account and you do not install anything. A current browser on a computer, tablet or phone is enough.
+You do not need an account and you do not install anything. A current browser on a computer, tablet or phone is enough. On a phone you can read, write and move notes, and vote; to build or moderate a board, use a tablet or computer.
 
 ## Step by step
 

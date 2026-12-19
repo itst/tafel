@@ -465,6 +465,10 @@ button.danger {
   padding-left: 8px;
 }
 
+#bar-more {
+  display: none;
+}
+
 .swatches {
   position: relative;
 }
@@ -2089,5 +2093,72 @@ kbd {
 
   .topbar {
     padding: 0 calc(8px + var(--safe-right)) 0 calc(8px + var(--safe-left));
+  }
+}
+
+/* Small windows, phones among them: a short bar for the selection, whose More button shows the rest. */
+@media (max-width: 640px), (max-height: 500px) {
+  #bar-more {
+    display: revert;
+  }
+
+  .contextbar .swatches {
+    gap: 3px;
+  }
+
+  #bar-more[aria-expanded="true"] {
+    background: #e3ebff;
+    color: var(--accent);
+  }
+
+  .contextbar > :not([hidden]) ~ :not([hidden]) {
+    border-left: none;
+    padding-left: 0;
+  }
+
+  .contextbar.short > :not(.swatches, .selection-actions),
+  .contextbar.short .selection-actions > :not([data-action="edit"], [data-action="delete"], [aria-pressed="true"], #bar-more) {
+    display: none;
+  }
+}
+
+/* Too low for panels below the bar: they cover it instead. */
+@media (max-height: 500px) {
+  :is(.arrange, .outline, .rotate, .font-choice, .shape-kind) {
+    position: static;
+  }
+
+  :is(.arrange-panel, .outline-panel, .rotate-panel, .font-panel),
+  .shape-kind .shape-picker {
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    max-height: calc(100vh - var(--topbar-height) - 24px);
+    overflow-y: auto;
+  }
+}
+
+/* Centered below the top bar, which a low window would otherwise put over the first tools. */
+@media (max-width: 640px), (max-height: 640px) {
+  .toolbar {
+    top: calc((100% + var(--topbar-height)) / 2);
+  }
+}
+
+/* Too low for one column of tools. */
+@media (max-height: 430px), (max-height: 560px) and (pointer: coarse) {
+  .toolbar {
+    display: grid;
+    grid-template-columns: auto auto;
+  }
+
+  .toolbar hr.touch-only {
+    display: none;
+  }
+}
+
+@media (max-height: 320px) and (pointer: coarse) {
+  .toolbar {
+    grid-template-columns: auto auto auto;
   }
 }

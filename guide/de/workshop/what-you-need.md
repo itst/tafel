@@ -6,10 +6,10 @@ Um einen Workshop mit Tafel zu leiten, brauchst du:
   - einen, den deine Organisation betreibt: Frag deine IT nach der Adresse;
   - den öffentlichen Server unter [tafel.itst.org](https://tafel.itst.org), der ein geteiltes Board 30 Tage nach der letzten Änderung behält;
   - deinen eigenen: siehe [Einen eigenen Server betreiben](/de/hosting/requirements).
-- **Einen aktuellen Browser** auf Computer oder Tablet. Moderieren geht auch auf dem Smartphone, aber ein größerer Bildschirm ist bequemer.
+- **Einen aktuellen Browser** auf Computer oder Tablet. Bereite dort vor und moderiere dort: Ein Smartphone ist dafür zu klein, auch wenn du die Knöpfe im Notfall dort findest.
 - **Einen zweiten Weg**, um das Passwort getrennt vom Link zu verschicken: Chat, Telefon oder den Chat einer Videokonferenz.
 
-Die Teilnehmenden brauchen nur einen Browser und den Link und das Passwort, die du ihnen schickst. Sie brauchen kein Konto und installieren nichts.
+Die Teilnehmenden brauchen nur einen Browser, auch auf dem Smartphone, und den Link und das Passwort, die du ihnen schickst. Sie brauchen kein Konto und installieren nichts.
 
 ## Ein Zugangstoken
 

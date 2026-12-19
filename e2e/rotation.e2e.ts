@@ -76,6 +76,7 @@ test("the rotate panel fits on a small phone, also in German", async ({ browser 
   await page.keyboard.press("n");
   await page.mouse.click(180, 400);
   await page.keyboard.press("Escape");
+  await page.locator("#bar-more").click();
   await expect(page.locator("#rotate-toggle")).toHaveText("Drehen");
   await page.locator("#rotate-toggle").click();
   const box = (await page.locator(".rotate-panel").boundingBox())!;

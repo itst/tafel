@@ -48,6 +48,8 @@ Wählst du etwas aus, erscheint oben eine Leiste mit allem, was sich mit dieser 
 
 Auf Touchscreens enthält die Leiste außerdem **Bearbeiten**, **Mehrere auswählen** und **Kopieren**.
 
+In einem kleinen Fenster, etwa auf dem Smartphone, zeigt die Leiste nur die Farben, **Bearbeiten** und **Löschen**. **Mehr** zeigt den Rest.
+
 ## Unten rechts
 
 - **−**, die Zoomstufe und **+**. Ein Klick auf die Zoomstufe führt zurück zu 100 %.

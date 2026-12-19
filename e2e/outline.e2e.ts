@@ -56,6 +56,7 @@ test("the outline panel fits on a small phone, also in German", async ({ browser
   await page.keyboard.press("r");
   await page.mouse.click(180, 560);
   await page.keyboard.press("Escape");
+  await page.locator("#bar-more").click();
   await page.locator("#outline-toggle").click();
   const box = (await page.locator(".outline-panel").boundingBox())!;
   expect(box.x).toBeGreaterThanOrEqual(0);

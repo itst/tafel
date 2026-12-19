@@ -5,7 +5,7 @@ Jemand hat dich zu einem Tafel-Board eingeladen. Um mitzumachen, brauchst du zwe
 - **den Link** zum Board und
 - **das Passwort**, das du meist auf einem anderen Weg bekommst, zum Beispiel per Chat oder Telefon.
 
-Du brauchst kein Konto und installierst nichts. Ein aktueller Browser auf Computer, Tablet oder Smartphone genügt.
+Du brauchst kein Konto und installierst nichts. Ein aktueller Browser auf Computer, Tablet oder Smartphone genügt. Auf dem Smartphone kannst du Notizen lesen, schreiben und verschieben und abstimmen; zum Gestalten oder Moderieren eines Boards nimm ein Tablet oder einen Computer.
 
 ## Schritt für Schritt
 

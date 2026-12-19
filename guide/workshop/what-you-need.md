@@ -6,10 +6,10 @@ To run a workshop with Tafel, you need:
   - one your organization runs: ask your IT department for its address;
   - the public server at [tafel.itst.org](https://tafel.itst.org), which keeps a shared board for 30 days after its last change;
   - your own: see [Run your own server](/hosting/requirements).
-- **A current browser** on a computer or tablet. Moderating works on a phone too, but a larger screen is easier.
+- **A current browser** on a computer or tablet. Prepare and moderate there: a phone is too small for it, though the buttons are there if you need them.
 - **A second channel** to send the password, separately from the link: chat, phone, or the chat of a video call.
 
-Participants need only a browser and the link and password you send them. They need no account and install nothing.
+Participants need only a browser, also on a phone, and the link and password you send them. They need no account and install nothing.
 
 ## A server token
 

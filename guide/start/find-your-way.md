@@ -48,6 +48,8 @@ Select something and a bar appears at the top, with what that selection can do. 
 
 On touch screens, the bar also has **Edit**, **Select several** and **Copy**.
 
+In a small window, such as on a phone, the bar shows only the colors, **Edit** and **Delete**. **More** shows the rest.
+
 ## Bottom right
 
 - **−**, the zoom level, and **+**. Click the zoom level to go back to 100%.

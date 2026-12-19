@@ -9,7 +9,13 @@ import { startRelay, type Relay } from "./relay";
 const { stored } = vi.hoisted(() => ({ stored: new Map<string, unknown>() }));
 
 vi.mock("../src/db", () => ({
-  loadBoards: async () => [...stored.values()],
+  listBoards: async (wanted?: string) => {
+    const records = [...stored.values()] as BoardRecord[];
+    return {
+      boards: records.map(({ state: _state, ...info }) => info),
+      opened: records.find((record) => record.id === wanted) ?? records[0],
+    };
+  },
   loadBoard: async (id: string) => stored.get(id),
   saveBoard: async (board: BoardRecord) => void stored.set(board.id, board),
   deleteBoard: async (id: string) => void stored.delete(id),

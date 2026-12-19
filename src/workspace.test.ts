@@ -15,7 +15,13 @@ const { stored, connections, relay } = vi.hoisted(() => ({
 }));
 
 vi.mock("./db", () => ({
-  loadBoards: async () => [...stored.values()],
+  listBoards: async (wanted?: string) => {
+    const records = [...stored.values()] as BoardRecord[];
+    return {
+      boards: records.map(({ state: _state, ...info }) => info),
+      opened: records.find((record) => record.id === wanted) ?? records[0],
+    };
+  },
   loadBoard: vi.fn(async (id: string) => stored.get(id)),
   saveBoard: vi.fn(async (board: BoardRecord) => void stored.set(board.id, board)),
   deleteBoard: vi.fn(async (id: string, replacement?: BoardRecord) => {

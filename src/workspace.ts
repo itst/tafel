@@ -2,7 +2,7 @@ import { Awareness } from "y-protocols/awareness";
 import { BoardDoc } from "./boardDoc";
 import { deriveKeys, MIN_PASSWORD_LENGTH } from "./crypto";
 import type { DraftRef } from "../shared/drafts";
-import { deleteBoard, deleteUnchanged, loadBoard, loadBoards, saveBoard, saveMerged, type BoardInfo, type BoardRecord } from "./db";
+import { deleteBoard, deleteUnchanged, listBoards, loadBoard, saveBoard, saveMerged, type BoardInfo, type BoardRecord } from "./db";
 import { chooseOpening, fetchDraft } from "./drafts";
 import { duplicateItems, type KeptStickies } from "./duplicate";
 import { Facilitation } from "./facilitation";
@@ -112,12 +112,10 @@ export class Workspace {
   private readonly moderationChanges = new Listeners();
   private readonly settingsChanges = new Listeners();
 
-  private constructor(records: BoardRecord[], firstVisit: boolean) {
+  private constructor(boards: BoardInfo[], opened: BoardRecord, firstVisit: boolean) {
     this.firstVisit = firstVisit;
-    if (firstVisit) this.starter = { id: records[0].id, updatedAt: records[0].updatedAt };
-    const lastId = read(LAST_BOARD_KEY);
-    const opened = records.find((record) => record.id === lastId) ?? records[0];
-    this.records = new Map(records.map(({ state: _state, ...info }) => [info.id, info]));
+    if (firstVisit) this.starter = { id: opened.id, updatedAt: opened.updatedAt };
+    this.records = new Map(boards.map((info) => [info.id, info]));
     const record = this.records.get(opened.id)!;
     this.session = this.startSession(record, new BoardDoc(opened.state));
     this.store = new Store(record.id, this.session.board, record.view);
@@ -142,19 +140,20 @@ export class Workspace {
     });
   }
 
-  /** `starter` provides the first board when this browser has none yet. */
+  /**
+   * Opens the board that was open last, else the first. `starter` provides the first board when this browser has none
+   * yet. Of the other boards only what `BoardInfo` holds is kept; their content is read when they open.
+   */
   static async load(starter: () => Promise<{ name: string; items: Item[] }>): Promise<Workspace> {
-    const records = await loadBoards();
-    const firstVisit = records.length === 0;
-    if (firstVisit) {
-      const { name, items } = await starter();
-      const board = BoardDoc.fromItems(name, items);
-      const record = withState(newInfo(board), board);
-      board.destroy();
-      await saveBoard(record);
-      records.push(record);
-    }
-    return new Workspace(records, firstVisit);
+    const { boards, opened } = await listBoards(read(LAST_BOARD_KEY));
+    if (opened) return new Workspace(boards, opened, false);
+    const { name, items } = await starter();
+    const board = BoardDoc.fromItems(name, items);
+    const info = newInfo(board);
+    const record = withState(info, board);
+    board.destroy();
+    await saveBoard(record);
+    return new Workspace([info], record, true);
   }
 
   get current(): BoardInfo {
@@ -447,9 +446,9 @@ export class Workspace {
   async openDraft(ref: DraftRef): Promise<"created" | "kept" | "reopened" | "missing" | "unreachable"> {
     const draft = await fetchDraft(ref);
     await this.flush();
-    const copies = (await this.read(loadBoards()))
+    const copies = (await this.read(listBoards())).boards
       .filter((board) => board.draft?.id === ref.id)
-      .map(({ state: _state, ...info }) => ({ ...info, shared: info.keys !== undefined }));
+      .map((info) => ({ ...info, shared: info.keys !== undefined }));
     const opening = chooseOpening(copies, typeof draft === "string" ? undefined : draft.revision);
     if ("open" in opening) {
       const { shared: _shared, ...info } = copies.find(({ id }) => id === opening.open)!;

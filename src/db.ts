@@ -98,8 +98,32 @@ async function transact<T>(
   });
 }
 
+/** Every board with its content, all in memory at once: only for exporting them all. To list them, use `listBoards`. */
 export const loadBoards = (): Promise<BoardRecord[]> =>
   transact("readonly", (store) => store.getAll() as IDBRequest<BoardRecord[]>);
+
+/**
+ * What this browser knows about every board, and one of them with its content: the board `wanted`, else the first.
+ * The browser still reads each record, since a record cannot be read in part, but one at a time: the content of all
+ * but `opened` is let go as the reading moves on, so memory holds one board's content, not that of all of them.
+ */
+export async function listBoards(wanted?: string): Promise<{ boards: BoardInfo[]; opened?: BoardRecord }> {
+  const boards: BoardInfo[] = [];
+  let opened: BoardRecord | undefined;
+  await transact(
+    "readonly",
+    (store) => store.openCursor(),
+    (_store, cursor) => {
+      if (!cursor) return;
+      const record = cursor.value as BoardRecord;
+      const { state: _state, ...info } = record;
+      boards.push(info);
+      if (!opened || record.id === wanted) opened = record;
+      cursor.continue();
+    },
+  );
+  return { boards, opened };
+}
 
 export const saveBoard = async (board: BoardRecord): Promise<void> => {
   await transact("readwrite", (store) => store.put(board));

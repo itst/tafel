@@ -118,3 +118,28 @@ test("the bar and its panels fit on a phone held sideways, also in German", asyn
   }
   await context.close();
 });
+
+for (const [width, height] of [[360, 640], [375, 812], [768, 1024]] as const) {
+  test(`the panels of several items and the help button fit on a ${width} × ${height} touchscreen`, async ({ browser }) => {
+    const context = await browser.newContext({ ...phone(browser, width, height), locale: "de-DE" });
+    const page = await context.newPage();
+    await openBoard(page, relay);
+    for (const y of [380, 440, 500]) {
+      await page.keyboard.press("r");
+      await page.mouse.click(230, y);
+      await page.keyboard.press("Escape");
+    }
+    for (const [toggle, panel] of [["#arrange-toggle", ".arrange-panel"], ["#outline-toggle", ".outline-panel"], ["#font-toggle", ".font-panel"]]) {
+      await page.keyboard.press("Escape");
+      await expect(bar(page)).toBeHidden();
+      await page.keyboard.press("ControlOrMeta+a");
+      await expect(page.locator(".selection-box")).toHaveCount(3);
+      if (await more(page).isVisible()) await more(page).tap();
+      await page.locator(toggle).tap();
+      await allReachable(page.locator(panel));
+    }
+    const help = (await page.locator("#help-button").boundingBox())!;
+    expect(help.width).toBe(help.height);
+    await context.close();
+  });
+}

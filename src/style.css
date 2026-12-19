@@ -2,7 +2,7 @@
   --ui-bg: #ffffff;
   --ui-border: #dfe3e8;
   --ui-text: #263238;
-  --ui-muted: #78909c;
+  --ui-muted: #5f6b73;
   --accent: #2962ff;
   --canvas-bg: #f5f6f8;
   --grid-dot: #d3d8de;
@@ -53,7 +53,7 @@ button {
 }
 
 @media (hover: hover) {
-  button:hover {
+  button:hover:where(:enabled) {
     background: #eef1f4;
   }
 }
@@ -918,14 +918,14 @@ button.primary {
 }
 
 @media (hover: hover) {
-  button.primary:hover {
+  button.primary:hover:where(:enabled) {
     background: #1e4fd8;
   }
 }
 
 button:disabled {
   opacity: 0.6;
-  cursor: progress;
+  cursor: default;
 }
 
 #peers {
@@ -1247,6 +1247,7 @@ dialog {
   border: 1px solid var(--ui-border);
   border-radius: 12px;
   padding: 20px;
+  color: var(--ui-text);
   box-shadow: var(--shadow);
 }
 
@@ -1885,15 +1886,11 @@ kbd {
     display: none;
   }
 
-  .outline,
-  .rotate,
-  .font-choice {
+  :is(.arrange, .outline, .rotate, .font-choice) {
     position: static;
   }
 
-  .outline-panel,
-  .rotate-panel,
-  .font-panel {
+  :is(.arrange-panel, .outline-panel, .rotate-panel, .font-panel) {
     left: 50%;
     transform: translateX(-50%);
   }
@@ -2038,6 +2035,19 @@ kbd {
     width: 36px;
   }
 
+  /* Round, yet as high for a finger as the other buttons. */
+  #help-button {
+    position: relative;
+    min-height: 36px;
+    height: 36px;
+  }
+
+  #help-button::after {
+    content: "";
+    position: absolute;
+    inset: -5px 0;
+  }
+
   .brand {
     margin-right: 2px;
   }
@@ -2052,9 +2062,13 @@ kbd {
     position: static;
   }
 
-  .outline-panel,
-  .font-panel {
+  :is(.arrange-panel, .outline-panel, .font-panel) {
     top: 0;
+  }
+
+  /* Six buttons of a finger's size next to their name would be wider than a small phone. */
+  .arrange-panel {
+    grid-template-columns: auto;
   }
 
   .outline-colors button:nth-child(n + 9) {

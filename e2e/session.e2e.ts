@@ -295,6 +295,43 @@ people("a moderator's bar fits on a narrow tablet, also in German", async ({ ses
   await host.setViewportSize({ width: 1280, height: 800 });
 });
 
+people("the side panels leave the bar of a selected note usable", async ({ session: { host } }) => {
+  await addNote(host, { x: 400, y: 500 }, "A note to format");
+  await moderate(host);
+  const bar = host.locator(".contextbar");
+  const voting = host.locator("#voting-panel");
+  const frames = host.locator("#frames-panel");
+  await expect(bar).toBeVisible();
+  await expect(voting).toBeVisible();
+
+  const apart = async (panel: Locator): Promise<void> => {
+    const [left, right] = [(await bar.boundingBox())!, (await panel.boundingBox())!];
+    expect(left.x).toBeGreaterThanOrEqual(0);
+    expect(left.x + left.width).toBeLessThanOrEqual(right.x);
+  };
+  const nothingCoversTheBar = async (): Promise<void> => {
+    for (const button of await bar.locator("button:visible").all()) await button.click({ trial: true });
+  };
+
+  for (const width of [1280, 1010, 820, 760]) {
+    await host.setViewportSize({ width, height: 800 });
+    await apart(voting);
+    await nothingCoversTheBar();
+  }
+  await host.setViewportSize({ width: 641, height: 800 });
+  await nothingCoversTheBar();
+
+  await host.setViewportSize({ width: 1010, height: 800 });
+  await host.locator("#frames-toggle").click();
+  await expect(frames).toBeVisible();
+  await apart(voting);
+  await apart(frames);
+  await nothingCoversTheBar();
+  await host.setViewportSize({ width: 820, height: 800 });
+  await apart(frames);
+  await nothingCoversTheBar();
+});
+
 people("a participant learns that the moderator limited the tools", async ({ session: { host, guest } }) => {
   const hint = guest.locator("#tools-limited");
   await expect(hint).toBeHidden();

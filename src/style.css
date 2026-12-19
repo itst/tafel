@@ -415,7 +415,7 @@ button.danger {
 .contextbar {
   position: fixed;
   top: calc(var(--topbar-height) + 12px);
-  left: 50%;
+  left: calc((100vw - var(--side-panels, 0px)) / 2);
   transform: translateX(-50%);
   display: flex;
   flex-wrap: wrap;
@@ -423,7 +423,7 @@ button.danger {
   align-items: center;
   gap: 6px;
   width: max-content;
-  max-width: calc(100vw - 24px);
+  max-width: calc(100vw - 24px - var(--side-panels, 0px));
   padding: 6px 8px;
   background: var(--ui-bg);
   border: 1px solid var(--ui-border);
@@ -442,6 +442,22 @@ button.danger {
   flex-wrap: wrap;
   justify-content: center;
   gap: 4px;
+}
+
+@media (min-width: 760px) {
+  body:has(#voting-panel:not([hidden])) {
+    --side-panels: calc(272px + var(--safe-right));
+  }
+
+  body:has(#frames-panel:not([hidden])) {
+    --side-panels: calc(252px + var(--safe-right));
+  }
+}
+
+@media (min-width: 1010px) {
+  body:has(#frames-panel:not([hidden])):has(#voting-panel:not([hidden])) {
+    --side-panels: calc(524px + var(--safe-right));
+  }
 }
 
 .contextbar > :not([hidden]) ~ :not([hidden]) {
@@ -1038,7 +1054,7 @@ dialog select {
   border: 1px solid var(--ui-border);
   border-radius: 10px;
   box-shadow: var(--shadow);
-  z-index: 2;
+  z-index: 1;
 }
 
 .frames-panel:not([hidden]) ~ .voting-panel {
@@ -1665,7 +1681,7 @@ kbd {
   border: 1px solid var(--ui-border);
   border-radius: 10px;
   box-shadow: var(--shadow);
-  z-index: 2;
+  z-index: 1;
 }
 
 .frames-panel[hidden] {

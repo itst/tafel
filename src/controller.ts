@@ -29,7 +29,9 @@ import { MAX_BOARD_BYTES, MAX_BOARD_ITEMS } from "../shared/protocol";
 import { withinBoardLimits } from "./sanitize";
 import { alignItems, arrangeGrid, arrangeUnits, distributeItems, makeSameSize, type ArrangeAction } from "./arrange";
 import { isResizeHandle, RESIZE_HANDLES } from "./snap";
+import { splitNote, splittable } from "./splitNote";
 import type { Store } from "./store";
+import type { VoteResult } from "./voting";
 import { dragThreshold, isDoubleTap, type Tap } from "./touch";
 import { ClipboardCommands } from "./clipboardCommands";
 import { classifyImageFiles, placeImages, reencodeNotices } from "./imageImport";
@@ -101,6 +103,8 @@ export class Controller {
    * Pen strokes record every move as it arrives (`Gesture.sample`); only redrawing the draft waits for the frame.
    */
   private readonly pointerMoves = latestPerFrame((e: PointerEvent) => this.gesture?.move(e));
+  /** Where copied text gets its vote totals from. */
+  voteResults: () => VoteResult[] = () => [];
   private readonly text: TextEditor;
   private readonly clipboard: ClipboardCommands;
   /** What the gestures reach of this controller. */
@@ -143,6 +147,7 @@ export class Controller {
       insertCopies: (items, dx, dy) => this.insertCopies(items, dx, dy),
       insertImages: (files, at) => this.insertImages(files, at),
       addAndSelect: (items) => this.addAndSelect(items),
+      voteResults: () => this.voteResults(),
       notify: (message) => this.notify(message),
     });
     svg.addEventListener("pointerdown", this.onPointerDown);
@@ -298,6 +303,17 @@ export class Controller {
   ungroupSelection(): void {
     const next = ungroupItems(this.store.items, this.editableSelection());
     this.store.commit(next);
+  }
+
+  /** Replaces the selected note by one sticky note per line, as one undo step. */
+  splitSelection(): void {
+    const { store } = this;
+    const note = splittable(store.items, store.selection);
+    if (!note) return;
+    const split = splitNote(store.items, note);
+    if (withinBoardLimits(split.items) !== split.items) return this.notify(t("This board is too full to split that note."));
+    store.commit(split.items);
+    store.select(split.notes);
   }
 
   duplicateSelection(): void {

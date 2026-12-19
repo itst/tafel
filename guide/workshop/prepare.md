@@ -18,6 +18,10 @@ A **frame** is an area of the board that holds things together: moving a frame m
 
 Later, during the session, frames are what you guide people through: you can hide the frames of later steps, set the frame people arrive at, and limit voting or private writing to one frame.
 
+## Bring a list along
+
+Questions, topics or survey answers you already have as a list need no copying line by line: paste the list and choose **Split into notes**. See [Turn a list into notes](/build/notes-and-text#turn-a-list-into-notes).
+
 ## Lock what should stay put
 
 Select headings, instructions and frames, and choose **Lock** (Ctrl/⌘ Shift L). Locked items cannot be moved by accident and are left out of votes. With **Lock layout**, participants cannot unlock them either.

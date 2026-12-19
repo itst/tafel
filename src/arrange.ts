@@ -102,8 +102,8 @@ export function distributeItems(items: Item[], ids: ReadonlySet<string>, axis: "
 }
 
 /** Rows first: a unit whose top lies below the current row's middle starts a new row; each row runs left to right. */
-function readingOrder(units: Block[]): Block[] {
-  const rows: Block[][] = [];
+export function readingOrder<T extends Box>(units: readonly T[]): T[] {
+  const rows: T[][] = [];
   let middle = -Infinity;
   for (const unit of [...units].sort((a, b) => a.y - b.y || a.x - b.x)) {
     const row = rows[rows.length - 1];

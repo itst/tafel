@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { resolve } from "node:path";
 import { startRelay, type Relay } from "../test/relay";
-import { addressOf, allPressable, phone, reload, visit } from "./board";
+import { addressOf, allPressable, copiedText, phone, reload, visit } from "./board";
 
 const ADMIN_TOKEN = "an-admin-token-for-the-browser-test";
 const PASSWORD = "a workshop password";
@@ -252,6 +252,8 @@ people("a participant votes and sees the result", async ({ session: { host, gues
   await host.locator("#voting-end").click();
   await expect(host.locator("#voting-results li").first()).toBeVisible();
   await expect(guest.locator(".vote-badge").first()).toBeAttached();
+  await host.keyboard.press("ControlOrMeta+a");
+  expect((await copiedText(host)).match(/\(1 vote\)/g)).toHaveLength(1);
 });
 
 people("a moderator's bar fits on a narrow tablet, also in German", async ({ session: { host, guest } }) => {

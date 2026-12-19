@@ -100,3 +100,23 @@ export async function exported(page: Page, format: "json" | "png" | "svg"): Prom
   await page.locator(`[data-action="export-${format}"]`).click();
   return readFile(await (await download).path());
 }
+
+/** Pastes as if from another app. Not with a `ClipboardEvent`, whose data Firefox hides from the page. */
+export const paste = (page: Page, text: string, html = ""): Promise<void> =>
+  page.evaluate(
+    ([plain, rich]) => {
+      const clipboardData = { files: [], items: [], getData: (type: string) => (type === "text/plain" ? plain : type === "text/html" ? rich : "") };
+      const event = Object.defineProperty(new Event("paste", { bubbles: true, cancelable: true }), "clipboardData", { value: clipboardData });
+      document.activeElement!.dispatchEvent(event);
+    },
+    [text, html],
+  );
+
+/** What other apps get as plain text when the selection is copied. */
+export const copiedText = (page: Page): Promise<string> =>
+  page.evaluate(() => {
+    let text = "";
+    const clipboardData = { setData: (type: string, value: string) => void (type === "text/plain" && (text = value)) };
+    document.activeElement!.dispatchEvent(Object.defineProperty(new Event("copy", { bubbles: true, cancelable: true }), "clipboardData", { value: clipboardData }));
+    return text;
+  });

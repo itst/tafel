@@ -58,7 +58,7 @@ Um ein Element zu entsperren, klicke oder tippe es an und wähle **Entsperren**.
 ## Kopieren, duplizieren, löschen
 
 - **Duplizieren** (Strg/⌘ D) legt eine Kopie neben das Original.
-- Kopieren, ausschneiden und einfügen geht mit Strg/⌘ C, X und V, auch zwischen Boards.
+- Kopieren, ausschneiden und einfügen geht mit Strg/⌘ C, X und V, auch zwischen Boards. Kopierst du einen Rahmen, kommt alles mit, was ganz darin liegt; beim Ausschneiden und Duplizieren nur der Rahmen selbst. Zum Einfügen in andere Apps siehe [Text in eine andere App kopieren](/de/build/notes-and-text#text-in-eine-andere-app-kopieren).
 - **Löschen** (Entf oder Rücktaste) entfernt die Auswahl. **Rückgängig** (Strg/⌘ Z) holt sie zurück.
 
 ## Wie viel ein Board fasst

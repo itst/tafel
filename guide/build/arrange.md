@@ -58,7 +58,7 @@ To unlock an item, click or tap it to select it, then choose **Unlock**.
 ## Copy, duplicate, delete
 
 - **Duplicate** (Ctrl/⌘ D) makes a copy next to the original.
-- Copy, cut and paste with Ctrl/⌘ C, X and V, also between boards.
+- Copy, cut and paste with Ctrl/⌘ C, X and V, also between boards. Copying a frame takes everything that lies fully inside it along; cutting or duplicating takes only the frame itself. For pasting into other apps, see [Copy text to another app](/build/notes-and-text#copy-text-to-another-app).
 - **Delete** (Del or Backspace) removes the selection. **Undo** (Ctrl/⌘ Z) brings it back.
 
 ## How much a board holds

@@ -1,13 +1,17 @@
-import { clipboardContent, itemsFromHtml, itemsFromJson } from "./clipboard";
+import { selectionText } from "./boardText";
+import { clipboardContent, type ClipboardContent, itemsFromHtml, itemsFromJson } from "./clipboard";
 import { isHeic } from "./imageImport";
 import { isTypingTarget } from "./keys";
 import {
   boundsOf,
   center,
+  containsBox,
   createBoxItem,
   DEFAULT_SIZES,
+  hasText,
   isBoxItem,
   type BoxItem,
+  type FrameItem,
   type Item,
   type Point,
   type StickyItem,
@@ -15,6 +19,8 @@ import {
 import { extractSubset } from "./ops";
 import { pastedRuns } from "./pastedHtml";
 import { contentOf, withContent } from "./runs";
+import { splittable } from "./splitNote";
+import type { VoteResult } from "./voting";
 import type { Store } from "./store";
 import { t, tn } from "./i18n";
 
@@ -31,6 +37,8 @@ export type ClipboardHost = {
   insertImages(files: File[], at: Point): Promise<void>;
   /** Adds `items` and selects them; false if the board is full. */
   addAndSelect(items: Item[]): boolean;
+  /** The results of the votes held on the board. */
+  voteResults(): VoteResult[];
   notify(message: string): void;
 };
 
@@ -70,9 +78,9 @@ export class ClipboardCommands {
 
   /** Copies the selection with the async Clipboard API, for touch screens without a copy shortcut. */
   async copySelection(): Promise<void> {
-    const subset = extractSubset(this.store.items, this.store.selection);
+    const subset = extractSubset(this.store.items, this.copiedIds());
     if (subset.length === 0) return;
-    const { html, text } = clipboardContent(subset);
+    const { html, text } = this.contentOf(subset);
     try {
       await navigator.clipboard.write([
         new ClipboardItem({
@@ -119,12 +127,25 @@ export class ClipboardCommands {
     this.host.notify(t("The clipboard holds nothing Tafel can paste."));
   }
 
+  /** The selection with everything inside its frames, locked or not, but nothing that is hidden from this person. */
+  private copiedIds(): Set<string> {
+    const { items, selection, concealed, covered } = this.store;
+    const frames = items.filter((item): item is FrameItem => item.kind === "frame" && selection.has(item.id));
+    const inside = items.filter((item) => isBoxItem(item) && !concealed.has(item.id) && !covered.has(item.id) && frames.some((frame) => containsBox(frame, item)));
+    return new Set([...selection, ...inside.map((item) => item.id)]);
+  }
+
+  private contentOf(subset: Item[]): ClipboardContent {
+    if (subset.filter(hasText).length < 2) return clipboardContent(subset);
+    return clipboardContent(subset, selectionText(this.store.items, new Set(subset.map((item) => item.id)), this.host.voteResults()));
+  }
+
   private onCopy(e: ClipboardEvent, cut: boolean): void {
     if (isTypingTarget(document.activeElement) || !e.clipboardData) return;
-    const ids = cut ? this.host.editableSelection() : this.store.selection;
+    const ids = cut ? this.host.editableSelection() : this.copiedIds();
     const subset = extractSubset(this.store.items, ids);
     if (subset.length === 0) return;
-    const { html, text } = clipboardContent(subset);
+    const { html, text } = this.contentOf(subset);
     e.clipboardData.setData("text/html", html);
     e.clipboardData.setData("text/plain", text);
     e.preventDefault();
@@ -163,7 +184,8 @@ export class ClipboardCommands {
   /** Adds `text` as a sticky note around `at`, with the formats `html` gives it; false if there is no text. */
   private pasteText(text: string, html: string, at: Point): boolean {
     const note = pastedNote(text, html, at);
-    if (note) this.host.addAndSelect([note]);
+    if (note && this.host.addAndSelect([note]) && splittable([note], new Set([note.id])))
+      this.host.notify(t("Pasted as one note. “Split into notes” at the top makes one of every line."));
     return note !== undefined;
   }
 }

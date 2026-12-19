@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { resolve } from "node:path";
 import { startRelay, type Relay } from "../test/relay";
-import { addressOf, visit } from "./board";
+import { addressOf, paste, visit } from "./board";
 
 /**
  * Formatting text with the browser's own editing commands, which unit tests cannot run and which differ between
@@ -70,17 +70,6 @@ async function expectStored(page: Page, html: string): Promise<void> {
   await expect(page.locator("[contenteditable]")).toHaveCount(0);
   expect(await label(page).innerHTML()).toBe(html);
 }
-
-/** Pastes as if from another app. Not with a `ClipboardEvent`, whose data Firefox hides from the page. */
-const paste = (page: Page, text: string, html = ""): Promise<void> =>
-  page.evaluate(
-    ([plain, rich]) => {
-      const clipboardData = { files: [], items: [], getData: (type: string) => (type === "text/plain" ? plain : type === "text/html" ? rich : "") };
-      const event = Object.defineProperty(new Event("paste", { bubbles: true, cancelable: true }), "clipboardData", { value: clipboardData });
-      document.activeElement!.dispatchEvent(event);
-    },
-    [text, html],
-  );
 
 test("formats words by key and by button", async ({ page }) => {
   await openNote(page);

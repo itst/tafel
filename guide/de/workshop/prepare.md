@@ -18,6 +18,10 @@ Ein **Rahmen** ist ein Bereich des Boards, der Dinge zusammenhält: Verschiebst 
 
 Während der Sitzung führst du die Gruppe dann durch die Rahmen: Du kannst die Rahmen späterer Schritte verbergen, festlegen, wo die Leute ankommen, und Abstimmung oder privates Schreiben auf einen Rahmen beschränken.
 
+## Eine Liste mitbringen
+
+Fragen, Themen oder Umfrageantworten, die du schon als Liste hast, musst du nicht Zeile für Zeile kopieren: Füge die Liste ein und wähle **In Notizen aufteilen**. Siehe [Aus einer Liste Notizen machen](/de/build/notes-and-text#aus-einer-liste-notizen-machen).
+
 ## Sperren, was bleiben soll
 
 Wähle Überschriften, Anleitungen und Rahmen aus und dann **Sperren** (Strg/⌘ Umschalt L). Gesperrte Elemente lassen sich nicht versehentlich verschieben und sind von Abstimmungen ausgenommen. Mit **Layout sperren** können auch die Teilnehmenden sie nicht entsperren.

@@ -437,6 +437,7 @@ button.danger {
 .connector-route,
 .toggle-group,
 .lock-group,
+.split-group,
 .selection-actions {
   display: flex;
   flex-wrap: wrap;
@@ -2011,6 +2012,7 @@ kbd {
   .connector-route,
   .toggle-group,
   .lock-group,
+  .split-group,
   .selection-actions {
     gap: 6px;
   }

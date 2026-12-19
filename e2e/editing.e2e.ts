@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { resolve } from "node:path";
 import { startRelay, type Relay } from "../test/relay";
-import { addNote, exported, openBoard, storedItems } from "./board";
+import { addNote, copiedText, exported, openBoard, paste, storedItems } from "./board";
 
 /** What people do on every board, through the buttons and shortcuts they use for it. */
 let relay: Relay;
@@ -199,4 +199,38 @@ test("duplicates the board without the notes of the last group, keeping locked o
   await page.locator("#boards-button").click();
   await expect(page.locator("#board-list")).toContainText("Untitled board");
   await expect(page.locator("#board-list")).toContainText("Copy of Untitled board");
+});
+
+test("a pasted list becomes one note per line on request, and one Undo brings it back", async ({ page }) => {
+  await page.mouse.move(400, 300);
+  await paste(page, "- apples\n- pears\n- plums\n- figs");
+  await expect(notes(page)).toHaveCount(1);
+  await expect(page.locator("#toast")).toContainText("Split into notes");
+  await action(page, "split-note").click();
+  await expect(notes(page)).toHaveText(["apples", "pears", "plums", "figs"]);
+  await expect(selected(page)).toHaveCount(4);
+  await expect(action(page, "split-note")).toHaveCount(0);
+  const boxes = await Promise.all((await notes(page).all()).map(async (note) => (await note.boundingBox())!));
+  for (const [i, a] of boxes.entries())
+    for (const b of boxes.slice(i + 1)) expect(a.x + a.width <= b.x || b.x + b.width <= a.x || a.y + a.height <= b.y || b.y + b.height <= a.y).toBe(true);
+  expect(await copiedText(page)).toBe("- apples\n- pears\n- plums\n- figs");
+  await page.keyboard.press("ControlOrMeta+z");
+  await expect(notes(page)).toHaveCount(1);
+});
+
+test("a paragraph or two lines offer no split", async ({ page }) => {
+  await page.mouse.move(400, 300);
+  await paste(page, "Just one thought, however long it may be.\nAnd a second line.");
+  await expect(notes(page)).toHaveCount(1);
+  await expect(action(page, "split-note")).toHaveCount(0);
+});
+
+test("a copied frame brings its notes along when pasted", async ({ page }) => {
+  await page.keyboard.press("f");
+  await drag(page, { x: 300, y: 250 }, { x: 800, y: 650 });
+  await page.keyboard.press("Escape");
+  await addNote(page, 550, 450, "inside");
+  await page.locator(".item.frame").click({ position: { x: 20, y: 200 } });
+  await expect(selected(page)).toHaveCount(1);
+  expect(await copiedText(page)).toContain("- inside");
 });

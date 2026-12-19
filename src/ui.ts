@@ -6,6 +6,7 @@ import { lockGroupState } from "./groups";
 import { type ColorTarget, optionsState, type OptionsState } from "./itemOptions";
 import { whenChanged } from "./memo";
 import { setupShapePicker, setupShapeTool } from "./shapePicker";
+import { splittable } from "./splitNote";
 import { exportJson, exportPdf, exportPng, exportSvg, boardsIn } from "./io";
 import {
   type Font,
@@ -44,6 +45,7 @@ const MORE_COLORS_LEAVE_MS = 250;
 export function setupUi(workspace: Workspace, controller: Controller, renderer: Renderer): void {
   const showToast = createToast($<HTMLElement>("#toast"));
   controller.onNotice(showToast);
+  controller.voteResults = () => workspace.facilitation.voting.results;
   workspace.onSaveError(() => showToast(t("Tafel could not save this board in this browser, maybe because storage is full. Export it to keep a copy.")));
   workspace.onReadError(() => showToast(t("Tafel could not read the board: this browser did not let it. Try again in a moment.")));
   workspace.onDeletedElsewhere((name) => showToast(t("“{name}” was deleted in another tab.", { name })));
@@ -166,6 +168,7 @@ function setupActions(workspace: Workspace, controller: Controller, renderer: Re
     "export-svg": () => exportSvg(store.name, store.items, renderer),
     "export-png": () => exportImage(exportPng),
     "export-pdf": () => exportImage(exportPdf),
+    "split-note": () => controller.splitSelection(),
     image: () => imageInput.click(),
     front: () => controller.bringSelectionToFront(),
     back: () => controller.sendSelectionToBack(),
@@ -328,6 +331,7 @@ function setupContextBar(store: Store, controller: Controller, renderer: Rendere
   const renderOutline = setupOutlinePanel(store, controller);
   const renderRotate = setupRotatePanel(store, controller);
   const renderLockGroup = setupLockGroup(store);
+  const splitGroup = $<HTMLElement>(".split-group");
   const renderRoute = setupRouteButtons(controller);
   const renderOptions = setupItemOptions(controller);
   const renderFormats = setupFormatButtons(controller);
@@ -347,6 +351,7 @@ function setupContextBar(store: Store, controller: Controller, renderer: Rendere
       renderOutline(state);
       renderRotate(state, selected);
       renderLockGroup();
+      splitGroup.hidden = !splittable(store.items, store.selection);
       const routeHidden = renderRoute(state);
       const optionsHidden = renderOptions(state);
       const formatsHidden = renderFormats();

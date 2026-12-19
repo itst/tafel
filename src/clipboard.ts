@@ -12,7 +12,7 @@ import { isValidItem } from "./sanitize";
 const MARKER = /data-tafel="([A-Za-z0-9+/=]*)"/;
 
 /** A run as HTML, its formats as tags. */
-function runHtml({ insert, attributes }: Run): string {
+export function runHtml({ insert, attributes }: Run): string {
   const tags = FORMATS.filter((format) => attributes?.[format]).map((format) => FORMAT_TAGS[format]);
   const open = tags.map((tag) => `<${tag}>`).join("");
   const close = [...tags].reverse().map((tag) => `</${tag}>`).join("");
@@ -21,12 +21,12 @@ function runHtml({ insert, attributes }: Run): string {
 
 export type ClipboardContent = { html: string; text: string };
 
-/** `items` for the clipboard: `html` carries them for Tafel, `text` their texts, one line per item, for everything else. */
-export function clipboardContent(items: Item[]): ClipboardContent {
+/** `items` for the clipboard: `html` carries them for Tafel, `words` (else their texts, one line per item) is for everything else. */
+export function clipboardContent(items: Item[], words?: ClipboardContent): ClipboardContent {
   const labelled = items.filter(hasText);
   const paragraphs = labelled.map((item) => `<p>${runsOf(item).map(runHtml).join("")}</p>`).join("");
   const data = toBase64(new TextEncoder().encode(JSON.stringify(items)));
-  return { html: `<div data-tafel="${data}">${paragraphs}</div>`, text: labelled.map((item) => item.text).join("\n") };
+  return { html: `<div data-tafel="${data}">${words?.html ?? paragraphs}</div>`, text: words?.text ?? labelled.map((item) => item.text).join("\n") };
 }
 
 /** The JSON that `clipboardContent` put into `html`, or undefined if `html` carries none. */

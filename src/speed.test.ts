@@ -1,5 +1,6 @@
 import { checkBoard } from "../server/boardChecks.ts";
 import { expect, it } from "vitest";
+import { selectionText } from "./boardText";
 import { expandGroups } from "./groups";
 import { createBoxItem, type Box, type BoxItem, type Point } from "./model";
 import { routeOrthogonal } from "./route";
@@ -83,4 +84,13 @@ it("checks an assistant's board made to be slow in under 250 ms", () => {
     expect(checkBoard("Slow", items)).toHaveProperty("warnings");
     expect(performance.now() - start).toBeLessThan(250);
   }
+});
+
+it("turns a full board of 5000 notes into text in under 1500 ms", () => {
+  const random = seeded(5);
+  const items = Array.from({ length: 5000 }, (_, i) => ({ ...sticky(`n${i}`, Math.round(random() * 20000), Math.round(random() * 20000)), text: `Idea ${i}` }));
+  const started = performance.now();
+  expect(selectionText(items, new Set(items.map(({ id }) => id)), []).text.match(/Idea/g)).toHaveLength(5000);
+  const took = performance.now() - started;
+  expect(took).toBeLessThan(1500);
 });

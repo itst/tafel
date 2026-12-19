@@ -39,4 +39,24 @@ Standard, Serif and Mono are fonts of the device, so the same board can look a l
 
 ## Paste text
 
-Paste text from another app and it becomes a sticky note that keeps bold, italic and strikethrough. Copy notes from Tafel and paste them into another app, and you get their text, one paragraph per note.
+Paste text from another app and it becomes a sticky note that keeps bold, italic and strikethrough.
+
+### Turn a list into notes
+
+Paste a list, or type one into a note, and choose **Split into notes** in the bar at the top (on a phone: behind **More**). It shows for a single note or text with three lines or more.
+
+- Every line becomes a sticky note. List marks such as "-", "•", "1." or "[ ]" go, bold and italic stay.
+- Inside a frame, the notes fill its rows. Elsewhere, they find a place beside what is already there.
+- A table gives one note per row.
+
+**Undo** (Ctrl/⌘ Z) brings the original note back.
+
+## Copy text to another app
+
+Select several notes, copy them (Ctrl/⌘ C) and paste them into a document or an email. You get lists in the order you see on the board:
+
+- **Clusters** stay together: notes that lie close to each other, or are grouped, form a list of their own. If exactly one note of a cluster has a color of its own, it becomes the heading.
+- **Votes** are shown behind each note, most votes first.
+- **Frames** become headings when you copy notes from several frames, or the frames themselves.
+
+Apps that take only plain text get the same as Markdown, with marks such as "##" and "-". A single note gives just its text. Arrows and pictures do not come along.

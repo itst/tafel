@@ -39,4 +39,24 @@ Standard, Serif und Mono sind Schriften des Geräts. Dasselbe Board kann deshalb
 
 ## Text einfügen
 
-Fügst du Text aus einer anderen App ein, wird daraus eine Haftnotiz, die Fett, Kursiv und Durchstreichung behält. Kopierst du umgekehrt Notizen aus Tafel und fügst sie in einer anderen App ein, erhältst du ihren Text, eine Notiz pro Absatz.
+Fügst du Text aus einer anderen App ein, wird daraus eine Haftnotiz, die Fett, Kursiv und Durchstreichung behält.
+
+### Aus einer Liste Notizen machen
+
+Füge eine Liste ein oder schreib sie in eine Notiz und wähle in der Leiste oben **In Notizen aufteilen** (auf dem Handy: hinter **Mehr**). Das erscheint bei einer einzelnen Notiz oder einem Text mit mindestens drei Zeilen.
+
+- Aus jeder Zeile wird eine Haftnotiz. Listenzeichen wie „-“, „•“, „1.“ oder „[ ]“ entfallen, Fett und Kursiv bleiben.
+- In einem Rahmen füllen die Notizen dessen Reihen. Sonst suchen sie sich einen Platz neben dem, was schon da ist.
+- Eine Tabelle ergibt eine Notiz pro Zeile.
+
+**Rückgängig** (Strg/⌘ Z) holt die ursprüngliche Notiz zurück.
+
+## Text in eine andere App kopieren
+
+Wähle mehrere Notizen aus, kopiere sie (Strg/⌘ C) und füge sie in ein Dokument oder eine E-Mail ein. Du erhältst Listen in der Reihenfolge, die du auf dem Board siehst:
+
+- **Cluster** bleiben zusammen: Notizen, die nah beieinanderliegen oder gruppiert sind, bilden eine eigene Liste. Hat genau eine Notiz eines Clusters eine eigene Farbe, wird sie zur Überschrift.
+- **Stimmen** stehen hinter jeder Notiz, die meisten zuerst.
+- **Rahmen** werden zu Überschriften, wenn du Notizen aus mehreren Rahmen kopierst oder die Rahmen selbst.
+
+Apps, die nur reinen Text annehmen, bekommen dasselbe als Markdown, mit Zeichen wie „##“ und „-“. Eine einzelne Notiz ergibt nur ihren Text. Pfeile und Bilder kommen nicht mit.

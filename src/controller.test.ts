@@ -1,9 +1,11 @@
 /** @vitest-environment happy-dom */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BoardDoc } from "./boardDoc";
+import { itemsFromHtml } from "./clipboard";
 import { Controller } from "./controller";
 import { currentFrame } from "./frameIndex";
 import * as images from "./images";
+import { MAX_BOARD_ITEMS } from "../shared/protocol";
 import { createBoxItem, createConnector, textOf, type BoxItem, type ConnectorItem, type FrameItem, type IconItem, type Item } from "./model";
 import { Renderer } from "./render";
 import { Store } from "./store";
@@ -820,5 +822,103 @@ describe("going to a frame", () => {
     const { store, controller } = atTop3();
     store.commit(store.items.filter((item) => item.id !== top3.id));
     expect(controller.viewport.frameInView()).toBe(cluster.id);
+  });
+});
+
+describe("copying for other apps", () => {
+  type Copied = { html: string; text: string };
+  const fire = (type: "copy" | "cut"): Copied => {
+    const data = new Map<string, string>();
+    const clipboardData = { setData: (format: string, value: string) => void data.set(format, value) };
+    window.document.dispatchEvent(Object.defineProperty(new Event(type, { bubbles: true, cancelable: true }), "clipboardData", { value: clipboardData }));
+    return { html: data.get("text/html") ?? "", text: data.get("text/plain") ?? "" };
+  };
+  const carried = ({ html }: Copied): string[] => (JSON.parse(itemsFromHtml(html)!) as Item[]).map(({ id }) => id).sort();
+
+  const frame = createBoxItem("frame", { x: 1000, y: 0, w: 600, h: 600 }, "Step 1");
+  const locked = { ...note("locked", 1010), locked: true as const };
+  const loose = note("loose", 1300);
+  const across = note("across the edge", 1550);
+
+  const withFrame = () => {
+    const board = setup();
+    board.store.commit([frame, ...board.store.items, locked, loose, across]);
+    return board;
+  };
+
+  it("gives one note as its plain text, and several as a list", () => {
+    const { store, mine, theirs } = setup();
+    store.select([mine.id]);
+    expect(fire("copy").text).toBe("mine");
+    store.select([mine.id, theirs.id]);
+    expect(fire("copy").text).toBe("- mine\n\n- theirs");
+  });
+
+  it("adds the votes the notes got", () => {
+    const { store, controller, mine, theirs } = setup();
+    controller.voteResults = () => [{ round: "r", endedAt: 1, totals: { [mine.id]: 2 } }];
+    store.select([mine.id, theirs.id]);
+    expect(fire("copy").text).toBe("- mine (2 votes)\n\n- theirs");
+  });
+
+  it("takes a frame with all that lies in it, locked or not", () => {
+    const { store } = withFrame();
+    store.select([frame.id]);
+    const copied = fire("copy");
+    expect(carried(copied)).toEqual([frame.id, locked.id, loose.id].sort());
+    expect(copied.text).toBe("## Step 1\n\n- locked\n\n- loose");
+  });
+
+  it("leaves out what is hidden from this person", () => {
+    const { store } = withFrame();
+    const inner = createBoxItem("frame", { x: 1280, y: 60, w: 300, h: 300 }, "Secret");
+    store.commit([inner, ...store.items]);
+    store.setSession(new Set([inner.id]), true);
+    store.select([frame.id]);
+    const copied = fire("copy");
+    expect(carried(copied)).not.toContain(loose.id);
+    expect(carried(copied)).not.toContain(inner.id);
+    expect(copied.html + copied.text).not.toMatch(/loose|Secret/);
+  });
+
+  it("cuts only the frame itself, as before", () => {
+    const { store } = withFrame();
+    store.select([frame.id]);
+    expect(carried(fire("cut"))).toEqual([frame.id]);
+    expect(store.items.map(({ id }) => id)).toContain(loose.id);
+  });
+});
+
+describe("splitting a note into its lines", () => {
+  it("selects the new notes, and one Undo brings the original back", () => {
+    const { store, controller } = setup();
+    const list = { ...note("- a\n- b\n- c", 900) };
+    store.commit([...store.items, list]);
+    store.select([list.id]);
+    controller.splitSelection();
+    expect(store.items.map(textOf)).toEqual(["mine", "theirs", "a", "b", "c"]);
+    expect(store.selection.size).toBe(3);
+    store.undo();
+    expect(store.items.map(textOf)).toEqual(["mine", "theirs", "- a\n- b\n- c"]);
+  });
+
+  it("leaves a locked note alone", () => {
+    const { store, controller } = setup();
+    store.commit([...store.items, { ...note("a\nb\nc", 900), locked: true }]);
+    store.select([store.items[2].id]);
+    controller.splitSelection();
+    expect(store.items).toHaveLength(3);
+  });
+
+  it("keeps the original and says so when the board would get too full", () => {
+    const { store, controller } = setup();
+    const list = note("a\nb\nc", 900);
+    store.commit([...Array.from({ length: MAX_BOARD_ITEMS - 2 }, (_, i) => note("", i)), list]);
+    store.select([list.id]);
+    const said = vi.fn();
+    controller.onNotice(said);
+    controller.splitSelection();
+    expect(store.items.at(-1)).toBe(list);
+    expect(said).toHaveBeenCalledWith(expect.stringContaining("too full"));
   });
 });

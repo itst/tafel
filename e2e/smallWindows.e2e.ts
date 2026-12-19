@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { resolve } from "node:path";
 import { startRelay, type Relay } from "../test/relay";
-import { addNote, allPressable, openBoard, phone } from "./board";
+import { addNote, allPressable, openBoard, paste, phone } from "./board";
 
 let relay: Relay;
 
@@ -77,6 +77,19 @@ test("More keeps a label being edited, and Select several stays in reach while i
   await expect(several).toBeVisible();
   await several.tap();
   await expect(several).toBeHidden();
+  await context.close();
+});
+
+test("Split into notes is behind More on a phone, and everything there stays in reach", async ({ browser }) => {
+  const context = await browser.newContext({ ...phone(browser, 360, 667), locale: "de-DE" });
+  const page = await context.newPage();
+  await openBoard(page, relay);
+  await paste(page, "eins\nzwei\ndrei");
+  await expect(action(page, "split-note")).toBeHidden();
+  await more(page).tap();
+  await allPressable(bar(page));
+  await action(page, "split-note").tap();
+  await expect(page.locator(".item.sticky")).toHaveText(["eins", "zwei", "drei"]);
   await context.close();
 });
 

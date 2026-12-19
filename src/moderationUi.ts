@@ -24,6 +24,7 @@ import { JUMP_MAX_ZOOM, READABLE_ZOOM } from "./fit";
 import { sameBox } from "./ops";
 import { notesToSpread, type WritingPhase } from "./writing";
 import { read, write } from "./storage";
+import { setupNextStep } from "./nextStepUi";
 import { setupVotingPanel } from "./votingUi";
 import { MAX_CLOCK_SKEW_MS } from "./facilitation";
 import type { Workspace } from "./workspace";
@@ -119,6 +120,7 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
   const batch = latestPerFrame<void>(() => update());
   const schedule = (): void => batch.push();
   const updateVoting = setupVotingPanel(workspace, renderer, schedule, () => controller.viewport.frameInView());
+  const updateNextStep = setupNextStep(workspace, controller, moderating);
 
   // Timer
 
@@ -361,6 +363,7 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
     renderModeration();
     renderTimer();
     updateVoting(shared(), moderating());
+    updateNextStep();
   };
 
   workspace.onChange(schedule);

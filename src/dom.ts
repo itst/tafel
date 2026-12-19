@@ -18,11 +18,12 @@ export const setHidden = (el: HTMLElement, hidden: boolean): void => {
   if (el.hidden !== hidden) el.hidden = hidden;
 };
 
+export function option(value: string, text: string): HTMLOptionElement {
+  const el = document.createElement("option");
+  el.value = value;
+  el.textContent = text;
+  return el;
+}
+
 /** The choices of a frame picker: the whole board (an empty value), then the board's frames as the Frames panel lists them. */
-export const frameOptions = (items: Item[]): HTMLOptionElement[] =>
-  [{ id: "", title: t("Whole board") }, ...frameOutline(items)].map(({ id, title }) => {
-    const option = document.createElement("option");
-    option.value = id;
-    option.textContent = title;
-    return option;
-  });
+export const frameOptions = (items: Item[]): HTMLOptionElement[] => [option("", t("Whole board")), ...frameOutline(items).map(({ id, title }) => option(id, title))];

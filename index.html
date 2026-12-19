@@ -58,6 +58,7 @@
           <button id="gather-item" role="menuitem" title="Everyone else's view moves to what you see now">Bring everyone here</button>
           <button id="layout-lock-item" role="menuitemcheckbox" aria-checked="false" title="Participants cannot unlock locked items">Lock layout</button>
           <button id="spread-item" role="menuitem" title="Lays the sticky notes in the frame you are looking at out as a grid, for example after private writing">Spread out notes</button>
+          <button id="next-step-item" role="menuitem" title="Copies the sticky notes to another frame and locks the originals where they are">Copy stickies to next step…</button>
           <hr />
           <span class="menu-heading" id="tools-heading">Participants' tools</span>
           <button data-toolset="all" role="menuitemradio" aria-checked="true">Everything</button>
@@ -639,6 +640,19 @@
         <div class="dialog-actions">
           <button value="cancel" formnovalidate>Cancel</button>
           <button value="start" class="primary">Start</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="next-step-dialog">
+      <form method="dialog">
+        <h2>Copy stickies to next step</h2>
+        <label>From <select name="from"></select></label>
+        <label>To <select name="to" required></select></label>
+        <p class="hint" aria-live="polite"></p>
+        <div class="dialog-actions">
+          <button value="cancel" formnovalidate>Cancel</button>
+          <button value="copy" class="primary">Copy</button>
         </div>
       </form>
     </dialog>

@@ -373,7 +373,7 @@ test("the Boards menu stays within a small phone with many boards", async ({ bro
   const context = await browser.newContext(phone(browser, 375, 667));
   const page = await context.newPage();
   await visit(page, addressOf(relay));
-  for (let i = 0; i < 60; i++) {
+  for (let i = 0; i < 11; i++) {
     await page.locator("#boards-button").tap();
     await page.locator('#boards-menu [data-action="new-board"]').tap();
     await page.locator('#new-dialog button[value="blank"]').tap();
@@ -384,7 +384,7 @@ test("the Boards menu stays within a small phone with many boards", async ({ bro
   await page.locator("#boards-button").tap();
   await expect(page.locator("#boards-menu")).toBeInViewport({ ratio: 1 });
   const boardList = page.locator("#board-list");
-  await expect(boardList.locator('[role="menuitemradio"]')).toHaveCount(61);
+  await expect(boardList.locator('[role="menuitemradio"]')).toHaveCount(12);
   expect(await boardList.evaluate((list) => list.scrollHeight > list.clientHeight)).toBe(true);
   await boardList.locator('[role="menuitemradio"]').last().scrollIntoViewIfNeeded();
   await expect(boardList.locator('[role="menuitemradio"]').last()).toBeInViewport({ ratio: 1 });

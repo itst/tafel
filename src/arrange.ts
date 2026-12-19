@@ -134,10 +134,10 @@ export function arrangeGrid(items: Item[], ids: ReadonlySet<string>, gap = GRID_
 }
 
 /**
- * Reading order, in rows as wide as the frame, from its top-left. Places where a heading or another note lies are left
+ * Reading order, in rows as wide as the frame, from its top-left or, at its left side, from the height `top`. Places where a heading or another note lies are left
  * free. Notes that find no place inside the frame continue below it in the same columns.
  */
-export function spreadInFrame(items: Item[], ids: ReadonlySet<string>, frameId: string, gap = GRID_GAP): Item[] {
+export function spreadInFrame(items: Item[], ids: ReadonlySet<string>, frameId: string, gap = GRID_GAP, top?: number): Item[] {
   const frame = items.find((item): item is BoxItem => item.id === frameId && isBoxItem(item));
   const units = arrangeBlocks(items, ids);
   if (!frame || units.length === 0) return items;
@@ -146,11 +146,12 @@ export function spreadInFrame(items: Item[], ids: ReadonlySet<string>, frameId: 
   const columns = Math.max(1, Math.floor((frame.w - gap) / cellW));
   const taken = items.filter((item): item is BoxItem => (item.kind === "sticky" || item.kind === "text") && !ids.has(item.id));
   const places = new Map<Block, { x: number; y: number }>();
+  const start = (top ?? frame.y) + gap;
   let cell = 0;
   for (const unit of readingOrder(units)) {
     let place: Box;
     do {
-      place = { x: frame.x + gap + (cell % columns) * cellW, y: frame.y + gap + Math.floor(cell / columns) * cellH, w: unit.w, h: unit.h };
+      place = { x: frame.x + gap + (cell % columns) * cellW, y: start + Math.floor(cell / columns) * cellH, w: unit.w, h: unit.h };
       cell++;
     } while (taken.some((item) => intersects(place, item)));
     places.set(unit, place);

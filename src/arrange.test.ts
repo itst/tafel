@@ -186,6 +186,15 @@ describe("spreadInFrame", () => {
     ]);
     expect(spreadInFrame(out, idsOf(notes), "f")).toEqual(out);
   });
+  it("starts below a given height", () => {
+    const notes = pile(3);
+    const out = spreadInFrame([frame("f", 0, 0, 260, 400), ...notes], idsOf(notes), "f", 20, 90);
+    expect(notes.map((note) => pos(out, note.id))).toEqual([
+      [20, 110],
+      [140, 110],
+      [20, 230],
+    ]);
+  });
   it("keeps one column in a frame narrower than a note", () => {
     const notes = pile(2);
     const out = spreadInFrame([frame("f", 0, 0, 80, 80), ...notes], idsOf(notes), "f");

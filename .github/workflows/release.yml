@@ -1,6 +1,6 @@
 # Builds and publishes a release when a version tag is pushed:
 #   git tag v0.1.0 && git push origin v0.1.0
-# The tag must match "version" in package.json.
+# The tag must match "version" in package.json. The tests run here only if the Test workflow has not passed for this commit yet.
 name: Release
 
 on:
@@ -9,6 +9,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 jobs:
   release:
@@ -31,7 +32,17 @@ jobs:
 
       - run: npm ci
       - run: npm run build
-      - run: npm test
+
+      - name: Run the tests unless they passed for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          passed="$(gh run list --workflow test.yml --commit "$GITHUB_SHA" --status success --limit 1 --json databaseId --jq length || echo 0)"
+          if [ "$passed" = 1 ]; then
+            echo "The Test workflow passed for $GITHUB_SHA, skipping"
+          else
+            npm test
+          fi
 
       - name: Package
         run: bash scripts/package-release.sh "$GITHUB_REF_NAME" release

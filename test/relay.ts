@@ -172,3 +172,25 @@ export async function slowProxy(
     },
   };
 }
+
+/** A line of a board's log as the relay writes it. */
+export const entry = (seq: number): string => `${JSON.stringify({ seq, data: `data-${seq}` })}\n`;
+
+/** What the relay tells every page in `/config`. */
+export const configOf = async (port: number): Promise<Record<string, unknown>> =>
+  (await fetch(`http://127.0.0.1:${port}/config`)).json() as Promise<Record<string, unknown>>;
+
+/** The relay's first answer to a hello, after which the connection is closed. */
+export async function answerTo(port: number, hello: Record<string, unknown>, options: WebSocket.ClientOptions = {}): Promise<unknown> {
+  const client = await connect(port, hello, options);
+  const { t } = await client.next();
+  client.socket.close();
+  return t;
+}
+
+/** Logs in with the right and a wrong password on a board that exists. */
+export async function logins(target: Relay): Promise<{ right: Record<string, unknown>; wrong: Record<string, unknown> }> {
+  const board = boardId();
+  await writeBoard(target.dataDir, board, "secret", "");
+  return { right: { board, verifier: verifierOf("secret") }, wrong: { board, verifier: verifierOf("wrong") } };
+}

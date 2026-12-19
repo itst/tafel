@@ -35,10 +35,10 @@ When a change adds, changes or removes a rule or a module, update its page in th
 - `npm run bundle` – page and relay into `dist/`, the complete deployment: single self-contained `index.html`, icons, `manifest.webmanifest`, `version.json`, `server.js` (relay with `ws` bundled, no source map), `package.json` (`{"type":"module"}`), `THIRD-PARTY-LICENSES.txt`, `mcp/` (guide and examples for AI assistants)
 - `npm start` – `node dist/server.js` (needs a prior `npm run bundle`); serves the page and the `/sync` WebSocket. From source (`server/server.ts`, run directly by Node ≥ 22.18 via type stripping) it serves `../dist`
 - `npm run typecheck` – client, server, integration tests and build config
-- `npm run check` – typecheck and tests; on success remembers the working tree's git tree hash (`.git/tafel-checked-tree`), so a deploy can skip checks for files that already passed, also after committing or merging them
+- `npm run check` – typecheck, tests and the browser tests in Chromium; on success remembers the working tree's git tree hash (`.git/tafel-checked-tree`), so a deploy can skip checks for files that already passed, also after committing or merging them
 - `scripts/package-release.sh <version> <out-dir>` – after a build, makes the release downloads: `tafel.html`, `tafel-server-<version>.tar.gz` (`dist/` plus `LICENSE` in a `tafel/` folder) and `SHA256SUMS`; run by `.github/workflows/release.yml` on a `v*` tag matching `package.json`
 - `npm test` – Vitest: unit tests (`src/*.test.ts`) and integration tests (`test/*.test.ts`) against the real relay. `test/release.test.ts` and `e2e/release.e2e.ts` open what release 1.0.0 stored: if they fail, change the code, never the fixture
-- `npm run test:e2e` – bundles, then runs the browser tests (Playwright); not part of `npm test` or `npm run check`. `E2E_BROWSER=webkit` or `firefox` for the other engines; use them when a change touches text editing
+- `npm run test:e2e` – bundles, then runs the browser tests (Playwright); not part of `npm test`, but `npm run check` runs them in Chromium. `E2E_BROWSER=webkit` or `firefox` for the other engines; use them when a change touches text editing
 - `npm run screenshots` – takes the guide's screenshots again; run it when the interface changes
 
 ## Conventions

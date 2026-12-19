@@ -72,7 +72,7 @@ npm ci
 npm run dev                    # Vite dev server; local boards only, sharing needs the relay
 npm run build                  # typecheck, then dist/: page, relay, package.json, licenses
 npm start                      # node dist/server.js, http://127.0.0.1:8787
-npm run check                  # typecheck and all tests
+npm run check                  # typecheck, all tests and the browser tests in Chromium
 npm run test:e2e               # browser tests; once before: npx playwright install chromium
 ```
 

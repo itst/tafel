@@ -1,11 +1,14 @@
 # Runs the typecheck and all tests on every pushed commit and on pull requests, and the browser tests in a job per browser engine.
+# Changes only to the guide's pages run nothing here; its example boards and screenshot scripts are checked by the tests.
 # WebKit runs on a Mac, where it is closest to Safari: on Linux it draws images before the fonts inside them are ready.
 name: Test
 
 on:
   push:
     branches: ["**"]
+    paths: ["**", "!guide/**", "guide/public/boards/**", "guide/shots/**"]
   pull_request:
+    paths: ["**", "!guide/**", "guide/public/boards/**", "guide/shots/**"]
 
 concurrency:
   group: test-${{ github.ref }}

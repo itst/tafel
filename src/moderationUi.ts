@@ -118,7 +118,7 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
   let update = (): void => {};
   const batch = latestPerFrame<void>(() => update());
   const schedule = (): void => batch.push();
-  const updateVoting = setupVotingPanel(workspace, renderer, schedule, () => controller.frameInView());
+  const updateVoting = setupVotingPanel(workspace, renderer, schedule, () => controller.viewport.frameInView());
 
   // Timer
 
@@ -222,7 +222,7 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
     if (!moderating()) return;
     timerForm.reset();
     frameField.replaceChildren(...frameOptions(store.items));
-    frameField.value = controller.frameInView() ?? "";
+    frameField.value = controller.viewport.frameInView() ?? "";
     setHidden(frameLabel, true);
     privateField.disabled = workspace.facilitation.voting.round !== undefined;
     timerDialog.returnValue = "";
@@ -243,7 +243,7 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
 
   writingEnd.addEventListener("click", () => workspace.facilitation.endWriting());
   $<HTMLButtonElement>("#spread-item").addEventListener("click", () => {
-    const frame = controller.frameInView();
+    const frame = controller.viewport.frameInView();
     const ids = notesToSpread(store.items, frame);
     if (ids.size < 2) return controller.notify(t("There are no notes to spread out here"));
     store.commit(frame === undefined ? arrangeGrid(store.items, ids) : spreadInFrame(store.items, ids, frame));
@@ -303,7 +303,7 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
   const guideMenuItem = $<HTMLButtonElement>("#guide-menu-item");
   setupMenu(guideButton, $<HTMLElement>("#guide-menu"));
   guideMenuItem.addEventListener("click", () => guideButton.click());
-  $<HTMLButtonElement>("#gather-item").addEventListener("click", () => workspace.facilitation.gather(controller.visibleWorldBox()));
+  $<HTMLButtonElement>("#gather-item").addEventListener("click", () => workspace.facilitation.gather(controller.viewport.visibleWorldBox()));
 
   const layoutLockItem = $<HTMLButtonElement>("#layout-lock-item");
   layoutLockItem.addEventListener("click", () => workspace.facilitation.settings.setLayoutLocked(!workspace.facilitation.settings.settings.layoutLocked));
@@ -328,7 +328,7 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
     const frame = phase.frame === undefined ? undefined : store.find(phase.frame);
     if (seen.includes(phase.id) || frame?.kind !== "frame" || controller.isEditingText()) return;
     write(seenGathersKey(), JSON.stringify([...seen, phase.id].slice(-MAX_SEEN_GATHERS)), "session");
-    controller.goToFrame(frame, 0, READABLE_ZOOM);
+    controller.viewport.goToFrame(frame, 0, READABLE_ZOOM);
   };
 
   /** Moves the view to a moderator's gather once; waits while a label is being edited, so typing is not interrupted. */
@@ -339,9 +339,9 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
     if (!gather) return;
     write(seenGathersKey(), JSON.stringify([...seen, gather.id].slice(-MAX_SEEN_GATHERS)), "session");
     const frame = gather.frame ? frameItems(store.items).find((item) => sameBox(frameBox(item), gather.box)) : undefined;
-    if (frame) controller.goToFrame(frame, 0, READABLE_ZOOM);
-    else if (gather.frame) controller.fitBox(gather.box, JUMP_MAX_ZOOM, 0, READABLE_ZOOM);
-    else controller.fitBox(gather.box, GATHER_MAX_ZOOM);
+    if (frame) controller.viewport.goToFrame(frame, 0, READABLE_ZOOM);
+    else if (gather.frame) controller.viewport.fitBox(gather.box, JUMP_MAX_ZOOM, 0, READABLE_ZOOM);
+    else controller.viewport.fitBox(gather.box, GATHER_MAX_ZOOM);
     const from = store.peers.find((peer) => peer.gather?.id === gather.id);
     controller.notify(from ? t("{name} brought everyone here", { name: from.name }) : t("A moderator brought everyone here"));
   };

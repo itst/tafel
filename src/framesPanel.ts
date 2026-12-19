@@ -121,7 +121,7 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller): 
   };
 
   const renderCurrent = (): void => {
-    const id = controller.frameInView(inset());
+    const id = controller.viewport.frameInView(inset());
     if (id === currentId) return;
     currentId = id;
     const follow = !userIsInList();
@@ -171,7 +171,7 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller): 
     const id = (e.target as Element).closest<HTMLButtonElement>("button[data-id]")?.dataset.id;
     const item = id ? store.find(id) : undefined;
     if (item?.kind !== "frame") return;
-    controller.goToFrame(item, inset());
+    controller.viewport.goToFrame(item, inset());
     if (moderating()) workspace.facilitation.gather(frameBox(item), true);
   });
   showAll.addEventListener("click", () => workspace.facilitation.settings.showAll());

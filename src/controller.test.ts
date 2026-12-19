@@ -800,25 +800,25 @@ describe("going to a frame", () => {
     Object.defineProperty(board.renderer.svg, "clientWidth", { value: 1440 });
     Object.defineProperty(board.renderer.svg, "clientHeight", { value: 850 });
     board.store.commit([cluster, top3]);
-    board.controller.goToFrame(top3);
+    board.controller.viewport.goToFrame(top3);
     return board;
   };
 
   it("is at the frame it went to, even when a larger one covers more of the view", () => {
     const { store, controller } = atTop3();
-    expect(currentFrame(store.items, controller.visibleWorldBox())).toBe(cluster.id);
-    expect(controller.frameInView()).toBe(top3.id);
+    expect(currentFrame(store.items, controller.viewport.visibleWorldBox())).toBe(cluster.id);
+    expect(controller.viewport.frameInView()).toBe(top3.id);
   });
 
   it("goes by what is in view once the view changes", () => {
     const { store, controller } = atTop3();
     store.setView({ ...store.view, y: store.view.y + 1 });
-    expect(controller.frameInView()).toBe(cluster.id);
+    expect(controller.viewport.frameInView()).toBe(cluster.id);
   });
 
   it("forgets a frame that was deleted", () => {
     const { store, controller } = atTop3();
     store.commit(store.items.filter((item) => item.id !== top3.id));
-    expect(controller.frameInView()).toBe(cluster.id);
+    expect(controller.viewport.frameInView()).toBe(cluster.id);
   });
 });

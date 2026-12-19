@@ -294,8 +294,8 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
     try {
       await workspace.join(pendingJoin, field(joinForm, "password").value);
       const start = arrivalFrame();
-      if (start) controller.goToFrame(start, 0, READABLE_ZOOM);
-      else controller.fitToContent();
+      if (start) controller.viewport.goToFrame(start, 0, READABLE_ZOOM);
+      else controller.viewport.fitToContent();
       joinDialog.close("joined");
     } catch (error) {
       if (!(error instanceof SyncError || error instanceof SaveError)) throw error;
@@ -319,7 +319,7 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
     if (!syncAvailable()) return controller.notify(INSECURE_DRAFT);
     controller.finishEditing();
     const result = await workspace.openDraft(ref);
-    if (result === "created" || result === "kept") controller.fitToContent();
+    if (result === "created" || result === "kept") controller.viewport.fitToContent();
     if (result !== "created" && result !== "reopened") controller.notify(DRAFT_MESSAGES[result]);
   };
   let openingDraft: Promise<unknown> = Promise.resolve();
@@ -383,7 +383,7 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
   renderer.svg.addEventListener("pointermove", (e) => {
     if (e.timeStamp - lastCursorAt < CURSOR_THROTTLE_MS) return;
     lastCursorAt = e.timeStamp;
-    workspace.setCursor(controller.toWorld(e));
+    workspace.setCursor(controller.viewport.toWorld(e));
   });
   const hideCursor = (): void => workspace.setCursor(undefined);
   renderer.svg.addEventListener("pointerleave", hideCursor);

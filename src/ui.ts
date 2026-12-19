@@ -104,7 +104,7 @@ function setupLanguage(workspace: Workspace, showToast: ShowToast): void {
 function measureCoveredEdges(controller: Controller, renderer: Renderer): void {
   const toolbar = $<HTMLElement>(".toolbar");
   const zoomBar = $<HTMLElement>(".zoombar");
-  controller.setCoveredEdges(() => {
+  controller.viewport.setCoveredEdges(() => {
     const canvas = renderer.svg.getBoundingClientRect();
     return {
       top: 0,
@@ -176,10 +176,10 @@ function setupActions(workspace: Workspace, controller: Controller, renderer: Re
     ungroup: () => controller.ungroupSelection(),
     "font-smaller": () => controller.setItemOption({ fontSizeStep: -1 }),
     "font-larger": () => controller.setItemOption({ fontSizeStep: 1 }),
-    "zoom-in": () => controller.zoomBy(ZOOM_STEP),
-    "zoom-out": () => controller.zoomBy(1 / ZOOM_STEP),
-    "zoom-reset": () => controller.resetZoom(),
-    fit: () => controller.fitToContent(),
+    "zoom-in": () => controller.viewport.zoomBy(ZOOM_STEP),
+    "zoom-out": () => controller.viewport.zoomBy(1 / ZOOM_STEP),
+    "zoom-reset": () => controller.viewport.resetZoom(),
+    fit: () => controller.viewport.fitToContent(),
     help: () => helpDialog.showModal(),
     "user-guide": () => void window.open(userGuideUrl(language), "_blank", "noopener"),
     shortcuts: () => {
@@ -672,7 +672,7 @@ function setupBoardControls(workspace: Workspace, controller: Controller, showTo
     const template = templates[Number(choice)];
     if (!template) return;
     const board = await template.load();
-    if (await completed(workspace.create(board.name, board.items))) controller.fitToContent();
+    if (await completed(workspace.create(board.name, board.items))) controller.viewport.fitToContent();
   });
 
   importInput.addEventListener("change", async () => {
@@ -690,7 +690,7 @@ function setupBoardControls(workspace: Workspace, controller: Controller, showTo
         showToast(tn(skipped, "1 item in {file} could not be imported.", "{count} items in {file} could not be imported.", { file: file.name }));
       }
     }
-    controller.fitToContent();
+    controller.viewport.fitToContent();
   });
   imageInput.addEventListener("change", () => {
     const files = [...(imageInput.files ?? [])];

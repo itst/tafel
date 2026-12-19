@@ -1,6 +1,6 @@
 # Alle Einstellungen
 
-Das Relay liest seine Einstellungen aus Umgebungsvariablen; mit systemd aus `/etc/tafel.env` (siehe [Installieren](./install)). Starte das Relay nach einer Änderung neu. Mit einer Einstellung, die es nicht verwenden kann, startet es nicht und nennt sie im Protokoll.
+Das Relay liest seine Einstellungen aus Umgebungsvariablen; mit systemd aus `/etc/tafel.env` (siehe [Installieren](./install)). Starte das Relay nach einer Änderung neu. Mit einer Einstellung, die es nicht verwenden kann, startet es nicht und nennt sie im Protokoll. Dazu zählt auch eine Zahl ohne Wert: Entferne die Zeile, damit der Standard gilt.
 
 | Variable | Standard | Bedeutung |
 | --- | --- | --- |

@@ -1,6 +1,6 @@
 # Settings reference
 
-The relay reads its settings from environment variables; with systemd, from `/etc/tafel.env` (see [Install](./install)). Restart the relay after a change. It refuses to start with a setting it cannot use, and names it in the log.
+The relay reads its settings from environment variables; with systemd, from `/etc/tafel.env` (see [Install](./install)). Restart the relay after a change. It refuses to start with a setting it cannot use, and names it in the log. That includes a number left empty: remove the line to get the default.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |

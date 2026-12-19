@@ -61,7 +61,7 @@ Then open `http://127.0.0.1:8787`. Installing it for real, with systemd, Caddy o
 
 ## Security
 
-Shared boards are encrypted in the browser with the board's password (AES-256-GCM, key from PBKDF2-SHA256 with 600,000 iterations). The server stores only ciphertext and never learns the password; it sees board ids, the size and timing of changes, and IP addresses. Boards that an AI assistant prepares are the exception: the server sees such a draft while the assistant writes it, until you share the board. Moderation features hide things in the interface only, not from people who have the password. See [Sharing and privacy](https://itst.github.io/tafel/privacy/how-sharing-works) for what is protected and what is not, and "Security model" in `AGENTS.md` for the details.
+Shared boards are encrypted in the browser with the board's password (AES-256-GCM, key from PBKDF2-SHA256 with 600,000 iterations). The server stores only ciphertext and never learns the password; it sees board ids, the size and timing of changes, and IP addresses. Boards that an AI assistant prepares are the exception: the server sees such a draft while the assistant writes it, until you share the board. Moderation features hide things in the interface only, not from people who have the password. See [Sharing and privacy](https://itst.github.io/tafel/privacy/how-sharing-works) for what is protected and what is not, and `docs/security.md` for the details.
 
 ## Develop
 
@@ -76,7 +76,7 @@ npm run check                  # typecheck and all tests
 npm run test:e2e               # browser tests; once before: npx playwright install chromium
 ```
 
-`npm run build` makes both forms of Tafel: `dist/index.html` is the single-file app (the `tafel.html` of a release), and `dist/` as a whole is the server (what the release's `tar.gz` holds). `AGENTS.md` describes the architecture, invariants and conventions.
+`npm run build` makes both forms of Tafel: `dist/index.html` is the single-file app (the `tafel.html` of a release), and `dist/` as a whole is the server (what the release's `tar.gz` holds). `AGENTS.md` has the conventions and says which page in `docs/` describes the architecture, the invariants, the sharing protocol and the security model.
 
 ### Templates
 

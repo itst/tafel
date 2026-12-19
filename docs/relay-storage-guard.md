@@ -1,6 +1,6 @@
 # What keeps the relay from filling up
 
-Status: built 2026-12-13. The rules themselves are in `AGENTS.md` ("Sharing protocol"); this note says why they are as they are and what is still open.
+Status: built 2026-12-13. The rules themselves are in `sharing-protocol.md`; this note says why they are as they are and what is still open.
 
 ## The problem
 

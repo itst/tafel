@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { setupBoardsMenu, type BoardsSource } from "./boardsMenu";
 
-type Board = { id: string; name: string };
+type Board = { id: string; name: string; shared: boolean };
 
 function fakeSource(boards: Board[], currentId: string) {
   const listeners: (() => void)[] = [];
@@ -25,8 +25,8 @@ function fakeSource(boards: Board[], currentId: string) {
 }
 
 const TWO: Board[] = [
-  { id: "a", name: "Welcome to Tafel" },
-  { id: "b", name: "Sprint retrospective" },
+  { id: "a", name: "Welcome to Tafel", shared: false },
+  { id: "b", name: "Sprint retrospective", shared: false },
 ];
 
 const list = (): HTMLElement => document.querySelector<HTMLElement>("#board-list")!;
@@ -57,6 +57,18 @@ describe("setupBoardsMenu", () => {
     expect(entries().map((entry) => entry.getAttribute("aria-checked"))).toEqual(["false", "true"]);
   });
 
+  it("marks shared boards with an icon that says so, and keeps its place free on local ones", () => {
+    const { state, source, change } = fakeSource([TWO[0], { ...TWO[1], shared: true }], "a");
+    setupBoardsMenu(source);
+    const marks = (): (string | null)[] => entries().map((entry) => entry.querySelector(".shared-mark")!.getAttribute("aria-label"));
+    expect(marks()).toEqual([null, "Shared"]);
+    expect(entries()[1].querySelector<HTMLElement>(".shared-mark")!.title).toBe("Shared");
+    expect(entries().map((entry) => entry.querySelector("svg") !== null)).toEqual([false, true]);
+    state.list = TWO.map((board) => ({ ...board, shared: true }));
+    change();
+    expect(marks()).toEqual(["Shared", "Shared"]);
+  });
+
   it("opens the board that was clicked", () => {
     const { state, source } = fakeSource(TWO, "a");
     setupBoardsMenu(source);
@@ -78,14 +90,14 @@ describe("setupBoardsMenu", () => {
     change();
     expect(document.title).toBe("Sprint retrospective – Tafel");
     menu.startRename();
-    state.list = [{ id: "b", name: "Renamed by someone else" }];
+    state.list = [{ id: "b", name: "Renamed by someone else", shared: false }];
     change();
     expect(document.title).toBe("Renamed by someone else – Tafel");
   });
 
   it("shows a name that looks like markup as text", () => {
     const name = "<img src=x onerror=alert(1)>";
-    setupBoardsMenu(fakeSource([{ id: "a", name }], "a").source);
+    setupBoardsMenu(fakeSource([{ id: "a", name, shared: false }], "a").source);
     expect(title().textContent).toBe(name);
     expect(entries()[0].textContent).toBe(name);
     expect(document.querySelector("img")).toBeNull();
@@ -94,7 +106,7 @@ describe("setupBoardsMenu", () => {
   it("follows changes", () => {
     const { state, source, change } = fakeSource(TWO, "a");
     setupBoardsMenu(source);
-    state.list = [...TWO, { id: "c", name: "Lean Coffee" }];
+    state.list = [...TWO, { id: "c", name: "Lean Coffee", shared: false }];
     state.currentId = "c";
     change();
     expect(entries().map((entry) => entry.textContent)).toEqual(["Welcome to Tafel", "Sprint retrospective", "Lean Coffee"]);
@@ -157,7 +169,7 @@ describe("setupBoardsMenu", () => {
     const { state, source, change } = fakeSource(TWO, "a");
     setupBoardsMenu(source).startRename();
     const input = type("Ret");
-    state.list = [...TWO, { id: "c", name: "Lean Coffee" }];
+    state.list = [...TWO, { id: "c", name: "Lean Coffee", shared: false }];
     change();
     expect(field()).toBe(input);
     expect(document.activeElement).toBe(input);

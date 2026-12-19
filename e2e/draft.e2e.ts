@@ -122,7 +122,7 @@ test("keeps a copy edited in another tab", async ({ page, context }) => {
   await follow(page, link);
   await expect(title(page)).toHaveText("Greener");
   await reload(page);
-  expect(await boards(page)).toEqual(["Greener", "Sailboat", "Untitled board"]);
+  expect(await boards(page)).toEqual(["Greener", "Untitled board", "Sailboat"]);
 });
 
 test("loses no board when two tabs open the link", async ({ page, context }) => {

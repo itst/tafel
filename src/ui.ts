@@ -228,7 +228,7 @@ function setupBarMenus(): void {
 function boardsSource(workspace: Workspace): BoardsSource {
   return {
     get list() {
-      return workspace.list;
+      return workspace.list.map(({ id, name, keys }) => ({ id, name, shared: keys !== undefined }));
     },
     get currentId() {
       return workspace.current.id;

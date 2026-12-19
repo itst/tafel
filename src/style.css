@@ -193,6 +193,20 @@ button.danger {
   text-overflow: ellipsis;
 }
 
+#board-list .shared-mark {
+  display: inline-block;
+  width: 22px;
+  margin-left: 4px;
+  color: var(--ui-muted);
+  vertical-align: -3px;
+}
+
+#board-list .icon {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
 .danger-text {
   color: #c62828;
 }

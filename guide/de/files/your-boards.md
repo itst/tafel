@@ -6,7 +6,9 @@ Das Menü **Boards** oben links enthält alles rund um deine Boards.
 
 ## Zwischen Boards wechseln
 
-Das Menü listet alle Boards in diesem Browser auf. Ein Klick oder Tipp öffnet eines.
+Das Menü listet alle Boards in diesem Browser auf, das zuletzt geöffnete zuerst. Ein Klick oder Tipp öffnet eines.
+
+Ein Symbol mit zwei Personen vor dem Namen kennzeichnet ein geteiltes Board. Boards ohne das Symbol sind nur in diesem Browser.
 
 ## Ein neues Board beginnen
 

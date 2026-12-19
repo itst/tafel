@@ -95,6 +95,32 @@ describe("joining on a first visit", () => {
   });
 });
 
+describe("the order of the boards", () => {
+  beforeEach(() => {
+    stored.clear();
+    localStorage.clear();
+    vi.useFakeTimers({ toFake: ["Date"] });
+  });
+  afterEach(() => void vi.useRealTimers());
+
+  it("lists the board opened last first, also after a reload, and forgets deleted ones", async () => {
+    vi.setSystemTime(1000);
+    const workspace = await load();
+    const first = workspace.current.id;
+    vi.setSystemTime(2000);
+    await workspace.create("Second");
+    const second = workspace.current.id;
+    expect(workspace.list.map((board) => board.id)).toEqual([second, first]);
+    vi.setSystemTime(3000);
+    await workspace.open(first);
+    expect(workspace.list.map((board) => board.id)).toEqual([first, second]);
+    expect((await load()).list.map((board) => board.id)).toEqual([first, second]);
+    await workspace.remove(first);
+    expect(localStorage.getItem(`tafel:opened:${first}`)).toBeNull();
+    expect(localStorage.getItem(`tafel:opened:${second}`)).not.toBeNull();
+  });
+});
+
 describe("creating boards on the server", () => {
   beforeEach(() => {
     stored.clear();

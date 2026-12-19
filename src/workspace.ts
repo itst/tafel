@@ -9,6 +9,7 @@ import { Facilitation } from "./facilitation";
 import { readBoard } from "./io";
 import { newId, type Item, type Point } from "./model";
 import { parseModeration } from "./moderation";
+import { byLastOpened, forgetOpened, rememberOpened } from "./lastOpened";
 import { Listeners } from "./listeners";
 import { isColor, peerName, point } from "./sanitize";
 import { read, write } from "./storage";
@@ -160,8 +161,9 @@ export class Workspace {
     return this.session.record;
   }
 
+  /** Every board in this browser, the one opened last first. */
   get list(): BoardInfo[] {
-    return [...this.records.values()].sort((a, b) => a.name.localeCompare(b.name));
+    return byLastOpened(this.records.values());
   }
 
   /** Undefined while the open board is local only. */
@@ -283,7 +285,7 @@ export class Workspace {
     if (!record || record.id === this.current.id) return;
     const stored = await this.read(loadBoard(id));
     if (!stored) {
-      this.records.delete(id);
+      this.unlist(id);
       return this.emit();
     }
     record.keys ??= stored.keys;
@@ -339,13 +341,19 @@ export class Workspace {
     if ((await completed(this.discard(id))) && open) this.deletedElsewhere.emit(record.name);
   }
 
+  /** Drops a board that is no longer stored, and what this browser remembers about it. */
+  private unlist(id: string): void {
+    this.records.delete(id);
+    forgetOpened(id);
+  }
+
   /** Deletes a board as `remove` describes; returns the new empty board's info when it stored one in its place. */
   private async discard(id: string): Promise<BoardInfo | undefined> {
     const record = this.records.get(id);
     if (!record) return undefined;
     if (this.current.id !== id) {
       await this.reported(deleteBoard(id));
-      this.records.delete(id);
+      this.unlist(id);
       this.emit();
       return undefined;
     }
@@ -360,6 +368,7 @@ export class Workspace {
       next.board.destroy();
       throw error;
     }
+    forgetOpened(id);
     leaving.unsaved = undefined;
     this.records.set(next.record.id, next.record);
     await this.switchTo(this.startSession(next.record, next.board));
@@ -372,7 +381,7 @@ export class Workspace {
     for (const record of others) {
       const stored = await this.read(loadBoard(record.id));
       if (!stored) {
-        this.records.delete(record.id);
+        this.unlist(record.id);
         continue;
       }
       record.keys ??= stored.keys;
@@ -465,7 +474,7 @@ export class Workspace {
     await this.dropUntouchedStarter();
     const replaced = copies.find(({ id }) => id === opening.replace);
     if (replaced && (await this.reported(deleteUnchanged(replaced.id, replaced.updatedAt)).catch(() => false))) {
-      this.records.delete(replaced.id);
+      this.unlist(replaced.id);
       copies.splice(copies.indexOf(replaced), 1);
       this.emit();
     }
@@ -494,7 +503,7 @@ export class Workspace {
     const record = starter && this.records.get(starter.id);
     if (!starter || !record || record.keys || record.updatedAt !== starter.updatedAt) return;
     if (!(await completed(this.reported(deleteBoard(starter.id))))) return;
-    this.records.delete(starter.id);
+    this.unlist(starter.id);
     this.emit();
   }
 
@@ -529,7 +538,7 @@ export class Workspace {
     await this.switchTo(this.startSession(record, board), lossAccepted);
     if (old.facilitation.moderation.moderating) this.facilitation.setModerating(true);
     const stored = await this.share(password, createToken);
-    if (stored && (await completed(this.reported(deleteBoard(old.record.id))))) this.records.delete(old.record.id);
+    if (stored && (await completed(this.reported(deleteBoard(old.record.id))))) this.unlist(old.record.id);
     this.emit();
     return { oldDeleted, stored };
   }
@@ -635,6 +644,7 @@ export class Workspace {
 
   private activate(session: Session): void {
     write(LAST_BOARD_KEY, session.record.id);
+    rememberOpened(session.record.id);
     session.board.doc.on("update", () => {
       if (this.session !== session) return;
       if (session.record.name !== session.board.name) {

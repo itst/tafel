@@ -271,7 +271,6 @@ for (const language of ["en", "de"] as const) {
 
       await host.locator("#boards-button").click();
       await expect(host.locator("#boards-menu")).toBeVisible();
-      await shoot(host, language, "boards-menu", [host.locator("#boards-button"), host.locator("#boards-menu")]);
       await host.locator('#boards-menu [data-action="new-board"]').click();
       const newDialog = host.locator("#new-dialog");
       await expect(newDialog).toBeVisible();
@@ -329,6 +328,13 @@ for (const language of ["en", "de"] as const) {
       await closeMenus(host);
       await shoot(host, language, "voting-results");
       await guest.context().close();
+    });
+
+    await test.step("the Boards menu with a shared and a local board", async () => {
+      await host.locator("#boards-button").click();
+      await expect(host.locator("#board-list .shared-mark[role=img]")).toHaveCount(1);
+      await shoot(host, language, "boards-menu", [host.locator("#boards-button"), host.locator("#boards-menu")]);
+      await closeMenus(host);
     });
 
     await test.step("the templates", async () => {

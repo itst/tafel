@@ -6,7 +6,9 @@ The **Boards** menu, at the top left, holds everything about your boards.
 
 ## Switch boards
 
-The menu lists all boards in this browser. Click or tap one to open it.
+The menu lists all boards in this browser, the one you opened last first. Click or tap one to open it.
+
+An icon of two people before the name marks a shared board. Boards without it are only in this browser.
 
 ## Start a new board
 

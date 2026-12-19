@@ -29,6 +29,7 @@ import { MAX_BOARD_BYTES, MAX_BOARD_ITEMS } from "../shared/protocol";
 import { withinBoardLimits } from "./sanitize";
 import { alignItems, arrangeGrid, arrangeUnits, distributeItems, makeSameSize, type ArrangeAction } from "./arrange";
 import { isResizeHandle, RESIZE_HANDLES } from "./snap";
+import { copyToFrame } from "./nextStep";
 import { splitNote, splittable } from "./splitNote";
 import type { Store } from "./store";
 import type { VoteResult } from "./voting";
@@ -321,6 +322,20 @@ export class Controller {
   }
 
   /**
+   * Copies the stickies `ids` into the frame `to` and locks the originals (see `copyToFrame`), as one undo step, then
+   * goes there with the copies selected. Undefined if nothing was copied; a full board is reported via `onNotice`.
+   */
+  copyStickies(ids: ReadonlySet<string>, to: string, from?: string): { copied: number; outside: number } | undefined {
+    const { store } = this;
+    const copy = copyToFrame(store.items, ids, to, from);
+    if (!copy || !this.commitWithinLimits(copy.items)) return undefined;
+    store.select(copy.copies);
+    const frame = store.find(to);
+    if (frame?.kind === "frame") this.viewport.goToFrame(frame);
+    return { copied: copy.copies.size, outside: copy.outside };
+  }
+
+  /**
    * Adds image files up to 4 MB: simple SVGs as icons, everything else re-encoded as clean PNG/JPEG without metadata.
    * Skipped files are reported via `onNotice`, all at once so that they share a toast.
    */
@@ -343,7 +358,11 @@ export class Controller {
   /** Adds items in front of (or, for frames, behind) the rest, unless the board would exceed its limits. */
   private add(items: Item[], position: "front" | "back" = "front"): boolean {
     if (items.length === 0) return false;
-    const next = position === "back" ? [...items, ...this.store.items] : [...this.store.items, ...items];
+    return this.commitWithinLimits(position === "back" ? [...items, ...this.store.items] : [...this.store.items, ...items]);
+  }
+
+  /** Writes `next` as one undo step; beyond the board's limits it says so instead and returns false. */
+  private commitWithinLimits(next: Item[]): boolean {
     if (withinBoardLimits(next) !== next) {
       const megabytes = MAX_BOARD_BYTES / 1024 / 1024;
       this.notify(

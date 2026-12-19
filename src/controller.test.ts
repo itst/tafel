@@ -922,3 +922,53 @@ describe("splitting a note into its lines", () => {
     expect(said).toHaveBeenCalledWith(expect.stringContaining("too full"));
   });
 });
+
+describe("copyStickies", () => {
+  const withFrames = (filler = 0) => {
+    const board = setup();
+    const from = createBoxItem("frame", { x: 0, y: 0, w: 800, h: 400 }, "From");
+    const to = createBoxItem("frame", { x: 1000, y: 0, w: 800, h: 400 }, "To");
+    board.store.commit([from, to, ...board.store.items, ...Array.from({ length: filler }, (_, i) => note("", 5000 + i))]);
+    const ids = new Set([board.mine.id, board.theirs.id]);
+    return { ...board, from, to, ids };
+  };
+  const locked = (store: Store): string[] => store.items.filter((item) => item.locked).map((item) => item.id);
+
+  it("copies, locks the originals, selects the copies and goes to the frame", () => {
+    const { store, renderer, controller, from, to, ids } = withFrames();
+    Object.defineProperty(renderer.svg, "clientWidth", { value: 1440 });
+    Object.defineProperty(renderer.svg, "clientHeight", { value: 900 });
+    expect(controller.copyStickies(ids, to.id, from.id)).toEqual({ copied: 2, outside: 0 });
+    expect(locked(store)).toEqual([...ids]);
+    const copies = store.items.slice(-2);
+    expect(copies.map(textOf)).toEqual(["mine", "theirs"]);
+    expect(store.selection).toEqual(new Set(copies.map((item) => item.id)));
+    expect(controller.viewport.frameInView()).toBe(to.id);
+  });
+
+  it("is one undo step", () => {
+    const { store, controller, from, to, ids } = withFrames();
+    const before = store.items;
+    controller.copyStickies(ids, to.id, from.id);
+    store.undo();
+    expect(store.items).toEqual(before);
+    expect(locked(store)).toEqual([]);
+  });
+
+  it("leaves a full board as it is and says so", () => {
+    const { store, controller, from, to, ids } = withFrames(MAX_BOARD_ITEMS - 4);
+    const before = store.items;
+    const said = vi.fn();
+    controller.onNotice(said);
+    expect(controller.copyStickies(ids, to.id, from.id)).toBeUndefined();
+    expect(store.items).toBe(before);
+    expect(said).toHaveBeenCalledWith(expect.stringContaining("This board is full"));
+  });
+
+  it("does nothing when the frame is gone", () => {
+    const { store, controller, ids } = withFrames();
+    const before = store.items;
+    expect(controller.copyStickies(ids, "gone")).toBeUndefined();
+    expect(store.items).toBe(before);
+  });
+});

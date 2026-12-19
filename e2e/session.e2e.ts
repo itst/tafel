@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { resolve } from "node:path";
 import { startRelay, type Relay } from "../test/relay";
-import { addressOf, allPressable, copiedText, phone, reload, visit } from "./board";
+import { addressOf, allPressable, copiedText, phone, reload, storedItems, visit } from "./board";
 
 const ADMIN_TOKEN = "an-admin-token-for-the-browser-test";
 const PASSWORD = "a workshop password";
@@ -254,6 +254,130 @@ people("a participant votes and sees the result", async ({ session: { host, gues
   await expect(guest.locator(".vote-badge").first()).toBeAttached();
   await host.keyboard.press("ControlOrMeta+a");
   expect((await copiedText(host)).match(/\(1 vote\)/g)).toHaveLength(1);
+});
+
+const EDIT_STEP = "2 · Edit and arrange";
+const LAST_STEP = "6 · Work together";
+const STEP_NOTE = "Drag me somewhere else";
+
+const notes = (page: Page, text: string): Locator => page.locator(".item.sticky", { hasText: text });
+
+/** Goes to the frame `title` in the Frames panel and closes the panel again. */
+async function goTo(page: Page, title: string): Promise<void> {
+  await page.locator("#frames-toggle").click();
+  await page.locator("#frames-list button[data-id]", { hasText: title }).click();
+  await page.locator("#frames-toggle").click();
+  await expect(page.locator("#frames-panel")).toBeHidden();
+}
+
+/** Opens "Copy stickies to next step…" from the Guide menu. */
+async function openNextStep(host: Page): Promise<Locator> {
+  await host.locator("#guide-button").click();
+  await host.locator("#next-step-item").click();
+  const dialog = host.locator("#next-step-dialog");
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
+
+/** Copies the stickies of the second step to the last one. */
+async function copyStep(host: Page): Promise<void> {
+  const dialog = await openNextStep(host);
+  await dialog.locator('[name="from"]').selectOption({ label: EDIT_STEP });
+  await dialog.locator('[name="to"]').selectOption({ label: LAST_STEP });
+  await expect(dialog.locator(".hint")).toHaveText("3 stickies. The originals stay here, locked.");
+  await dialog.locator('button[value="copy"]').click();
+  await expect(dialog).toBeHidden();
+}
+
+people("copies a step's stickies for everyone and keeps the originals", async ({ session: { host, guest } }) => {
+  const viewOf = (page: Page): Promise<string | null> => page.locator("svg.canvas > g").getAttribute("transform");
+  await moderate(host);
+  const before = await viewOf(guest);
+  await copyStep(host);
+  await expect(host.locator("#toast")).toContainText(`3 stickies copied to ${LAST_STEP}`);
+  for (const page of [host, guest]) await expect(notes(page, STEP_NOTE)).toHaveCount(2);
+  await host.waitForTimeout(500);
+  expect(await viewOf(guest)).toBe(before);
+  await host.locator('[data-action="undo"]').click();
+  for (const page of [host, guest]) await expect(notes(page, STEP_NOTE)).toHaveCount(1);
+  await expect.poll(async () => (await storedItems(host)).some((item) => item.kind === "sticky" && item.locked)).toBe(false);
+});
+
+people("a forgotten selection does not decide what is copied", async ({ session: { host } }) => {
+  await moderate(host);
+  await addNote(host, { x: 640, y: 600 }, "Still selected");
+  const dialog = await openNextStep(host);
+  await expect(dialog.locator('[name="from"] option:checked')).toHaveText("Selected stickies");
+  await expect(dialog.locator(".hint")).toHaveText("1 sticky. The original stays here, locked.");
+  await dialog.locator('button[value="cancel"]').click();
+  await copyStep(host);
+  await expect(notes(host, STEP_NOTE)).toHaveCount(2);
+  await expect(notes(host, "Still selected")).toHaveCount(1);
+});
+
+people("text typed into a sticky while it is locked is kept", async ({ session: { host, guest } }) => {
+  await moderate(host);
+  await goTo(guest, EDIT_STEP);
+  await notes(guest, STEP_NOTE).dblclick();
+  await expect(guest.locator(".canvas [contenteditable]")).toBeFocused();
+  await guest.keyboard.type("Typed meanwhile");
+  await copyStep(host);
+  await expect(guest.locator(".item.sticky")).toHaveCount(6);
+  await guest.keyboard.type(" and after");
+  await guest.keyboard.press("Escape");
+
+  for (const page of [host, guest]) {
+    await expect(notes(page, "Typed meanwhile and after")).toHaveCount(1);
+    await expect(notes(page, STEP_NOTE)).toHaveCount(1);
+    await expect.poll(() => storedItems(page)).toContainEqual(expect.objectContaining({ kind: "sticky", text: "Typed meanwhile and after", locked: true }));
+  }
+});
+
+people("a moderator copies from the button on the frame", async ({ session: { host, guest } }) => {
+  const button = host.locator("[data-step-button]");
+  await goTo(host, EDIT_STEP);
+  await expect(button).toHaveCount(0);
+  await moderate(host);
+  await goTo(host, EDIT_STEP);
+  await expect(button).toHaveText(/Copy 3 stickies →/);
+  await expect(guest.locator("[data-step-button]")).toHaveCount(0);
+
+  const frame = host.locator(".item.frame", { hasText: EDIT_STEP });
+  const placeOf = (): Promise<string | null> => frame.getAttribute("transform");
+  const before = await placeOf();
+  await button.click();
+  const dialog = host.locator("#next-step-dialog");
+  await expect(dialog).toBeVisible();
+  await expect(dialog.locator('[name="from"] option:checked')).toHaveText(EDIT_STEP);
+  await expect(dialog.locator('[name="to"] option:checked')).toHaveText("3 · Connect");
+  await expect(host.locator(".contextbar")).toBeHidden();
+  await dialog.locator('button[value="cancel"]').click();
+  expect(await placeOf()).toBe(before);
+
+  await reloadIn(host, "de");
+  await expect(live(host)).toBeAttached();
+  await moderate(host);
+  for (const size of [
+    { width: 1280, height: 800 },
+    { width: 768, height: 1024 },
+  ]) {
+    await host.setViewportSize(size);
+    await goTo(host, EDIT_STEP);
+    await expect(button).toHaveText(/→$/);
+    const pressable = (): Promise<boolean> =>
+      button.evaluate((el) => {
+        const { left, top, width, height } = el.getBoundingClientRect();
+        return el.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+      });
+    await expect.poll(pressable).toBe(true);
+  }
+
+  await button.click();
+  await dialog.locator('[name="to"]').selectOption({ label: LAST_STEP });
+  await dialog.locator('button[value="copy"]').click();
+  await expect(notes(guest, STEP_NOTE)).toHaveCount(2);
+  await goTo(host, EDIT_STEP);
+  await expect(button).toHaveCount(0);
 });
 
 people("a moderator's bar fits on a narrow tablet, also in German", async ({ session: { host, guest } }) => {

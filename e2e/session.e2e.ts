@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { resolve } from "node:path";
 import { startRelay, type Relay } from "../test/relay";
-import { addressOf, phone, reload, visit } from "./board";
+import { addressOf, allPressable, phone, reload, visit } from "./board";
 
 const ADMIN_TOKEN = "an-admin-token-for-the-browser-test";
 const PASSWORD = "a workshop password";
@@ -309,27 +309,24 @@ people("the side panels leave the bar of a selected note usable", async ({ sessi
     expect(left.x).toBeGreaterThanOrEqual(0);
     expect(left.x + left.width).toBeLessThanOrEqual(right.x);
   };
-  const nothingCoversTheBar = async (): Promise<void> => {
-    for (const button of await bar.locator("button:visible").all()) await button.click({ trial: true });
-  };
 
   for (const width of [1280, 1010, 820, 760]) {
     await host.setViewportSize({ width, height: 800 });
     await apart(voting);
-    await nothingCoversTheBar();
+    await allPressable(bar);
   }
   await host.setViewportSize({ width: 641, height: 800 });
-  await nothingCoversTheBar();
+  await allPressable(bar);
 
   await host.setViewportSize({ width: 1010, height: 800 });
   await host.locator("#frames-toggle").click();
   await expect(frames).toBeVisible();
   await apart(voting);
   await apart(frames);
-  await nothingCoversTheBar();
+  await allPressable(bar);
   await host.setViewportSize({ width: 820, height: 800 });
   await apart(frames);
-  await nothingCoversTheBar();
+  await allPressable(bar);
 });
 
 people("a participant learns that the moderator limited the tools", async ({ session: { host, guest } }) => {

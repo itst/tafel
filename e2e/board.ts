@@ -48,6 +48,29 @@ export async function addNote(page: Page, x: number, y: number, text: string): P
   return page.locator(".item.sticky", { hasText: text });
 }
 
+/**
+ * Every visible button in `parent` can be pressed: it is enabled, wholly on screen, and nothing lies above its middle,
+ * if need be after scrolling its panel. This moves no mouse: one that rests on the colors opens the palette, which then
+ * covers other buttons, and slow browsers do rest there.
+ */
+export async function allPressable(parent: Locator): Promise<void> {
+  const buttons = parent.locator("button:visible");
+  await expect(buttons).not.toHaveCount(0);
+  const unpressable = (): Promise<string[]> =>
+    buttons.evaluateAll((all) =>
+      (all as HTMLButtonElement[])
+        .filter((button) => {
+          button.scrollIntoView({ block: "center" });
+          const { left, top, right, bottom, width, height } = button.getBoundingClientRect();
+          const onScreen = left > -1 && top > -1 && right < innerWidth + 1 && bottom < innerHeight + 1;
+          const above = document.elementFromPoint(left + width / 2, top + height / 2);
+          return button.disabled || !onScreen || !button.contains(above);
+        })
+        .map((button) => button.title || button.textContent),
+    );
+  await expect.poll(unpressable).toEqual([]);
+}
+
 /** The open board's items as this browser has stored them, which happens a moment after an edit. */
 export async function storedItems(page: Page): Promise<Item[]> {
   const state = await page.evaluate(async () => {

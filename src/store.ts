@@ -203,13 +203,20 @@ export class Store {
     this.emit();
   }
 
-  /** Writes the final position or angle of a drag, if one is in progress. */
+  /** Whether items are being moved, resized or turned. */
+  get dragging(): boolean {
+    return this.drag !== undefined;
+  }
+
+  /** Writes the final position or angle of a drag, if one is in progress; listeners hear of the end in any case. */
   endDrag(): void {
     if (!this.drag) return;
     const { items } = this;
+    const written = items === this.board.items;
     this.stopDrag();
     this.board.apply(items);
     this.board.undoManager.stopCapturing();
+    if (written) this.emit();
   }
 
   /** Puts dragged items back, if a drag is in progress, and leaves no undo or redo step behind. */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { frameOutline } from "./frameIndex";
 import { containsBox, createBoxItem, createConnector, intersects, isBoxItem, isLocked, type BoxItem, type ConnectorItem, type Item } from "./model";
-import { copyToFrame, nextFrame, selectedStickies, stickiesInFrame, type StepCopy } from "./nextStep";
+import { copyToFrame, nextFrame, selectedStickies, stepButtonCount, stepButtonForm, stickiesInFrame, type StepCopy } from "./nextStep";
 import { templatesFor } from "./templates";
 
 const a = createBoxItem("frame", { x: 0, y: 0, w: 600, h: 600 }, "A");
@@ -59,6 +59,32 @@ describe("nextFrame", () => {
     const { items } = await templatesFor("en").find((template) => template.file === "10-decision")!.load();
     const named = (title: string): string => frameOutline(items).find((frame) => frame.title.startsWith(title))!.id;
     expect(nextFrame(items, named("3 · Criteria"))).toBe(named("4 · Compare"));
+  });
+});
+
+describe("the button on a frame", () => {
+  it("counts what would be copied to the next frame", () => {
+    const inner = createBoxItem("frame", { x: 300, y: 300, w: 300, h: 300 }, "Inner");
+    const items = [a, inner, b, sticky(40, 40), sticky(40, 300), sticky(320, 320), sticky(240, 40, { locked: true })];
+    expect(nextFrame(items, a.id)).toBe(inner.id);
+    expect(stepButtonCount(items, a.id)).toBe(2);
+  });
+
+  it("has nothing to offer without open stickies, after the last frame and without a frame", () => {
+    const items = [a, b, sticky(40, 40, { locked: true }), sticky(1040, 40)];
+    expect(stepButtonCount(items, a.id)).toBe(0);
+    expect(stepButtonCount(items, b.id)).toBe(0);
+    expect(stepButtonCount(items, items[3].id)).toBe(0);
+    expect(stepButtonCount(items, undefined)).toBe(0);
+  });
+
+  it("shrinks to an arrow beside a long title or on a small frame, and goes on a tiny one", () => {
+    expect(stepButtonForm(600, 300, 200)).toBe("full");
+    expect(stepButtonForm(512, 300, 200)).toBe("full");
+    expect(stepButtonForm(511, 300, 200)).toBe("arrow");
+    expect(stepButtonForm(239, 0, 200)).toBe("arrow");
+    expect(stepButtonForm(120, 500, 200)).toBe("arrow");
+    expect(stepButtonForm(119, 0, 200)).toBeUndefined();
   });
 });
 

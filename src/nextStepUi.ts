@@ -2,17 +2,25 @@ import type { Controller } from "./controller";
 import { $, option, setText } from "./dom";
 import { frameOutline } from "./frameIndex";
 import { t, tn } from "./i18n";
-import { nextFrame, selectedStickies, stickiesInFrame } from "./nextStep";
+import { whenChanged } from "./memo";
+import type { Item } from "./model";
+import { nextFrame, selectedStickies, stepButtonCount, stickiesInFrame } from "./nextStep";
+import type { Renderer } from "./render";
 import type { Workspace } from "./workspace";
 
 /** The value of *From* that stands for the selected stickies; every other value is a frame's id. */
 const SELECTION = "";
 
 /**
- * "Copy stickies to next step…": the menu item and its dialog. Returns what to call when the board, the session or
+ * "Copy stickies to next step…": the menu item, the button on the frame in view, and the dialog both open. Returns what to call when the board, the session or
  * this person's moderation changed.
  */
-export function setupNextStep(workspace: Pick<Workspace, "store" | "facilitation">, controller: Controller, moderating: () => boolean): () => void {
+export function setupNextStep(
+  workspace: Pick<Workspace, "store" | "facilitation">,
+  controller: Controller,
+  renderer: Renderer,
+  moderating: () => boolean,
+): () => void {
   const { store } = workspace;
   const menuItem = $<HTMLButtonElement>("#next-step-item");
   const dialog = $<HTMLDialogElement>("#next-step-dialog");
@@ -91,7 +99,37 @@ export function setupNextStep(workspace: Pick<Workspace, "store" | "facilitation
     if (dialog.returnValue === "copy" && to.value !== "" && moderating()) copy();
   });
 
+  // The button on the frame
+
+  const layer = renderer.stepButtonLayer;
+  for (const type of ["pointerdown", "dblclick", "contextmenu"]) layer.addEventListener(type, (e) => e.stopPropagation());
+  layer.addEventListener("pointerdown", (e) => e.preventDefault());
+  layer.addEventListener("click", (e) => {
+    e.stopPropagation();
+    const frame = (e.target as Element).closest("[data-step-button]")?.getAttribute("data-step-button");
+    if (frame) open(frame);
+  });
+
+  let count = 0;
+  /** Counts only when the board or the frame in view changed, so a pan costs no look at every item's place. */
+  const countStickies = whenChanged((items: Item[], frame: string | undefined) => {
+    count = stepButtonCount(items, frame);
+  });
+  const updateButton = (): void => {
+    if (!moderating() || obstacle() !== undefined || controller.isEditingText() || store.dragging) return renderer.setStepButton(undefined);
+    const frame = controller.viewport.frameInView();
+    countStickies(store.items, frame);
+    renderer.setStepButton(frame !== undefined && count > 0 ? { frame, count } : undefined);
+  };
+  let editing = false;
+  controller.onFormatsChange(() => {
+    if (editing === controller.isEditingText()) return;
+    editing = !editing;
+    updateButton();
+  });
+
   const update = (): void => {
+    updateButton();
     const disabled = String(obstacle() !== undefined);
     if (menuItem.getAttribute("aria-disabled") !== disabled) menuItem.setAttribute("aria-disabled", disabled);
     if (!dialog.open) return;

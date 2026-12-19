@@ -44,8 +44,9 @@ import { ITEM_STYLES, STANDARD_FAMILY } from "./itemStyles";
 import { canRotate, outerBox, rotatePoint } from "./rotation";
 import { whenChanged } from "./memo";
 import { fitFontSizes, sameFitInput } from "./textFit";
+import { stepButtonForm } from "./nextStep";
 import type { VoteResult } from "./voting";
-import { t } from "./i18n";
+import { t, tn } from "./i18n";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const HANDLE_SIZE = 10;
@@ -88,6 +89,9 @@ export type VoteView = {
   round?: { votable: ReadonlySet<string>; own: Record<string, number>; left: number };
   result?: VoteResult;
 };
+
+/** The button that copies a frame's stickies to the next step: on which frame it is, and how many it offers to copy. */
+export type StepButton = { frame: string; count: number };
 
 export type VoteBadge = { id: string; x: number; y: number; text: string };
 
@@ -205,6 +209,11 @@ export class Renderer {
   private readonly resultLayer: SVGGElement;
   /** Vote controls (add and remove per item); never exported. Listen for pointerdown here. */
   readonly voteControlLayer: SVGGElement;
+  /** The button that copies a frame's stickies to the next step; never exported. Listen for clicks here. */
+  readonly stepButtonLayer: SVGGElement;
+  private stepButton?: StepButton;
+  /** The width of a frame's title on the board, kept until the frame changes, since measuring makes the browser lay out the page. */
+  private stepTitle?: { frame: Item; width: number };
   /**
    * The store and the controller replace items, selection, peers and the overlay instead of changing them, so a
    * pan, which changes none of them, redraws nothing but the transform.
@@ -222,6 +231,9 @@ export class Renderer {
       this.markSession(concealed, covered, hidden),
   );
   private readonly drawVotes = whenChanged((items: Item[], _zoom: number) => this.renderVotes(items));
+  private readonly drawStepButton = whenChanged((items: Item[], button: StepButton | undefined, zoom: number, coarse: boolean) =>
+    this.renderStepButton(items, button, zoom, coarse),
+  );
   private readonly drawCursors = whenChanged((peers: Peer[], _zoom: number) => this.renderCursors(peers));
 
   constructor(host: HTMLElement) {
@@ -236,6 +248,7 @@ export class Renderer {
     this.cursorLayer = svgElement("g", { class: "cursors" });
     this.resultLayer = svgElement("g", { class: "vote-results", "pointer-events": "none" });
     this.voteControlLayer = svgElement("g", { class: "vote-controls" });
+    this.stepButtonLayer = svgElement("g", { class: "step-buttons" });
     this.world = svgElement(
       "g",
       {},
@@ -248,6 +261,7 @@ export class Renderer {
       this.overlayLayer,
       this.cursorLayer,
       this.voteControlLayer,
+      this.stepButtonLayer,
     );
     const style = svgElement("style");
     style.textContent = ITEM_STYLES;
@@ -267,8 +281,37 @@ export class Renderer {
     this.enlargeEditedLabel();
     this.drawVotes(items, view.zoom);
     this.drawShapers(items, selection, store.concealed);
-    this.drawOverlay(items, selection, overlay, view.zoom, matchMedia("(pointer: coarse)").matches);
+    const coarse = matchMedia("(pointer: coarse)").matches;
+    this.drawOverlay(items, selection, overlay, view.zoom, coarse);
     this.drawCursors(store.peers, view.zoom);
+    this.drawStepButton(items, this.stepButton, view.zoom, coarse);
+  }
+
+  /** Which frame has the button that copies its stickies to the next step; undefined for none. */
+  setStepButton(button: StepButton | undefined): void {
+    if (button?.frame === this.stepButton?.frame && button?.count === this.stepButton?.count) return;
+    this.stepButton = button;
+    this.drawStepButton(this.items, button, this.zoom, matchMedia("(pointer: coarse)").matches);
+  }
+
+  private renderStepButton(items: Item[], button: StepButton | undefined, zoom: number, coarse: boolean): void {
+    const frame = button && items.find((item): item is FrameItem => item.id === button.frame && item.kind === "frame");
+    const label = button ? tn(button.count, "Copy 1 sticky →", "Copy {count} stickies →") : "";
+    const width = stepButtonWidth(label);
+    const form = frame && stepButtonForm(frame.w * zoom, this.titleWidth(frame) * zoom, width);
+    this.stepButtonLayer.replaceChildren(...(frame && form ? [stepButton(frame, form === "full" ? label : "→", form === "full" ? width : undefined, zoom, coarse)] : []));
+  }
+
+  /** How wide the title of `frame` would be on the board if it were not cut off. */
+  private titleWidth(frame: FrameItem): number {
+    if (this.stepTitle?.frame === frame) return this.stepTitle.width;
+    const label = this.labelOf(frame.id);
+    const shown = label?.getBoundingClientRect().width ?? 0;
+    const range = document.createRange();
+    if (label) range.selectNodeContents(label);
+    const width = label && shown > 0 ? (range.getBoundingClientRect().width / shown) * label.offsetWidth : 0;
+    this.stepTitle = { frame, width };
+    return width;
   }
 
   /** Shows the vote controls and result badges of `view`; items moving redraw them with the next `render`. */
@@ -955,6 +998,35 @@ function voteControl(item: BoxItem, own: number, canAdd: boolean, zoom: number):
     { transform: `translate(${box.x + box.w / 2} ${box.y + box.h}) scale(${1 / zoom}) translate(0 20)`, class: "vote-control", "data-vote-item": item.id },
     ...(own > 0 ? [svgElement("rect", { x: -48, y: -16, width: 96, height: 32, rx: 16, fill: "#ffffff", stroke: VOTE_RED, "stroke-width": 1.5 })] : []),
     ...parts,
+  );
+}
+
+const STEP_BUTTON_HEIGHT = 32;
+const TOUCH_STEP_BUTTON_HEIGHT = 44;
+const STEP_BUTTON_CHAR_WIDTH = 7.2;
+const STEP_BUTTON_PADDING = 12;
+/** Screen px left free between the button and the frame below it, where the title line is lower than the button. */
+const STEP_BUTTON_LIFT = 2;
+
+/** The width of the button with `label`, estimated from its length. */
+const stepButtonWidth = (label: string): number => Math.ceil(label.length * STEP_BUTTON_CHAR_WIDTH) + 2 * STEP_BUTTON_PADDING;
+
+/** The button at the right end of a frame's title line, at the same size on the screen at every zoom; without a `width` it is as wide as high. */
+function stepButton(frame: FrameItem, text: string, width: number | undefined, zoom: number, coarse: boolean): SVGGElement {
+  const h = coarse ? TOUCH_STEP_BUTTON_HEIGHT : STEP_BUTTON_HEIGHT;
+  const w = width ?? h;
+  const middle = -Math.max((FRAME_TITLE_HEIGHT / 2) * zoom, h / 2 + STEP_BUTTON_LIFT);
+  const hint = t("Copy stickies to next step");
+  const title = svgElement("title");
+  title.textContent = hint;
+  const label = svgElement("text", { x: -w / 2, y: middle, "text-anchor": "middle", "dominant-baseline": "central" });
+  label.textContent = text;
+  return svgElement(
+    "g",
+    { transform: `translate(${frame.x + frame.w} ${frame.y}) scale(${1 / zoom})`, class: "step-button", role: "button", "aria-label": hint, "data-step-button": frame.id },
+    title,
+    svgElement("rect", { x: -w, y: middle - h / 2, width: w, height: h, rx: 8 }),
+    label,
   );
 }
 

@@ -120,7 +120,7 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
   const batch = latestPerFrame<void>(() => update());
   const schedule = (): void => batch.push();
   const updateVoting = setupVotingPanel(workspace, renderer, schedule, () => controller.viewport.frameInView());
-  const updateNextStep = setupNextStep(workspace, controller, moderating);
+  const updateNextStep = setupNextStep(workspace, controller, renderer, moderating);
 
   // Timer
 

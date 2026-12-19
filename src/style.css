@@ -721,6 +721,28 @@ button.danger {
   cursor: crosshair;
 }
 
+.canvas .step-button {
+  cursor: pointer;
+}
+
+.step-button rect {
+  fill: #ffffff;
+  stroke: var(--accent);
+  stroke-width: 1.5px;
+}
+
+.step-button text {
+  font: 600 13px system-ui, -apple-system, sans-serif;
+  fill: var(--accent);
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .step-button:hover rect {
+    fill: #e8eeff;
+  }
+}
+
 .canvas.panning,
 .canvas.panning .item {
   cursor: grab;

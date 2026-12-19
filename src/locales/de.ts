@@ -26,6 +26,7 @@ export const de: Dictionary = {
     "Kopiert die Haftnotizen in einen anderen Rahmen und sperrt die Originale an ihrem Platz",
   "From": "Von",
   "To": "Nach",
+  "Copy {count} stickies →": { one: "1 Haftnotiz kopieren →", other: "{count} Haftnotizen kopieren →" },
   "Choose a frame": "Rahmen wählen",
   "Selected stickies": "Ausgewählte Haftnotizen",
   "{count} stickies. The originals stay here, locked.": { one: "1 Haftnotiz. Das Original bleibt gesperrt hier.", other: "{count} Haftnotizen. Die Originale bleiben gesperrt hier." },

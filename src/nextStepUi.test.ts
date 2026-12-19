@@ -35,7 +35,7 @@ function setup(items: Item[] = [one, two, three, first, second]) {
   });
   facilitation.setModerating(true);
   const session = { shared: true };
-  const update = setupNextStep({ store, facilitation }, controller, () => session.shared && facilitation.moderation.moderating);
+  const update = setupNextStep({ store, facilitation }, controller, renderer, () => session.shared && facilitation.moderation.moderating);
   store.subscribe(update);
   facilitation.voting.onChange(update);
   facilitation.settings.onChange(update);
@@ -226,5 +226,87 @@ describe("Copy stickies to next step…", () => {
     expect(dialog().open).toBe(false);
     await vi.advanceTimersByTimeAsync(20);
     expect(store.items).toBe(before);
+  });
+});
+
+describe("the button on the frame", () => {
+  const shown = (renderer: Renderer): string | undefined => renderer.stepButtonLayer.querySelector("[data-step-button]")?.getAttribute("data-step-button") ?? undefined;
+  const label = (renderer: Renderer): string => renderer.stepButtonLayer.querySelector("[data-step-button] text")!.textContent!;
+  const press = (renderer: Renderer, type: string): boolean =>
+    renderer.stepButtonLayer.querySelector("[data-step-button] rect")!.dispatchEvent(new MouseEvent(type, { bubbles: true, cancelable: true }));
+
+  it("is on the frame in view, for a moderator of a shared board", () => {
+    const { renderer, look, session, facilitation, update } = setup([one, two, three, first, second, sticky("next", 1020)]);
+    expect(shown(renderer)).toBe(one.id);
+    expect(label(renderer)).toBe("Copy 2 stickies →");
+    look(two.id);
+    expect(shown(renderer)).toBe(two.id);
+    expect(label(renderer)).toBe("Copy 1 sticky →");
+    look(three.id);
+    expect(shown(renderer)).toBeUndefined();
+    look(one.id);
+    session.shared = false;
+    update();
+    expect(shown(renderer)).toBeUndefined();
+    session.shared = true;
+    facilitation.setModerating(false);
+    update();
+    expect(shown(renderer)).toBeUndefined();
+  });
+
+  it("goes during private writing and a vote, and comes back", () => {
+    const { renderer, facilitation, vote } = setup();
+    facilitation.startWriting(undefined);
+    expect(shown(renderer)).toBeUndefined();
+    facilitation.endWriting();
+    expect(shown(renderer)).toBe(one.id);
+    vote();
+    expect(shown(renderer)).toBeUndefined();
+    facilitation.voting.end(Date.now());
+    expect(shown(renderer)).toBe(one.id);
+  });
+
+  it("goes while a label is edited or something is dragged", () => {
+    const { store, renderer, controller } = setup();
+    store.select([first.id]);
+    controller.editSelection();
+    expect(shown(renderer)).toBeUndefined();
+    controller.finishEditing();
+    expect(shown(renderer)).toBe(one.id);
+    store.dragTo(new Map([[first.id, { x: 30, y: 130, w: 160, h: 160 }]]));
+    expect(shown(renderer)).toBeUndefined();
+    store.endDrag();
+    expect(shown(renderer)).toBe(one.id);
+  });
+
+  it("opens the dialog for its frame, whatever is selected", () => {
+    const { store, renderer } = setup([one, two, three, first, second, sticky("elsewhere", 2020)]);
+    store.select([store.items.at(-1)!.id]);
+    press(renderer, "click");
+    expect(dialog().open).toBe(true);
+    expect(chosen("from")).toBe("Step 1");
+    expect(chosen("to")).toBe("Step 2");
+    expect(hint()).toContain("2 stickies");
+  });
+
+  it("keeps a press from the canvas", () => {
+    const { store, renderer } = setup();
+    const reached = vi.fn();
+    for (const type of ["pointerdown", "click", "dblclick", "contextmenu"]) renderer.svg.addEventListener(type, reached);
+    const { items, selection } = store;
+    expect(press(renderer, "pointerdown")).toBe(false);
+    for (const type of ["click", "dblclick", "contextmenu"]) press(renderer, type);
+    expect(reached).not.toHaveBeenCalled();
+    expect(store.items).toBe(items);
+    expect(store.selection).toBe(selection);
+  });
+
+  it("is gone from a frame whose stickies were copied", async () => {
+    const { renderer, look } = setup();
+    press(renderer, "click");
+    await copy();
+    expect(shown(renderer)).toBe(two.id);
+    look(one.id);
+    expect(shown(renderer)).toBeUndefined();
   });
 });

@@ -33,6 +33,24 @@ export function nextFrame(items: Item[], frame: string): string | undefined {
   return at < 0 ? undefined : outline[at + 1]?.id;
 }
 
+/** How many stickies the button on `frame` offers to copy; 0 when there are none or no frame follows. */
+export function stepButtonCount(items: Item[], frame: string | undefined): number {
+  const next = frame === undefined ? undefined : nextFrame(items, frame);
+  return frame === undefined || next === undefined ? 0 : stickiesInFrame(items, frame, next).size;
+}
+
+/** Screen px kept between a frame's title and the button. */
+const TITLE_GAP = 12;
+/** Frames narrower than this on the screen get the small button, and those narrower than the second value none. */
+const MIN_WIDTH_FOR_LABEL = 240;
+const MIN_WIDTH_FOR_BUTTON = 120;
+
+/** How the button shows on a frame, all widths in screen px: with its label, as an arrow, or not at all. */
+export function stepButtonForm(frameWidth: number, titleWidth: number, buttonWidth: number): "full" | "arrow" | undefined {
+  if (frameWidth < MIN_WIDTH_FOR_BUTTON) return undefined;
+  return frameWidth < MIN_WIDTH_FOR_LABEL || titleWidth + TITLE_GAP + buttonWidth > frameWidth ? "arrow" : "full";
+}
+
 /** `copies` are the copied stickies, without arrows; `outside` is how many of them do not lie fully inside the target. */
 export type StepCopy = { items: Item[]; copies: Set<string>; outside: number };
 

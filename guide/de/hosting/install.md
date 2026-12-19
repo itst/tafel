@@ -7,7 +7,7 @@ Diese Schritte richten Tafel unter `https://tafel.example.com` mit systemd und C
 Lade `tafel-server-<version>.tar.gz` aus dem [neuesten Release](https://github.com/itst/tafel/releases/latest) herunter und entpacke es nach `/opt`:
 
 ```sh
-sudo tar -xzf tafel-server-v1.6.0.tar.gz -C /opt      # legt /opt/tafel/ an
+sudo tar -xzf tafel-server-v1.7.0.tar.gz -C /opt      # legt /opt/tafel/ an
 ```
 
 Zu jedem Release gehört eine Datei `SHA256SUMS`, mit der du den Download prüfen kannst.

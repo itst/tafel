@@ -674,6 +674,7 @@ button.danger {
   border: 1px solid rgba(0, 0, 0, 0.2);
 }
 
+/* Below the toolbar and the bar of a selection, whose panels reach down to it in a low window. */
 .zoombar {
   position: fixed;
   right: calc(12px + var(--safe-right));
@@ -685,7 +686,7 @@ button.danger {
   border: 1px solid var(--ui-border);
   border-radius: 10px;
   box-shadow: var(--shadow);
-  z-index: 2;
+  z-index: 1;
 }
 
 #zoom-label {

@@ -17,6 +17,15 @@ const bar = (page: Page): Locator => page.locator(".contextbar");
 const more = (page: Page): Locator => page.locator("#bar-more");
 const action = (page: Page, name: string): Locator => page.locator(`.contextbar [data-action="${name}"]`);
 
+/** The corners of `panel` that something else lies above. */
+const coveredCorners = (panel: Locator): Promise<string[]> =>
+  panel.evaluate((element) => {
+    const { left, top, right, bottom } = element.getBoundingClientRect();
+    const inset = 12;
+    const corners = { "top left": [left + inset, top + inset], "top right": [right - inset, top + inset], "bottom left": [left + inset, bottom - inset], "bottom right": [right - inset, bottom - inset] };
+    return Object.entries(corners).flatMap(([name, [x, y]]) => (element.contains(document.elementFromPoint(x, y)) ? [] : [name]));
+  });
+
 test("a small window has a short bar, and More shows the rest until the selection changes", async ({ browser }) => {
   const context = await browser.newContext({ ...phone(browser, 375, 667), locale: "de-DE" });
   const page = await context.newPage();
@@ -105,6 +114,7 @@ test("the bar and its panels fit on a phone held sideways, also in German", asyn
     await more(page).tap();
     await page.locator(toggle).tap();
     await allPressable(page.locator(panel));
+    expect(await coveredCorners(page.locator(panel)), `${panel} lies above the zoom bar`).toEqual([]);
   }
   await context.close();
 });

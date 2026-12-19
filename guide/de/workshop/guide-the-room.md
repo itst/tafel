@@ -22,6 +22,22 @@ Wähle im Panel **Rahmen** neben einem Rahmen **Start**. Das Board öffnet sich 
 
 Klicke oder tippe im Panel **Rahmen** auf einen Rahmen. Du springst dorthin und alle anderen einmal mit, wie bei **Alle hierher holen**. Willst du dir einen Rahmen ansehen, ohne die Gruppe mitzunehmen, bewege dich selbst dorthin oder schalte vorher **Moderieren** aus.
 
+## Haftnotizen in den nächsten Schritt kopieren
+
+Jeder Schritt eines Workshops kann mit einer Kopie dessen arbeiten, was vorher entstanden ist. Die Haftnotizen des fertigen Schritts bleiben gesperrt dort, wo sie geschrieben wurden. So zeigt das Board, wie die Gruppe von einem Schritt zum nächsten gekommen ist.
+
+Geh zu dem Rahmen, der fertig ist. Rechts in seiner Titelzeile steht ein Knopf wie **12 Haftnotizen kopieren →**. Er öffnet ein kleines Fenster, mit dem Rahmen unter **Von** und dem nächsten aus dem Panel **Rahmen** unter **Nach**. Ändere sie, wenn ein anderer Rahmen der richtige ist, und wähle dann **Kopieren**. **Anleiten** › **Haftnotizen in den nächsten Schritt kopieren…** öffnet dasselbe Fenster.
+
+- Die Kopien behalten ihre Anordnung, wenn sie in den nächsten Rahmen passt. Sonst werden sie in Reihen ausgelegt, und eine Meldung sagt, wie viele nicht hineinpassten und unter dem Rahmen liegen.
+- Willst du nur einige Haftnotizen kopieren, etwa die Gewinner einer Abstimmung, wähle sie vorher aus und nimm das Menü **Anleiten**. Unter **Von** steht dann **Ausgewählte Haftnotizen**.
+- Schon gesperrte Haftnotizen werden nicht noch einmal kopiert, außer du wählst sie aus. Kommt im fertigen Schritt später eine Haftnotiz dazu, kopiere noch einmal: Nur die neue kommt mit.
+- Nur deine Ansicht springt zum nächsten Rahmen. Die Gruppe nimmst du mit **Alle hierher holen** mit.
+- **Rückgängig** nimmt die Kopien und das Sperren zusammen zurück.
+
+Den Knopf sieht nur, wer moderiert. Er ist da, wenn der Rahmen Haftnotizen zum Kopieren hat und ein weiterer Rahmen folgt. Auf einem kleinen Rahmen oder neben einem langen Titel ist er nur ein Pfeil. Während des privaten Schreibens und während einer Abstimmung kannst du nicht kopieren: Beende sie zuerst.
+
+Teilnehmende können die Originale entsperren, solange du **Layout sperren** nicht einschaltest.
+
 ## Rahmen verbergen, bis sie dran sind
 
 Wähle im Panel **Rahmen** neben einem Rahmen **Verbergen**. Die Teilnehmenden sehen den Rahmen dann nur noch verdeckt. Was ganz darin liegt, sehen sie nicht, auch keine Pfeile dorthin. Sie können den Rahmen nicht auswählen und nichts darin hinzufügen, und auch ihre SVG-, PNG- und PDF-Exporte lassen ihn aus.

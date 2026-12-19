@@ -84,7 +84,7 @@
    "y": 286,
    "w": 1840,
    "h": 56,
-   "text": "Move similar ideas next to each other. Name each cluster with a blue sticky.",
+   "text": "On a shared board, a moderator first brings the ideas here with the Copy button on the frame before. Move similar ideas next to each other. Name each cluster with a blue sticky.",
    "color": "#757575",
    "fontSize": 20
   },
@@ -126,7 +126,7 @@
    "y": 1336,
    "w": 1840,
    "h": 56,
-   "text": "Move the three ideas with the most votes here and agree on a next step for each.",
+   "text": "Bring the three ideas with the most votes here: select them, then Guide ▾ › Copy stickies to next step. Agree on a next step for each.",
    "color": "#757575",
    "fontSize": 20
   },

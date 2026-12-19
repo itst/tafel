@@ -22,6 +22,22 @@ Choose **Start** next to a frame in the **Frames** panel. The board then opens t
 
 Click or tap a frame in the **Frames** panel. You go there, and so does everyone else, once, as with **Bring everyone here**. To look at a frame without taking the group along, move there yourself, or switch off **Moderate** first.
 
+## Copy stickies to next step
+
+Each step of a workshop can work on a copy of what came before. The stickies of the finished step stay where they were written, locked, so the board shows how the group got from one step to the next.
+
+Go to the frame that is done. At the right end of its title line is a button such as **Copy 12 stickies →**. It opens a small window with the frame under **From** and the next one in the **Frames** panel under **To**. Change them if another frame is the right one, then choose **Copy**. **Guide** › **Copy stickies to next step…** opens the same window.
+
+- The copies keep their arrangement if it fits into the next frame. Otherwise they are laid out in rows, and a message says how many did not fit and lie below the frame.
+- To copy only some stickies, such as the winners of a vote, select them first and use the **Guide** menu. **From** then says **Selected stickies**.
+- Stickies that are already locked are not copied again, unless you select them. If someone adds a sticky to the finished step later, copy again: only the new one comes along.
+- Only your view moves to the next frame. Take the group along with **Bring everyone here**.
+- **Undo** takes back the copies and the locks together.
+
+Only moderators see the button. It is there when the frame has stickies to copy and another frame follows. On a small frame, or next to a long title, it is just an arrow. During private writing and votes you cannot copy: end them first.
+
+Participants can unlock the originals unless you switch on **Lock layout**.
+
 ## Hide frames until their turn
 
 Choose **Hide** next to a frame in the **Frames** panel. Participants then see the frame covered, and nothing that lies fully inside it, including arrows to those items. They cannot select the frame or add anything inside it, and their SVG, PNG and PDF exports leave it out too.

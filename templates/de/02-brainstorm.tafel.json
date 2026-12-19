@@ -84,7 +84,7 @@
    "y": 286,
    "w": 1840,
    "h": 56,
-   "text": "Schiebt ähnliche Ideen nebeneinander. Benennt jedes Cluster mit einer blauen Haftnotiz.",
+   "text": "Auf einem geteilten Board holt die Moderation die Ideen zuerst hierher, mit dem Knopf zum Kopieren am Rahmen davor. Schiebt ähnliche Ideen nebeneinander. Benennt jedes Cluster mit einer blauen Haftnotiz.",
    "color": "#757575",
    "fontSize": 20
   },
@@ -126,7 +126,7 @@
    "y": 1336,
    "w": 1840,
    "h": 56,
-   "text": "Schiebt die drei Ideen mit den meisten Stimmen hierher und einigt euch für jede auf einen nächsten Schritt.",
+   "text": "Holt die drei Ideen mit den meisten Stimmen hierher: auswählen, dann Anleiten ▾ › Haftnotizen in den nächsten Schritt kopieren. Einigt euch für jede auf einen nächsten Schritt.",
    "color": "#757575",
    "fontSize": 20
   },

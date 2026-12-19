@@ -732,3 +732,91 @@ describe("a board deleted in another tab of this browser", () => {
     expect([...stored.keys()]).toEqual([there.current.id]);
   });
 });
+
+describe("changes made right before the page is left", () => {
+  beforeEach(() => {
+    stored.clear();
+    localStorage.clear();
+  });
+  afterEach(() => void vi.restoreAllMocks());
+
+  const kept = ({ current }: Workspace): string | null => localStorage.getItem(`tafel:last-changes:${current.id}`);
+  const note = (x: number): Item => createBoxItem("sticky", { x, y: 0, w: 100, h: 100 });
+  /** The browser drops a save that is still reading when the page goes. */
+  const pageGoes = (): void => {
+    vi.mocked(saveMerged).mockImplementationOnce(() => new Promise(() => undefined));
+    window.dispatchEvent(new Event("pagehide"));
+  };
+  const ids = (workspace: Workspace): string[] => workspace.store.items.map(({ id }) => id);
+
+  it("are there when the board opens again, and are then stored", async () => {
+    const workspace = await load();
+    const added = note(200);
+    workspace.store.commit([...workspace.store.items, added]);
+    pageGoes();
+    const next = await load();
+    expect(ids(next)).toContain(added.id);
+    await next.saveNow();
+    expect(kept(next)).toBeNull();
+    expect(ids(await load())).toContain(added.id);
+  });
+
+  it("survive when a save was already under way", async () => {
+    const workspace = await load();
+    const added = note(200);
+    workspace.store.commit([...workspace.store.items, added]);
+    vi.mocked(saveMerged).mockImplementationOnce(() => new Promise(() => undefined));
+    void workspace.saveNow();
+    await Promise.resolve();
+    window.dispatchEvent(new Event("pagehide"));
+    expect(ids(await load())).toContain(added.id);
+  });
+
+  it("include deletions and a new name", async () => {
+    const workspace = await load();
+    workspace.store.commit([]);
+    workspace.store.rename("Renamed");
+    pageGoes();
+    const next = await load();
+    expect(next.store.items).toEqual([]);
+    expect(next.current.name).toBe("Renamed");
+  });
+
+  it("of two tabs are both kept", async () => {
+    const one = await load();
+    const two = await load();
+    const [a, b] = [note(200), note(400)];
+    one.store.commit([...one.store.items, a]);
+    two.store.commit([...two.store.items, b]);
+    vi.mocked(saveMerged).mockImplementation(() => new Promise(() => undefined));
+    window.dispatchEvent(new Event("pagehide"));
+    vi.mocked(saveMerged).mockImplementation(async (id, update) => void stored.set(id, update(stored.get(id) as BoardRecord)));
+    expect(ids(await load())).toEqual(expect.arrayContaining([a.id, b.id]));
+  });
+
+  it("leave nothing behind when nothing is unsaved", async () => {
+    const workspace = await load();
+    await workspace.saveNow();
+    window.dispatchEvent(new Event("pagehide"));
+    expect(kept(workspace)).toBeNull();
+  });
+
+  it("go with a deleted board", async () => {
+    const workspace = await load();
+    const { id } = workspace.current;
+    localStorage.setItem(`tafel:last-changes:${id}`, "AAA=");
+    await workspace.remove(id);
+    expect(localStorage.getItem(`tafel:last-changes:${id}`)).toBeNull();
+  });
+
+  it("never keep a board from opening or saving when they are damaged", async () => {
+    const workspace = await load();
+    for (const damaged of ["not base64!", "////"]) {
+      localStorage.setItem(`tafel:last-changes:${workspace.current.id}`, damaged);
+      const next = await load();
+      expect(next.store.items).toHaveLength(1);
+      await next.saveNow();
+      expect(kept(next)).toBeNull();
+    }
+  });
+});

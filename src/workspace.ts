@@ -9,6 +9,7 @@ import { Facilitation } from "./facilitation";
 import { readBoard } from "./io";
 import { newId, type Item, type Point } from "./model";
 import { parseModeration } from "./moderation";
+import { forgetLastChanges, keepLastChanges, lastChanges, mergeLastChanges } from "./lastChanges";
 import { byLastOpened, forgetOpened, rememberOpened } from "./lastOpened";
 import { Listeners } from "./listeners";
 import { isColor, peerName, point } from "./sanitize";
@@ -36,6 +37,10 @@ type Session = {
   sync?: SyncClient;
   /** What changed since the last save: only the view, or the board itself (which saves the view too). */
   unsaved?: "view" | "state";
+  /** What the save under way stores; it counts as stored only once that save is done. */
+  saving?: "view" | "state";
+  /** The board's state vector when it was last stored. */
+  stored: Uint8Array;
 };
 type AwarenessState = { name?: unknown; color?: unknown; cursor?: unknown; moderating?: unknown; timer?: unknown; gather?: unknown };
 
@@ -345,6 +350,7 @@ export class Workspace {
   private unlist(id: string): void {
     this.records.delete(id);
     forgetOpened(id);
+    forgetLastChanges(id);
   }
 
   /** Deletes a board as `remove` describes; returns the new empty board's info when it stored one in its place. */
@@ -368,7 +374,7 @@ export class Workspace {
       next.board.destroy();
       throw error;
     }
-    forgetOpened(id);
+    this.unlist(id);
     leaving.unsaved = undefined;
     this.records.set(next.record.id, next.record);
     await this.switchTo(this.startSession(next.record, next.board));
@@ -554,7 +560,7 @@ export class Workspace {
       moderationChanged: () => ifOpen(() => this.emitModeration()),
       writingLapsed: () => ifOpen(() => this.settingsChanges.emit()),
     });
-    const session: Session = { record, board, awareness, tabs: new TabSync(record.id, board.doc), facilitation };
+    const session: Session = { record, board, awareness, tabs: new TabSync(record.id, board.doc), facilitation, stored: board.vector };
     awareness.setLocalState(this.presence(session));
     if (record.keys && syncAvailable()) session.sync = this.connect(session);
     return session;
@@ -653,6 +659,11 @@ export class Workspace {
       }
       this.scheduleSave("state");
     });
+    const kept = lastChanges(session.record.id);
+    if (kept !== undefined) {
+      mergeLastChanges(kept, (update) => session.board.merge(update));
+      this.scheduleSave("state");
+    }
     session.awareness.on("change", () => {
       if (this.session !== session) return;
       this.store.setPeers(this.peersOf(session));
@@ -727,8 +738,11 @@ export class Workspace {
     }
   }
 
+  /** The page may be gone before the save is done, so what it would store is also kept where that takes no time. */
   private saveOnLeave(): void {
     this.leaving.emit();
+    const { record, board, unsaved, saving, stored } = this.session;
+    if ((unsaved === "state" || saving === "state") && this.records.has(record.id)) keepLastChanges(record.id, board.encode(stored));
     void this.flush();
   }
 
@@ -757,6 +771,7 @@ export class Workspace {
     const change = session.unsaved;
     if (!change || !this.records.has(session.record.id)) return true;
     session.unsaved = undefined;
+    session.saving = change;
     try {
       await this.save(session, change === "view");
       return true;
@@ -764,6 +779,8 @@ export class Workspace {
       this.markUnsaved(session, change);
       this.saveFailed(error);
       return false;
+    } finally {
+      session.saving = undefined;
     }
   }
 
@@ -776,17 +793,26 @@ export class Workspace {
    * Saves the session's board merged with what is stored, so edits another tab saved meanwhile are kept, not
    * overwritten. Merged-in changes reach this tab's board (and the relay, if shared) like any other change.
    * With `viewOnly`, only the stored view changes: the board is neither encoded nor merged, which matters for big boards.
+   * Changes kept when a page was left are stored along, and only then forgotten.
    */
-  private save({ record, board }: Session, viewOnly = false): Promise<void> {
-    return saveMerged(record.id, (stored) => {
+  private async save(session: Session, viewOnly = false): Promise<void> {
+    const { record, board } = session;
+    let kept: string | undefined;
+    let vector = session.stored;
+    await saveMerged(record.id, (stored) => {
       if (stored && viewOnly) return { ...stored, view: record.view };
       if (stored) {
         board.merge(stored.state);
         record.keys ??= stored.keys;
       }
+      kept = lastChanges(record.id);
+      if (kept !== undefined) mergeLastChanges(kept, (update) => board.merge(update));
+      vector = board.vector;
       record.updatedAt = Date.now();
       return withState(record, board);
     });
+    session.stored = vector;
+    if (kept !== undefined) forgetLastChanges(record.id, kept);
   }
 
   private emit(): void {

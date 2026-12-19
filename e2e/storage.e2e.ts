@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { resolve } from "node:path";
 import { startRelay, type Relay } from "../test/relay";
-import { addressOf, openBoard, reload, visit } from "./board";
+import { addNote, addressOf, openBoard, reload, storedItems, visit } from "./board";
 
 let relay: Relay;
 test.beforeAll(async () => {
@@ -183,4 +183,25 @@ test("a board deleted in one tab closes in the other and stays deleted", async (
   await other.waitForTimeout(1000);
   await reload(page);
   await expect(boardEntries(page)).toHaveCount(1);
+});
+
+test("keeps what was done right before a reload", async ({ page }) => {
+  await openBoard(page, relay);
+  const first = await addNote(page, 500, 400, "Well before");
+  await expect.poll(() => storedItems(page)).toHaveLength(1);
+  const last = await addNote(page, 800, 400, "Last words");
+  await reload(page);
+  await expect(last).toBeVisible();
+  await expect(first).toBeVisible();
+  await expect.poll(() => storedItems(page)).toHaveLength(2);
+  await expect.poll(() => page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith("tafel:last-changes:")))).toEqual([]);
+});
+
+test("keeps what was done right before the tab is closed", async ({ page, context }) => {
+  await openBoard(page, relay);
+  await addNote(page, 500, 400, "Last words");
+  await page.close({ runBeforeUnload: true });
+  const next = await context.newPage();
+  await visit(next, addressOf(relay));
+  await expect(next.locator(".item.sticky", { hasText: "Last words" })).toBeVisible();
 });

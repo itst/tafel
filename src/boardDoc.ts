@@ -105,8 +105,14 @@ export class BoardDoc {
     this.doc.transact(() => this.meta.set("name", name), LOCAL_ORIGIN);
   }
 
-  encode(): Uint8Array<ArrayBuffer> {
-    return Y.encodeStateAsUpdate(this.doc) as Uint8Array<ArrayBuffer>;
+  /** The whole board, or with a `vector` (see there) only what changed since. */
+  encode(vector?: Uint8Array): Uint8Array<ArrayBuffer> {
+    return Y.encodeStateAsUpdate(this.doc, vector) as Uint8Array<ArrayBuffer>;
+  }
+
+  /** Says which changes the board holds now, for `encode`. */
+  get vector(): Uint8Array {
+    return Y.encodeStateVector(this.doc);
   }
 
   /** Writes the difference between the current items and `next` as one transaction. Invalid items are a bug and throw. */

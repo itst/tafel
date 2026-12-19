@@ -70,6 +70,19 @@ describe("setupBoardsMenu", () => {
     expect(title().title).toBe("Sprint retrospective");
   });
 
+  it("names the browser tab after the open board, also while its name is being edited", () => {
+    const { state, source, change } = fakeSource(TWO, "a");
+    const menu = setupBoardsMenu(source);
+    expect(document.title).toBe("Welcome to Tafel – Tafel");
+    state.currentId = "b";
+    change();
+    expect(document.title).toBe("Sprint retrospective – Tafel");
+    menu.startRename();
+    state.list = [{ id: "b", name: "Renamed by someone else" }];
+    change();
+    expect(document.title).toBe("Renamed by someone else – Tafel");
+  });
+
   it("shows a name that looks like markup as text", () => {
     const name = "<img src=x onerror=alert(1)>";
     setupBoardsMenu(fakeSource([{ id: "a", name }], "a").source);

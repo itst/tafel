@@ -18,7 +18,7 @@ A new blank board asks for a name right away.
 
 ## Rename a board
 
-**Rename board…** changes the name of the board you are on. On a shared board, the new name is shared too; the server never sees it.
+**Rename board…** changes the name of the board you are on. On a shared board, the new name is shared too; the server never sees it. The browser tab shows the name as well, so you can tell several open boards apart.
 
 ## Duplicate a board
 

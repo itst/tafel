@@ -21,6 +21,7 @@ const MIN_FIELD_WIDTH = 160;
 /**
  * The board list in the Boards menu and the board's name in the middle of the bar, which "Rename board…" turns into
  * a field. Leaving the field without an edit writes nothing, so it never undoes a rename someone else made meanwhile.
+ * The browser tab is named after the board too, its name first, so narrow tabs can be told apart.
  */
 export function setupBoardsMenu(source: BoardsSource): BoardsMenu {
   const list = $<HTMLElement>("#board-list");
@@ -43,6 +44,8 @@ export function setupBoardsMenu(source: BoardsSource): BoardsMenu {
   };
 
   const renderTitle = (): void => {
+    const tabTitle = `${source.name} – Tafel`;
+    if (document.title !== tabTitle) document.title = tabTitle;
     if (field) return;
     setText(title, source.name);
     if (title.title !== source.name) title.title = source.name;

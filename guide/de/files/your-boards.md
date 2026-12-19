@@ -18,7 +18,7 @@ Ein neues leeres Board fragt gleich nach einem Namen.
 
 ## Ein Board umbenennen
 
-**Board umbenennen…** ändert den Namen des Boards, auf dem du gerade bist. Bei einem geteilten Board sehen alle den neuen Namen; der Server sieht ihn nie.
+**Board umbenennen…** ändert den Namen des Boards, auf dem du gerade bist. Bei einem geteilten Board sehen alle den neuen Namen; der Server sieht ihn nie. Auch der Browser-Tab zeigt den Namen, damit du mehrere offene Boards auseinanderhalten kannst.
 
 ## Ein Board duplizieren
 

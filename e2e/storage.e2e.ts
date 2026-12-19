@@ -11,17 +11,21 @@ test.afterAll(async () => {
   await relay.stop();
 });
 
-/** Lets the next write of this kind succeed as a request and then fail when its transaction is committed, as a full disk does. */
-async function failNextWrite(page: Page, method: "put" | "add"): Promise<void> {
-  await page.evaluate((name) => {
+/**
+ * Lets the next write of this kind succeed as a request and then fail when its transaction is committed, as a full disk
+ * does. Writes of the board `except` go through: Tafel saves the open board by itself, e.g. its view after a first visit.
+ */
+async function failNextWrite(page: Page, method: "put" | "add", except?: string): Promise<void> {
+  await page.evaluate(([name, spared]) => {
     const original = IDBObjectStore.prototype[name];
     IDBObjectStore.prototype[name] = function (this: IDBObjectStore, ...args: Parameters<IDBObjectStore["put"]>) {
+      if (spared !== undefined && (args[0] as { id: string }).id === spared) return original.apply(this, args);
       IDBObjectStore.prototype[name] = original;
       const request = original.apply(this, args);
       request.addEventListener("success", () => this.transaction.abort());
       return request;
     };
-  }, method);
+  }, [method, except] as const);
 }
 
 /** Whether a board is stored in this browser with the keys of its link. */
@@ -48,10 +52,10 @@ test("says so when the boards cannot be read, and opens them on another try", as
   await visit(page, addressOf(relay));
   const id = await boardEntries(page).getAttribute("data-board");
   await page.addInitScript(() => {
-    const open = indexedDB.open.bind(indexedDB);
+    const open = IDBFactory.prototype.open;
     let blocked = true;
-    indexedDB.open = (...args: Parameters<IDBFactory["open"]>) => {
-      if (!blocked) return open(...args);
+    IDBFactory.prototype.open = function (this: IDBFactory, ...args: Parameters<IDBFactory["open"]>) {
+      if (!blocked) return open.apply(this, args);
       blocked = false;
       throw new DOMException("Storage blocked", "SecurityError");
     };
@@ -67,7 +71,7 @@ test("says so when the boards cannot be read, and opens them on another try", as
 test("a new board that cannot be stored is not opened, and the open one stays", async ({ page }) => {
   await visit(page, addressOf(relay));
   const id = await boardEntries(page).getAttribute("data-board");
-  await failNextWrite(page, "put");
+  await failNextWrite(page, "put", id!);
   await page.locator("#boards-button").click();
   await page.locator('[data-action="new-board"]').click();
   await page.locator('#new-dialog button[value="blank"]').click();

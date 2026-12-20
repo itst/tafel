@@ -19,7 +19,8 @@ You are on the board. It opens where the person running the session wants you to
 
 ## Find your way around
 
-- **Move around:** drag an empty spot, or scroll with a mouse. **Zoom** by pinching with two fingers, or with Ctrl/⌘ and the scroll wheel.
+- **Move around:** with a finger, drag an empty spot. With a mouse or trackpad, scroll, or hold Space and drag. Dragging an empty spot with the mouse selects things instead.
+- **Zoom:** pinch with two fingers, or hold Ctrl/⌘ and scroll.
 - **Add a sticky note:** double-click or double-tap an empty spot, then type.
 - **Edit text:** double-click or double-tap a note.
 - **Move something:** drag it.

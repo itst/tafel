@@ -19,7 +19,7 @@ Jetzt bist du auf dem Board. Es öffnet sich an der Stelle, an der die Moderatio
 
 ## Zurechtfinden
 
-- **Bewegen:** Zieh an einer leeren Stelle oder scrolle mit der Maus.
+- **Bewegen:** Zieh mit dem Finger an einer leeren Stelle. Mit Maus oder Trackpad scrollst du, oder du hältst die Leertaste gedrückt und ziehst. Ziehst du mit der Maus an einer leeren Stelle, wählst du stattdessen Dinge aus.
 - **Zoomen:** Zieh zwei Finger auseinander oder zusammen, oder dreh mit gedrückter Strg/⌘-Taste am Mausrad.
 - **Haftnotiz hinzufügen:** Doppelklick oder Doppeltipp auf eine leere Stelle, dann losschreiben.
 - **Text bearbeiten:** Doppelklick oder Doppeltipp auf eine Notiz.

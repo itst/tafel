@@ -95,16 +95,14 @@ describe("removing inactive boards", () => {
     expect(await trashed()).toEqual([]);
   });
 
-  it("creates a fresh board for an id that is in the trash, and the trash copy is gone", async () => {
+  it("creates no board for an id that is in the trash, so only a restore brings it back", async () => {
     const board = boardId();
     await putInTrash(board, 1);
     const hello = { board, verifier: verifierOf("another secret") };
     expect(await answerTo(relay.port, hello)).toBe("missing");
-    const creator = await connect(relay.port, { ...hello, create: true });
-    expect(await creator.next()).toMatchObject({ t: "welcome", entries: [] });
-    creator.socket.close();
-    expect(await trashed()).toEqual([]);
-    expect(await filesOf(board)).toEqual([`${board}.json`, `${board}.log`]);
+    expect(await answerTo(relay.port, { ...hello, create: true })).toBe("missing");
+    expect(await trashed()).toEqual([`${board}.json`, `${board}.log`]);
+    expect(await filesOf(board)).toEqual([]);
   });
 
   it("refuses to start when TRASH_DAYS is not a whole number", async () => {

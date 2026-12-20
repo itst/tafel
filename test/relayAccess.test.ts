@@ -67,6 +67,14 @@ describe("who may connect and create", () => {
     expect(await answerTo(relay.port, right, { origin, headers: { host: "example.com" } })).toBe("welcome");
   });
 
+  it("refuses a board id that is no text, which would open a second copy of the board", async () => {
+    const { right } = await logins(relay);
+    const first = await connect(relay.port, right);
+    expect(await first.next()).toMatchObject({ t: "welcome" });
+    expect(await answerTo(relay.port, { ...right, board: [right.board] })).toBe("denied");
+    first.socket.close();
+  });
+
   it("creates a board only with the right token, and calls a board nobody created missing", async () => {
     const withToken = await startRelay({ env: { CREATE_TOKEN: "token" } });
     try {
@@ -163,12 +171,13 @@ describe("limiting wrong passwords per board", () => {
     expect(await answerTo(relay.port, (await logins(relay)).right)).toBe("limited");
   });
 
-  it("still counts wrong create tokens by address, whatever board they name", async () => {
+  it("still counts wrong create tokens by address, whatever board they name, but lets that address join boards", async () => {
     const withToken = await startRelay({ env: { CREATE_TOKEN: "token" } });
     try {
       const guess = (): Record<string, unknown> => ({ board: boardId(), verifier: verifierOf("secret"), create: true, token: "guess" });
       for (let i = 0; i < MAX_FAILURES; i++) expect(await answerTo(withToken.port, guess())).toBe("denied");
       expect(await answerTo(withToken.port, { ...guess(), token: "token" })).toBe("limited");
+      expect(await answerTo(withToken.port, (await logins(withToken)).right)).toBe("welcome");
     } finally {
       await withToken.stop();
     }

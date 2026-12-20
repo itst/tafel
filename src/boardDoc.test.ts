@@ -95,6 +95,13 @@ describe("BoardDoc image assets", () => {
     expect(new BoardDoc(board.encode()).encode().length).toBeLessThan(withImage - PNG.length / 2);
   });
 
+  it("still removes an image and its asset when a peer stored something that is no item", () => {
+    const board = BoardDoc.fromItems("Board", [image(), note("text")]);
+    board.doc.getMap("items").set("broken", null);
+    board.apply(board.items.filter((item) => item.kind !== "image"));
+    expect(assetCount(board)).toBe(0);
+  });
+
   it("brings the image and its data back on undo and removes both again on redo", () => {
     const picture = image();
     const board = BoardDoc.fromItems("Board", [picture]);

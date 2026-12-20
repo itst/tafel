@@ -81,12 +81,14 @@ export function connectionHandler(
   /** The room `hello` may join. Failures are counted again after loading, since many logins can wait for one load. */
   async function checkLogin(socket: WebSocket, address: string, hello: Hello, slot: Slot): Promise<Room | undefined> {
     const verifierHash = hashVerifier(hello.verifier);
-    const tokenName = hello.create === true ? createTokenName(String(hello.token ?? "")) : undefined;
-    const allowed = hello.create === true && (createTokens.size === 0 || tokenName !== undefined);
+    const creating = hello.create === true;
+    const tokenName = creating ? createTokenName(typeof hello.token === "string" ? hello.token : "") : undefined;
+    const allowed = creating && (createTokens.size === 0 || tokenName !== undefined);
     const hasRoom = allowed && !rooms.diskFull() && limits.mayCreateMore(address);
-    const room = await rooms.open(hello.board, slot, verifierHash, hasRoom, address, tokenName);
-    if (limits.loginLimited(address, hello.board)) return refuse(socket, "limited");
-    if (!room && hello.create !== true) return refuse(socket, "missing");
+    const trashed = creating && (await rooms.inTrash(hello.board));
+    const room = await rooms.open(hello.board, slot, verifierHash, hasRoom && !trashed, address, tokenName);
+    if (limits.loginLimited(address, hello.board, creating)) return refuse(socket, "limited");
+    if (!room && (!creating || trashed)) return refuse(socket, "missing");
     if (!room && allowed) return refuse(socket, "full");
     if (!room) {
       limits.wrongCreateToken(address);
@@ -104,10 +106,11 @@ export function connectionHandler(
    * `reserve` is asked before the board is loaded whether the address has room for what it holds (see `Limits.hold`).
    */
   async function authenticate(socket: WebSocket, address: string, hello: Hello, reserve: (board: string, bytes: number) => boolean): Promise<Login | undefined> {
-    if (!BOARD_ID.test(String(hello.board)) || typeof hello.verifier !== "string") return refuse(socket, "denied");
-    if (limits.loginLimited(address, hello.board)) return refuse(socket, "limited");
+    if (typeof hello.board !== "string" || !BOARD_ID.test(hello.board) || typeof hello.verifier !== "string") return refuse(socket, "denied");
+    const creating = hello.create === true;
+    if (limits.loginLimited(address, hello.board, creating)) return refuse(socket, "limited");
     if (!rooms.has(hello.board) && (await rooms.storedWithAnotherPassword(hello.board, hashVerifier(hello.verifier)))) {
-      if (limits.loginLimited(address, hello.board)) return refuse(socket, "limited");
+      if (limits.loginLimited(address, hello.board, creating)) return refuse(socket, "limited");
       limits.wrongPassword(address, hello.board);
       return refuse(socket, "denied");
     }

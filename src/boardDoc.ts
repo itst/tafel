@@ -196,7 +196,7 @@ export class BoardDoc {
   /** Deletes image data no stored item refers to, including items `items` leaves out (invalid or over the limits). */
   private removeUnusedAssets(): void {
     const used = new Set<string>();
-    for (const stored of this.itemMap.values()) if (stored.kind === "image") used.add(stored.asset);
+    for (const stored of this.itemMap.values()) if (isPlainObject(stored) && stored.kind === "image") used.add(stored.asset);
     for (const id of [...this.assets.keys()]) if (!used.has(id)) this.assets.delete(id);
   }
 

@@ -514,12 +514,13 @@ export class Workspace {
   }
 
   /**
-   * Shares the open shared board again under a new link and password, so the old ones stop working: asks the relay
-   * to delete the old board for everyone, copies the board under a new id and shares the copy. `oldDeleted` is false
-   * when the relay did not delete (an older relay, or no connection): the old link then works until it expires.
-   * A moderator stays one on the copy. If sharing the copy fails, it stays open as a local board, the old record
-   * stays too, and the error is thrown. The copy is stored in this browser before the relay is asked to delete: when
-   * it cannot be, `SaveError` is thrown and the old link goes on working. The old record goes only once the copy is
+   * Shares the open shared board again under a new link and password, so the old ones stop working: copies the
+   * board under a new id, shares the copy, and only then asks the relay to delete the old board for everyone; what
+   * others changed on the old board meanwhile is taken into the copy. `oldDeleted` is false when the relay did not
+   * delete (an older relay, or no connection): the old link then works until it expires. A moderator stays one on
+   * the copy. If sharing the copy fails, it stays open as a local board, the old board stays on the relay and its
+   * record in this browser, and the error is thrown. When the copy cannot be stored in this browser, `SaveError` is
+   * thrown and the old link goes on working. The old record goes only once the copy is
    * `stored` with its new keys (see `share`); until then it is this browser's only stored trace of the shared board.
    */
   async reshare(password: string, createToken: string): Promise<{ oldDeleted: boolean; stored: boolean }> {
@@ -539,11 +540,23 @@ export class Workspace {
       board.destroy();
       throw error;
     }
+    await this.switchTo(this.startSession(record, board), lossAccepted, false);
+    const endOld = (): void => {
+      this.endSession(old);
+      old.facilitation.forget();
+    };
+    if (old.facilitation.moderation.moderating) this.facilitation.setModerating(true);
+    let stored: boolean;
+    try {
+      stored = await this.share(password, createToken);
+    } catch (error) {
+      endOld();
+      throw error;
+    }
+    board.merge(old.board.encode());
     const oldDeleted = await old.sync.deleteBoard();
     board.merge(old.board.encode());
-    await this.switchTo(this.startSession(record, board), lossAccepted);
-    if (old.facilitation.moderation.moderating) this.facilitation.setModerating(true);
-    const stored = await this.share(password, createToken);
+    endOld();
     if (stored && (await completed(this.reported(deleteBoard(old.record.id))))) this.unlist(old.record.id);
     this.emit();
     return { oldDeleted, stored };
@@ -629,7 +642,8 @@ export class Workspace {
    * Opens `session` in place of the open board, unless that one cannot be left (see `leave`): then `session` ends.
    * With `lossAccepted`, the person already agreed to lose what the open board could not save.
    */
-  private async switchTo(session: Session, lossAccepted = false): Promise<void> {
+  /** Opens `session`; the board left is closed unless `endPrevious` is false, when the caller ends it later. */
+  private async switchTo(session: Session, lossAccepted = false, endPrevious = true): Promise<void> {
     try {
       await this.leave(lossAccepted);
     } catch (error) {
@@ -641,7 +655,7 @@ export class Workspace {
     this.session = session;
     this.store.open(session.record.id, session.board, session.record.view);
     this.activate(session);
-    if (previous !== session) {
+    if (previous !== session && endPrevious) {
       this.endSession(previous);
       previous.facilitation.forget();
     }

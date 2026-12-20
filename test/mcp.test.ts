@@ -180,7 +180,9 @@ describe("MCP endpoint", () => {
     expect((await post("{")).status).toBe(400);
     expect(await statusWith({ origin: "https://evil.example" })).toBe(403);
     expect(await statusWith({ origin: "null" })).toBe(403);
-    expect(await statusWith({ origin: `http://127.0.0.1:${relay.port}` })).toBe(200);
+    expect(await statusWith({ origin: `http://127.0.0.1:${relay.port}` })).toBe(403);
+    expect(await statusWith({ origin: "https://127.0.0.1" })).toBe(403);
+    expect(await statusWith({ origin: "http://127.0.0.1" })).toBe(200);
     expect((await fetch(url())).status).toBe(405);
   });
 

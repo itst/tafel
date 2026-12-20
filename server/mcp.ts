@@ -161,7 +161,7 @@ function tools({ address, drafts, examples, version }: Options): McpServer {
   };
 }
 
-const hostname = (address: string | undefined): string | undefined => (address !== undefined && URL.canParse(address) ? new URL(address).hostname : undefined);
+const originOf = (address: string | undefined): string | undefined => (address !== undefined && URL.canParse(address) ? new URL(address).origin : undefined);
 
 /** The request's body, or the status that says why it was not read. */
 async function readBody(request: IncomingMessage): Promise<string | 408 | 413> {
@@ -202,7 +202,7 @@ function parsed(text: string): { message: unknown } | undefined {
  */
 export function mcpEndpoint(options: Options): (request: IncomingMessage, response: ServerResponse, client: string) => Promise<void> {
   const server = tools(options);
-  const host = hostname(options.address);
+  const allowed = originOf(options.address);
   let running = 0;
   const runningFrom = new Map<string, number>();
 
@@ -212,7 +212,7 @@ export function mcpEndpoint(options: Options): (request: IncomingMessage, respon
       response.end(body && JSON.stringify(body));
     };
     const { origin } = request.headers;
-    if (origin !== undefined && hostname(origin) !== host) return send(403);
+    if (origin !== undefined && originOf(origin) !== allowed) return send(403);
     if (request.method !== "POST") return send(405, undefined, { allow: "POST" });
     const body = await readBody(request);
     if (body === 413) return send(413, failure(413, INVALID_REQUEST, TOO_LARGE).body, { connection: "close" });

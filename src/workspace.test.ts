@@ -306,11 +306,12 @@ describe("sharing again under a new link", () => {
     expect(connections.at(-1)).toMatchObject({ board: workspace.current.id, createToken: "token" });
   });
 
-  it("keeps the copy as a local board when sharing it fails", async () => {
+  it("keeps the copy as a local board and the old board on the relay when sharing the copy fails", async () => {
     const workspace = await sharedBoard();
     const old = workspace.current.id;
     relay.refuses = "denied";
     await expect(workspace.reshare("another long password", "wrong token")).rejects.toMatchObject({ status: "denied" });
+    expect(relay.deleted).toEqual([]);
     expect(workspace.current.id).not.toBe(old);
     expect(workspace.current.keys).toBeUndefined();
     expect(workspace.store.items).toHaveLength(1);

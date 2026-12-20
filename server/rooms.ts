@@ -50,6 +50,8 @@ export type Rooms = {
   leave(id: string, slot: Slot): Promise<void>;
   /** Returns the slot's room, creating the board when allowed; of several creating it at once, the first one wins. */
   open(id: string, slot: Slot, verifierHash: Buffer, create: boolean, creator: string, tokenName?: string): Promise<Room | undefined>;
+  /** Whether a board of this id is in the trash: then nobody may create one, so that only `restore` brings it back. */
+  inTrash(id: string): Promise<boolean>;
   /** What a board holds, or will once loaded: its room's count, else the size of its log, 0 without one. */
   bytesOf(id: string): Promise<number>;
   /**
@@ -371,6 +373,7 @@ export function openRooms({ dataDir, minFreeBytes, trashDays, boardRetentionDays
         slot.room = createRoom(id, verifierHash, creator, tokenName);
       }
     },
+    inTrash: async (id) => (await trashedAt(id)) !== undefined,
     async bytesOf(id) {
       const room = await rooms.get(id)?.room.catch(() => undefined);
       if (room) return room.bytes;

@@ -16,8 +16,11 @@ export type Limits = {
    * `trustedProxies` entries can be believed; whatever precedes them was sent by the client.
    */
   addressOf(request: IncomingMessage): string;
-  /** Whether logins from `address` to `board` have to wait: after wrong passwords for this board, wrong create tokens, or wrong passwords across many boards. */
-  loginLimited(address: string, board: string): boolean;
+  /**
+   * Whether logins from `address` to `board` have to wait: after wrong passwords for this board or across many boards,
+   * and, only for a login that would create the board (`creating`), after wrong create tokens.
+   */
+  loginLimited(address: string, board: string, creating?: boolean): boolean;
   wrongPassword(address: string, board: string): void;
   /** Counts a login that asked for a board that is not there and may not be created by it. */
   wrongCreateToken(address: string): void;
@@ -52,11 +55,13 @@ const onBoard = (address: string, board: string): string => `${address} ${board}
 export function openLimits({ trustedProxies, createTokens, maxNewBoardsPerHour, maxAddressBytes }: Settings): Limits {
   /**
    * Wrong board passwords by address and board, so one person's typos do not lock a whole room behind one address out
-   * of other boards, and wrong create tokens by address alone. Apart from them all wrong passwords of an address
-   * (`addressFailures`, against trying many boards) and wrong admin tokens: an operator stays in when a participant
-   * mistypes, and the other way round.
+   * of other boards, and wrong create tokens by address alone (`createFailures`), which hold back only creating, so
+   * that nobody's mistyped token keeps the others at that address out of their boards. Apart from them all wrong
+   * passwords of an address (`addressFailures`, against trying many boards) and wrong admin tokens: an operator stays
+   * in when a participant mistypes, and the other way round.
    */
   const failures: Times = new Map();
+  const createFailures: Times = new Map();
   const addressFailures: Times = new Map();
   const adminFailures: Times = new Map();
   /** When which address created a board, while creating needs no token. */
@@ -93,15 +98,15 @@ export function openLimits({ trustedProxies, createTokens, maxNewBoardsPerHour, 
       const added = trustedProxies > 0 && typeof forwarded === "string" ? forwarded.split(",").at(-trustedProxies)?.trim() : undefined;
       return rateLimitKey(added || (request.socket.remoteAddress ?? "unknown"));
     },
-    loginLimited: (address, board) =>
+    loginLimited: (address, board, creating = false) =>
       tooManyFailures(onBoard(address, board), failures) ||
-      tooManyFailures(address, failures) ||
+      (creating && tooManyFailures(address, createFailures)) ||
       recent(address, addressFailures).length >= MAX_ADDRESS_FAILURES,
     wrongPassword(address, board) {
       record(onBoard(address, board), failures);
       record(address, addressFailures);
     },
-    wrongCreateToken: (address) => record(address, failures),
+    wrongCreateToken: (address) => record(address, createFailures),
     mayCreateMore(address) {
       if (createTokens.size > 0 || maxNewBoardsPerHour === 0) return true;
       return recent(address, creations, HOUR_MS).length < maxNewBoardsPerHour;
@@ -125,7 +130,7 @@ export function openLimits({ trustedProxies, createTokens, maxNewBoardsPerHour, 
       if (boards.size === 0) holdings.delete(address);
     },
     forgetOld() {
-      for (const [kind, windowMs] of [[failures, FAILURE_WINDOW_MS], [addressFailures, FAILURE_WINDOW_MS], [adminFailures, FAILURE_WINDOW_MS], [creations, HOUR_MS]] as const) {
+      for (const [kind, windowMs] of [[failures, FAILURE_WINDOW_MS], [createFailures, FAILURE_WINDOW_MS], [addressFailures, FAILURE_WINDOW_MS], [adminFailures, FAILURE_WINDOW_MS], [creations, HOUR_MS]] as const) {
         for (const key of kind.keys()) {
           const kept = recent(key, kind, windowMs);
           if (kept.length === 0) kind.delete(key);

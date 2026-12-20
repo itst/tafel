@@ -70,7 +70,7 @@ const safeHost = (request: IncomingMessage): string => (request.headers.host ?? 
 
 /** Strict CSP: only the app's own inline scripts (by hash), images from the app or data URLs, sockets to this host. */
 function contentSecurityPolicy(html: string, host: string, servesFonts: boolean): string {
-  const scriptHashes = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(
+  const scriptHashes = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\b[^>]*>/gi)].map(
     ([, body]) => `'sha256-${createHash("sha256").update(body).digest("base64")}'`,
   );
   return [

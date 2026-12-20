@@ -113,7 +113,7 @@ describe("relay bundle", () => {
   it("allows exactly the page's own inline scripts, sockets to this host only, and no HTML sinks", async () => {
     const response = await fetch(`http://127.0.0.1:${relay!.port}/`);
     const policy = response.headers.get("content-security-policy") ?? "";
-    const scripts = [...(await response.text()).matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(([, body]) => body);
+    const scripts = [...(await response.text()).matchAll(/<script\b[^>]*>([\s\S]*?)<\/script\b[^>]*>/gi)].map(([, body]) => body);
     expect(scripts.length).toBeGreaterThan(0);
     const hashes = scripts.map((body) => `'sha256-${createHash("sha256").update(body).digest("base64")}'`);
     expect(policy).toContain(`script-src ${hashes.join(" ")};`);

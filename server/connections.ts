@@ -144,7 +144,9 @@ export function connectionHandler(
     };
     request.socket.on("data", limitBeforeLogin);
 
+    let deleting = false;
     const handle = async (raw: RawData): Promise<void> => {
+      if (deleting) return;
       const message = parseMessage(raw.toString());
       if (!message) {
         socket.close(1003, "invalid message");
@@ -176,7 +178,7 @@ export function connectionHandler(
         return;
       }
       const { room } = login;
-      if (room.failed) return;
+      if (room.failed || rooms.takenDown(room.id)) return;
       switch (message.t) {
         case "update": {
           const data = String(message.data);
@@ -207,9 +209,24 @@ export function connectionHandler(
           rooms.rewrite(room);
           break;
         }
-        case "delete":
-          await rooms.deleteForGood(room.id);
+        case "flush": {
+          if (typeof message.id !== "string" || message.id.length > 64 || client.refused) break;
+          await room.writes;
+          if (!room.failed && !rooms.takenDown(room.id)) send(socket, { t: "flushed", id: message.id });
           break;
+        }
+        case "delete": {
+          deleting = true;
+          const { slot } = login;
+          login = undefined;
+          room.clients.delete(client);
+          const deletion = rooms.deleteForGood(room.id);
+          await Promise.all([rooms.leave(room.id, slot), deletion]);
+          send(socket, { t: "deleted" });
+          send(socket, { t: "missing" });
+          socket.close();
+          break;
+        }
       }
     };
 

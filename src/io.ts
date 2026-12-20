@@ -202,7 +202,8 @@ async function rasterize(renderer: Renderer, bounds: Box, items: Item[]): Promis
   const height = Math.max(1, Math.floor(bounds.h * scale));
   if (Math.min(width, height) < MIN_RASTER_SIDE) throw new Error(`The board is too long and thin to export as an image (${width} × ${height} px).`);
   const image = new Image();
-  image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(renderer.exportSvg(bounds, await embeddedFonts(items)))}`;
+  const snapshot = renderer.exportSnapshot(bounds);
+  image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(snapshot(await embeddedFonts(items)))}`;
   await image.decode();
   const canvas = Object.assign(document.createElement("canvas"), { width, height });
   const context = canvas.getContext("2d");

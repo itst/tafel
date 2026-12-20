@@ -129,6 +129,18 @@ describe("BoardDoc image assets", () => {
     expect(assetCount(reloaded)).toBe(1);
   });
 
+  it.fails("restores pixels when undo follows a remote deletion of the last asset reference", () => {
+    const [a, b] = [image(), image()];
+    const board = BoardDoc.fromItems("Board", [a, b]);
+    board.apply(board.items.filter((item) => item.id === b.id));
+    const peer = new BoardDoc(board.encode());
+    peer.apply([]);
+    board.merge(peer.encode());
+    board.undoManager.undo();
+    const reopened = new BoardDoc(board.encode());
+    expect(reopened.items).toEqual([a]);
+  });
+
   it("reuses data added again after its asset was removed", () => {
     const board = BoardDoc.fromItems("Board", [image()]);
     board.apply([]);

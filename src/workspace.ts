@@ -464,11 +464,12 @@ export class Workspace {
     const copies = (await this.read(listBoards())).boards
       .filter((board) => board.draft?.id === ref.id)
       .map((info) => ({ ...info, shared: info.keys !== undefined }));
+    for (const { shared: _shared, ...info } of copies) {
+      if (!this.records.has(info.id)) this.records.set(info.id, info);
+    }
     const opening = chooseOpening(copies, typeof draft === "string" ? undefined : draft.revision);
     if ("open" in opening) {
-      const { shared: _shared, ...info } = copies.find(({ id }) => id === opening.open)!;
-      if (!this.records.has(info.id)) this.records.set(info.id, info);
-      await this.open(info.id);
+      await this.open(opening.open);
       return "reopened";
     }
     if (typeof draft === "string") return draft;
@@ -479,8 +480,9 @@ export class Workspace {
     await this.openNew({ ...info, draft: { id: ref.id, revision: draft.revision, openedAt: info.updatedAt } }, board);
     await this.dropUntouchedStarter();
     const replaced = copies.find(({ id }) => id === opening.replace);
-    if (replaced && (await this.reported(deleteUnchanged(replaced.id, replaced.updatedAt)).catch(() => false))) {
-      this.unlist(replaced.id);
+    if (replaced && lastChanges(replaced.id) === undefined && (await this.reported(deleteUnchanged(replaced.id, replaced.updatedAt)).catch(() => false))) {
+      this.records.delete(replaced.id);
+      forgetOpened(replaced.id);
       copies.splice(copies.indexOf(replaced), 1);
       this.emit();
     }
@@ -516,12 +518,12 @@ export class Workspace {
   /**
    * Shares the open shared board again under a new link and password, so the old ones stop working: copies the
    * board under a new id, shares the copy, and only then asks the relay to delete the old board for everyone; what
-   * others changed on the old board meanwhile is taken into the copy. `oldDeleted` is false when the relay did not
-   * delete (an older relay, or no connection): the old link then works until it expires. A moderator stays one on
+   * others changed on the old board meanwhile is taken into the copy. `oldDeleted` is false unless the relay
+   * confirms deletion: the old link may still work. A moderator stays one on
    * the copy. If sharing the copy fails, it stays open as a local board, the old board stays on the relay and its
-   * record in this browser, and the error is thrown. When the copy cannot be stored in this browser, `SaveError` is
-   * thrown and the old link goes on working. The old record goes only once the copy is
-   * `stored` with its new keys (see `share`); until then it is this browser's only stored trace of the shared board.
+   * record in this browser, and the error is thrown. The old relay board is only deleted after the replacement is
+   * saved locally and the relay confirms persistence. The old local record is retained until the final merged state
+   * has been saved locally and acknowledged by the new relay.
    */
   async reshare(password: string, createToken: string): Promise<{ oldDeleted: boolean; stored: boolean }> {
     const old = this.session;
@@ -546,18 +548,34 @@ export class Workspace {
       old.facilitation.forget();
     };
     if (old.facilitation.moderation.moderating) this.facilitation.setModerating(true);
+    const replacement = this.session;
     let stored: boolean;
     try {
       stored = await this.share(password, createToken);
     } catch (error) {
+      this.markUnsaved(old, "state");
+      if (!(await this.flush(old))) keepLastChanges(old.record.id, old.board.encode(old.stored));
       endOld();
       throw error;
     }
     board.merge(old.board.encode());
-    const oldDeleted = await old.sync.deleteBoard();
+    this.markUnsaved(old, "state");
+    const oldStored = await this.flush(old);
+    board.merge(old.board.encode());
+    this.markUnsaved(replacement, "state");
+    const copyStored = stored && await this.flush(replacement);
+    const copySynced = copyStored && await replacement.sync!.flush();
+    const oldDeleted = oldStored && copySynced && await old.sync.deleteBoard();
+    board.merge(old.board.encode());
+    this.markUnsaved(old, "state");
+    const finalOldStored = await this.flush(old);
+    if (!finalOldStored || old.unsaved) keepLastChanges(old.record.id, old.board.encode(old.stored));
     board.merge(old.board.encode());
     endOld();
-    if (stored && (await completed(this.reported(deleteBoard(old.record.id))))) this.unlist(old.record.id);
+    this.markUnsaved(replacement, "state");
+    stored = copyStored && await this.flush(replacement);
+    const synced = stored && await replacement.sync!.flush();
+    if (oldDeleted && finalOldStored && stored && synced && (await completed(this.reported(deleteBoard(old.record.id))))) this.unlist(old.record.id);
     this.emit();
     return { oldDeleted, stored };
   }

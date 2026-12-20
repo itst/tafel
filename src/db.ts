@@ -1,3 +1,4 @@
+import { lastChanges } from "./lastChanges";
 import type { BoardKeys } from "./crypto";
 import type { View } from "./model";
 
@@ -138,14 +139,14 @@ export const deleteBoard = async (id: string, replacement?: BoardRecord): Promis
   });
 };
 
-/** Deletes a board unless it was saved after `updatedAt`, e.g. by another tab. Says whether it is gone. */
+/** Deletes an untouched, unshared board only when there are no pending recovery changes. */
 export async function deleteUnchanged(id: string, updatedAt: number): Promise<boolean> {
   let gone = true;
   await transact(
     "readwrite",
     (store) => store.get(id) as IDBRequest<BoardRecord | undefined>,
     (store, stored) => {
-      if (stored && stored.updatedAt !== updatedAt) gone = false;
+      if (lastChanges(id) !== undefined || (stored && (stored.keys || stored.updatedAt !== updatedAt))) gone = false;
       else store.delete(id);
     },
   );

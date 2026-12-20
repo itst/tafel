@@ -187,11 +187,13 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
   const arrivalFrame = (): FrameItem | undefined =>
     startFrame(workspace.store.items, workspace.facilitation.settings.settings.start) ?? firstFrame(workspace.store.items);
   const shareUnsaved = $<HTMLElement>("#share-unsaved");
+  const deletionUnconfirmed = $<HTMLElement>("#share-deletion-unconfirmed");
   /** Shows the link; `stored` is false when this browser could not store that the board is shared. */
-  const showLink = (stored = true): void => {
+  const showLink = (stored = true, oldDeletionUnconfirmed = false): void => {
     setupForm.hidden = true;
     linkForm.hidden = false;
     shareUnsaved.hidden = stored;
+    deletionUnconfirmed.hidden = !oldDeletionUnconfirmed;
     field(linkForm, "link").value = workspace.shareLink;
     const frame = arrivalFrame();
     setText(arrivalHint, frame ? t("People who join arrive at the frame “{frame}”. To choose another, moderate and press Start next to it in the Frames panel.", { frame: frameTitle(frame) }) : "");
@@ -243,10 +245,8 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
       const token = tokenLabel.hidden ? "" : field(setupForm, "token").value.trim();
       const password = field(setupForm, "password").value;
       if (sharingAgain && workspace.current.keys) {
-        const linkDead = sharedAgainOnly(workspace.status);
         const { oldDeleted, stored } = await workspace.reshare(password, token);
-        if (!oldDeleted && !linkDead) controller.notify(t("This server keeps the old link until it expires."));
-        showLink(stored);
+        showLink(stored, !oldDeleted);
       } else {
         showLink(await workspace.share(password, token));
       }

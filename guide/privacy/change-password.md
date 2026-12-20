@@ -6,12 +6,12 @@ To change the password, or to shut someone out:
 2. Choose **Share again with a new password…**.
 3. Enter the new password and confirm.
 
-The board gets a **new link and the new password**. Under its old link, it is deleted from the server, for everyone and at once. People on the board see that it no longer exists there and keep their local copy.
+The board gets a **new link and the new password**. Once the new board is stored, Tafel asks the server to delete the old board for everyone. People on the old board keep their local copy.
 
 Then send the new link and password to everyone who should stay.
 
 - Anyone with the board's password can do this, just as they can change everything on the board.
-- On a server older than this feature, the old link keeps working until the board expires. Tafel tells you when that is the case.
+- If Tafel cannot confirm deletion, for example on an older server or after a storage or connection failure, it warns you that the old link may still work.
 
 ## The board is no longer on the server
 

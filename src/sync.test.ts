@@ -1,5 +1,8 @@
-import { describe, expect, it } from "vitest";
-import { isCompactor, parseServerConfig, shouldCompact } from "./sync";
+import { describe, expect, it, vi } from "vitest";
+import * as Y from "yjs";
+import { Awareness } from "y-protocols/awareness";
+import { deriveKeys } from "./crypto";
+import { isCompactor, parseServerConfig, shouldCompact, SyncClient } from "./sync";
 
 describe("shouldCompact", () => {
   it("waits for more than 200 entries", () => {
@@ -76,4 +79,47 @@ describe("parseServerConfig", () => {
     expect(parseServerConfig({ createTokenRequired: "yes", boardRetentionDays: 1.5 })).toEqual({});
     expect(parseServerConfig(null)).toEqual({});
   });
+});
+
+describe("deletion acknowledgement", () => {
+  it.each([{ message: "missing", confirmed: false }, { message: "deleted", confirmed: true }])(
+    "treats $message as deletion confirmation: $confirmed",
+    async ({ message, confirmed }) => {
+      let socket!: FakeSocket;
+      class FakeSocket {
+        static readonly OPEN = 1;
+        readyState = FakeSocket.OPEN;
+        onmessage?: (event: { data: string }) => void;
+        onclose?: () => void;
+        constructor() { socket = this; }
+        send(): void {}
+        close(): void {
+          this.readyState = 3;
+          this.onclose?.();
+        }
+        receive(data: object): void { this.onmessage?.({ data: JSON.stringify(data) }); }
+      }
+      vi.stubGlobal("location", new URL("https://tafel.example/"));
+      vi.stubGlobal("WebSocket", FakeSocket);
+      const doc = new Y.Doc();
+      const awareness = new Awareness(doc);
+      const id = crypto.randomUUID();
+      const keys = await deriveKeys("correct horse battery", id);
+      const client = new SyncClient(id, doc, awareness, keys, undefined, () => undefined);
+      try {
+        socket.receive({ t: "welcome", entries: [], awareness: [] });
+        await client.ready;
+        const deletion = client.deleteBoard();
+        socket.receive({ t: message });
+        if (message === "deleted") socket.receive({ t: "missing" });
+        socket.close();
+        expect(await deletion).toBe(confirmed);
+      } finally {
+        client.destroy();
+        awareness.destroy();
+        doc.destroy();
+        vi.unstubAllGlobals();
+      }
+    },
+  );
 });

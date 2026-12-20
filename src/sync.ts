@@ -122,6 +122,7 @@ export class SyncClient {
   private settle?: Handshake;
   /** Answers a pending `deleteBoard`. */
   private deletion?: (deleted: boolean) => void;
+  private pendingFlush?: { id: string; done: (stored: boolean) => void };
 
   constructor(
     private readonly boardId: string,
@@ -161,11 +162,11 @@ export class SyncClient {
   }
 
   /**
-   * Asks the relay to delete the board for everyone, for good. True once the relay says the board is missing; false
-   * when it does not within 5 s (an older relay ignores the request) or when there is no connection.
+   * Asks the relay to delete the board for everyone, for good. True only once the relay confirms deletion; false
+   * after 5 s without confirmation, or when there is no connection.
    */
   deleteBoard(): Promise<boolean> {
-    if (this.currentStatus !== "online") return Promise.resolve(false);
+    if (this.closed || this.currentStatus !== "online" || this.deletion) return Promise.resolve(false);
     return new Promise((resolve) => {
       const timer = setTimeout(() => this.deletion?.(false), DELETE_TIMEOUT_MS);
       this.deletion = (deleted) => {
@@ -174,6 +175,22 @@ export class SyncClient {
         resolve(deleted);
       };
       this.send({ t: "delete" });
+    });
+  }
+
+  /** Waits until the relay has written the updates queued before this call. */
+  flush(): Promise<boolean> {
+    if (this.closed || this.currentStatus !== "online" || this.shouldHold() || this.pendingFlush) return Promise.resolve(false);
+    this.flushOutbox();
+    const id = crypto.randomUUID();
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => this.pendingFlush?.done(false), DELETE_TIMEOUT_MS);
+      this.pendingFlush = { id, done: (stored) => {
+        clearTimeout(timer);
+        this.pendingFlush = undefined;
+        resolve(stored);
+      } };
+      this.enqueue(() => this.send({ t: "flush", id }));
     });
   }
 
@@ -213,11 +230,12 @@ export class SyncClient {
       const message = JSON.parse(event.data as string) as ServerMessage;
       this.enqueue(() => this.handle(message));
     };
-    socket.onclose = () => this.onClose(socket);
+    socket.onclose = () => this.enqueue(() => this.onClose(socket));
   }
 
   private onClose(socket: WebSocket): void {
     if (socket !== this.socket) return;
+    this.pendingFlush?.done(false);
     this.deletion?.(false);
     const remote = [...this.awareness.getStates().keys()].filter((id) => id !== this.doc.clientID);
     removeAwarenessStates(this.awareness, remote, REMOTE_ORIGIN);
@@ -259,6 +277,7 @@ export class SyncClient {
         this.settle = undefined;
         break;
       case "full":
+        this.pendingFlush?.done(false);
         if (this.log.entries > 1) await this.compactIfDue(true);
         this.retryMs = MAX_RETRY_MS;
         this.setStatus("full");
@@ -266,10 +285,20 @@ export class SyncClient {
         this.settle = undefined;
         this.socket?.close();
         break;
+      case "flushed":
+        if (this.pendingFlush?.id === message.id) this.pendingFlush.done(true);
+        break;
+      case "deleted":
+        this.closed = true;
+        this.setStatus("missing");
+        this.deletion?.(true);
+        this.socket?.close();
+        break;
       case "denied":
       case "missing":
         this.closed = true;
-        this.deletion?.(message.t === "missing");
+        this.deletion?.(false);
+        this.pendingFlush?.done(false);
         this.setStatus(message.t);
         this.settle?.reject(message.t);
         this.settle = undefined;

@@ -2,6 +2,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Awareness, applyAwarenessUpdate, encodeAwarenessUpdate } from "y-protocols/awareness";
 import * as Y from "yjs";
+import { BoardDoc } from "./boardDoc";
+import { keepLastChanges, lastChanges } from "./lastChanges";
+import { newDraftRef, sealDraft } from "../shared/drafts";
 import { deleteBoard, loadBoard, saveBoard, saveMerged, type BoardRecord } from "./db";
 import { createBoxItem, type Item } from "./model";
 import { addMinute, startTimer, stopTimer } from "./moderation";
@@ -9,9 +12,9 @@ import { ReadError, SaveError, WeakPasswordError, Workspace } from "./workspace"
 import { MAX_WRITING_MS } from "./writing";
 
 const { stored, connections, relay } = vi.hoisted(() => ({
-  relay: { deletes: true, refuses: undefined as string | undefined, deleted: [] as string[] },
+  relay: { deletes: true, refuses: undefined as string | undefined, deleted: [] as string[], waitForReady: undefined as Promise<void> | undefined, flushes: true },
   stored: new Map<string, unknown>(),
-  connections: [] as { board: string; createToken: string | undefined; shouldHold: () => boolean; holdChanges: number }[],
+  connections: [] as { board: string; createToken: string | undefined; shouldHold: () => boolean; holdChanges: number; doc: Y.Doc }[],
 }));
 
 vi.mock("./db", () => ({
@@ -21,6 +24,10 @@ vi.mock("./db", () => ({
       boards: records.map(({ state: _state, ...info }) => info),
       opened: records.find((record) => record.id === wanted) ?? records[0],
     };
+  },
+  deleteUnchanged: async (id: string, stamp: number) => {
+    const record = stored.get(id) as BoardRecord | undefined;
+    return record?.updatedAt === stamp && stored.delete(id);
   },
   loadBoard: vi.fn(async (id: string) => stored.get(id)),
   saveBoard: vi.fn(async (board: BoardRecord) => void stored.set(board.id, board)),
@@ -34,20 +41,23 @@ vi.mock("./db", () => ({
 vi.mock("./sync", () => ({
   syncAvailable: () => true,
   SyncClient: class {
-    readonly ready: Promise<void> = relay.refuses === undefined ? Promise.resolve() : Promise.reject(relay.refuses);
+    readonly ready: Promise<void> = relay.waitForReady ?? (relay.refuses === undefined ? Promise.resolve() : Promise.reject(relay.refuses));
     readonly status = "online";
     private readonly connection: (typeof connections)[number];
     constructor(
       board: string,
-      _doc: unknown,
+      doc: Y.Doc,
       _awareness: unknown,
       _keys: unknown,
       createToken: string | undefined,
       _onStatus: unknown,
       shouldHold: () => boolean = () => false,
     ) {
-      this.connection = { board, createToken, shouldHold, holdChanges: 0 };
+      this.connection = { board, createToken, shouldHold, holdChanges: 0, doc };
       connections.push(this.connection);
+    }
+    async flush(): Promise<boolean> {
+      return relay.flushes;
     }
     async deleteBoard(): Promise<boolean> {
       if (relay.deletes) relay.deleted.push(this.connection.board);
@@ -622,7 +632,7 @@ describe("when this browser cannot store a board", () => {
     await workspace.share("correct horse battery", "");
     const old = workspace.current.id;
     vi.mocked(saveMerged).mockImplementationOnce(full);
-    expect(await workspace.reshare("another long password", "")).toEqual({ oldDeleted: true, stored: false });
+    expect(await workspace.reshare("another long password", "")).toEqual({ oldDeleted: false, stored: false });
     expect(workspace.current.id).not.toBe(old);
     expect(workspace.shared).toBe(true);
     expect(stored.has(old)).toBe(true);
@@ -819,5 +829,107 @@ describe("changes made right before the page is left", () => {
       await next.saveNow();
       expect(kept(next)).toBeNull();
     }
+  });
+});
+
+describe("interrupted sharing and recovery", () => {
+  beforeEach(() => {
+    stored.clear();
+    connections.length = 0;
+    localStorage.clear();
+    sessionStorage.clear();
+    Object.assign(relay, { deletes: true, refuses: undefined, deleted: [], waitForReady: undefined, flushes: true });
+  });
+  afterEach(() => {
+    relay.waitForReady = undefined;
+    vi.unstubAllGlobals();
+  });
+
+  function delayReady(): { resolve: () => void; reject: (status: string) => void } {
+    let resolve!: () => void;
+    let reject!: (status: string) => void;
+    relay.waitForReady = new Promise<void>((yes, no) => { resolve = yes; reject = no; });
+    relay.waitForReady.catch(() => undefined);
+    return { resolve, reject };
+  }
+
+  it("keeps a previous draft with edits in recovery storage", async () => {
+    const workspace = await load();
+    const ref = newDraftRef();
+    const old = BoardDoc.fromItems("Draft one", []);
+    const id = crypto.randomUUID();
+    await saveBoard({ id, name: old.name, view: workspace.store.view, updatedAt: 10,
+      draft: { id: ref.id, revision: 1, openedAt: 10 }, state: old.encode() });
+    const vector = old.vector;
+    old.rename("Recovered edit");
+    keepLastChanges(id, old.encode(vector));
+    const sealed = await sealDraft({ format: "tafel", version: 1, name: "Draft two", items: [], revision: 2 }, ref.key);
+    vi.stubGlobal("fetch", async () => new Response(sealed));
+    expect(await workspace.openDraft(ref)).toBe("kept");
+    expect(await loadBoard(id)).toBeDefined();
+    expect(workspace.has(id)).toBe(true);
+    expect(lastChanges(id)).toBeDefined();
+    await workspace.open(id);
+    expect(workspace.store.name).toBe("Recovered edit");
+    old.destroy();
+  });
+
+  it("stores edits arriving during resharing before removing the old record", async () => {
+    const workspace = await load();
+    await workspace.share("correct horse battery", "");
+    const oldId = workspace.current.id;
+    const old = connections[0].doc;
+    const ready = delayReady();
+    const resharing = workspace.reshare("another long password", "");
+    await vi.waitFor(() => expect(connections).toHaveLength(2));
+    old.getMap("meta").set("name", "Late remote change");
+    ready.resolve();
+    expect(await resharing).toEqual({ oldDeleted: true, stored: true });
+    const saved = new BoardDoc((await loadBoard(workspace.current.id))!.state);
+    expect(saved.name).toBe("Late remote change");
+    expect(stored.has(oldId)).toBe(false);
+    saved.destroy();
+  });
+
+  it("does not delete the original when the replacement relay has not confirmed persistence", async () => {
+    const workspace = await load();
+    await workspace.share("correct horse battery", "");
+    const oldId = workspace.current.id;
+    relay.flushes = false;
+    expect(await workspace.reshare("another long password", "")).toEqual({ oldDeleted: false, stored: true });
+    expect(relay.deleted).toEqual([]);
+    expect(stored.has(oldId)).toBe(true);
+  });
+
+  it.fails("clears unconfirmed keys after a refused share overlaps autosave", async () => {
+    const workspace = await load();
+    workspace.store.rename("Edit before Share");
+    const ready = delayReady();
+    const sharing = workspace.share("correct horse battery", "");
+    const refused = expect(sharing).rejects.toMatchObject({ status: "denied" });
+    await vi.waitFor(() => expect(connections).toHaveLength(1));
+    await workspace.saveNow();
+    ready.reject("denied");
+    await refused;
+    expect(workspace.shared).toBe(false);
+  });
+
+  it.fails("connects a second open tab when its local board becomes shared", async () => {
+    const first = await load();
+    const other = await load();
+    await first.share("correct horse battery", "");
+    other.store.rename("Another edit");
+    await other.saveNow();
+    expect(other.shared && !other.status).toBe(false);
+  });
+
+  it.fails("does not give a new voting allowance to the same person after resharing", async () => {
+    const workspace = await load();
+    await workspace.share("correct horse battery", "");
+    const round = workspace.facilitation.voting.start({ votesPerPerson: 1, allowStacking: false }, Date.now());
+    const item = workspace.store.items[0].id;
+    expect(workspace.facilitation.voting.cast(workspace.voterId(round.id), item)).toBe(true);
+    await workspace.reshare("another long password", "");
+    expect(workspace.facilitation.voting.cast(workspace.voterId(round.id), item)).toBe(false);
   });
 });

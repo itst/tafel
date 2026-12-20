@@ -29,8 +29,9 @@ export type ClientMessage =
   | { t: "update"; data: string }
   | { t: "awareness"; data: string }
   | { t: "compact"; upTo: number; data: string }
-  /** Deletes the board from the relay for good; everyone on it, the sender included, is answered `missing`. */
-  | { t: "delete" };
+  /** Deletes the board from the relay for good; the requester receives `deleted` after removal succeeds. */
+  | { t: "delete" }
+  | { t: "flush"; id: string };
 
 export type ServerMessage =
   | { t: "welcome"; entries: Entry[]; awareness: string[]; lastChange?: number }
@@ -41,6 +42,8 @@ export type ServerMessage =
   | { t: "denied" }
   | { t: "limited" }
   | { t: "missing" }
+  | { t: "deleted" }
+  | { t: "flushed"; id: string }
   /**
    * The relay has no room: answers a hello that would create a board, and an update that was not stored (the board's
    * log is at its limit, or the disk is nearly full). A compaction is still taken. The client keeps its changes and

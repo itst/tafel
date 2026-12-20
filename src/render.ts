@@ -381,8 +381,12 @@ export class Renderer {
 
   /** `fonts` are `@font-face` rules to put into the image. */
   exportSvg(bounds: Box, fonts = ""): string {
+    return this.exportSnapshot(bounds)(fonts);
+  }
+
+  /** Captures the current drawing before asynchronous font loading. */
+  exportSnapshot(bounds: Box): (fonts?: string) => string {
     const style = svgElement("style");
-    style.textContent = fonts + ITEM_STYLES;
     const content = svgElement(
       "g",
       {},
@@ -405,7 +409,10 @@ export class Renderer {
       svgElement("rect", { x: bounds.x, y: bounds.y, width: bounds.w, height: bounds.h, fill: "#ffffff" }),
       content,
     );
-    return new XMLSerializer().serializeToString(root);
+    return (fonts = "") => {
+      style.textContent = fonts + ITEM_STYLES;
+      return new XMLSerializer().serializeToString(root);
+    };
   }
 
   private syncItems(items: Item[]): void {

@@ -354,6 +354,8 @@ describe("deleting a board on a participant's request", () => {
         if (message.t === type) return message;
       }
     };
+    expect(await nextOf(asking, "deleted")).toEqual({ t: "deleted" });
+    expect((await readdir(relay.dataDir)).filter((file) => file.startsWith(board))).toEqual([]);
     expect(await nextOf(asking, "missing")).toEqual({ t: "missing" });
     expect(await nextOf(other, "missing")).toEqual({ t: "missing" });
     await Promise.all([asking.closed, other.closed]);

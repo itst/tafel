@@ -340,8 +340,10 @@ export class Controller {
    * Skipped files are reported via `onNotice`, all at once so that they share a toast.
    */
   async insertImages(files: File[], at: Point = this.viewport.center()): Promise<void> {
+    const session = this.store.boardSession;
     const { accepted, notices } = classifyImageFiles(files);
     const results = await Promise.allSettled(accepted.map((file) => importImage(file)));
+    if (session !== this.store.boardSession) return;
     for (const notice of [...notices, ...reencodeNotices(accepted, results)]) this.notify(notice);
     this.addAndSelect(placeImages(results, at, PASTE_OFFSET));
   }

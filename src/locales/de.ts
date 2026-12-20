@@ -377,7 +377,7 @@ export const de: Dictionary = {
   "People who join arrive at the frame “{frame}”. To choose another, moderate and press Start next to it in the Frames panel.":
     "Wer beitritt, kommt beim Rahmen „{frame}“ an. Um einen anderen zu wählen, moderiere und drücke in der Rahmenliste Start neben ihm.",
   "Share again with a new password": "Mit neuem Passwort neu teilen",
-  "This server keeps the old link until it expires.": "Dieser Server behält den alten Link, bis er abläuft.",
+  "The old link may still work. Tafel could not confirm deletion.": "Der alte Link funktioniert möglicherweise noch. Tafel konnte die Löschung nicht bestätigen.",
   "Copied": "Kopiert",
   "Copy link": "Link kopieren",
   "Share again": "Neu teilen",

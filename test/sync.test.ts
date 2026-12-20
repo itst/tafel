@@ -500,6 +500,18 @@ describe("SyncClient with the relay", () => {
     expect(Date.now() - c.client.lastChange!).toBeLessThan(5000);
   });
 
+  it("flushes a pending update to the relay log before reporting success", async () => {
+    const board = boardId();
+    const a = peer(board, true);
+    await a.client.ready;
+    a.doc.getText("t").insert(0, "Persist before handover");
+    expect(await a.client.flush()).toBe(true);
+    expect(await logLines(board)).not.toHaveLength(0);
+    const b = peer(board, false);
+    await b.client.ready;
+    expect(text(b.doc)).toBe("Persist before handover");
+  });
+
   it("deletes the board from the relay for everyone, so it can be shared again under a new id and password", async () => {
     const board = boardId();
     const a = peer(board, true);

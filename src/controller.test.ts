@@ -91,6 +91,29 @@ describe("icons", () => {
   });
 });
 
+describe("asynchronous board operations", () => {
+  it("does not insert an image on a board opened during image processing", async () => {
+    const { store, controller } = setup();
+    const { id: _id, kind: _kind, x: _x, y: _y, w: _w, h: _h, ...drawing } = ICON;
+    const mock = vi.spyOn(images, "importImage").mockResolvedValue(drawing);
+    try {
+      const job = controller.insertImages([new File(["a"], "a.svg", { type: "image/svg+xml" })]);
+      store.open("different", BoardDoc.fromItems("Other", []), store.view);
+      await job;
+      expect(store.items).toEqual([]);
+    } finally { mock.mockRestore(); }
+  });
+
+  it("does not paste text into a board opened during a clipboard read", async () => {
+    const { store, controller } = setup();
+    vi.stubGlobal("navigator", { clipboard: { read: async () => [{ types: ["text/plain"], getType: async () => new Blob(["Private"]) }] } });
+    const job = controller.pasteFromClipboard();
+    store.open("different", BoardDoc.fromItems("Other", []), store.view);
+    await job;
+    expect(store.items).toEqual([]);
+  });
+});
+
 describe("adding image files", () => {
   it("adds icons and pictures together and names the file that could not be read", async () => {
     const { id: _id, kind: _kind, x: _x, y: _y, w: _w, h: _h, ...drawing } = ICON;

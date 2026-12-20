@@ -97,6 +97,7 @@ export class ClipboardCommands {
 
   /** Pastes Tafel items, an image or text from the async Clipboard API into the middle of the view. */
   async pasteFromClipboard(): Promise<void> {
+    const session = this.store.boardSession;
     let contents: ClipboardItems;
     try {
       contents = await navigator.clipboard.read();
@@ -104,9 +105,11 @@ export class ClipboardCommands {
       this.host.notify(t("Pasting failed: this browser did not allow access to the clipboard."));
       return;
     }
+    if (session !== this.store.boardSession) return;
     const at = this.host.viewportCenter();
     for (const content of contents) {
       const html = content.types.includes("text/html") ? await (await content.getType("text/html")).text() : "";
+      if (session !== this.store.boardSession) return;
       if (html) {
         const copied = itemsFromHtml(html);
         if (copied) {
@@ -117,11 +120,14 @@ export class ClipboardCommands {
       const imageType = content.types.find((type) => type.startsWith("image/"));
       if (imageType) {
         const blob = await content.getType(imageType);
+        if (session !== this.store.boardSession) return;
         await this.host.insertImages([new File([blob], "", { type: imageType })], at);
         return;
       }
       if (content.types.includes("text/plain")) {
-        if (this.pasteText(await (await content.getType("text/plain")).text(), html, at)) return;
+        const text = await (await content.getType("text/plain")).text();
+        if (session !== this.store.boardSession) return;
+        if (this.pasteText(text, html, at)) return;
       }
     }
     this.host.notify(t("The clipboard holds nothing Tafel can paste."));

@@ -30,6 +30,7 @@ const withTurn = (item: Item, { id, angle }: Turn): Item => (item.id === id && !
 export class Store {
   private board: BoardDoc;
   private boardKey: string;
+  private sessionToken = {};
   private currentView: View;
   private selected: ReadonlySet<string> = new Set();
   private currentPeers: Peer[] = [];
@@ -53,6 +54,10 @@ export class Store {
     this.board = board;
     this.currentView = view;
     board.doc.on("update", this.onDocUpdate);
+  }
+
+  get boardSession(): object {
+    return this.sessionToken;
   }
 
   get boardId(): string {
@@ -166,6 +171,7 @@ export class Store {
   open(id: string, board: BoardDoc, view: View): void {
     this.stopDrag();
     this.board.doc.off("update", this.onDocUpdate);
+    this.sessionToken = {};
     this.boardKey = id;
     this.board = board;
     this.currentView = view;

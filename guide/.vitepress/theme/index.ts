@@ -1,6 +1,8 @@
+import type { Theme } from 'vitepress'
 import DefaultTheme from 'vitepress/theme'
 import { nextTick, onMounted, watch } from 'vue'
 import { useRoute } from 'vitepress'
+import GuideHome from './GuideHome.vue'
 import './style.css'
 
 /** Screenshots are taken at twice their size: show each at most that size, so small crops are not blown up. */
@@ -14,6 +16,9 @@ function sizeShots(): void {
 
 export default {
   extends: DefaultTheme,
+  enhanceApp({ app }) {
+    app.component('guide-home', GuideHome)
+  },
   setup() {
     const route = useRoute()
     onMounted(sizeShots)
@@ -22,4 +27,4 @@ export default {
       () => nextTick(sizeShots)
     )
   }
-}
+} satisfies Theme

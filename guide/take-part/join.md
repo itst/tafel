@@ -13,7 +13,9 @@ You do not need an account and you do not install anything. A current browser on
 
 1. Open the link.
 2. Under **Your name**, type the name the others should see. It appears next to your cursor.
-3. Type the **Password** and choose **Join**.
+3. Type or paste the **Password** exactly as you received it, and choose **Join**.
+
+A password Tafel suggested is four words in lower case with a hyphen between them, such as `cactus-lantern-velvet-banjo`. A capital letter or a space makes it a different password, so check that your phone did not change a word.
 
 You are on the board. It opens where the person running the session wants you to start, zoomed so that notes are easy to read, even on a phone.
 

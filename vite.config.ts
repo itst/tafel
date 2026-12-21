@@ -3,7 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { defineConfig, type Plugin } from "vite";
 import { viteSingleFile } from "vite-plugin-singlefile";
-import { packageOf, readNotice, type Notice } from "./licenses.ts";
+import { packageOf, readNotice, wordListNotices, type Notice } from "./licenses.ts";
 
 const PLACEHOLDER = "<!-- third-party-licenses -->";
 const BUILD_ID_PLACEHOLDER = "__TAFEL_BUILD_ID__";
@@ -56,14 +56,15 @@ function thirdPartyLicenses(): Plugin {
       order: "post",
       handler(html, context) {
         if (!html.includes(PLACEHOLDER)) throw new Error(`index.html is missing ${PLACEHOLDER}`);
-        const names = context.bundle
-          ? Object.values(context.bundle)
-              .flatMap((output) => (output.type === "chunk" ? Object.keys(output.modules) : []))
-              .map(packageOf)
-              .filter((name): name is string => name !== undefined)
+        const modules = context.bundle
+          ? Object.values(context.bundle).flatMap((output) => (output.type === "chunk" ? Object.keys(output.modules) : []))
+          : undefined;
+        const names = modules
+          ? modules.map(packageOf).filter((name): name is string => name !== undefined)
           : importedPackages();
         const packages = [...new Set(names)].sort();
-        return html.replace(PLACEHOLDER, renderNotices(packages.map(readNotice)));
+        const lists = wordListNotices(modules ?? readdirSync("src/wordlists").map((file) => resolve("src/wordlists", file)));
+        return html.replace(PLACEHOLDER, renderNotices([...packages.map(readNotice), ...lists]));
       },
     },
   };

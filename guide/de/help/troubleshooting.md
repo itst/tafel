@@ -32,7 +32,7 @@ Der Server weist das Passwort ab, das dieser Browser für das Board hat. Deine �
 
 ### Falsches Passwort
 
-Prüfe das Passwort auf Tippfehler, Groß- und Kleinschreibung und Leerzeichen am Anfang oder Ende. Hast du es kopiert, kopiere es noch einmal.
+Prüfe das Passwort auf Tippfehler, Groß- und Kleinschreibung und Leerzeichen am Anfang oder Ende. Ein Passwort, das Tafel vorgeschlagen hat, ist kleingeschrieben, mit Bindestrichen zwischen den Wörtern und ohne Leerzeichen; Smartphones schreiben manchmal das erste Wort groß oder korrigieren ein Wort, das sie nicht kennen. Hast du es kopiert, kopiere es noch einmal.
 
 ### Zu viele falsche Passwörter aus deinem Netzwerk
 
@@ -50,7 +50,7 @@ Tafel kann Boards nur auf Seiten verschlüsseln, die über `https://` geöffnet 
 
 ### Das Passwort braucht mindestens 12 Zeichen
 
-Das Passwort ist das Einzige, was ein geteiltes Board schützt. Wähle ein längeres.
+Das Passwort ist das Einzige, was ein geteiltes Board schützt. Wähle ein längeres oder wähle **Neue Wörter** für vier zufällige Wörter.
 
 ### Der Server hat das Zugangstoken abgelehnt
 

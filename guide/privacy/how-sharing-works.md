@@ -6,9 +6,13 @@ Your boards are stored in your browser. Unless you share a board, it never leave
 
 ## A link and a password
 
-**Share** creates a link, protected by a password you choose. Everyone with both can view and change the board, together and live. Send the two separately, so that someone who sees one does not have both.
+**Share** creates a link, protected by a password. Everyone with both can view and change the board, together and live. Send the two separately, so that someone who sees one does not have both.
 
-The password is the only secret that protects a shared board. That is why Tafel requires at least 12 characters. Longer is better.
+The password is the only secret that protects a shared board. Tafel suggests one: four words that your browser picks at random from a list of about 7,776, in lower case with hyphens between them. That makes 3.7 × 10¹⁵ possible passwords. Someone who took the encrypted board from the server and tried to guess the password would need, on average, about 3,900 years with one fast graphics card, or about 4 years with a thousand, and each board is a separate job. That is an estimate, not a measurement.
+
+You can type a password of your own instead. Tafel requires at least 12 characters, but cannot tell how easy it is to guess: a password people make up is usually far weaker than four random words.
+
+Tafel shows the password once, right after sharing. Your browser keeps only the key derived from it, never the password itself.
 
 ## Encrypted before it leaves
 

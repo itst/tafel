@@ -32,7 +32,7 @@ The server turns away the password this browser has for the board. Your changes 
 
 ### Wrong password
 
-Check the password for typing mistakes, upper and lower case, and spaces at the start or end. If you copied it, copy it again.
+Check the password for typing mistakes, upper and lower case, and spaces at the start or end. A password Tafel suggested is in lower case, with a hyphen between the words and no spaces; phones sometimes capitalize the first word or correct a word they do not know. If you copied it, copy it again.
 
 ### Too many wrong passwords from your network
 
@@ -50,7 +50,7 @@ Tafel can encrypt boards only on pages opened via `https://`. Open Tafel via `ht
 
 ### The password needs at least 12 characters
 
-The password is the only thing that protects a shared board. Choose a longer one.
+The password is the only thing that protects a shared board. Choose a longer one, or choose **New words** for four random words.
 
 ### The server rejected the access token
 

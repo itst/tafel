@@ -380,6 +380,11 @@ export const de: Dictionary = {
   "The old link may still work. Tafel could not confirm deletion.": "Der alte Link funktioniert möglicherweise noch. Tafel konnte die Löschung nicht bestätigen.",
   "Copied": "Kopiert",
   "Copy link": "Link kopieren",
+  "Link": "Link",
+  "Copy password": "Passwort kopieren",
+  "New words": "Neue Wörter",
+  "These random words make a strong password. Pick new ones or type your own.": "Diese zufälligen Wörter ergeben ein starkes Passwort. Wähle neue oder gib ein eigenes ein.",
+  "Tafel cannot show this password again once you close this dialog.": "Tafel kann dieses Passwort nicht mehr anzeigen, sobald du diesen Dialog schließt.",
   "Share again": "Neu teilen",
   "Shared": "Geteilt",
   "{count} days": { one: "1 Tag", other: "{count} Tagen" },
@@ -417,6 +422,8 @@ export const de: Dictionary = {
   "Share link": "Link teilen",
   "Send the password separately from the link. It cannot be recovered.": "Schicke das Passwort getrennt vom Link. Es lässt sich nicht wiederherstellen.",
   "Share again with a new password…": "Mit neuem Passwort neu teilen…",
+  "Password was set. In case you lost it, <0>share again with a new password</0>.":
+    "Das Passwort wurde festgelegt. Falls du es verloren hast, <0>teile mit neuem Passwort neu</0>.",
   "Give the board a new link and password; the old ones stop working":
     "Dem Board einen neuen Link und ein neues Passwort geben; die alten funktionieren dann nicht mehr",
   "Done": "Fertig",

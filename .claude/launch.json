@@ -22,7 +22,8 @@
         "dev",
         "--",
         "--port",
-        "5183", "--bypass-lock",
+        "5183",
+        "--bypass-lock",
         "--strictPort"
       ],
       "port": 5183

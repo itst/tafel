@@ -77,15 +77,26 @@ async function share(host: Page): Promise<string> {
   return link;
 }
 
-async function join(guest: Page, link: string): Promise<void> {
+async function join(guest: Page, link: string, password = PASSWORD): Promise<void> {
   await visit(guest, link);
   const dialog = guest.locator("#join-dialog");
   await dialog.locator('[name="name"]').fill("Pat");
-  await dialog.locator('[name="password"]').fill(PASSWORD);
+  await dialog.locator('[name="password"]').fill(password);
   await dialog.locator('button[value="join"]').click();
   await expect(live(guest)).toBeAttached();
   await expect(dialog).toBeHidden();
 }
+
+/** A password Tafel suggests: four words in lower case, joined by hyphens. */
+const FOUR_WORDS = /^[a-z]+(-[a-z]+){3}$/;
+
+/** Keeps what the page copies in the page itself, since only headless Chromium has a clipboard of its own. */
+const keepCopiedText = (page: Page): Promise<unknown> =>
+  page.addInitScript(() => {
+    Clipboard.prototype.writeText = async (text) => void (document.documentElement.dataset.copied = text);
+  });
+
+const keptText = (page: Page): Promise<string | undefined> => page.evaluate(() => document.documentElement.dataset.copied);
 
 /** Two people's browsers, closed after the test; `session` has them on a shared board already. */
 const people = test.extend<{ pages: { host: Page; guest: Page }; session: Session }>({
@@ -136,6 +147,74 @@ people("sharing refuses a short password, and joining on a phone a wrong one", a
   await guest.locator("#session-button").tap();
   await expect(guest.locator("#moderation-menu-item")).toBeVisible();
   await guest.keyboard.press("Escape");
+});
+
+people("Share suggests four words, shows them once to copy, and they let a guest in", async ({ pages: { host, guest } }) => {
+  await keepCopiedText(host);
+  await visit(host, addressOf(relay));
+  await host.locator("#share-button").click();
+  const setup = host.locator('#share-dialog [data-step="setup"]');
+  const password = setup.locator('[name="password"]');
+  const hint = host.locator("#share-phrase-hint");
+  await expect(password).toHaveValue(FOUR_WORDS);
+  await expect(password).toHaveAttribute("type", "text");
+  await expect(hint).toBeVisible();
+
+  const first = await password.inputValue();
+  await password.fill("one of my own");
+  await expect(hint).toBeHidden();
+  await setup.getByRole("button", { name: "New words" }).click();
+  await expect(password).toHaveValue(FOUR_WORDS);
+  await expect(hint).toBeVisible();
+  const phrase = await password.inputValue();
+  expect(phrase).not.toBe(first);
+
+  await setup.locator('[name="name"]').fill("Fay");
+  await setup.locator('button[value="share"]').click();
+  const shared = host.locator('#share-dialog [data-step="link"]');
+  const sharedPassword = shared.locator('[name="shared-password"]');
+  await expect(sharedPassword).toHaveValue(phrase);
+  await expect(shared.getByText("Tafel cannot show this password again")).toBeVisible();
+  await expect(shared.getByText("Password was set.")).toBeHidden();
+  await shared.getByRole("button", { name: "Copy password" }).click();
+  expect(await keptText(host)).toBe(phrase);
+  await shared.getByRole("button", { name: "Copy link" }).click();
+  const link = await shared.locator('[name="link"]').inputValue();
+  expect(await keptText(host)).toBe(link);
+  await shared.locator('button[value="done"]').click();
+  await join(guest, link, phrase);
+
+  await host.locator("#share-button").click();
+  await expect(shared.getByText("Password was set.")).toBeVisible();
+  await expect(shared.locator('[name="link"]')).toHaveValue(link);
+  await expect(sharedPassword).toBeHidden();
+  await expect(sharedPassword).toHaveValue("");
+  await shared.getByRole("button", { name: "share again with a new password" }).click();
+  await expect(password).toHaveValue(FOUR_WORDS);
+  expect(await password.inputValue()).not.toBe(phrase);
+});
+
+people("Share offers the same words again after the connection failed", async ({ pages: { host } }) => {
+  let reachable = false;
+  await host.routeWebSocket(/\/sync/, (socket) => void (reachable ? socket.connectToServer() : socket.close()));
+  await visit(host, addressOf(relay));
+  await host.locator("#share-button").click();
+  const dialog = host.locator("#share-dialog");
+  const password = dialog.locator('[name="password"]');
+  await expect(password).toHaveValue(FOUR_WORDS);
+  const phrase = await password.inputValue();
+  await dialog.locator('[data-step="setup"] [name="name"]').fill("Fay");
+  await dialog.locator('button[value="share"]').click();
+  await expect(dialog.locator('[data-step="setup"] .error')).toBeVisible();
+  await host.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+
+  reachable = true;
+  await host.locator("#share-button").click();
+  await expect(password).toHaveValue(phrase);
+  await dialog.locator('button[value="share"]').click();
+  await expect(dialog.locator('[name="shared-password"]')).toHaveValue(phrase);
+  await expect(live(host)).toBeVisible();
 });
 
 people("a note reaches the other page, and private writing stays private until it ends", async ({ session: { host, guest } }) => {

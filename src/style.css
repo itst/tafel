@@ -1304,6 +1304,61 @@ dialog input {
   padding: 7px 10px;
 }
 
+.field-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.field-row[hidden] {
+  display: none;
+}
+
+.field-row label,
+.field-row > input {
+  flex: 1;
+  min-width: 0;
+}
+
+#share-dialog {
+  width: min(600px, calc(100vw - 32px));
+}
+
+#share-dialog .passphrase input {
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+#share-dialog .field-row button {
+  border-color: var(--ui-border);
+  padding: 7px 12px;
+  white-space: nowrap;
+}
+
+.warning {
+  margin: 0;
+  padding: 8px 12px;
+  background: #ffebee;
+  color: #b71c1c;
+  border: 1px solid #ef9a9a;
+  border-radius: 6px;
+  line-height: 1.4;
+}
+
+.warning[hidden],
+.warning p[hidden] {
+  display: none;
+}
+
+.warning p {
+  margin: 0;
+}
+
+.warning p + p {
+  margin-top: 4px;
+}
+
 .hint {
   margin: 0;
   color: var(--ui-muted);

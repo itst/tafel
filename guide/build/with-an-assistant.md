@@ -48,7 +48,7 @@ The assistant does not see what you change in Tafel. Once you have started worki
 
 ## Invite others
 
-Press **Share** and choose a password, as with every board. See [Share and invite](/workshop/share).
+Press **Share** and keep the suggested password or choose your own, as with every board. See [Share and invite](/workshop/share).
 
 Do not send participants the assistant's link. Everyone who opens it gets their own separate copy, and nobody sees what the others write.
 

@@ -581,7 +581,11 @@
         </p>
         <p class="hint operator-notice" hidden></p>
         <label>Your name <input name="name" required maxlength="40" autocomplete="nickname" /></label>
-        <label>Password <input name="password" type="password" required minlength="12" autocomplete="new-password" placeholder="At least 12 characters" /></label>
+        <div class="field-row passphrase">
+          <label>Password <input name="password" type="password" required minlength="12" autocomplete="new-password" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="At least 12 characters" /></label>
+          <button type="button" data-new-words>New words</button>
+        </div>
+        <p class="hint" id="share-phrase-hint" hidden>These random words make a strong password. Pick new ones or type your own.</p>
         <label class="check"><input type="checkbox" data-show-password /> Show password</label>
         <label>
           Server access token
@@ -596,18 +600,28 @@
       </form>
       <form method="dialog" data-step="link" hidden>
         <h2>Share link</h2>
-        <p class="hint">Send the password separately from the link. It cannot be recovered.</p>
-        <input name="link" readonly />
+        <div class="field-row">
+          <input name="link" readonly aria-label="Link" />
+          <button type="button" data-copy>Copy link</button>
+        </div>
+        <div class="warning" data-shared-password hidden>
+          <p>Send the password separately from the link. It cannot be recovered.</p>
+          <p>Tafel cannot show this password again once you close this dialog.</p>
+        </div>
+        <div class="field-row passphrase" data-shared-password hidden>
+          <label>Password <input name="shared-password" readonly autocapitalize="none" autocorrect="off" spellcheck="false" /></label>
+          <button type="button" data-copy-password>Copy password</button>
+        </div>
         <p class="error" id="share-unsaved" hidden>
           The board is shared, but Tafel could not save that in this browser, maybe because storage is full. Keep this
           tab open and make room: until the board is saved, reloading would leave you with an unshared copy.
         </p>
         <p class="error" id="share-deletion-unconfirmed" hidden>The old link may still work. Tafel could not confirm deletion.</p>
         <p class="hint" id="share-arrival" hidden></p>
-        <p class="hint"><button type="button" class="link-button" data-share-again title="Give the board a new link and password; the old ones stop working">Share again with a new password…</button></p>
+        <p class="hint" data-shared-password hidden><button type="button" class="link-button" data-share-again title="Give the board a new link and password; the old ones stop working">Share again with a new password…</button></p>
+        <p class="hint" data-password-set hidden>Password was set. In case you lost it, <button type="button" class="link-button" data-share-again title="Give the board a new link and password; the old ones stop working">share again with a new password</button>.</p>
         <p class="hint privacy-policy" hidden><a target="_blank" rel="noopener">Privacy policy</a></p>
         <div class="dialog-actions">
-          <button type="button" data-copy>Copy link</button>
           <button value="done" class="primary">Done</button>
         </div>
       </form>
@@ -619,7 +633,7 @@
         <p class="hint">This board is password protected.</p>
         <p class="hint operator-notice" hidden></p>
         <label>Your name <input name="name" required maxlength="40" autocomplete="nickname" /></label>
-        <label>Password <input name="password" type="password" required autocomplete="current-password" /></label>
+        <label>Password <input name="password" type="password" required autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" /></label>
         <label class="check"><input type="checkbox" data-show-password /> Show password</label>
         <p class="hint privacy-policy" hidden><a target="_blank" rel="noopener">Privacy policy</a></p>
         <p class="error" hidden></p>

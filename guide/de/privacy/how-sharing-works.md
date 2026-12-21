@@ -6,9 +6,13 @@ Deine Boards werden in deinem Browser gespeichert. Solange du ein Board nicht te
 
 ## Ein Link und ein Passwort
 
-**Teilen** erstellt einen Link, geschützt durch ein Passwort, das du wählst. Alle, die beides haben, können das Board sehen und ändern, gemeinsam und live. Verschick beides auf getrennten Wegen, damit niemand, der das eine mitliest, auch das andere hat.
+**Teilen** erstellt einen Link, geschützt durch ein Passwort. Alle, die beides haben, können das Board sehen und ändern, gemeinsam und live. Verschick beides auf getrennten Wegen, damit niemand, der das eine mitliest, auch das andere hat.
 
-Das Passwort ist das einzige Geheimnis, das ein geteiltes Board schützt. Deshalb verlangt Tafel mindestens 12 Zeichen. Länger ist besser.
+Das Passwort ist das einzige Geheimnis, das ein geteiltes Board schützt. Tafel schlägt eines vor: vier Wörter, die dein Browser zufällig aus einer Liste von rund 7.776 wählt, kleingeschrieben und mit Bindestrichen dazwischen. Das ergibt 3,7 × 10¹⁵ mögliche Passwörter. Wer das verschlüsselte Board vom Server mitnimmt und das Passwort erraten will, bräuchte im Schnitt rund 3.900 Jahre mit einer schnellen Grafikkarte oder rund 4 Jahre mit tausend, und zwar für jedes Board einzeln. Das ist eine Schätzung, keine Messung.
+
+Du kannst stattdessen ein eigenes Passwort eingeben. Tafel verlangt mindestens 12 Zeichen, kann aber nicht erkennen, wie leicht es zu erraten ist: Ein Passwort, das sich Menschen ausdenken, ist meist viel schwächer als vier zufällige Wörter.
+
+Tafel zeigt das Passwort einmal, direkt nach dem Teilen. Dein Browser behält nur den daraus abgeleiteten Schlüssel, nie das Passwort selbst.
 
 ## Verschlüsselt, bevor es deinen Browser verlässt
 

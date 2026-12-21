@@ -901,17 +901,39 @@ describe("interrupted sharing and recovery", () => {
     expect(stored.has(oldId)).toBe(true);
   });
 
-  it.fails("clears unconfirmed keys after a refused share overlaps autosave", async () => {
+  it("clears unconfirmed keys after a refused share overlaps autosave", async () => {
     const workspace = await load();
+    const id = workspace.current.id;
     workspace.store.rename("Edit before Share");
     const ready = delayReady();
     const sharing = workspace.share("correct horse battery", "");
     const refused = expect(sharing).rejects.toMatchObject({ status: "denied" });
     await vi.waitFor(() => expect(connections).toHaveLength(1));
     await workspace.saveNow();
+    expect((stored.get(id) as BoardRecord).keys).toBeUndefined();
     ready.reject("denied");
     await refused;
     expect(workspace.shared).toBe(false);
+    expect((stored.get(id) as BoardRecord).keys).toBeUndefined();
+    const reloaded = await load();
+    expect(reloaded.current.id).toBe(id);
+    expect(reloaded.shared).toBe(false);
+    expect(reloaded.status).toBeUndefined();
+  });
+
+  it("counts a board as shared only once the relay lets it in, and then stores its keys", async () => {
+    const workspace = await load();
+    const id = workspace.current.id;
+    const ready = delayReady();
+    const sharing = workspace.share("correct horse battery", "");
+    await vi.waitFor(() => expect(connections).toHaveLength(1));
+    expect(workspace.shared).toBe(false);
+    await workspace.saveNow();
+    ready.resolve();
+    expect(await sharing).toBe(true);
+    expect(workspace.shared).toBe(true);
+    expect((stored.get(id) as BoardRecord).keys).toBeDefined();
+    expect((await load()).shared).toBe(true);
   });
 
   it.fails("connects a second open tab when its local board becomes shared", async () => {

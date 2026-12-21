@@ -41,7 +41,7 @@ Siehe [Exportieren und importieren](/de/files/export-and-import).
 
 | | Grenze |
 | --- | --- |
-| Passwort | mindestens 12 Zeichen |
+| Passwort | mindestens 12 Zeichen; Tafel schlägt vier zufällige Wörter vor |
 | Dein Name auf einem geteilten Board | 40 Zeichen |
 | Timer und privates Schreiben | bis 99 Minuten |
 | Stimmen pro Person | 1 bis 20 |

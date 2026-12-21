@@ -1,0 +1,18 @@
+[
+  {
+    "file": "en.txt",
+    "name": "EFF large wordlist for passphrases",
+    "version": "2016-07-18",
+    "license": "CC BY 4.0",
+    "copyright": "Copyright (c) 2016 Electronic Frontier Foundation",
+    "text": "Source: https://www.eff.org/files/2016/07/18/eff_large_wordlist.txt (described at https://www.eff.org/deeplinks/2016/07/new-wordlists-random-passphrases)\nLicense: Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/\nChanges: the dice numbers were removed, and the four words that contain a hyphen (drop-down, felt-tip, t-shirt, yo-yo) were left out, since Tafel joins words with hyphens."
+  },
+  {
+    "file": "de.txt",
+    "name": "dys2p wordlists-de, de-7776-v1",
+    "version": "6ef31b9",
+    "license": "CC0 1.0",
+    "copyright": "dys2p, dedicated to the public domain under CC0 1.0",
+    "text": "Source: https://github.com/dys2p/wordlists-de/blob/6ef31b9aefb8735a7b066592393d12843ec502cd/de-7776-v1.txt\nLicense: offered under the Unlicense, CC0 1.0 or BSD-3-Clause; Tafel uses it under CC0 1.0 Universal, https://creativecommons.org/publicdomain/zero/1.0/\nChanges: none."
+  }
+]

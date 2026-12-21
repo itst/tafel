@@ -14,7 +14,8 @@ import { MIN_PASSWORD_LENGTH } from "./crypto";
 import { showMovedBar } from "./movedBar";
 import { AWAY_NOTICE_MS, awaySince, sharedAgainOnly, statusNotice, type Away } from "./syncStatus";
 import { completed, ReadError, SaveError, SyncError, WeakPasswordError, type Workspace } from "./workspace";
-import { locale, t, tn } from "./i18n";
+import { language, locale, t, tn } from "./i18n";
+import { generatePhrase, wordList } from "./passphrase";
 
 const CURSOR_THROTTLE_MS = 50;
 
@@ -188,13 +189,23 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
     startFrame(workspace.store.items, workspace.facilitation.settings.settings.start) ?? firstFrame(workspace.store.items);
   const shareUnsaved = $<HTMLElement>("#share-unsaved");
   const deletionUnconfirmed = $<HTMLElement>("#share-deletion-unconfirmed");
-  /** Shows the link; `stored` is false when this browser could not store that the board is shared. */
-  const showLink = (stored = true, oldDeletionUnconfirmed = false): void => {
+  const sharedPasswordParts = [...linkForm.querySelectorAll<HTMLElement>("[data-shared-password]")];
+  const passwordSetParts = [...linkForm.querySelectorAll<HTMLElement>("[data-password-set]")];
+  const copyPasswordButton = $<HTMLButtonElement>("#share-dialog [data-copy-password]");
+  const copyLinkButton = $<HTMLButtonElement>("#share-dialog [data-copy]");
+  /**
+   * Shows the link; `stored` is false when this browser could not store that the board is shared. `password` is the one
+   * the keys were just derived from: shown once, right after sharing, since the browser keeps only the keys.
+   */
+  const showLink = (stored = true, oldDeletionUnconfirmed = false, password = ""): void => {
     setupForm.hidden = true;
     linkForm.hidden = false;
     shareUnsaved.hidden = stored;
     deletionUnconfirmed.hidden = !oldDeletionUnconfirmed;
     field(linkForm, "link").value = workspace.shareLink;
+    field(linkForm, "shared-password").value = password;
+    for (const part of sharedPasswordParts) part.hidden = !password;
+    for (const part of passwordSetParts) part.hidden = !!password;
     const frame = arrivalFrame();
     setText(arrivalHint, frame ? t("People who join arrive at the frame “{frame}”. To choose another, moderate and press Start next to it in the Frames panel.", { frame: frameTitle(frame) }) : "");
     setHidden(arrivalHint, !frame);
@@ -205,6 +216,35 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
   const SHARE_TEXTS = { heading: shareHeading.textContent ?? "", hint: shareHint.textContent ?? "" };
   /** Whether the setup form shares the open board again under a new link, instead of for the first time. */
   let sharingAgain = false;
+  const passwordInput = field(setupForm, "password");
+  const showPasswordToggle = setupForm.querySelector<HTMLInputElement>("[data-show-password]")!;
+  const newWordsButton = $<HTMLButtonElement>("#share-dialog [data-new-words]");
+  const phraseHint = $<HTMLElement>("#share-phrase-hint");
+  /** The phrase Tafel last suggested; the hint about its strength shows only while the field still holds it. */
+  let suggestion = "";
+  /**
+   * Passwords of shares that failed, by board id, kept in this page only. The relay may have stored the board before
+   * the connection broke, and then accepts no other password for that id, so Share offers the same password again.
+   */
+  const unconfirmed = new Map<string, { password: string; suggested: boolean }>();
+  /** Counts submits and dialog closes, so a share that ends after the dialog closed or reopened leaves it alone. */
+  let attempt = 0;
+  const showPhraseHint = (): void => setHidden(phraseHint, !suggestion || passwordInput.value !== suggestion);
+  const fillPassword = (password: string, suggested: boolean): void => {
+    suggestion = suggested ? password : "";
+    passwordInput.value = password;
+    showPasswordToggle.checked = true;
+    passwordInput.type = "text";
+    showPhraseHint();
+  };
+  const suggestPhrase = (): void => fillPassword(generatePhrase(wordList(language)), true);
+  const lockPassword = (locked: boolean): void => {
+    passwordInput.readOnly = locked;
+    newWordsButton.disabled = locked;
+  };
+  newWordsButton.addEventListener("click", suggestPhrase);
+  passwordInput.addEventListener("input", showPhraseHint);
+
   const showSetup = (again: boolean): void => {
     sharingAgain = again;
     setText(shareHeading, again ? t("Share again with a new password") : SHARE_TEXTS.heading);
@@ -213,6 +253,11 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
     linkForm.hidden = true;
     setupForm.reset();
     concealPasswords(setupForm);
+    attempt++;
+    lockPassword(false);
+    const kept = unconfirmed.get(workspace.current.id);
+    if (kept) fillPassword(kept.password, kept.suggested);
+    else suggestPhrase();
     shareError.hidden = true;
     field(setupForm, "name").value = workspace.displayName;
     field(setupForm, "token").value = workspace.createToken;
@@ -232,7 +277,7 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
   statusShare.addEventListener("click", openShareAgain);
   $<HTMLButtonElement>("#draft-share").addEventListener("click", () => shareButton.click());
   $<HTMLButtonElement>("#draft-close").addEventListener("click", () => void workspace.closeDraftNotice());
-  $<HTMLButtonElement>("#share-dialog [data-share-again]").addEventListener("click", () => showSetup(true));
+  for (const button of shareDialog.querySelectorAll<HTMLButtonElement>("[data-share-again]")) button.addEventListener("click", () => showSetup(true));
 
   setupForm.addEventListener("submit", async (e) => {
     if (e.submitter?.getAttribute("value") !== "share") return;
@@ -241,31 +286,53 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
     submit.disabled = true;
     shareError.hidden = true;
     workspace.displayName = field(setupForm, "name").value.trim();
+    const password = passwordInput.value;
+    const suggested = password === suggestion;
+    const mine = ++attempt;
+    const current = (): boolean => mine === attempt;
+    lockPassword(true);
     try {
       const token = tokenLabel.hidden ? "" : field(setupForm, "token").value.trim();
-      const password = field(setupForm, "password").value;
       if (sharingAgain && workspace.current.keys) {
         const { oldDeleted, stored } = await workspace.reshare(password, token);
-        showLink(stored, !oldDeleted);
+        unconfirmed.delete(workspace.current.id);
+        if (current()) showLink(stored, !oldDeleted, password);
       } else {
-        showLink(await workspace.share(password, token));
+        const stored = await workspace.share(password, token);
+        unconfirmed.delete(workspace.current.id);
+        if (current()) showLink(stored, false, password);
       }
     } catch (error) {
       if (!(error instanceof SyncError || error instanceof WeakPasswordError || error instanceof SaveError)) throw error;
+      if (error instanceof SyncError) unconfirmed.set(workspace.current.id, { password, suggested });
+      if (!current()) return;
       shareError.textContent =
         error instanceof ReadError ? READ_FAILED : error instanceof SaveError ? SAVE_FAILED : error instanceof WeakPasswordError ? WEAK_PASSWORD_ERROR : (SHARE_ERRORS[error.status] ?? OFFLINE_ERROR);
       shareError.hidden = false;
     } finally {
-      submit.disabled = false;
+      if (current()) {
+        submit.disabled = false;
+        lockPassword(false);
+      }
     }
   });
 
-  $<HTMLButtonElement>("#share-dialog [data-copy]").addEventListener("click", async (e) => {
-    await navigator.clipboard.writeText(workspace.shareLink);
-    (e.currentTarget as HTMLButtonElement).textContent = t("Copied");
+  copyLinkButton.addEventListener("click", async () => {
+    await navigator.clipboard.writeText(field(linkForm, "link").value);
+    copyLinkButton.textContent = t("Copied");
+  });
+  copyPasswordButton.addEventListener("click", async () => {
+    await navigator.clipboard.writeText(field(linkForm, "shared-password").value);
+    copyPasswordButton.textContent = t("Copied");
   });
   shareDialog.addEventListener("close", () => {
-    $<HTMLButtonElement>("#share-dialog [data-copy]").textContent = t("Copy link");
+    attempt++;
+    passwordInput.value = "";
+    suggestion = "";
+    field(linkForm, "shared-password").value = "";
+    for (const part of sharedPasswordParts) part.hidden = true;
+    copyLinkButton.textContent = t("Copy link");
+    copyPasswordButton.textContent = t("Copy password");
   });
 
   const syncHash = (): void => {
@@ -307,6 +374,7 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
   });
   joinDialog.addEventListener("close", () => {
     pendingJoin = null;
+    field(joinForm, "password").value = "";
     if (joinDialog.returnValue !== "joined") syncHash();
   });
 

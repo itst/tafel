@@ -1,6 +1,6 @@
 import { Awareness } from "y-protocols/awareness";
 import { BoardDoc } from "./boardDoc";
-import { deriveKeys, MIN_PASSWORD_LENGTH } from "./crypto";
+import { deriveKeys, MIN_PASSWORD_LENGTH, type BoardKeys } from "./crypto";
 import type { DraftRef } from "../shared/drafts";
 import { deleteBoard, deleteUnchanged, listBoards, loadBoard, saveBoard, saveMerged, type BoardInfo, type BoardRecord } from "./db";
 import { chooseOpening, fetchDraft } from "./drafts";
@@ -402,21 +402,24 @@ export class Workspace {
    * `createToken` is only needed when the server restricts board creation. Throws `SyncError` on failure, and
    * `WeakPasswordError` for a password that is too short. False when the board is shared but this browser could not
    * store that: it stays shared in this tab and unsaved, and a reload before the next save opens it as a local board.
+   * The keys join the board's record only once the relay has let this browser in, so no save, also not one that runs
+   * while the relay is still answering, can store keys of a share that fails.
    */
   async share(password: string, createToken: string): Promise<boolean> {
     requireStrongPassword(password);
     write(CREATE_TOKEN_KEY, createToken);
     const session = this.session;
-    session.record.keys = await deriveKeys(password, session.record.id);
-    session.sync = this.connect(session, createToken);
+    const keys = await deriveKeys(password, session.record.id);
+    session.sync = this.connect(session, keys, createToken);
     this.emit();
     let refused: SyncError | undefined;
     try {
       await session.sync.ready;
+      session.record.keys = keys;
+      this.emit();
     } catch (status) {
       session.sync.destroy();
       session.sync = undefined;
-      session.record.keys = undefined;
       this.emit();
       refused = new SyncError(status as SyncStatus);
     }
@@ -593,7 +596,7 @@ export class Workspace {
     });
     const session: Session = { record, board, awareness, tabs: new TabSync(record.id, board.doc), facilitation, stored: board.vector };
     awareness.setLocalState(this.presence(session));
-    if (record.keys && syncAvailable()) session.sync = this.connect(session);
+    if (record.keys && syncAvailable()) session.sync = this.connect(session, record.keys);
     return session;
   }
 
@@ -620,14 +623,14 @@ export class Workspace {
     this.moderationChanges.emit();
   }
 
-  /** Connects to the relay; with a `createToken`, also creates the board there (see `SyncClient`). */
-  private connect(session: Session, createToken?: string): SyncClient {
+  /** Connects to the relay with `keys`; with a `createToken`, also creates the board there (see `SyncClient`). */
+  private connect(session: Session, keys: BoardKeys, createToken?: string): SyncClient {
     const { record, board, awareness } = session;
     return new SyncClient(
       record.id,
       board.doc,
       awareness,
-      record.keys!,
+      keys,
       createToken,
       () => {
         if (this.session === session) this.emit();

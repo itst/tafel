@@ -48,7 +48,7 @@ Der Assistent sieht nicht, was du in Tafel änderst. Sobald du selbst am Board a
 
 ## Andere einladen
 
-Klicke auf **Teilen** und wähle ein Passwort, wie bei jedem Board. Siehe [Teilen und einladen](/de/workshop/share).
+Klicke auf **Teilen** und behalte das vorgeschlagene Passwort oder wähle ein eigenes, wie bei jedem Board. Siehe [Teilen und einladen](/de/workshop/share).
 
 Schick den Teilnehmenden nicht den Link vom Assistenten. Alle, die ihn öffnen, bekommen eine eigene, getrennte Kopie, und niemand sieht, was die anderen schreiben.
 

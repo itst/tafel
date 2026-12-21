@@ -41,7 +41,7 @@ See [Export and import](/files/export-and-import).
 
 | | Limit |
 | --- | --- |
-| Password | at least 12 characters |
+| Password | at least 12 characters; Tafel suggests four random words |
 | Your name on a shared board | 40 characters |
 | Timer and private writing | up to 99 minutes |
 | Votes per person | 1 to 20 |

@@ -11,7 +11,6 @@ import { startRelay, type Relay } from "../../test/relay";
 
 const OUT = resolve(import.meta.dirname, "../public/shots");
 const VIEWPORT = { width: 1280, height: 800 };
-const PASSWORD = "a workshop password";
 const TEMPLATES = [
   "check-in",
   "brainstorm",
@@ -48,6 +47,7 @@ const WORDS = {
     outlines: ["Thick", "Dashed", "None"],
     host: "Fay",
     guest: "Pat",
+    phrase: "cactus-lantern-velvet-banjo",
   },
   de: {
     board: "Team-Offsite",
@@ -67,6 +67,7 @@ const WORDS = {
     outlines: ["Dick", "Gestrichelt", "Keine"],
     host: "Fay",
     guest: "Pat",
+    phrase: "kaktus-laterne-pinsel-insel",
   },
 } as const;
 
@@ -282,11 +283,15 @@ for (const language of ["en", "de"] as const) {
       await host.locator("#share-button").click();
       const setup = host.locator('#share-dialog [data-step="setup"]');
       await setup.locator('[name="name"]').fill(w.host);
-      await setup.locator('[name="password"]').fill(PASSWORD);
+      await expect(setup.locator('[name="password"]')).not.toHaveValue("");
+      await setup.locator('[name="password"]').fill(w.phrase);
+      await host.locator("#share-phrase-hint").evaluate((hint) => ((hint as HTMLElement).hidden = false));
       await shoot(host, language, "share", [host.locator("#share-dialog")]);
       await setup.locator('button[value="share"]').click();
       const linkField = host.locator('#share-dialog [name="link"]');
       await expect(linkField).toBeVisible();
+      await expect(host.locator('#share-dialog [name="shared-password"]')).toHaveValue(w.phrase);
+      await shoot(host, language, "share-link", [host.locator("#share-dialog")]);
       const link = await linkField.inputValue();
       await host.locator('#share-dialog button[value="done"]').click();
       await expect(host.locator('#sync-status[data-status="online"]')).toBeAttached();
@@ -296,7 +301,7 @@ for (const language of ["en", "de"] as const) {
       const join = guest.locator("#join-dialog");
       await expect(join).toBeVisible();
       await join.locator('[name="name"]').fill(w.guest);
-      await join.locator('[name="password"]').fill(PASSWORD);
+      await join.locator('[name="password"]').fill(w.phrase);
       await shoot(guest, language, "join", [join]);
       await join.locator('button[value="join"]').click();
       await expect(guest.locator('#sync-status[data-status="online"]')).toBeAttached();

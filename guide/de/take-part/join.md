@@ -13,7 +13,9 @@ Du brauchst kein Konto und installierst nichts. Ein aktueller Browser auf Comput
 
 1. Öffne den Link.
 2. Gib unter **Dein Name** den Namen ein, den die anderen sehen sollen. Er erscheint neben deinem Mauszeiger.
-3. Gib das **Passwort** ein und wähle **Beitreten**.
+3. Gib das **Passwort** genau so ein, wie du es bekommen hast, oder füge es ein, und wähle **Beitreten**.
+
+Ein Passwort, das Tafel vorgeschlagen hat, besteht aus vier kleingeschriebenen Wörtern mit einem Bindestrich dazwischen, etwa `kaktus-laterne-pinsel-insel`. Ein Großbuchstabe oder ein Leerzeichen macht daraus ein anderes Passwort. Prüfe also, ob dein Smartphone kein Wort verändert hat.
 
 Jetzt bist du auf dem Board. Es öffnet sich an der Stelle, an der die Moderation dich empfangen möchte, und zwar so groß, dass du die Notizen gut lesen kannst, auch auf dem Smartphone.
 

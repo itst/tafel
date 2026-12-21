@@ -24,3 +24,10 @@ export function readNotice(name: string): Notice {
   if (!copyright) throw new Error(`No copyright line found in the license of ${name}`);
   return { name, version: manifest.version, license: manifest.license, copyright, text };
 }
+
+/** The notices of the word lists in `src/wordlists/` that `moduleIds` include; they are no packages, so they are listed by hand. */
+export function wordListNotices(moduleIds: readonly string[]): Notice[] {
+  const notices = JSON.parse(readFileSync(resolve("src/wordlists/NOTICES.json"), "utf8")) as (Notice & { file: string })[];
+  const used = (file: string): boolean => moduleIds.some((id) => id.replace(/\\/g, "/").includes(`/src/wordlists/${file}`));
+  return notices.filter(({ file }) => used(file)).map(({ file: _file, ...notice }) => notice);
+}

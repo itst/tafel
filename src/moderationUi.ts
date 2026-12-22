@@ -211,16 +211,25 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
     if (change) changeTimer(change);
   });
 
-  const picks = $<HTMLElement>("#timer-picks");
-  picks.replaceChildren(
-    ...TIMER_QUICK_PICKS_MIN.map((minutes) => {
-      const button = document.createElement("button");
-      button.value = `pick:${minutes}`;
-      button.formNoValidate = true;
-      button.textContent = t("{minutes} min", { minutes });
-      return button;
-    }),
-  );
+  const picks = TIMER_QUICK_PICKS_MIN.map((minutes) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.value = String(minutes);
+    button.textContent = t("{minutes} min", { minutes });
+    return button;
+  });
+  /** Marks the quick pick that matches the minutes in the field, if any. */
+  const markPick = (): void => {
+    for (const button of picks) button.setAttribute("aria-pressed", String(Number(button.value) === minutesField.valueAsNumber));
+  };
+  for (const button of picks) {
+    button.addEventListener("click", () => {
+      minutesField.value = button.value;
+      markPick();
+    });
+  }
+  minutesField.addEventListener("input", markPick);
+  $<HTMLElement>("#timer-picks").replaceChildren(...picks);
   minutesField.max = String(MAX_TIMER_MS / MINUTE_MS);
   const frameLabel = $<HTMLElement>("#timer-frame");
   const frameField = timerForm.elements.namedItem("frame") as HTMLSelectElement;
@@ -228,6 +237,7 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
   const openTimerDialog = (): void => {
     if (!moderating()) return;
     timerForm.reset();
+    markPick();
     frameField.replaceChildren(...frameOptions(store.items));
     frameField.value = controller.viewport.frameInView() ?? "";
     setHidden(frameLabel, true);
@@ -238,8 +248,7 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
   startButton.addEventListener("click", openTimerDialog);
   timerMenuItem.addEventListener("click", openTimerDialog);
   timerDialog.addEventListener("close", () => {
-    const value = timerDialog.returnValue;
-    const minutes = value.startsWith("pick:") ? Number(value.slice(5)) : value === "start" ? minutesField.valueAsNumber : NaN;
+    const minutes = timerDialog.returnValue === "start" ? minutesField.valueAsNumber : NaN;
     if (!(minutes > 0) || !moderating()) return;
     workspace.facilitation.setTimer(startTimer(minutes * MINUTE_MS, Date.now()));
     if (privateField.checked) workspace.facilitation.startWriting(frameField.value || undefined);

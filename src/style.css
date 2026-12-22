@@ -1066,6 +1066,11 @@ button[aria-disabled="true"] {
   border-color: var(--ui-border);
 }
 
+.timer-picks button[aria-pressed="true"] {
+  background: #e3ebff;
+  border-color: var(--accent);
+}
+
 dialog label.check {
   flex-direction: row;
   align-items: center;

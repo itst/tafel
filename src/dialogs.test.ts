@@ -40,13 +40,6 @@ describe("Enter in a dialog", () => {
     expect(enter(fieldOf(dialog, name))).toBe(action);
   });
 
-  it("starts the timer with the minutes typed, not with the first preset", () => {
-    const preset = document.createElement("button");
-    preset.value = "pick:1";
-    document.querySelector("#timer-picks")!.append(preset);
-    expect(enter(fieldOf("timer-dialog", "minutes"))).toBe("start");
-  });
-
   it("does nothing while the button is disabled", () => {
     document.querySelector<HTMLButtonElement>("#join-dialog .primary")!.disabled = true;
     expect(enter(fieldOf("join-dialog", "password"))).toBeUndefined();

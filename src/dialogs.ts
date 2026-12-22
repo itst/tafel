@@ -1,6 +1,6 @@
 /**
- * Makes Enter in a dialog's field press the form's primary button. Browsers press the first button instead, which is
- * Cancel or, for the timer, a preset.
+ * Makes Enter in a dialog's field press the form's primary button. Browsers press the first submit button instead,
+ * which is Cancel.
  */
 export function setupDialogs(): void {
   document.addEventListener("keydown", (e) => {

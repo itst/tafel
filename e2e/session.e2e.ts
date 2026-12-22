@@ -217,6 +217,36 @@ people("Share offers the same words again after the connection failed", async ({
   await expect(live(host)).toBeVisible();
 });
 
+people("a quick pick only sets the timer's minutes, and Start starts it", async ({ session: { host } }) => {
+  await moderate(host);
+  await host.locator("#timer-start").click();
+  const dialog = host.locator("#timer-dialog");
+  const picked = dialog.locator('#timer-picks [aria-pressed="true"]');
+  const minutes = dialog.locator('[name="minutes"]');
+  await expect(picked).toHaveText("5 min");
+
+  await dialog.getByRole("button", { name: "10 min" }).click();
+  await expect(minutes).toHaveValue("10");
+  await expect(picked).toHaveText("10 min");
+  await expect(dialog).toBeVisible();
+  await expect(host.locator("#timer")).toBeHidden();
+
+  await minutes.fill("7");
+  await expect(picked).toHaveCount(0);
+  await dialog.getByRole("button", { name: "3 min" }).click();
+  await dialog.locator('[name="private"]').check();
+  await dialog.locator('button[value="start"]').click();
+  await expect(host.locator("#timer-display")).toHaveText(/^(3:00|2:5\d)$/);
+  await expect(host.locator("#writing")).toBeVisible();
+
+  await host.locator('[data-timer="stop"]').click();
+  await host.locator("#timer-start").click();
+  await expect(picked).toHaveText("5 min");
+  await dialog.getByRole("button", { name: "1 min", exact: true }).click();
+  await dialog.locator('button[value="cancel"]').click();
+  await expect(host.locator("#timer")).toBeHidden();
+});
+
 people("a note reaches the other page, and private writing stays private until it ends", async ({ session: { host, guest } }) => {
   await addNote(host, { x: 640, y: 400 }, "An idea from Fay");
   await expect(guest.getByText("An idea from Fay")).toBeAttached();

@@ -13,7 +13,6 @@ import { t } from "./i18n";
 
 const OPEN_KEY = "tafel:frames-panel";
 const TOLD_KEY = "tafel:frames-moved-alone";
-const PANEL_MARGIN = 12;
 
 const EYE = "M2.5 10S5.2 5 10 5s7.5 5 7.5 5-2.7 5-7.5 5-7.5-5-7.5-5zM12.2 10a2.2 2.2 0 1 1-4.4 0 2.2 2.2 0 0 1 4.4 0z";
 const CLOSED_EYE = "M3 3l14 14M8.2 5.2A7.6 7.6 0 0 1 17.5 10a11 11 0 0 1-2 2.6M5.2 7A11 11 0 0 0 2.5 10a7.8 7.8 0 0 0 10 4.3";
@@ -50,7 +49,6 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller, s
   let pending = false;
 
   const isOpen = (): boolean => !panel.hidden;
-  const inset = (): number => (isOpen() && !sidePanels.small ? panel.offsetWidth + PANEL_MARGIN : 0);
   const userIsInList = (): boolean => panel.matches(":hover") || panel.contains(document.activeElement);
 
   const moderating = (): boolean => workspace.shared && workspace.facilitation.moderation.moderating;
@@ -133,7 +131,7 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller, s
   };
 
   const renderCurrent = (): void => {
-    const id = controller.viewport.frameInView(inset());
+    const id = controller.viewport.frameInView();
     if (id === currentId) return;
     currentId = id;
     const follow = !userIsInList();
@@ -204,7 +202,7 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller, s
   /** Brings everyone to the frame this person is at, or to what they see when that is no frame. */
   const bringEveryone = (): void => {
     const { viewport } = controller;
-    const id = viewport.frameInView(inset());
+    const id = viewport.frameInView();
     const item = id ? store.find(id) : undefined;
     if (item?.kind === "frame") {
       const { title } = frameOutline([item])[0]!;
@@ -215,7 +213,7 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller, s
           : t("You brought everyone to “{title}”", { title }),
       );
     } else {
-      workspace.facilitation.gather(viewport.visibleWorldBox(inset()));
+      workspace.facilitation.gather(viewport.visibleWorldBox());
       controller.notify(t("You brought everyone here"));
     }
     sidePanels.close();
@@ -229,7 +227,7 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller, s
     const id = (e.target as Element).closest<HTMLButtonElement>("button[data-id]")?.dataset.id;
     const item = id ? store.find(id) : undefined;
     if (item?.kind !== "frame") return;
-    controller.viewport.goToFrame(item, inset());
+    controller.viewport.goToFrame(item);
     if (moderating()) tellMovedAlone();
     else sidePanels.close();
   });

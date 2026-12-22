@@ -1,5 +1,5 @@
 import { currentFrame } from "./frameIndex";
-import { fitArea, fitView, JUMP_MAX_ZOOM, MIN_FIT_WIDTH, NO_INSETS, type Insets } from "./fit";
+import { bestFit, fitAreas, JUMP_MAX_ZOOM, MIN_FIT_WIDTH, NO_INSETS, NO_PANELS, type Insets, type Panels } from "./fit";
 import { boundsOf, clamp, frameBox, isBoxItem, type Box, type FrameItem, type Point, type View } from "./model";
 import type { Store } from "./store";
 
@@ -23,6 +23,7 @@ type ClientPoint = { clientX: number; clientY: number };
 export class Viewport {
   private trackpadPinch?: { zoom: number };
   private coveredEdges: () => Insets = () => NO_INSETS;
+  private panels: () => Panels = () => NO_PANELS;
   /** The frame last gone to, and the view that showed it. */
   private visited?: { id: string; view: View };
 
@@ -57,26 +58,42 @@ export class Viewport {
     this.fitBox(bounds, 1.5);
   }
 
-  /** Tells fitting which canvas edges floating controls cover, measured when a fit happens. */
-  setCoveredEdges(measure: () => Insets): void {
-    this.coveredEdges = measure;
+  /** Tells fitting which canvas edges floating controls and open side panels cover, measured when a fit happens. */
+  setCovered(edges: () => Insets, panels: () => Panels): void {
+    this.coveredEdges = edges;
+    this.panels = panels;
   }
 
   /**
-   * Fits `box` into the canvas, clear of the controls floating over it and of a side panel `insetRight` screen px
-   * wide, zoomed to at most `maxZoom` (see `fitArea` for narrow screens) and at least `minZoom`: a box too large for
-   * that is shown from its top left.
+   * Fits `box` into the canvas, clear of the controls and side panels floating over it, zoomed to at most `maxZoom`
+   * (see `fitArea` for narrow screens) and at least `minZoom`: a box too large for that is shown from its top left.
+   * Panels follow a change of the board only in the next frame, so it then fits again if the view is still the same.
    */
-  fitBox(box: Box, maxZoom: number, insetRight = 0, minZoom = MIN_ZOOM): void {
-    const { clientWidth, clientHeight } = this.svg;
-    const area = fitArea(clientWidth, clientHeight, this.coveredEdges(), insetRight);
-    if (area.w <= 0 || area.h <= 0) return;
-    this.store.setView(fitView(box, area, minZoom, maxZoom));
+  fitBox(box: Box, maxZoom: number, minZoom = MIN_ZOOM): void {
+    const fit = (): View | undefined => {
+      const { clientWidth, clientHeight } = this.svg;
+      return bestFit(box, fitAreas(clientWidth, clientHeight, this.coveredEdges(), this.panels()), minZoom, maxZoom);
+    };
+    const view = fit();
+    if (!view) return;
+    this.store.setView(view);
+    requestAnimationFrame(() => {
+      if (!this.isAt(view)) return;
+      const settled = fit();
+      if (!settled || this.isAt(settled)) return;
+      if (this.visited && this.isAt(this.visited.view)) this.visited = { ...this.visited, view: settled };
+      this.store.setView(settled);
+    });
+  }
+
+  private isAt({ x, y, zoom }: View): boolean {
+    const { view } = this.store;
+    return view.x === x && view.y === y && view.zoom === zoom;
   }
 
   /** Goes to `frame`, fitted as by `fitBox`; until the view changes, it is the one `frameInView` answers. */
-  goToFrame(frame: FrameItem, insetRight = 0, minZoom = MIN_ZOOM): void {
-    this.fitBox(frameBox(frame), JUMP_MAX_ZOOM, insetRight, minZoom);
+  goToFrame(frame: FrameItem, minZoom = MIN_ZOOM): void {
+    this.fitBox(frameBox(frame), JUMP_MAX_ZOOM, minZoom);
     this.visited = { id: frame.id, view: this.store.view };
   }
 
@@ -84,19 +101,18 @@ export class Viewport {
    * The id of the frame this person is at: the last one gone to while the view is unchanged, else the one that fills
    * the view (`currentFrame`), which for a short frame beside a large one would be the large one.
    */
-  frameInView(insetRight = 0): string | undefined {
+  frameInView(): string | undefined {
     const { visited, store } = this;
-    const { x, y, zoom } = store.view;
-    if (visited && visited.view.x === x && visited.view.y === y && visited.view.zoom === zoom && store.find(visited.id)?.kind === "frame") return visited.id;
-    return currentFrame(store.items, this.visibleWorldBox(insetRight));
+    if (visited && this.isAt(visited.view) && store.find(visited.id)?.kind === "frame") return visited.id;
+    return currentFrame(store.items, this.visibleWorldBox());
   }
 
-  /** The board area, in world coordinates, shown in the canvas left of `insetRight` screen px (see `fitBox`). */
-  visibleWorldBox(insetRight = 0): Box {
+  /** The board area, in world coordinates, shown in the canvas beside a panel along its right edge, if enough is left. */
+  visibleWorldBox(): Box {
     const { x, y, zoom } = this.store.view;
     const full = this.svg.clientWidth;
-    const width = full - insetRight >= MIN_FIT_WIDTH ? full - insetRight : full;
-    return { x: -x / zoom, y: -y / zoom, w: width / zoom, h: this.svg.clientHeight / zoom };
+    const free = full - this.panels().side;
+    return { x: -x / zoom, y: -y / zoom, w: (free >= MIN_FIT_WIDTH ? free : full) / zoom, h: this.svg.clientHeight / zoom };
   }
 
   toWorld(e: ClientPoint): Point {

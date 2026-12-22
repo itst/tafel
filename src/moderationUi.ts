@@ -347,7 +347,7 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
     const frame = phase.frame === undefined ? undefined : store.find(phase.frame);
     if (seen.includes(phase.id) || frame?.kind !== "frame" || controller.isEditingText()) return;
     write(seenGathersKey(), JSON.stringify([...seen, phase.id].slice(-MAX_SEEN_GATHERS)), "session");
-    controller.viewport.goToFrame(frame, 0, READABLE_ZOOM);
+    controller.viewport.goToFrame(frame, READABLE_ZOOM);
   };
 
   /** Moves the view to a moderator's gather once; waits while a label is being edited, so typing is not interrupted. */
@@ -358,8 +358,8 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
     if (!gather) return;
     write(seenGathersKey(), JSON.stringify([...seen, gather.id].slice(-MAX_SEEN_GATHERS)), "session");
     const frame = gather.frame ? frameItems(store.items).find((item) => sameBox(frameBox(item), gather.box)) : undefined;
-    if (frame) controller.viewport.goToFrame(frame, 0, READABLE_ZOOM);
-    else if (gather.frame) controller.viewport.fitBox(gather.box, JUMP_MAX_ZOOM, 0, READABLE_ZOOM);
+    if (frame) controller.viewport.goToFrame(frame, READABLE_ZOOM);
+    else if (gather.frame) controller.viewport.fitBox(gather.box, JUMP_MAX_ZOOM, READABLE_ZOOM);
     else controller.viewport.fitBox(gather.box, GATHER_MAX_ZOOM);
     const from = store.peers.find((peer) => peer.gather?.id === gather.id);
     controller.notify(from ? t("{name} brought everyone here", { name: from.name }) : t("A moderator brought everyone here"));

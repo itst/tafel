@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FIT_GAP, FIT_PADDING, fitArea, fitView, NO_INSETS, READABLE_ZOOM } from "./fit";
+import { bestFit, FIT_GAP, FIT_PADDING, fitArea, fitAreas, fitView, NO_INSETS, READABLE_ZOOM } from "./fit";
 
 describe("arriving at a frame", () => {
   const wideFrame = { x: 100, y: 200, w: 1800, h: 300 };
@@ -74,5 +74,35 @@ describe("fitView for content too large for the minimum zoom", () => {
     expect(view.zoom).toBe(0.1);
     expect(view.x).toBeCloseTo(60 + 700 * 0.1);
     expect(view.y).toBeCloseTo(60 + 300 - 0 * 0.1);
+  });
+});
+
+describe("fitting beside open panels", () => {
+  const edges = { ...NO_INSETS, left: 70, bottom: 64 };
+  const small = { w: 272, h: 96 };
+  const tall = { w: 272, h: 700 };
+  const wide = { x: 0, y: 0, w: 2000, h: 600 };
+
+  it("goes below a small panel in the corner, so a wide board keeps the width", () => {
+    const view = bestFit(wide, fitAreas(1280, 750, edges, { side: 0, corner: small }), 0.1, 1.5)!;
+    expect(view.zoom).toBeCloseTo((1280 - (70 + FIT_GAP) - FIT_PADDING) / wide.w);
+    expect(view.y).toBeGreaterThanOrEqual(small.h + FIT_GAP);
+  });
+
+  it("goes beside a tall one", () => {
+    const view = bestFit(wide, fitAreas(1280, 750, edges, { side: 0, corner: tall }), 0.1, 1.5)!;
+    expect(view.x + wide.w * view.zoom).toBeLessThanOrEqual(1280 - tall.w - FIT_GAP + 0.01);
+  });
+
+  it("stays clear of the column on the right in either case", () => {
+    for (const area of fitAreas(1280, 750, edges, { side: 292, corner: { w: 564, h: 96 } })) expect(area.x + area.w).toBeLessThanOrEqual(1280 - 292 - FIT_GAP);
+  });
+
+  it("does not go beside panels that leave too little width", () => {
+    expect(fitAreas(800, 750, edges, { side: 292, corner: { w: 564, h: 96 } })).toHaveLength(1);
+  });
+
+  it("finds no view where nothing is free", () => {
+    expect(bestFit(wide, [{ x: 0, y: 0, w: 100, h: 0 }], 0.1, 1)).toBeUndefined();
   });
 });

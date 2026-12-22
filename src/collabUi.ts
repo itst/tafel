@@ -361,7 +361,7 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
     try {
       await workspace.join(pendingJoin, field(joinForm, "password").value);
       const start = arrivalFrame();
-      if (start) controller.viewport.goToFrame(start, 0, READABLE_ZOOM);
+      if (start) controller.viewport.goToFrame(start, READABLE_ZOOM);
       else controller.viewport.fitToContent();
       joinDialog.close("joined");
     } catch (error) {

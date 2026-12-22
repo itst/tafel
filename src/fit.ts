@@ -5,6 +5,14 @@ export type Insets = { top: number; right: number; bottom: number; left: number 
 
 export const NO_INSETS: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
 
+/**
+ * What the open side panels cover, in screen px: `side`, a column along the right edge; and `corner`, a panel at the
+ * top that reaches `w` from the right edge and `h` from the top.
+ */
+export type Panels = { side: number; corner?: { w: number; h: number } };
+
+export const NO_PANELS: Panels = { side: 0 };
+
 /** Screen px kept free between a fitted box and an uncovered canvas edge. */
 export const FIT_PADDING = 60;
 /** Screen px kept free between a fitted box and a control covering an edge. */
@@ -24,6 +32,20 @@ export function fitArea(width: number, height: number, covered: Insets, panel = 
   const x = margin(covered.left);
   const y = margin(covered.top);
   return { x, y, w: width - x - margin(right), h: height - y - margin(covered.bottom) };
+}
+
+/** The areas (see `fitArea`) clear of `panels`: below the panel in the corner, or beside it where that leaves enough width. */
+export function fitAreas(width: number, height: number, covered: Insets, { side, corner }: Panels): Box[] {
+  if (!corner) return [fitArea(width, height, covered, side)];
+  const below = fitArea(width, height, { ...covered, top: Math.max(covered.top, corner.h) }, side);
+  if (width - covered.left - corner.w < MIN_FIT_WIDTH) return [below];
+  return [below, fitArea(width, height, covered, corner.w)];
+}
+
+/** Of the views fitting `box` into each of `areas` (see `fitView`), the one that shows it largest, else in the most space. */
+export function bestFit(box: Box, areas: Box[], minZoom: number, maxZoom: number): View | undefined {
+  const fits = areas.filter((area) => area.w > 0 && area.h > 0).map((area) => ({ view: fitView(box, area, minZoom, maxZoom), size: area.w * area.h }));
+  return fits.sort((a, b) => b.view.zoom - a.view.zoom || b.size - a.size)[0]?.view;
 }
 
 /**

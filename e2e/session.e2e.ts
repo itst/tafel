@@ -632,6 +632,80 @@ people("the side panels leave the bar of a selected note usable", async ({ sessi
   await allPressable(bar);
 });
 
+/** The frames on the board, or only the one with `id`, that an open side panel covers in part or that are not wholly on screen. */
+const coveredFrames = (page: Page, id?: string | null): Promise<string[]> =>
+  page.evaluate((only) => {
+    const panels = [...document.querySelectorAll("#frames-panel:not([hidden]), #voting-panel:not([hidden])")].map((panel) => panel.getBoundingClientRect());
+    return [...document.querySelectorAll<SVGElement>(".item.frame")]
+      .filter((frame) => !only || frame.dataset.id === only)
+      .filter((frame) => {
+        const box = frame.getBoundingClientRect();
+        const under = panels.some((panel) => box.right > panel.left && box.left < panel.right && box.bottom > panel.top && box.top < panel.bottom);
+        return under || box.left < 0 || box.top < 0 || box.right > innerWidth || box.bottom > innerHeight;
+      })
+      .map((frame) => frame.dataset.id!);
+  }, id);
+
+people("Fit and every move to a frame keep clear of the open side panels", async ({ session: { host, guest } }) => {
+  await guest.setViewportSize({ width: 1180, height: 820 });
+  for (const page of [host, guest]) {
+    await page.locator("#frames-toggle").click();
+    await expect(page.locator("#frames-panel")).toBeVisible();
+  }
+  const fit = host.locator('[data-action="fit"]');
+  await fit.click();
+  await expect.poll(() => coveredFrames(host)).toEqual([]);
+  await moderate(host);
+  await expect(host.locator("#voting-panel")).toBeVisible();
+  await fit.click();
+  await expect.poll(() => coveredFrames(host)).toEqual([]);
+
+  const entry = host.locator("#frames-list button[data-id]").nth(2);
+  const id = await entry.getAttribute("data-id");
+  await entry.click();
+  await expect.poll(() => coveredFrames(host, id)).toEqual([]);
+  await expect(entry).toHaveAttribute("aria-current", "location");
+
+  await host.locator("#frames-bring button").click();
+  await expect(guest.locator("#toast")).toHaveText("Fay brought everyone here");
+  await expect.poll(() => coveredFrames(guest, id)).toEqual([]);
+
+  const other = await host.locator("#frames-list button[data-id]").nth(5).getAttribute("data-id");
+  await host.locator("#timer-start").click();
+  const timer = host.locator("#timer-dialog");
+  await timer.locator('[name="private"]').check();
+  await timer.locator('[name="frame"]').selectOption(other!);
+  await timer.locator('button[value="start"]').click();
+  await expect(guest.locator("#writing")).toBeVisible();
+  await expect.poll(() => coveredFrames(guest, other)).toEqual([]);
+  await host.locator("#writing-end").click();
+
+  await copyStep(host);
+  await expect.poll(() => coveredFrames(host, other)).toEqual([]);
+
+  await host.locator("#boards-button").click();
+  await host.locator('#boards-menu [data-action="new-board"]').click();
+  await host.locator("#template-list button").filter({ hasText: "Brainstorm" }).click();
+  await expect(host.locator("#new-dialog")).toBeHidden();
+  await expect(host.locator("#frames-list li")).toHaveCount(8);
+  await expect(host.locator("#voting-panel")).toBeHidden();
+  await expect.poll(() => coveredFrames(host)).toEqual([]);
+});
+
+people("joining a board leaves room for a Frames panel that was left open", async ({ pages: { host, guest } }) => {
+  const link = await share(host);
+  await guest.setViewportSize({ width: 900, height: 820 });
+  await visit(guest, addressOf(relay));
+  await guest.locator("#frames-toggle").click();
+  await expect(guest.locator("#frames-panel")).toBeVisible();
+  await guest.goto("about:blank");
+  await join(guest, link);
+  await expect(guest.locator("#frames-panel")).toBeVisible();
+  const current = guest.locator("#frames-list [aria-current]");
+  await expect(current).toHaveCount(1);
+  expect(await coveredFrames(guest, await current.getAttribute("data-id"))).toEqual([]);
+});
+
 people("a participant learns that the moderator limited the tools", async ({ session: { host, guest } }) => {
   const hint = guest.locator("#tools-limited");
   await expect(hint).toBeHidden();

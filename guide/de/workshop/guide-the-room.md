@@ -12,7 +12,7 @@ Während du moderierst, kannst du die Gruppe über das Menü **Anleiten** und da
 
 ## Startrahmen
 
-Wähle im Panel **Rahmen** neben einem Rahmen **Start**. Das Board öffnet sich dann dort für alle, die beitreten. Ein erneuter Klick hebt das auf. Ohne Startrahmen kommen die Leute beim ersten Rahmen des Boards an.
+Geh im Panel **Rahmen** zu einem Rahmen und wähle den Pfeil daneben. Das Board öffnet sich dann dort für alle, die beitreten, und der Pfeil bleibt als Markierung sichtbar. Ein erneuter Klick hebt das auf. Ohne Startrahmen kommen die Leute beim ersten Rahmen des Boards an.
 
 ## Alle hierher holen
 
@@ -20,7 +20,9 @@ Wähle im Panel **Rahmen** neben einem Rahmen **Start**. Das Board öffnet sich 
 
 ## Alle zu einem Rahmen holen
 
-Klicke oder tippe im Panel **Rahmen** auf einen Rahmen. Du springst dorthin und alle anderen einmal mit, wie bei **Alle hierher holen**. Willst du dir einen Rahmen ansehen, ohne die Gruppe mitzunehmen, bewege dich selbst dorthin oder schalte vorher **Moderieren** aus.
+Klicke oder tippe im Panel **Rahmen** auf einen Rahmen. Nur du springst dorthin, du kannst dich also umsehen, ohne jemanden mitzunehmen. Willst du die Gruppe dabeihaben, wähle unter der Liste **Alle hierher holen**: Alle anderen springen einmal zum hervorgehobenen Rahmen.
+
+Auf dem Smartphone bleibt die Liste offen, solange du moderierst, und schließt sich, sobald du alle geholt hast.
 
 ## Haftnotizen in den nächsten Schritt kopieren
 
@@ -40,9 +42,10 @@ Teilnehmende können die Originale entsperren, solange du **Layout sperren** nic
 
 ## Rahmen verbergen, bis sie dran sind
 
-Wähle im Panel **Rahmen** neben einem Rahmen **Verbergen**. Die Teilnehmenden sehen den Rahmen dann nur noch verdeckt. Was ganz darin liegt, sehen sie nicht, auch keine Pfeile dorthin. Sie können den Rahmen nicht auswählen und nichts darin hinzufügen, und auch ihre SVG-, PNG- und PDF-Exporte lassen ihn aus.
+Wähle im Panel **Rahmen** das Auge neben einem Rahmen. Die Teilnehmenden sehen den Rahmen dann nur noch verdeckt. Was ganz darin liegt, sehen sie nicht, auch keine Pfeile dorthin. Sie können den Rahmen nicht auswählen und nichts darin hinzufügen, und auch ihre SVG-, PNG- und PDF-Exporte lassen ihn aus.
 
-- **Zeigen** deckt den Rahmen auf, **Alle zeigen** alle verborgenen Rahmen.
+- Bei einem verborgenen Rahmen ist das Auge durchgestrichen. Wähle es noch einmal, um den Rahmen aufzudecken, oder **Alle zeigen** für alle verborgenen Rahmen.
+- Holst du alle zu einem Rahmen, der noch verborgen ist, erinnert dich eine Meldung daran.
 - Ein verborgener Rahmen bleibt verborgen, auch wenn alle gehen, bis jemand aus der Moderation ihn zeigt.
 - Bei verborgenen Elementen sehen Teilnehmende kein **+** zum Abstimmen.
 

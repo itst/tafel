@@ -1,4 +1,5 @@
 :root {
+  --frames-width: min(280px, calc(100vw - 400px));
   --ui-bg: #ffffff;
   --ui-border: #dfe3e8;
   --ui-text: #263238;
@@ -428,13 +429,13 @@ button.danger {
   }
 
   body:has(#frames-panel:not([hidden])) {
-    --side-panels: calc(252px + var(--safe-right));
+    --side-panels: calc(12px + var(--frames-width) + var(--safe-right));
   }
 }
 
 @media (min-width: 1010px) {
   body:has(#frames-panel:not([hidden])):has(#voting-panel:not([hidden])) {
-    --side-panels: calc(524px + var(--safe-right));
+    --side-panels: calc(284px + var(--frames-width) + var(--safe-right));
   }
 }
 
@@ -1099,7 +1100,7 @@ dialog select {
 }
 
 .frames-panel:not([hidden]) ~ .voting-panel {
-  right: calc(12px + 240px + 12px + var(--safe-right));
+  right: calc(12px + var(--frames-width) + 12px + var(--safe-right));
 }
 
 .voting-panel h2 {
@@ -1766,7 +1767,7 @@ kbd {
   top: calc(var(--topbar-height) + var(--session-height) + 12px);
   right: calc(12px + var(--safe-right));
   bottom: calc(64px + var(--safe-bottom));
-  width: 240px;
+  width: var(--frames-width);
   display: flex;
   flex-direction: column;
   background: var(--ui-bg);
@@ -1894,15 +1895,51 @@ kbd {
 
 #frames-list .frame-action {
   flex: none;
-  width: auto;
-  padding: 3px 6px;
-  font-size: 12px;
-  color: var(--ui-muted);
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  color: #87939b;
 }
 
-#frames-list .frame-action[aria-pressed="true"] {
+.frame-action svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#frames-list .frame-start [data-start],
+#frames-list .frame-hidden [data-hide] {
+  color: var(--ui-text);
+}
+
+#frames-list li:not(.frame-start) button:not([aria-current]) + [data-start] {
+  display: none;
+}
+
+#frames-list li:has(> button[aria-current]) {
+  border-radius: 6px;
   background: #e3ebff;
-  color: inherit;
+}
+
+#frames-bring {
+  flex: none;
+  margin-top: auto;
+  padding: 8px;
+  border-top: 1px solid var(--ui-border);
+}
+
+#frames-bring[hidden] {
+  display: none;
+}
+
+#frames-bring button {
+  width: 100%;
+  min-height: 38px;
   font-weight: 600;
 }
 
@@ -2116,6 +2153,15 @@ kbd {
 
   #frames-list .frame-handle {
     opacity: 1;
+  }
+
+  #frames-list .frame-action {
+    width: 44px;
+    height: 44px;
+  }
+
+  #frames-bring button {
+    min-height: 44px;
   }
 }
 
@@ -2437,6 +2483,20 @@ kbd {
     pointer-events: none;
   }
 
+  /* A moderator's list has more in each row, so it may cover the tools while it is open. */
+  .frames-panel.moderating {
+    width: min(280px, calc(100vw - 90px));
+  }
+
+  body:has(.frames-panel.moderating:not([hidden])) #toast {
+    bottom: calc(6px + var(--safe-bottom));
+  }
+
+  .frames-panel:has(#frames-bring:not([hidden]))::after {
+    bottom: 61px;
+    border-radius: 0;
+  }
+
   #frames-list,
   #voting-body {
     padding-bottom: 28px;
@@ -2565,6 +2625,13 @@ kbd {
 
   :is(.frames-panel, .voting-panel, .frames-panel:not([hidden]) ~ .voting-panel) {
     max-height: calc(100% - var(--panel-top) - 8px - var(--safe-bottom));
+  }
+
+  /* Messages go beside the list, whose button for bringing everyone they would cover. */
+  body:has(.frames-panel.moderating:not([hidden])) #toast {
+    left: calc(8px + var(--safe-left));
+    max-width: calc(100vw - 374px - var(--safe-left) - var(--safe-right));
+    transform: none;
   }
 
   body:has(:is(.frames-panel, .voting-panel):not([hidden])) .zoombar {

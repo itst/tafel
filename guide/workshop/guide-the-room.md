@@ -12,7 +12,7 @@ While you moderate, the **Guide** menu and the **Frames** panel let you lead the
 
 ## Start frame
 
-Choose **Start** next to a frame in the **Frames** panel. The board then opens there for everyone who joins. Click it again to clear it. Without a start frame, people arrive at the board's first frame.
+Go to a frame in the **Frames** panel and choose the arrow next to it. The board then opens there for everyone who joins, and the arrow stays visible as a mark. Click it again to clear it. Without a start frame, people arrive at the board's first frame.
 
 ## Bring everyone here
 
@@ -20,7 +20,9 @@ Choose **Start** next to a frame in the **Frames** panel. The board then opens t
 
 ## Bring everyone to a frame
 
-Click or tap a frame in the **Frames** panel. You go there, and so does everyone else, once, as with **Bring everyone here**. To look at a frame without taking the group along, move there yourself, or switch off **Moderate** first.
+Click or tap a frame in the **Frames** panel. Only you go there, so you can look around without moving anyone. To take the group along, choose **Bring everyone here** below the list: everyone else goes to the highlighted frame, once.
+
+On a phone, the list stays open while you moderate, and closes once you have brought everyone.
 
 ## Copy stickies to next step
 
@@ -40,9 +42,10 @@ Participants can unlock the originals unless you switch on **Lock layout**.
 
 ## Hide frames until their turn
 
-Choose **Hide** next to a frame in the **Frames** panel. Participants then see the frame covered, and nothing that lies fully inside it, including arrows to those items. They cannot select the frame or add anything inside it, and their SVG, PNG and PDF exports leave it out too.
+Choose the eye next to a frame in the **Frames** panel. Participants then see the frame covered, and nothing that lies fully inside it, including arrows to those items. They cannot select the frame or add anything inside it, and their SVG, PNG and PDF exports leave it out too.
 
-- **Show** reveals the frame, **Show all** reveals every hidden frame.
+- The eye of a hidden frame is crossed out. Choose it again to reveal the frame, or **Show all** to reveal every hidden frame.
+- If you bring everyone to a frame that is still hidden, a message reminds you.
 - A hidden frame stays hidden when everybody leaves, until a moderator shows it.
 - Participants get no vote buttons on hidden items.
 

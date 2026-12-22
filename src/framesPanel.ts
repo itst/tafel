@@ -5,13 +5,19 @@ import { isTypingTarget } from "./keys";
 import { frameItems, frameOutline, moveFrame, sameFrames, type FrameEntry } from "./frameIndex";
 import { frameHandle, setupFrameOrder } from "./frameOrder";
 import { frameBox, type FrameItem } from "./model";
+import { svgElement } from "./render";
 import { startFrame } from "./session";
 import type { SidePanels } from "./sidePanels";
 import type { Workspace } from "./workspace";
 import { t } from "./i18n";
 
 const OPEN_KEY = "tafel:frames-panel";
+const TOLD_KEY = "tafel:frames-moved-alone";
 const PANEL_MARGIN = 12;
+
+const EYE = "M2.5 10S5.2 5 10 5s7.5 5 7.5 5-2.7 5-7.5 5-7.5-5-7.5-5zM12.2 10a2.2 2.2 0 1 1-4.4 0 2.2 2.2 0 0 1 4.4 0z";
+const CLOSED_EYE = "M3 3l14 14M8.2 5.2A7.6 7.6 0 0 1 17.5 10a11 11 0 0 1-2 2.6M5.2 7A11 11 0 0 0 2.5 10a7.8 7.8 0 0 0 10 4.3";
+const ARRIVAL = "M3 10h9M9 6.5l3.5 3.5L9 13.5M16 4v12";
 
 const entryKey = (entries: FrameEntry[]): string =>
   JSON.stringify(entries.map(({ id, title, color, depth }) => [id, title, color, depth]));
@@ -21,10 +27,11 @@ const readOpen = (): boolean => read(OPEN_KEY) === "open";
 const writeOpen = (open: boolean): void => write(OPEN_KEY, open ? "open" : undefined);
 
 /**
- * The Frames panel: the open board's frames as a table of contents, with jump-to and "you are here". While moderating
- * a shared board, jumping to a frame brings everyone else there too, and each frame can be made the one the board
- * opens on for people who join. In a small window it covers most of the board, so `sidePanels` opens it there, and
- * going to a frame closes it.
+ * The Frames panel: the open board's frames as a table of contents, with jump-to and "you are here". Going to a frame
+ * moves only this person. While moderating a shared board, one button below the list brings everyone else along, an eye
+ * beside each frame hides it, and the frame people arrive at is marked; the styles offer that mark on the current frame
+ * too, to move it there. In a small window the panel covers most of the board, so `sidePanels` opens it there, and
+ * going to a frame closes it, or for a moderator, bringing everyone there.
  */
 export function setupFramesPanel(workspace: Workspace, controller: Controller, sidePanels: SidePanels): void {
   const { store } = workspace;
@@ -33,6 +40,8 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller, s
   const empty = $<HTMLElement>(".frames-empty");
   const toggle = $<HTMLButtonElement>("#frames-toggle");
   const showAll = $<HTMLButtonElement>("#frames-show-all");
+  const bring = $<HTMLElement>("#frames-bring");
+  const bringButton = $<HTMLButtonElement>("#frames-bring button");
   let frames: FrameItem[] = [];
   let entries: FrameEntry[] = [];
   let shownKey: string | undefined;
@@ -51,29 +60,29 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller, s
   const hiddenIds = (): string[] => [...store.hiddenFrames].sort();
   const sessionKey = (): string => JSON.stringify([moderating(), sortable(), startId(), hiddenIds()]);
 
-  const hideButton = (entry: FrameEntry): HTMLButtonElement => {
+  /** An icon button beside a frame, whose label says what it does. */
+  const iconButton = (name: "start" | "hide", entry: FrameEntry, label: string, path: string): HTMLButtonElement => {
     const button = document.createElement("button");
-    const isHidden = store.hiddenFrames.has(entry.id);
     button.type = "button";
     button.className = "frame-action";
-    button.dataset.hide = entry.id;
-    button.textContent = isHidden ? t("Show") : t("Hide");
-    button.title = isHidden ? t("Show this frame and what is in it to participants") : t("Hide what is in this frame from participants until you show it");
-    button.setAttribute("aria-pressed", String(isHidden));
+    button.dataset[name] = entry.id;
+    button.title = label;
+    button.setAttribute("aria-label", label);
+    const icon = svgElement("svg", { viewBox: "0 0 20 20", "aria-hidden": "true" });
+    icon.append(svgElement("path", { d: path }));
+    button.append(icon);
     return button;
   };
 
-  const startButton = (entry: FrameEntry): HTMLButtonElement => {
-    const button = document.createElement("button");
-    const isStart = entry.id === startId();
-    button.type = "button";
-    button.className = "frame-action";
-    button.dataset.start = entry.id;
-    button.textContent = t("Start");
-    button.title = isStart ? t("People who join open the board here. Click to clear.") : t("Open the board here for people who join");
-    button.setAttribute("aria-pressed", String(isStart));
-    return button;
-  };
+  const hideButton = (entry: FrameEntry): HTMLButtonElement =>
+    store.hiddenFrames.has(entry.id)
+      ? iconButton("hide", entry, t("Show “{title}” to participants", entry), CLOSED_EYE)
+      : iconButton("hide", entry, t("Hide what is in “{title}” from participants until you show it", entry), EYE);
+
+  const startButton = (entry: FrameEntry): HTMLButtonElement =>
+    entry.id === startId()
+      ? iconButton("start", entry, t("People who join arrive at “{title}”. Click to clear.", entry), ARRIVAL)
+      : iconButton("start", entry, t("Let people who join arrive at “{title}”", entry), ARRIVAL);
 
   const entryButton = (entry: FrameEntry): HTMLLIElement => {
     const li = document.createElement("li");
@@ -81,7 +90,7 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller, s
     const button = document.createElement("button");
     button.type = "button";
     button.dataset.id = entry.id;
-    button.title = moderating() ? t("Bring everyone to “{title}”", { title: entry.title }) : entry.title;
+    button.title = entry.title;
     const swatch = document.createElement("span");
     swatch.className = "frame-swatch";
     swatch.style.background = entry.color;
@@ -94,9 +103,10 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller, s
     li.append(button);
     if (store.hiddenFrames.has(entry.id)) {
       li.classList.add("frame-hidden");
-      title.textContent = t("{title} (hidden)", { title: entry.title });
+      if (!moderating()) title.textContent = t("{title} (hidden)", { title: entry.title });
     }
-    if (moderating()) li.append(hideButton(entry), startButton(entry));
+    if (entry.id === startId()) li.classList.add("frame-start");
+    if (moderating()) li.append(startButton(entry), hideButton(entry));
     return li;
   };
 
@@ -112,14 +122,14 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller, s
     shownKey = key;
     shownSession = session;
     currentId = undefined;
-    const focusedId = list.contains(document.activeElement)
-      ? (document.activeElement as HTMLElement).dataset.id
-      : undefined;
+    const focused = list.contains(document.activeElement) ? Object.entries((document.activeElement as HTMLElement).dataset)[0] : undefined;
     list.classList.toggle("sortable", sortable());
     list.replaceChildren(...entries.map(entryButton));
-    if (focusedId) list.querySelector<HTMLButtonElement>(`button[data-id="${CSS.escape(focusedId)}"]`)?.focus();
+    if (focused) list.querySelector<HTMLButtonElement>(`button[data-${focused[0]}="${CSS.escape(focused[1]!)}"]`)?.focus();
     empty.hidden = entries.length > 0;
     showAll.hidden = !moderating() || store.hiddenFrames.size === 0;
+    bring.hidden = !moderating() || entries.length === 0;
+    panel.classList.toggle("moderating", moderating());
   };
 
   const renderCurrent = (): void => {
@@ -127,7 +137,9 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller, s
     if (id === currentId) return;
     currentId = id;
     const follow = !userIsInList();
-    for (const button of list.querySelectorAll<HTMLButtonElement>("button")) {
+    const current = entries.find((entry) => entry.id === id);
+    bringButton.title = current ? t("Bring everyone to “{title}”", { title: current.title }) : t("Bring everyone to what you see now");
+    for (const button of list.querySelectorAll<HTMLButtonElement>("button[data-id]")) {
       if (button.dataset.id === id) {
         button.setAttribute("aria-current", "location");
         if (follow) button.scrollIntoView({ block: "nearest" });
@@ -175,18 +187,53 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller, s
     done: update,
   });
 
+  const toggleStart = (id: string): void => {
+    const cleared = id === startId();
+    workspace.facilitation.settings.setStart(cleared ? undefined : id);
+    const title = entries.find((entry) => entry.id === id)?.title ?? "";
+    controller.notify(cleared ? t("People who join now arrive at the first frame") : t("People who join now arrive at “{title}”", { title }));
+  };
+
+  /** Tells a moderator once that going to a frame leaves the group where it is. */
+  const tellMovedAlone = (): void => {
+    if (read(TOLD_KEY)) return;
+    write(TOLD_KEY, "told");
+    controller.notify(t("Only you moved. “Bring everyone here” brings the group."));
+  };
+
+  /** Brings everyone to the frame this person is at, or to what they see when that is no frame. */
+  const bringEveryone = (): void => {
+    const { viewport } = controller;
+    const id = viewport.frameInView(inset());
+    const item = id ? store.find(id) : undefined;
+    if (item?.kind === "frame") {
+      const { title } = frameOutline([item])[0]!;
+      workspace.facilitation.gather(frameBox(item), true);
+      controller.notify(
+        store.hiddenFrames.has(item.id)
+          ? t("Everyone is at “{title}”, but it is still hidden from participants", { title })
+          : t("You brought everyone to “{title}”", { title }),
+      );
+    } else {
+      workspace.facilitation.gather(viewport.visibleWorldBox(inset()));
+      controller.notify(t("You brought everyone here"));
+    }
+    sidePanels.close();
+  };
+
   list.addEventListener("click", (e) => {
     const start = (e.target as Element).closest<HTMLButtonElement>("button[data-start]")?.dataset.start;
-    if (start) return workspace.facilitation.settings.setStart(start === startId() ? undefined : start);
+    if (start) return toggleStart(start);
     const hide = (e.target as Element).closest<HTMLButtonElement>("button[data-hide]")?.dataset.hide;
     if (hide) return workspace.facilitation.settings.setHidden(hide, !store.hiddenFrames.has(hide));
     const id = (e.target as Element).closest<HTMLButtonElement>("button[data-id]")?.dataset.id;
     const item = id ? store.find(id) : undefined;
     if (item?.kind !== "frame") return;
     controller.viewport.goToFrame(item, inset());
-    if (moderating()) workspace.facilitation.gather(frameBox(item), true);
-    sidePanels.close();
+    if (moderating()) tellMovedAlone();
+    else sidePanels.close();
   });
+  bringButton.addEventListener("click", bringEveryone);
   showAll.addEventListener("click", () => workspace.facilitation.settings.showAll());
   toggle.addEventListener("click", toggleOpen);
   window.addEventListener("keydown", (e) => {

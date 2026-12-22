@@ -184,7 +184,7 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
   };
 
   const arrivalHint = $<HTMLElement>("#share-arrival");
-  /** The frame people see first when they join: the one a moderator chose with Start, else the board's first. */
+  /** The frame people see first when they join: the one a moderator chose in the Frames panel, else the board's first. */
   const arrivalFrame = (): FrameItem | undefined =>
     startFrame(workspace.store.items, workspace.facilitation.settings.settings.start) ?? firstFrame(workspace.store.items);
   const shareUnsaved = $<HTMLElement>("#share-unsaved");
@@ -207,7 +207,7 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
     for (const part of sharedPasswordParts) part.hidden = !password;
     for (const part of passwordSetParts) part.hidden = !!password;
     const frame = arrivalFrame();
-    setText(arrivalHint, frame ? t("People who join arrive at the frame “{frame}”. To choose another, moderate and press Start next to it in the Frames panel.", { frame: frameTitle(frame) }) : "");
+    setText(arrivalHint, frame ? t("People who join arrive at the frame “{frame}”. To choose another, moderate, go to it in the Frames panel and press the arrow next to it.", { frame: frameTitle(frame) }) : "");
     setHidden(arrivalHint, !frame);
   };
 

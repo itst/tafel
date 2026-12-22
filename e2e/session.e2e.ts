@@ -244,20 +244,25 @@ people("a note reaches the other page, and private writing stays private until i
   await expect(guest.locator("#writing")).toBeHidden();
 });
 
-people("a moderator's click in the Frames panel brings everyone to that frame, anyone else's click only themselves", async ({ session: { host, guest } }) => {
+people("going to a frame moves only the moderator, until they bring everyone there", async ({ session: { host, guest } }) => {
   await host.locator("#frames-toggle").click();
   const entries = host.locator("#frames-list button[data-id]");
+  const bring = host.locator("#frames-bring button");
+  const toast = host.locator("#toast");
   const id = await entries.last().getAttribute("data-id");
   const onGuest = guest.locator(`.item.frame[data-id="${id}"]`);
   await expect(onGuest).not.toBeInViewport();
+  await expect(bring).toBeHidden();
 
+  await moderate(host);
   await entries.last().click();
+  await expect(toast).toHaveText("Only you moved. “Bring everyone here” brings the group.");
   await host.waitForTimeout(1000);
   await expect(onGuest).not.toBeInViewport();
   await expect(guest.locator("#toast")).toBeHidden();
 
-  await moderate(host);
-  await entries.last().click();
+  await bring.click();
+  await expect(toast).toHaveText(/^You brought everyone to “.+”$/);
   await expect(guest.locator("#toast")).toHaveText("Fay brought everyone here");
   await expect(onGuest).toBeInViewport();
   await framesButton(guest).click();
@@ -265,6 +270,68 @@ people("a moderator's click in the Frames panel brings everyone to that frame, a
   const zoom = parseInt(await guest.locator("#zoom-label").innerText(), 10);
   expect(zoom).toBeGreaterThanOrEqual(50);
   expect(zoom).toBeLessThanOrEqual(100);
+
+  await expect(toast).toBeHidden({ timeout: 10_000 });
+  await entries.first().click();
+  await expect(host.locator("#frames-list [aria-current]")).not.toHaveAttribute("data-id", id!);
+  await expect(toast).toBeHidden();
+});
+
+people("a moderator hides frames and chooses where people arrive with the icons in the Frames panel", async ({ session: { host, guest } }) => {
+  await host.locator("#frames-toggle").click();
+  await framesButton(guest).click();
+  await expect(host.locator("#frames-list .frame-action")).toHaveCount(0);
+  await moderate(host);
+  const rows = host.locator("#frames-list > li");
+  const arrivals = host.locator("#frames-list [data-start]:visible");
+  const toast = host.locator("#toast");
+  const title = await rows.nth(1).locator(".frame-title").innerText();
+  await expect(host.locator("#frames-list [data-hide]:visible")).toHaveCount(await rows.count());
+  await expect(guest.locator("#frames-list .frame-action")).toHaveCount(0);
+
+  await rows.nth(1).locator("button[data-id]").click();
+  await rows.nth(1).locator("[data-start]").click();
+  await expect(arrivals).toHaveCount(1);
+  await expect(toast).toHaveText(`People who join now arrive at “${title}”`);
+  await rows.nth(0).locator("button[data-id]").click();
+  await expect(arrivals).toHaveCount(2);
+  await rows.nth(1).locator("[data-start]").click();
+  await expect(toast).toHaveText("People who join now arrive at the first frame");
+  await expect(arrivals).toHaveCount(1);
+
+  const eye = rows.nth(0).locator("[data-hide]");
+  await eye.focus();
+  await host.keyboard.press("Enter");
+  await expect(eye).toBeFocused();
+  await expect(eye).toHaveAttribute("aria-label", /^Show “.+” to participants$/);
+  await expect(guest.locator("#frames-list .frame-title").first()).toContainText("(hidden)");
+  await host.locator("#frames-bring button").click();
+  await expect(toast).toHaveText(/still hidden from participants$/);
+  await eye.click();
+  await expect(guest.locator("#frames-list .frame-title").first()).not.toContainText("(hidden)");
+});
+
+people("a moderator's phone keeps the list open until everyone is brought along", async ({ session: { guest } }) => {
+  await guest.locator("#session-button").tap();
+  await guest.locator("#moderation-menu-item").tap();
+  await guest.keyboard.press("Escape");
+  const panel = guest.locator("#frames-panel");
+  for (const code of ["en", "de"]) {
+    await reloadIn(guest, code);
+    for (const [width, height] of [[360, 640], [375, 812], [667, 375], [568, 264]] as const) {
+      await guest.setViewportSize({ width, height });
+      await test.step(`${code}, ${width} × ${height}`, async () => {
+        await framesButton(guest).tap();
+        await guest.locator("#frames-list button[data-id]").nth(1).tap();
+        await expect(panel).toBeVisible();
+        await allPressable(panel);
+        await allPressable(guest.locator(".panel-rail"));
+        for (const icon of await guest.locator("#frames-list .frame-action:visible").all()) expect((await icon.boundingBox())!.width).toBeGreaterThanOrEqual(44);
+        await guest.locator("#frames-bring button").tap();
+        await expect(panel).toBeHidden();
+      });
+    }
+  }
 });
 
 people("only moderators put the frames of a shared board in order, and everyone sees it", async ({ session: { host, guest } }) => {

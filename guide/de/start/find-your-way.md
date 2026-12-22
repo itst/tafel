@@ -56,7 +56,7 @@ In einem kleinen Fenster, etwa auf dem Smartphone, zeigt die Leiste nur **Farbe*
 - **Einpassen** zeigt alles, was auf dem Board ist.
 - **Rahmen** öffnet die Liste der Rahmen des Boards. Siehe [Rahmen](/de/build/frames).
 
-In einem kleinen Fenster ist **Rahmen** stattdessen eine Schaltfläche am rechten Rand. Während einer Sitzung liegt darunter die Schaltfläche für die **Abstimmung**. Es ist immer nur eine der beiden Listen offen, und wenn du einen Rahmen wählst, schließt sich die Liste.
+In einem kleinen Fenster ist **Rahmen** stattdessen eine Schaltfläche am rechten Rand. Während einer Sitzung liegt darunter die Schaltfläche für die **Abstimmung**. Es ist immer nur eine der beiden Listen offen, und wenn du einen Rahmen wählst, schließt sich die Liste, außer du moderierst.
 
 ## Hilfe in der App
 

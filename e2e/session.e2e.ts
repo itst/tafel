@@ -632,6 +632,26 @@ people("the side panels leave the bar of a selected note usable", async ({ sessi
   await allPressable(bar);
 });
 
+people("on a phone a shared board has a small Shared icon and room for its name", async ({ session: { host, guest } }) => {
+  const shared = guest.locator("#share-button");
+  for (const [code, name] of [["en", "Shared"], ["de", "Geteilt"]] as const) {
+    await reloadIn(guest, code);
+    for (const [width, height] of [[360, 640], [375, 812], [667, 375]] as const) {
+      await guest.setViewportSize({ width, height });
+      await expect(guest.getByRole("button", { name, exact: true })).toBeInViewport({ ratio: 1 });
+      await expect(guest.locator("#share-label")).toBeHidden();
+      expect((await shared.boundingBox())!.width).toBe(44);
+    }
+  }
+  await guest.setViewportSize(PHONE);
+  expect((await guest.locator("#board-title").boundingBox())!.width).toBeGreaterThan(64);
+  await expect(live(guest)).toBeInViewport({ ratio: 1 });
+  await shared.tap();
+  await expect(guest.locator('#share-dialog [data-step="link"]')).toBeVisible();
+  await expect(host.locator("#share-label")).toHaveText("Shared");
+  await expect(host.locator("#share-label")).toBeVisible();
+});
+
 /** The frames on the board, or only the one with `id`, that an open side panel covers in part or that are not wholly on screen. */
 const coveredFrames = (page: Page, id?: string | null): Promise<string[]> =>
   page.evaluate((only) => {

@@ -2,7 +2,7 @@
 
 To change the password, or to shut someone out:
 
-1. Click **Shared**. That is what the **Share** button says once a board is shared.
+1. Click **Shared**. That is what the **Share** button says once a board is shared. On a phone, it is a link icon.
 2. In the line **Password was set. In case you lost it, share again with a new password.**, choose **share again with a new password**. Right after sharing, the same is called **Share again with a new password…**.
 3. Keep the four words Tafel suggests, choose **New words**, or type a password of your own, and choose **Create link**.
 4. Copy the new password with **Copy password** before you close the dialog: Tafel shows it only then.

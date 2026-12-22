@@ -11,10 +11,10 @@ From left to right:
 - The **people** on the board, when it is shared.
 - **Moderate**, **Guide** and **Timer**, on shared boards. See [Guide the room](/workshop/guide-the-room).
 - **Share**, to work on the board together. See [Share and invite](/workshop/share).
-- **Undo** and **Redo**.
+- **Undo** and **Redo**. They are pale while there is nothing to undo or redo.
 - **?** opens **Keyboard shortcuts**, **What is Tafel?**, a short explanation of Tafel and the settings for your language, and **User guide**, which opens this guide in a new tab.
 
-On a phone, some of these become icons, and **Moderate**, the timer and **Guide** move into the moderation menu, the flag.
+On a phone, some of these become icons, such as a link for a board that is **Shared**, and **Moderate**, the timer and **Guide** move into the moderation menu, the flag.
 
 ## The tools on the left
 

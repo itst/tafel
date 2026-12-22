@@ -4,6 +4,7 @@ import { isTypingTarget, ZOOM_STEP } from "./keys";
 import { arrangeUnits, type ArrangeAction } from "./arrange";
 import { lockGroupState } from "./groups";
 import { type ColorTarget, optionsState, type OptionsState, sharedColors } from "./itemOptions";
+import { latestPerFrame } from "./frameBatch";
 import { whenChanged } from "./memo";
 import { setupShapePicker, setupShapeTool } from "./shapePicker";
 import { NO_PANELS, type Insets, type Panels } from "./fit";
@@ -215,6 +216,8 @@ function setupActions(workspace: Workspace, controller: Controller, renderer: Re
     button.addEventListener("click", () => void action());
   }
 
+  setupHistoryButtons(store);
+
   const toolButtons = document.querySelectorAll<HTMLButtonElement>("[data-tool]");
   for (const button of toolButtons) {
     button.addEventListener("click", () => controller.setTool(button.dataset.tool as Tool));
@@ -239,6 +242,24 @@ function setupActions(workspace: Workspace, controller: Controller, renderer: Re
   });
   const allowedKey = (): string => [...toolButtons].map((button) => Number(store.allowsTool(button.dataset.tool as Tool))).join("");
   store.subscribe(() => showAllowedTools(store.toolsLimited, allowedKey()));
+}
+
+/**
+ * Shows on the Undo and Redo buttons whether there is something to undo or redo. They stay pressable: a press while a
+ * label is being edited first commits it, and that is then undone. The undo stack changes just after the store tells of
+ * a change, so they follow in the next frame.
+ */
+function setupHistoryButtons(store: Store): void {
+  const mark = (action: "undo" | "redo", possible: boolean): void => {
+    for (const button of document.querySelectorAll(`[data-action="${action}"]`)) button.setAttribute("aria-disabled", String(!possible));
+  };
+  const show = whenChanged((canUndo: boolean, canRedo: boolean) => {
+    mark("undo", canUndo);
+    mark("redo", canRedo);
+  });
+  const update = latestPerFrame<void>(() => show(store.canUndo, store.canRedo));
+  store.subscribe(() => update.push());
+  update.push();
 }
 
 /** The Boards and Help menus: each opens on its button, moves with the arrow keys, closes on Escape, Tab, a choice or a press outside. */

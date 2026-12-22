@@ -11,10 +11,10 @@ Von links nach rechts:
 - Die **Leute** auf dem Board, wenn es geteilt ist.
 - **Moderieren**, **Anleiten** und **Timer** auf geteilten Boards. Siehe [Die Gruppe anleiten](/de/workshop/guide-the-room).
 - **Teilen**, um gemeinsam am Board zu arbeiten. Siehe [Teilen und einladen](/de/workshop/share).
-- **Rückgängig** und **Wiederholen**.
+- **Rückgängig** und **Wiederholen**. Sie sind blass, solange es nichts zurückzunehmen oder zu wiederholen gibt.
 - **?** öffnet die **Tastenkürzel**, **Was ist Tafel?**, eine kurze Erklärung von Tafel mit der Einstellung für die Sprache, und **Anleitung**, das diese Seiten in einem neuen Tab öffnet.
 
-Auf dem Smartphone werden manche davon zu Symbolen, und **Moderieren**, der Timer und **Anleiten** wandern ins Moderationsmenü (die Fahne).
+Auf dem Smartphone werden manche davon zu Symbolen, bei einem Board, das **Geteilt** ist, zum Beispiel zu einem Kettenglied, und **Moderieren**, der Timer und **Anleiten** wandern ins Moderationsmenü (die Fahne).
 
 ## Die Werkzeuge links
 

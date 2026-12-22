@@ -2,7 +2,7 @@
 
 So änderst du das Passwort oder schließt jemanden aus:
 
-1. Klicke auf **Geteilt**. So heißt die Schaltfläche **Teilen**, sobald ein Board geteilt ist.
+1. Klicke auf **Geteilt**. So heißt die Schaltfläche **Teilen**, sobald ein Board geteilt ist. Auf dem Smartphone ist sie ein Kettenglied.
 2. Wähle in der Zeile **Das Passwort wurde festgelegt. Falls du es verloren hast, teile mit neuem Passwort neu.** den Teil **teile mit neuem Passwort neu**. Direkt nach dem Teilen heißt dasselbe **Mit neuem Passwort neu teilen…**.
 3. Behalte die vier Wörter, die Tafel vorschlägt, wähle **Neue Wörter** oder gib ein eigenes Passwort ein, und wähle **Link erstellen**.
 4. Kopiere das neue Passwort mit **Passwort kopieren**, bevor du den Dialog schließt: Tafel zeigt es nur dann.

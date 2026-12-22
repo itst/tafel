@@ -61,6 +61,28 @@ test("draws with the pen", async ({ page }) => {
   await expect(page.locator(".item.ink .ink-line")).toHaveCount(1);
 });
 
+test("Undo and Redo show whether there is anything to undo or redo", async ({ page }) => {
+  const is = async (undo: boolean, redo: boolean): Promise<void> => {
+    await expect(action(page, "undo")).toHaveAttribute("aria-disabled", String(!undo));
+    await expect(action(page, "redo")).toHaveAttribute("aria-disabled", String(!redo));
+  };
+  await is(false, false);
+  await page.keyboard.press("n");
+  await page.mouse.click(500, 400);
+  await page.keyboard.type("Typed");
+  await action(page, "undo").click({ force: true });
+  await expect(page.getByText("Typed")).toHaveCount(0);
+  await expect(action(page, "redo")).toHaveAttribute("aria-disabled", "false");
+  await action(page, "redo").click();
+  await is(true, false);
+
+  await page.locator("#boards-button").click();
+  await page.locator('#boards-menu [data-action="new-board"]').click();
+  await page.locator('#new-dialog button[value="blank"]').click();
+  await expect(page.locator("#new-dialog")).toBeHidden();
+  await is(false, false);
+});
+
 test("deletes a selection, and takes it back and repeats it with the buttons and the shortcuts", async ({ page }) => {
   await selectTwoNotes(page);
   await action(page, "delete").click();

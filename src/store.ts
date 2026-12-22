@@ -268,6 +268,14 @@ export class Store {
     this.board.undoManager.stopCapturing();
   }
 
+  get canUndo(): boolean {
+    return this.board.undoManager.canUndo();
+  }
+
+  get canRedo(): boolean {
+    return this.board.undoManager.canRedo();
+  }
+
   /** Does nothing during a drag, whose next step would bring the undone position back. */
   undo(): void {
     if (this.drag) return;

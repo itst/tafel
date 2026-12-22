@@ -82,6 +82,7 @@ const boardFromHash = (): string | null => {
 /** Share and join dialogs, connection status, peer list, cursor broadcasting and `#board=` links. */
 export function setupCollaboration(workspace: Workspace, controller: Controller, renderer: Renderer): void {
   const shareButton = $<HTMLButtonElement>("#share-button");
+  const shareLabel = $<HTMLElement>("#share-label");
   const status = $<HTMLElement>("#sync-status");
   const peerList = $<HTMLElement>("#peers");
   const shareDialog = $<HTMLDialogElement>("#share-dialog");
@@ -416,7 +417,12 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
       status.title = STATUS_LABELS[current];
       status.dataset.status = current;
     }
-    shareButton.textContent = sharedAgainOnly(current) ? t("Share again") : workspace.current.keys ? t("Shared") : t("Share");
+    const again = sharedAgainOnly(current);
+    const shared = !again && workspace.current.keys !== undefined;
+    const label = again ? t("Share again") : shared ? t("Shared") : t("Share");
+    setText(shareLabel, label);
+    shareButton.setAttribute("aria-label", label);
+    shareButton.classList.toggle("shared", shared);
     renderNotice();
     if (!pendingJoin) syncHash();
   };

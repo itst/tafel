@@ -55,7 +55,7 @@ button {
 }
 
 @media (hover: hover) {
-  button:hover:where(:enabled) {
+  button:hover:where(:enabled:not([aria-disabled="true"])) {
     background: #eef1f4;
   }
 }
@@ -118,6 +118,10 @@ button.danger {
   min-width: 44px;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+#share-button .icon {
+  display: none;
 }
 
 #board-title {
@@ -2425,6 +2429,39 @@ kbd {
   .not-small,
   #frames-toggle {
     display: none;
+  }
+
+  /* Once shared, the button is an icon like its neighbors, which leaves the board's name more room. */
+  #share-button.shared {
+    flex: none;
+    width: 44px;
+    padding: 0;
+    background: none;
+    color: inherit;
+  }
+
+  #share-button.shared .icon {
+    display: inline;
+  }
+
+  #share-button.shared #share-label {
+    display: none;
+  }
+
+  /* The dot for the connection sits on the icon, as a badge. */
+  #sync-status:has(+ #share-button.shared) {
+    position: relative;
+    top: -10px;
+    left: 28px;
+    width: 0;
+    padding: 0;
+    margin-left: -6px;
+    font-size: 0;
+    pointer-events: none;
+  }
+
+  #sync-status:has(+ #share-button.shared)::before {
+    margin-right: 0;
   }
 
   .panel-rail {

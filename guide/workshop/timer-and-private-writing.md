@@ -6,7 +6,7 @@ Both need [moderation](./guide-the-room) switched on. On a phone, **Start timerâ
   <source src="/video/moderation-timer-voting.mp4" type="video/mp4">
 </video>
 
-*A moderator's screen next to a participant's: a timer, private writing, a round of dot voting and its result (1:22, with background music).*
+*A moderator's screen next to a participant's: a timer, private writing, a round of dot voting and its result (1:24, with background music).*
 
 ## The timer
 

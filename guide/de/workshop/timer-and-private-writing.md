@@ -6,7 +6,7 @@ Für beides musst du [moderieren](./guide-the-room). Auf dem Smartphone findest 
   <source src="/video/moderation-timer-voting.mp4" type="video/mp4">
 </video>
 
-*Der Bildschirm einer moderierenden Person neben dem einer teilnehmenden: ein Timer, privates Schreiben, eine Punktabstimmung und ihr Ergebnis (1:22, mit Hintergrundmusik, Oberfläche auf Englisch).*
+*Der Bildschirm einer moderierenden Person neben dem einer teilnehmenden: ein Timer, privates Schreiben, eine Punktabstimmung und ihr Ergebnis (1:24, mit Hintergrundmusik, Oberfläche auf Englisch).*
 
 ## Der Timer
 

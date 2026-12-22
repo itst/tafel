@@ -48,13 +48,15 @@ Select something and a bar appears at the top, with what that selection can do. 
 
 On touch screens, the bar also has **Edit**, **Select several** and **Copy**.
 
-In a small window, such as on a phone, the bar shows only the colors, **Edit** and **Delete**. **More** shows the rest.
+In a small window, such as on a phone, the bar shows only **Color**, **Edit** and **Delete**. **Color** opens the colors, and **More** shows the rest.
 
 ## Bottom right
 
 - **−**, the zoom level, and **+**. Click the zoom level to go back to 100%.
 - **Fit** shows everything on the board.
 - **Frames** opens the list of the board's frames. See [Frames](/build/frames).
+
+In a small window, **Frames** is a button on the right edge instead. During a session, the button for **Voting** is below it. One of the two lists is open at a time, and choosing a frame closes the list.
 
 ## Help in the app
 

@@ -24,7 +24,7 @@ A moderator can hide a frame until its turn comes. You see a covered area instea
 
 ## A timer is running
 
-Everyone on the board sees the same countdown. The last minute is highlighted, and you see a signal at zero. To hear a beep when the time is up, switch on **Sound** next to the timer; it is off by default and applies only to you.
+Everyone on the board sees the same countdown, on phones and tablets in a strip below the top bar. The last minute is highlighted, and you see a signal at zero. To hear a beep when the time is up, switch on **Sound** next to the timer; it is off by default and applies only to you.
 
 ## Private writing
 
@@ -40,6 +40,8 @@ Do not close the tab while private writing is on: your notes are only in your br
 
 When a vote starts, a **+** appears below the items you can vote on.
 
-- Click or tap **+** to give a vote. Click **−**, or Shift-click, to take one back.
+- Click or tap **+** to give a vote. Click or tap **−** to take one back; with a mouse, Shift-click does the same.
+- On a touch screen, an item you voted on shows how many votes you gave it. Tap that number to get **−** and **+** again.
+- On a phone, the strip below the top bar shows how many votes you have left. Tap it to open **Voting**.
 - How many votes you have, and whether you may give several to one item, is set by the moderator.
 - You see only your own votes until the moderator ends the round. Then every item shows its total, and a ranked list appears.

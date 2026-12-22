@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { resolve } from "node:path";
 import { startRelay, type Relay } from "../test/relay";
-import { addNote, addressOf, phone, reload, storedItems, visit } from "./board";
+import { addNote, addressOf, framesButton, phone, reload, storedItems, visit } from "./board";
 
 /** Putting frames in order in the Frames panel, on a board from the Brainstorm template. */
 let relay: Relay;
@@ -31,7 +31,7 @@ async function openBrainstorm(page: Page): Promise<void> {
   await page.locator("#template-list button").filter({ hasText: "Brainstorm" }).click();
   await expect(page.locator("#new-dialog")).toBeHidden();
   await page.keyboard.press("Escape");
-  if (await page.locator("#frames-panel").isHidden()) await page.locator("#frames-toggle").click();
+  if (await page.locator("#frames-panel").isHidden()) await framesButton(page).click();
   await expect(titles(page)).toHaveCount(ORDER.length);
 }
 
@@ -198,6 +198,7 @@ test("a finger sorts by the handle and scrolls elsewhere", async ({ browser, bro
   await openBrainstorm(page);
   await page.evaluate(() => localStorage.setItem("tafel:language", "de"));
   await reload(page);
+  await framesButton(page).tap();
   const finger = await context.newCDPSession(page);
   const move = async (from: { x: number; y: number }, to: { x: number; y: number }): Promise<void> => {
     const touch = (type: "touchStart" | "touchMove" | "touchEnd", at?: { x: number; y: number }) => finger.send("Input.dispatchTouchEvent", { type, touchPoints: at ? [at] : [] });

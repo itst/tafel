@@ -37,19 +37,24 @@
       <div id="board-title"></div>
       <div id="peers"></div>
       <span id="moderators" hidden><span class="moderators-full not-phone"></span><span class="moderators-short phone-only"></span></span>
-      <div id="writing" hidden>
-        <span id="writing-text"></span>
-        <button type="button" id="writing-end" hidden title="End private writing: everyone's notes appear for everyone">Show notes now</button>
-      </div>
-      <div id="timer" hidden>
-        <span id="timer-display" role="timer">0:00</span>
-        <span id="timer-controls" hidden>
-          <button type="button" data-timer="pause" aria-label="Pause" title="Pause the timer"><span class="not-phone">Pause</span><svg class="icon phone-only" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4v12M13 4v12" /></svg></button>
-          <button type="button" data-timer="resume" aria-label="Resume" title="Resume the timer"><span class="not-phone">Resume</span><svg class="icon phone-only" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4l10 6-10 6z" /></svg></button>
-          <button type="button" data-timer="add" aria-label="Add one minute" title="Add one minute"><span class="not-phone">+1 min</span><span class="phone-only">+1</span></button>
-          <button type="button" data-timer="stop" aria-label="Stop" title="Stop the timer for everyone"><span class="not-phone">Stop</span><svg class="icon phone-only" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5h10v10H5z" /></svg></button>
-        </span>
-        <label class="timer-sound" title="Beep when the timer ends"><input id="timer-sound" type="checkbox" aria-label="Sound" /><span class="not-phone">Sound</span><svg class="icon phone-only" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8h3l4-3v10l-4-3H3zM13 7a4 4 0 0 1 0 6" /></svg></label>
+      <div id="session-strip">
+        <div id="timer" hidden>
+          <span id="timer-display" role="timer">0:00</span>
+          <span id="timer-controls" hidden>
+            <button type="button" data-timer="pause" aria-label="Pause" title="Pause the timer"><span class="not-phone">Pause</span><svg class="icon phone-only" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4v12M13 4v12" /></svg></button>
+            <button type="button" data-timer="resume" aria-label="Resume" title="Resume the timer"><span class="not-phone">Resume</span><svg class="icon phone-only" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4l10 6-10 6z" /></svg></button>
+            <button type="button" data-timer="add" aria-label="Add one minute" title="Add one minute"><span class="not-phone">+1 min</span><span class="phone-only">+1</span></button>
+            <button type="button" data-timer="stop" aria-label="Stop" title="Stop the timer for everyone"><span class="not-phone">Stop</span><svg class="icon phone-only" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5h10v10H5z" /></svg></button>
+          </span>
+          <label class="timer-sound" title="Beep when the timer ends"><input id="timer-sound" type="checkbox" aria-label="Sound" /><span class="not-phone not-small">Sound</span><svg class="icon small-only" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8h3l4-3v10l-4-3H3zM13 7a4 4 0 0 1 0 6" /></svg></label>
+        </div>
+        <div id="writing" hidden>
+          <svg class="icon strip-only" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 9h10v8H5zM7 9V6.5a3 3 0 0 1 6 0V9" /></svg>
+          <span id="writing-text" class="not-small"></span>
+          <span id="writing-short" class="small-only"></span>
+          <button type="button" id="writing-end" hidden title="End private writing: everyone's notes appear for everyone">Show notes now</button>
+        </div>
+        <button type="button" id="votes-left" hidden aria-expanded="false" aria-controls="voting-panel"><span id="votes-dots" aria-hidden="true"></span><span id="votes-left-text"></span></button>
       </div>
       <button id="timer-start" class="not-phone" hidden title="Start a timer everyone sees">Timer</button>
       <div class="menu" id="guide" hidden>
@@ -134,6 +139,7 @@
     </nav>
 
     <div class="contextbar" hidden>
+      <button type="button" id="bar-color" class="small-only" title="Color" aria-label="Color" aria-expanded="false" hidden><span id="bar-color-dot" aria-hidden="true"></span><span id="bar-color-name">Color</span></button>
       <div class="swatches" data-target="fill"></div>
       <div class="swatches" data-target="stroke"></div>
       <div class="font-size">
@@ -252,26 +258,36 @@
     <main id="stage"></main>
 
     <aside id="frames-panel" class="frames-panel" aria-labelledby="frames-heading" hidden>
-      <h2 id="frames-heading">Frames <button type="button" id="frames-show-all" hidden title="Show every hidden frame to participants">Show all</button></h2>
+      <h2 id="frames-heading">Frames <button type="button" id="frames-show-all" hidden title="Show every hidden frame to participants">Show all</button><button type="button" class="small-only" data-close-panel aria-label="Close" title="Close"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" /></svg></button></h2>
       <p class="frames-empty">No frames yet. Pick the frame tool (F) and drag on the board to add one.</p>
       <ol id="frames-list"></ol>
     </aside>
 
     <aside id="voting-panel" class="voting-panel" aria-labelledby="voting-heading" hidden>
       <h2>
-        <button type="button" id="voting-heading" aria-expanded="true" aria-controls="voting-body" title="Show or hide voting">Voting</button>
+        <button type="button" id="voting-heading" aria-expanded="true" aria-controls="voting-body" title="Show or hide voting">Voting</button><button type="button" class="small-only" data-close-panel aria-label="Close" title="Close"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" /></svg></button>
       </h2>
       <div id="voting-body">
         <section id="voting-round" hidden>
           <p id="voting-used"></p>
           <p id="voting-progress" hidden></p>
-          <p class="hint">Use + below an element to vote, − (or Shift-click on +) to take a vote back.</p>
+          <p class="hint touch-only">Tap + below an element to vote, and − to take a vote back.</p>
+          <p class="hint not-touch">Use + below an element to vote, − (or Shift-click on +) to take a vote back.</p>
           <button type="button" id="voting-end" class="primary" hidden>End voting</button>
         </section>
         <button type="button" id="voting-start" class="primary" hidden>Start voting…</button>
         <ol id="voting-results"></ol>
       </div>
     </aside>
+
+    <nav class="panel-rail" aria-label="Panels">
+      <button type="button" data-panel="frames" title="Frames (Shift F)" aria-label="Frames" aria-expanded="false" aria-controls="frames-panel">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5h1M8 5h8M4 10h1M8 10h8M4 15h1M8 15h8" /></svg>
+      </button>
+      <button type="button" data-panel="voting" title="Voting" aria-label="Voting" aria-expanded="false" aria-controls="voting-panel" hidden>
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM7 10l2.2 2.2L13.2 8" /></svg>
+      </button>
+    </nav>
 
     <div class="zoombar">
       <button data-action="zoom-out" title="Zoom out (Ctrl/⌘ -)">−</button>

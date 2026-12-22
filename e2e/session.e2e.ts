@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { resolve } from "node:path";
 import { startRelay, type Relay } from "../test/relay";
-import { addressOf, allPressable, copiedText, phone, reload, storedItems, visit } from "./board";
+import { addressOf, allPressable, framesButton, copiedText, phone, reload, storedItems, visit } from "./board";
 
 const ADMIN_TOKEN = "an-admin-token-for-the-browser-test";
 const PASSWORD = "a workshop password";
@@ -229,7 +229,8 @@ people("a note reaches the other page, and private writing stays private until i
   await timer.locator('[name="frame"]').selectOption("");
   await timer.locator('button[value="start"]').click();
 
-  await expect(guest.locator("#writing")).toContainText("stay private");
+  await expect(guest.locator("#writing-short")).toHaveText("Only you see your notes");
+  await expect(guest.locator("#writing-short")).toBeVisible();
   await expect(guest.locator("#writing")).toBeInViewport({ ratio: 1 });
   for (const control of ["#share-button", "#boards-button", "#help-button"]) await expect(guest.locator(control)).toBeInViewport({ ratio: 1 });
 
@@ -259,7 +260,7 @@ people("a moderator's click in the Frames panel brings everyone to that frame, a
   await entries.last().click();
   await expect(guest.locator("#toast")).toHaveText("Fay brought everyone here");
   await expect(onGuest).toBeInViewport();
-  await guest.locator("#frames-toggle").click();
+  await framesButton(guest).click();
   for (const page of [host, guest]) await expect(page.locator("#frames-list [aria-current]")).toHaveAttribute("data-id", id!);
   const zoom = parseInt(await guest.locator("#zoom-label").innerText(), 10);
   expect(zoom).toBeGreaterThanOrEqual(50);
@@ -268,7 +269,7 @@ people("a moderator's click in the Frames panel brings everyone to that frame, a
 
 people("only moderators put the frames of a shared board in order, and everyone sees it", async ({ session: { host, guest } }) => {
   const titles = (page: Page): Locator => page.locator("#frames-list .frame-title");
-  for (const page of [host, guest]) await page.locator("#frames-toggle").click();
+  for (const page of [host, guest]) await framesButton(page).click();
   const before = await titles(host).allInnerTexts();
   for (const page of [host, guest]) {
     await expect(page.locator(".frame-handle")).toHaveCount(0);
@@ -300,9 +301,9 @@ people("someone else's changes do not disturb a drag in the Frames panel", async
   await host.mouse.move(handle.x + handle.width / 2, target.y + 3, { steps: 6 });
 
   const id = await rows.nth(2).locator("button[data-id]").getAttribute("data-id");
-  await guest.locator("#frames-toggle").click();
+  await framesButton(guest).click();
   await guest.locator(`#frames-list button[data-id="${id}"]`).click();
-  await guest.locator("#frames-toggle").click();
+  await expect(guest.locator("#frames-panel")).toBeHidden();
   const title = (await guest.locator(`.item.frame[data-id="${id}"] .label`).first().boundingBox())!;
   await guest.touchscreen.tap(title.x + 20, title.y + title.height / 2);
   await guest.keyboard.press("Delete");
@@ -343,9 +344,9 @@ const notes = (page: Page, text: string): Locator => page.locator(".item.sticky"
 
 /** Goes to the frame `title` in the Frames panel and closes the panel again. */
 async function goTo(page: Page, title: string): Promise<void> {
-  await page.locator("#frames-toggle").click();
+  await framesButton(page).click();
   await page.locator("#frames-list button[data-id]", { hasText: title }).click();
-  await page.locator("#frames-toggle").click();
+  if (await page.locator("#frames-panel").isVisible()) await framesButton(page).click();
   await expect(page.locator("#frames-panel")).toBeHidden();
 }
 
@@ -596,4 +597,129 @@ test("the Boards menu stays within a small phone with many boards", async ({ bro
   await page.locator('#boards-menu [data-action="new-board"]').scrollIntoViewIfNeeded();
   await expect(page.locator('#boards-menu [data-action="new-board"]')).toBeInViewport({ ratio: 1 });
   await context.close();
+});
+
+/** Starts a timer with private writing on the whole board, as the moderator. */
+async function startPrivateWriting(host: Page): Promise<void> {
+  await moderate(host);
+  await host.locator("#timer-start").click();
+  const timer = host.locator("#timer-dialog");
+  await timer.locator('[name="private"]').check();
+  await timer.locator('[name="frame"]').selectOption("");
+  await timer.locator('button[value="start"]').click();
+}
+
+async function startVoting(host: Page, votes: number): Promise<void> {
+  await moderate(host);
+  await host.locator("#voting-start").click();
+  const dialog = host.locator("#vote-dialog");
+  await dialog.locator('[name="scope"]').selectOption("");
+  await dialog.locator('[name="votes"]').fill(String(votes));
+  await dialog.locator('button[value="start"]').click();
+}
+
+const PHONES = [[360, 640], [375, 667], [375, 812]] as const;
+const SIDEWAYS = [[667, 375], [734, 331], [568, 264]] as const;
+const TABLETS = [[820, 1180], [1180, 820]] as const;
+
+for (const language of ["en", "de"]) {
+  for (const [device, sizes] of [["phones", PHONES], ["phones held sideways", SIDEWAYS], ["tablets", TABLETS]] as const) {
+    people(`private writing and the timer cover no control of a selected note on ${device}, in ${language}`, async ({ session: { host, guest } }) => {
+      await startPrivateWriting(host);
+      await expect(guest.locator("#writing")).toBeVisible();
+      await reloadIn(guest, language);
+      await expect(guest.locator("#writing")).toBeVisible();
+      for (const [width, height] of sizes) {
+        await guest.setViewportSize({ width, height });
+        await test.step(`${width} × ${height}`, async () => {
+          await addNote(guest, { x: width / 2, y: height * 0.6 }, "A note");
+          const bar = guest.locator(".contextbar");
+          await expect(bar).toBeVisible();
+          await allPressable(bar);
+          await allPressable(guest.locator(".toolbar"));
+          await allPressable(guest.locator(".zoombar"));
+          await expect(guest.locator("#session-strip")).toBeInViewport({ ratio: 1 });
+          if (Math.min(width, height) < 500) expect((await bar.boundingBox())!.height, "one row").toBeLessThanOrEqual(62);
+          if (await guest.locator("#bar-color").isVisible()) {
+            await guest.locator("#bar-color").tap();
+            await allPressable(bar.locator(".swatches").first());
+            await guest.locator("#bar-color").tap();
+          }
+          await guest.locator('.contextbar [data-action="delete"]').tap();
+          await expect(bar).toBeHidden();
+        });
+      }
+    });
+  }
+}
+
+people("a finger votes with large buttons, one item's − and + at a time", async ({ session: { host, guest } }) => {
+  await addNote(guest, { x: 200, y: 330 }, "Pairing");
+  await addNote(guest, { x: 200, y: 560 }, "Demos");
+  await expect(host.getByText("Demos")).toBeAttached();
+  await startVoting(host, 2);
+  const left = guest.locator("#votes-left-text");
+  await expect(left).toHaveText("2 votes left");
+  await expect(guest.locator("#votes-dots .used")).toHaveCount(0);
+
+  const idOf = (text: string): Promise<string | null> => guest.locator(".item.sticky", { hasText: text }).getAttribute("data-id");
+  const [pairing, demos] = [await idOf("Pairing"), await idOf("Demos")];
+  const part = (id: string | null, name: "add" | "remove" | "open"): Locator => guest.locator(`[data-vote-${name}="${id}"]`);
+  const size = (await part(pairing, "add").boundingBox())!;
+  expect(Math.min(size.width, size.height)).toBeGreaterThanOrEqual(44);
+
+  await part(pairing, "add").tap();
+  await expect(left).toHaveText("1 vote left");
+  await expect(part(pairing, "remove")).toBeVisible();
+  await part(demos, "add").tap();
+  await expect(left).toHaveText("All votes used");
+  await expect(guest.locator("#votes-dots .used")).toHaveCount(2);
+  await expect(part(pairing, "remove")).toHaveCount(0);
+  await expect(part(pairing, "open")).toHaveText("1");
+  await expect(guest.locator(".vote-remove")).toHaveCount(1);
+
+  await part(pairing, "open").tap();
+  await expect(left).toHaveText("All votes used");
+  await part(pairing, "remove").tap();
+  await expect(left).toHaveText("1 vote left");
+  await expect(part(pairing, "add")).toBeVisible();
+
+  await left.tap();
+  await expect(guest.locator("#voting-panel")).toBeVisible();
+  await expect(guest.locator("#voting-used")).toHaveText("1 of 2 votes used");
+  await expect(guest.locator("#voting-round .hint:visible")).toHaveText("Tap + below an element to vote, and − to take a vote back.");
+  await expect(host.locator("#voting-round .hint:visible")).toContainText("Shift-click");
+});
+
+people("a phone shows one side panel at a time, beside the tools, and scrolls it to its end", async ({ session: { host, guest } }) => {
+  await startVoting(host, 3);
+  const [frames, voting] = [guest.locator("#frames-panel"), guest.locator("#voting-panel")];
+  const button = (panel: string): Locator => guest.locator(`.panel-rail [data-panel="${panel}"]`);
+  await expect(button("voting")).toBeVisible();
+  await expect(voting).toBeHidden();
+  for (const [width, height] of [[360, 640], [375, 812], [667, 375], [568, 264]] as const) {
+    await guest.setViewportSize({ width, height });
+    await test.step(`${width} × ${height}`, async () => {
+      await button("frames").tap();
+      await expect(frames).toBeVisible();
+      await allPressable(frames);
+      await allPressable(guest.locator(".panel-rail"));
+      await button("voting").tap();
+      await expect(voting).toBeVisible();
+      await expect(frames).toBeHidden();
+      await allPressable(guest.locator(".panel-rail"));
+      await voting.locator("[data-close-panel]").tap();
+      await expect(voting).toBeHidden();
+    });
+  }
+  await guest.setViewportSize(PHONE);
+  await button("frames").tap();
+  await guest.locator("#frames-list button[data-id]").first().tap();
+  await expect(frames).toBeHidden();
+
+  await addNote(guest, { x: 200, y: 500 }, "Selected");
+  await expect(guest.locator(".contextbar")).toBeVisible();
+  await button("frames").tap();
+  await expect(guest.locator(".contextbar")).toBeHidden();
+  await expect(frames).toBeVisible();
 });

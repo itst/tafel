@@ -26,6 +26,8 @@ import { notesToSpread, type WritingPhase } from "./writing";
 import { read, write } from "./storage";
 import { setupNextStep } from "./nextStepUi";
 import { setupVotingPanel } from "./votingUi";
+import type { SidePanels } from "./sidePanels";
+import { measureSessionStrip } from "./sessionStrip";
 import { MAX_CLOCK_SKEW_MS } from "./facilitation";
 import type { Workspace } from "./workspace";
 import { t } from "./i18n";
@@ -85,7 +87,7 @@ function createBeeper(): { unlock: () => Promise<boolean>; beep: () => void } {
 }
 
 /** Moderation toggle, list of moderators, the shared timer and the voting panel; only on shared, relay-served boards. */
-export function setupModeration(workspace: Workspace, renderer: Renderer, controller: Controller): void {
+export function setupModeration(workspace: Workspace, renderer: Renderer, controller: Controller, sidePanels: SidePanels): void {
   const moderationButton = $<HTMLButtonElement>("#moderation-button");
   const moderators = $<HTMLElement>("#moderators");
   const moderatorsFull = $<HTMLElement>("#moderators .moderators-full");
@@ -108,6 +110,7 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
   const privateField = timerForm.elements.namedItem("private") as HTMLInputElement;
   const writingBar = $<HTMLElement>("#writing");
   const writingText = $<HTMLElement>("#writing-text");
+  const writingShort = $<HTMLElement>("#writing-short");
   const writingEnd = $<HTMLButtonElement>("#writing-end");
   const guide = $<HTMLElement>("#guide");
   const store = workspace.store;
@@ -119,7 +122,9 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
   let update = (): void => {};
   const batch = latestPerFrame<void>(() => update());
   const schedule = (): void => batch.push();
-  const updateVoting = setupVotingPanel(workspace, renderer, schedule, () => controller.viewport.frameInView());
+  const updateVoting = setupVotingPanel(workspace, renderer, schedule, sidePanels, () => controller.viewport.frameInView());
+  sidePanels.onChange(schedule);
+  measureSessionStrip();
   const updateNextStep = setupNextStep(workspace, controller, renderer, moderating);
 
   // Timer
@@ -258,7 +263,10 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
     const on = moderating();
     setHidden(writingBar, !phase);
     setHidden(writingEnd, !phase || !on);
-    if (phase) setText(writingText, on ? t("Private writing") : t("Your changes stay private until the moderator shows everyone's notes"));
+    if (phase) {
+      setText(writingText, on ? t("Private writing") : t("Your changes stay private until the moderator shows everyone's notes"));
+      setText(writingShort, on ? t("Private writing") : t("Only you see your notes"));
+    }
     const board = workspace.current.id;
     if (lastPhase?.board === board && !phase) {
       controller.notify(on ? t("Everyone's notes are shown now. Guide ▾ has Spread out notes") : t("Everyone's notes are shown now"));

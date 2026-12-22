@@ -39,6 +39,9 @@ export async function openBoard(page: Page, relay: Relay): Promise<void> {
   await page.keyboard.press("Escape");
 }
 
+/** What opens and closes the Frames panel: a button at the bottom, in small windows one on the right edge. */
+export const framesButton = (page: Page): Locator => page.locator('#frames-toggle:visible, .panel-rail [data-panel="frames"]:visible');
+
 /** Adds a note with its shortcut, its middle at `x`, `y`, and leaves it selected. */
 export async function addNote(page: Page, x: number, y: number, text: string): Promise<Locator> {
   await page.keyboard.press("n");

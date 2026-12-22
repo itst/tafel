@@ -5,11 +5,14 @@ import { hasText, type Item } from "./model";
 import type { Renderer, VoteView } from "./render";
 import { MAX_VOTES_PER_PERSON, normalizeSettings, ranked, votableIds, votesUsed, type VoteResult } from "./voting";
 import type { Voting } from "./votingDoc";
+import { offerPanel, type SidePanels } from "./sidePanels";
 import type { Workspace } from "./workspace";
 import { locale, t, tn } from "./i18n";
 
 const HIDDEN_KEY_PREFIX = "tafel:hidden-results:";
 const LABEL_CHARS = 60;
+/** More votes than this are only counted in the strip, since their dots would leave no room for the text. */
+const MAX_VOTE_DOTS = 5;
 
 function readHidden(boardId: string): Set<string> {
   try {
@@ -49,6 +52,7 @@ export function setupVotingPanel(
   workspace: Workspace,
   renderer: Renderer,
   schedule: () => void,
+  sidePanels: SidePanels,
   viewedFrame: () => string | undefined = () => undefined,
 ): (shared: boolean, moderating: boolean) => void {
   const panel = $<HTMLElement>("#voting-panel");
@@ -65,6 +69,9 @@ export function setupVotingPanel(
   const votesField = form.elements.namedItem("votes") as HTMLInputElement;
   const stackingField = form.elements.namedItem("stacking") as HTMLInputElement;
   const scopeField = form.elements.namedItem("scope") as HTMLSelectElement;
+  const votesLeft = $<HTMLButtonElement>("#votes-left");
+  const votesDots = $<HTMLElement>("#votes-dots");
+  const votesLeftText = $<HTMLElement>("#votes-left-text");
   const store = workspace.store;
 
   let state = { shared: false, moderating: false };
@@ -73,6 +80,8 @@ export function setupVotingPanel(
   let hidden = new Set<string>();
   let collapsed = false;
   let shownRound: string | undefined;
+  /** The item whose − and + a finger opened; the others show only a button or a count. */
+  let openControl: string | undefined;
   let votesKey = "";
   let resultsKey = "";
   const openResults = new Set<string>();
@@ -168,6 +177,8 @@ export function setupVotingPanel(
     if (!itemId || !round || !state.shared) return;
     e.preventDefault();
     const voter = workspace.voterId(round.id);
+    openControl = itemId;
+    if (target.closest("[data-vote-open]")) return schedule();
     if (target.closest("[data-vote-remove]") || e.shiftKey) voting.retract(voter, itemId);
     else voting.cast(voter, itemId);
     schedule();
@@ -243,11 +254,20 @@ export function setupVotingPanel(
     renderer.setVotes(view);
   };
 
+  const renderVotesLeft = (left: number, total: number): void => {
+    setText(votesLeftText, left === 0 ? t("All votes used") : tn(left, "1 vote left", "{count} votes left"));
+    const dots = total > MAX_VOTE_DOTS ? 0 : total;
+    if (votesDots.childElementCount !== dots) votesDots.replaceChildren(...Array.from({ length: dots }, () => element("span")));
+    [...votesDots.children].forEach((dot, i) => dot.classList.toggle("used", i < total - left));
+  };
+
   return (shared, moderating) => {
     state = { shared, moderating };
     const voting = bind();
     if (!shared) {
       setHidden(panel, true);
+      setHidden(votesLeft, true);
+      offerPanel(sidePanels, "voting", false);
       if (dialog.open) dialog.close("cancel");
       setVotes({}, "");
       return;
@@ -256,12 +276,18 @@ export function setupVotingPanel(
     const round = voting.round;
     const results = voting.results;
     if (round && round.id !== shownRound) collapsed = false;
+    if (round?.id !== shownRound) openControl = undefined;
     shownRound = round?.id;
     if (dialog.open && (!moderating || round)) dialog.close("cancel");
 
-    setHidden(panel, !(moderating || round || results.length > 0));
-    setHidden(body, collapsed);
-    if (heading.getAttribute("aria-expanded") !== String(!collapsed)) heading.setAttribute("aria-expanded", String(!collapsed));
+    const { small } = sidePanels;
+    const offered = moderating || round !== undefined || results.length > 0;
+    const bodyShown = small || !collapsed;
+    offerPanel(sidePanels, "voting", offered);
+    setHidden(panel, !offered || (small && sidePanels.shown !== "voting"));
+    setHidden(votesLeft, !small || !round);
+    setHidden(body, !bodyShown);
+    if (heading.getAttribute("aria-expanded") !== String(bodyShown)) heading.setAttribute("aria-expanded", String(bodyShown));
     setHidden(startButton, !moderating || round !== undefined);
     const writing = workspace.facilitation.writing !== undefined;
     if (startButton.disabled !== writing) startButton.disabled = writing;
@@ -278,8 +304,9 @@ export function setupVotingPanel(
       setText(used, t("{used} of {total} votes used", { used: usedVotes, total: round.votesPerPerson }));
       const own = ballot?.votes ?? {};
       const left = Math.max(0, round.votesPerPerson - usedVotes);
-      view = { round: { votable, own, left } };
-      viewKey = JSON.stringify([round.id, [...votable], own, left]);
+      renderVotesLeft(left, round.votesPerPerson);
+      view = { round: { votable, own, left, open: openControl } };
+      viewKey = JSON.stringify([round.id, [...votable], own, left, openControl]);
       if (moderating) {
         const { done } = voting.progress();
         const present = store.peers.length + 1;

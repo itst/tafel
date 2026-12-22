@@ -6,6 +6,7 @@ import { frameItems, frameOutline, moveFrame, sameFrames, type FrameEntry } from
 import { frameHandle, setupFrameOrder } from "./frameOrder";
 import { frameBox, type FrameItem } from "./model";
 import { startFrame } from "./session";
+import type { SidePanels } from "./sidePanels";
 import type { Workspace } from "./workspace";
 import { t } from "./i18n";
 
@@ -22,9 +23,10 @@ const writeOpen = (open: boolean): void => write(OPEN_KEY, open ? "open" : undef
 /**
  * The Frames panel: the open board's frames as a table of contents, with jump-to and "you are here". While moderating
  * a shared board, jumping to a frame brings everyone else there too, and each frame can be made the one the board
- * opens on for people who join.
+ * opens on for people who join. In a small window it covers most of the board, so `sidePanels` opens it there, and
+ * going to a frame closes it.
  */
-export function setupFramesPanel(workspace: Workspace, controller: Controller): void {
+export function setupFramesPanel(workspace: Workspace, controller: Controller, sidePanels: SidePanels): void {
   const { store } = workspace;
   const panel = $<HTMLElement>("#frames-panel");
   const list = $<HTMLOListElement>("#frames-list");
@@ -39,7 +41,7 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller): 
   let pending = false;
 
   const isOpen = (): boolean => !panel.hidden;
-  const inset = (): number => (isOpen() ? panel.offsetWidth + PANEL_MARGIN : 0);
+  const inset = (): number => (isOpen() && !sidePanels.small ? panel.offsetWidth + PANEL_MARGIN : 0);
   const userIsInList = (): boolean => panel.matches(":hover") || panel.contains(document.activeElement);
 
   const moderating = (): boolean => workspace.shared && workspace.facilitation.moderation.moderating;
@@ -146,14 +148,24 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller): 
     requestAnimationFrame(update);
   };
 
-  const setOpen = (open: boolean): void => {
+  const show = (open: boolean): void => {
     panel.hidden = !open;
     toggle.classList.toggle("active", open);
     toggle.setAttribute("aria-pressed", String(open));
-    writeOpen(open);
     shownKey = undefined;
     currentId = undefined;
     update();
+  };
+
+  const toggleOpen = (): void => {
+    if (sidePanels.small) return sidePanels.toggle("frames");
+    writeOpen(!isOpen());
+    show(!isOpen());
+  };
+
+  const showWhatApplies = (): void => {
+    const open = sidePanels.small ? sidePanels.shown === "frames" : readOpen();
+    if (open !== isOpen()) show(open);
   };
 
   const order = setupFrameOrder(list, {
@@ -173,14 +185,15 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller): 
     if (item?.kind !== "frame") return;
     controller.viewport.goToFrame(item, inset());
     if (moderating()) workspace.facilitation.gather(frameBox(item), true);
+    sidePanels.close();
   });
   showAll.addEventListener("click", () => workspace.facilitation.settings.showAll());
-  toggle.addEventListener("click", () => setOpen(!isOpen()));
+  toggle.addEventListener("click", toggleOpen);
   window.addEventListener("keydown", (e) => {
     if (isTypingTarget(e.target) || document.querySelector("dialog[open]")) return;
     if (!e.shiftKey || e.metaKey || e.ctrlKey || e.altKey || e.key.toLowerCase() !== "f") return;
     e.preventDefault();
-    if (!e.repeat) setOpen(!isOpen());
+    if (!e.repeat) toggleOpen();
   });
   window.addEventListener("resize", () => {
     currentId = undefined;
@@ -189,5 +202,6 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller): 
   store.subscribe(scheduleUpdate);
   workspace.onModerationChange(scheduleUpdate);
   workspace.onSettingsChange(scheduleUpdate);
-  setOpen(readOpen());
+  sidePanels.onChange(showWhatApplies);
+  showWhatApplies();
 }

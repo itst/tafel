@@ -48,13 +48,15 @@ Wählst du etwas aus, erscheint oben eine Leiste mit allem, was sich mit dieser 
 
 Auf Touchscreens enthält die Leiste außerdem **Bearbeiten**, **Mehrere auswählen** und **Kopieren**.
 
-In einem kleinen Fenster, etwa auf dem Smartphone, zeigt die Leiste nur die Farben, **Bearbeiten** und **Löschen**. **Mehr** zeigt den Rest.
+In einem kleinen Fenster, etwa auf dem Smartphone, zeigt die Leiste nur **Farbe**, **Bearbeiten** und **Löschen**. **Farbe** öffnet die Farben, und **Mehr** zeigt den Rest.
 
 ## Unten rechts
 
 - **−**, die Zoomstufe und **+**. Ein Klick auf die Zoomstufe führt zurück zu 100 %.
 - **Einpassen** zeigt alles, was auf dem Board ist.
 - **Rahmen** öffnet die Liste der Rahmen des Boards. Siehe [Rahmen](/de/build/frames).
+
+In einem kleinen Fenster ist **Rahmen** stattdessen eine Schaltfläche am rechten Rand. Während einer Sitzung liegt darunter die Schaltfläche für die **Abstimmung**. Es ist immer nur eine der beiden Listen offen, und wenn du einen Rahmen wählst, schließt sich die Liste.
 
 ## Hilfe in der App
 

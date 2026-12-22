@@ -7,6 +7,7 @@
   --canvas-bg: #f5f6f8;
   --grid-dot: #d3d8de;
   --shadow: 0 2px 10px rgba(30, 40, 60, 0.12);
+  --session-height: 0px;
   --topbar-height: 48px;
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
@@ -227,30 +228,6 @@ button.danger {
   display: none;
 }
 
-/* Below 1200 px the top bar has no room for it: it floats under the timer, which every writing phase has. */
-@media (max-width: 1200px) {
-  #writing {
-    position: fixed;
-    top: calc(var(--topbar-height) + 52px);
-    left: calc(8px + var(--safe-left));
-    z-index: 3;
-    max-width: calc(100vw - 16px);
-    box-sizing: border-box;
-    padding: 6px 10px;
-    border: 1px solid #ffe082;
-    box-shadow: var(--shadow);
-  }
-}
-
-@media (max-width: 640px) {
-  #writing {
-    right: calc(8px + var(--safe-right));
-    justify-content: center;
-    text-align: center;
-    white-space: normal;
-  }
-}
-
 .menu-heading {
   padding: 4px 10px 2px;
   font-size: 12px;
@@ -414,7 +391,7 @@ button.danger {
 
 .contextbar {
   position: fixed;
-  top: calc(var(--topbar-height) + 12px);
+  top: calc(var(--topbar-height) + var(--session-height) + 12px);
   left: calc((100vw - var(--side-panels, 0px)) / 2);
   transform: translateX(-50%);
   display: flex;
@@ -461,7 +438,7 @@ button.danger {
   }
 }
 
-.contextbar > :not([hidden]) ~ :not([hidden]) {
+.contextbar > :not([hidden], .small-only) ~ :not([hidden]) {
   border-left: 1px solid var(--ui-border);
   padding-left: 8px;
 }
@@ -988,6 +965,41 @@ button[aria-disabled="true"] {
   text-overflow: ellipsis;
 }
 
+#session-strip {
+  display: contents;
+}
+
+#session-strip:not(:has(> :not([hidden]))) {
+  display: none;
+}
+
+#votes-left {
+  align-items: center;
+  gap: 8px;
+  padding: 0 8px;
+}
+
+#votes-left:not([hidden]) {
+  display: flex;
+}
+
+#votes-dots {
+  display: flex;
+  gap: 4px;
+}
+
+#votes-dots span {
+  width: 12px;
+  height: 12px;
+  border: 2px solid #e53935;
+  border-radius: 50%;
+  background: var(--ui-bg);
+}
+
+#votes-dots .used {
+  background: #e53935;
+}
+
 /* Floats just below the top bar on the left, so a running timer adds no width to the bar. */
 #timer {
   position: fixed;
@@ -1073,10 +1085,10 @@ dialog select {
 
 .voting-panel {
   position: fixed;
-  top: calc(var(--topbar-height) + 12px);
+  top: calc(var(--topbar-height) + var(--session-height) + 12px);
   right: calc(12px + var(--safe-right));
   width: 260px;
-  max-height: calc(100% - var(--topbar-height) - 88px - var(--safe-bottom));
+  max-height: calc(100% - var(--topbar-height) - var(--session-height) - 88px - var(--safe-bottom));
   display: flex;
   flex-direction: column;
   background: var(--ui-bg);
@@ -1230,11 +1242,6 @@ dialog select {
     padding: 0 6px;
   }
 
-  .voting-panel,
-  .frames-panel:not([hidden]) ~ .voting-panel {
-    right: calc(12px + var(--safe-right));
-    width: min(260px, 70vw);
-  }
 }
 
 #sync-status {
@@ -1560,7 +1567,7 @@ dialog input {
   position: fixed;
   left: 16px;
   right: 16px;
-  top: calc(var(--topbar-height) + 12px);
+  top: calc(var(--topbar-height) + var(--session-height) + 12px);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1756,7 +1763,7 @@ kbd {
 
 .frames-panel {
   position: fixed;
-  top: calc(var(--topbar-height) + 12px);
+  top: calc(var(--topbar-height) + var(--session-height) + 12px);
   right: calc(12px + var(--safe-right));
   bottom: calc(64px + var(--safe-bottom));
   width: 240px;
@@ -1922,13 +1929,13 @@ kbd {
   text-overflow: ellipsis;
 }
 
-@media (max-width: 640px) {
-  .frames-panel {
-    width: min(240px, 70vw);
-  }
+.panel-rail {
+  display: none;
 }
 
 .narrow-only,
+.small-only,
+.strip-only,
 .phone-only,
 .touch-only,
 .toolbar .touch-only {
@@ -2017,6 +2024,10 @@ kbd {
 
   .touch-only {
     display: revert;
+  }
+
+  .not-touch {
+    display: none;
   }
 
   .toolbar button.touch-only {
@@ -2255,5 +2266,349 @@ kbd {
 @media (max-height: 320px) and (pointer: coarse) {
   .toolbar {
     grid-template-columns: auto auto auto;
+  }
+}
+
+/* The timer floats over the left end of the bar of a selection, which makes room for it. */
+@media (min-width: 1201px) and (min-height: 501px) {
+  body:has(#timer:not([hidden])) .contextbar {
+    top: calc(var(--topbar-height) + 60px);
+  }
+}
+
+/* The top bar has no room for timer, private writing and votes: they share a strip below it, and everything else starts below the strip. */
+@media (max-width: 1200px), (max-height: 500px) {
+  :root {
+    --session-height: var(--strip-height, 0px);
+  }
+
+  #session-strip {
+    position: fixed;
+    top: var(--topbar-height);
+    left: 0;
+    right: 0;
+    z-index: -1;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 4px;
+    min-height: 48px;
+    padding: 0 calc(8px + var(--safe-right)) 0 calc(8px + var(--safe-left));
+    background: var(--ui-bg);
+    border-bottom: 1px solid var(--ui-border);
+  }
+
+  #session-strip:has(#writing:not([hidden])) {
+    background: #fff8e1;
+    border-color: #ffe082;
+    color: #5d4037;
+  }
+
+  #session-strip:has(#timer[data-ended]) {
+    animation: timer-ended 0.5s steps(1) infinite;
+  }
+
+  #timer {
+    display: contents;
+  }
+
+  #timer-display {
+    font-size: 16px;
+  }
+
+  .timer-sound {
+    order: 1;
+    min-width: 44px;
+    min-height: 44px;
+    margin-left: auto;
+    padding: 0;
+    justify-content: center;
+    color: inherit;
+  }
+
+  .timer-sound .icon {
+    flex: none;
+  }
+
+  #writing {
+    min-width: 0;
+    padding: 0 4px;
+    background: none;
+    color: inherit;
+  }
+
+  .strip-only {
+    display: revert;
+    flex: none;
+  }
+
+  /* One row for participants, who need the space; a moderator's controls may take more. */
+  #session-strip:has(#timer-controls[hidden]) {
+    flex-wrap: nowrap;
+  }
+
+  #writing-short,
+  #votes-left-text {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+/* On a tablet the bar of a selection takes two rows: with the strip above it, the tools start below both. */
+@media (min-width: 641px) and (max-width: 1200px) and (max-height: 900px) and (pointer: coarse) {
+  body:has(#session-strip > :not([hidden])) .toolbar {
+    top: auto;
+    bottom: calc(48px + var(--safe-bottom));
+    transform: none;
+  }
+}
+
+/* Small windows show one side panel at a time, opened from the right edge, and the colors of a selection behind one button. The condition is `SMALL_WINDOW` in `sidePanels.ts`. */
+@media (max-width: 640px), (max-height: 500px) {
+  .small-only {
+    display: revert;
+  }
+
+  .not-small,
+  #frames-toggle {
+    display: none;
+  }
+
+  .panel-rail {
+    position: fixed;
+    top: calc(var(--topbar-height) + var(--session-height) + 76px);
+    right: calc(12px + var(--safe-right));
+    display: grid;
+    gap: 2px;
+    padding: 6px;
+    background: var(--ui-bg);
+    border: 1px solid var(--ui-border);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    z-index: 1;
+  }
+
+  .panel-rail button {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+  }
+
+  .panel-rail button[aria-expanded="true"] {
+    background: #e3ebff;
+    color: var(--accent);
+  }
+
+  .panel-rail svg,
+  [data-close-panel] svg {
+    width: 20px;
+    height: 20px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.6;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .frames-panel,
+  .voting-panel,
+  .frames-panel:not([hidden]) ~ .voting-panel {
+    --panel-top: calc(var(--topbar-height) + var(--session-height) + 8px);
+    top: var(--panel-top);
+    right: calc(78px + var(--safe-right));
+    bottom: auto;
+    width: min(280px, calc(100vw - 156px));
+    max-height: calc(100% - var(--panel-top) - 76px - var(--safe-bottom));
+    z-index: 2;
+  }
+
+  /* Fades the last lines, so that a list that goes on looks cut off. */
+  :is(.frames-panel, .voting-panel)::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 28px;
+    border-radius: 0 0 9px 9px;
+    background: linear-gradient(rgba(255, 255, 255, 0), var(--ui-bg));
+    pointer-events: none;
+  }
+
+  #frames-list,
+  #voting-body {
+    padding-bottom: 28px;
+    overscroll-behavior: contain;
+  }
+
+  :is(.frames-panel, .voting-panel) h2 {
+    flex: none;
+    display: flex;
+    align-items: center;
+    padding: 0 0 0 14px;
+    font-size: 15px;
+    color: var(--ui-text);
+  }
+
+  #voting-heading {
+    width: auto;
+    padding: 0;
+    color: inherit;
+    pointer-events: none;
+  }
+
+  [data-close-panel] {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    margin-left: auto;
+    padding: 0;
+  }
+
+  .frame-title {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  #bar-color {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  #bar-color-dot {
+    width: 24px;
+    height: 24px;
+    border: 1px solid rgba(0, 0, 0, 0.25);
+    border-radius: 50%;
+  }
+
+  #bar-color-dot.mixed {
+    background: conic-gradient(#fff176, #f48fb1, #90caf9, #a5d6a7, #fff176);
+  }
+
+  #bar-color[aria-expanded="true"] {
+    background: #e3ebff;
+    color: var(--accent);
+  }
+
+  .contextbar button:not(.swatches button) {
+    padding-inline: 7px;
+  }
+
+  .contextbar.colors-away .swatches {
+    display: none;
+  }
+
+  .contextbar:has(#bar-color:not([hidden])) .swatches {
+    order: 1;
+    flex-basis: 100%;
+  }
+
+  .swatches button[aria-pressed="true"] {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+}
+
+/* A short upright phone fits the tools below the strip and the bar only without gaps between them. */
+@media (max-width: 640px) and (max-height: 740px) and (pointer: coarse) {
+  body:has(#session-strip > :not([hidden])) .toolbar {
+    top: auto;
+    bottom: calc(8px + var(--safe-bottom));
+    transform: none;
+    gap: 0;
+  }
+
+  body:has(#session-strip > :not([hidden])) .toolbar hr.touch-only {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) and (max-height: 640px) and (pointer: coarse) {
+  body:has(#session-strip > :not([hidden])) .toolbar {
+    bottom: calc(76px + var(--safe-bottom));
+    display: grid;
+    grid-template-columns: auto auto;
+  }
+}
+
+/* Too low for a strip across the window: it floats on the left, with the bar of a selection beside it. */
+@media (max-height: 500px) {
+  :root {
+    --session-height: 0px;
+    --side-panels: calc(66px + var(--safe-right));
+  }
+
+  #session-strip {
+    top: calc(var(--topbar-height) + 4px);
+    left: calc(8px + var(--safe-left));
+    right: auto;
+    max-width: calc(100vw - 24px - var(--side-panels) - var(--safe-left));
+    min-height: 44px;
+    padding: 0 4px 0 8px;
+    border: 1px solid var(--ui-border);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+  }
+
+  #bar-color-name {
+    display: none;
+  }
+
+  .panel-rail {
+    top: calc(var(--topbar-height) + 8px);
+  }
+
+  :is(.frames-panel, .voting-panel, .frames-panel:not([hidden]) ~ .voting-panel) {
+    max-height: calc(100% - var(--panel-top) - 8px - var(--safe-bottom));
+  }
+
+  body:has(:is(.frames-panel, .voting-panel):not([hidden])) .zoombar {
+    display: none;
+  }
+
+  body:has(#session-strip > :not([hidden])) .contextbar {
+    top: calc(var(--topbar-height) + 4px);
+    left: calc(16px + var(--strip-width, 0px) + var(--safe-left));
+    transform: none;
+    max-width: calc(100vw - 24px - var(--strip-width, 0px) - var(--safe-left) - var(--side-panels));
+  }
+
+  body:has(#session-strip > :not([hidden])) .toolbar {
+    top: auto;
+    bottom: calc(4px + var(--safe-bottom));
+    transform: none;
+    gap: 0 2px;
+  }
+
+  body:has(:is(.contextbar, .frames-panel, .voting-panel):not([hidden])) #session-strip:has(#timer-controls[hidden]) {
+    max-width: calc(100vw - 24px - 304px - var(--side-panels) - var(--safe-left));
+  }
+
+  #timer-display {
+    min-width: 0;
+  }
+
+  /* A moderator's strip is too wide for the bar of a selection beside it. */
+  body:has(#timer-controls:not([hidden])):has(#timer:not([hidden])) .contextbar {
+    top: calc(var(--topbar-height) + var(--strip-height, 0px) + 8px);
+    left: calc(8px + var(--safe-left));
+    max-width: calc(100vw - 24px - var(--side-panels) - var(--safe-left));
+  }
+}
+
+@media (max-height: 370px) and (pointer: coarse) {
+  body:has(#session-strip > :not([hidden])) .toolbar {
+    grid-template-columns: auto auto auto;
+  }
+}
+
+@media (max-height: 310px) and (pointer: coarse) {
+  body:has(#session-strip > :not([hidden])) .toolbar {
+    grid-template-columns: auto auto auto auto;
   }
 }

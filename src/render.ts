@@ -84,9 +84,9 @@ const labelBoxAt = (middle: Point): Point => ({ x: middle.x - LABEL_BOX.w / 2, y
 /** Notes and shapes smaller than this on a side get a label padding of an eighth of their shorter side instead of 12 px. */
 const SMALL_ITEM_SIDE = 96;
 
-/** What to show of voting: `round` puts a vote control on each votable item, `result` a total badge on each voted item. */
+/** What to show of voting: `round` puts a vote control on each votable item, on touch screens with − and + only on the `open` one; `result` puts a total badge on each voted item. */
 export type VoteView = {
-  round?: { votable: ReadonlySet<string>; own: Record<string, number>; left: number };
+  round?: { votable: ReadonlySet<string>; own: Record<string, number>; left: number; open?: string };
   result?: VoteResult;
 };
 
@@ -230,7 +230,7 @@ export class Renderer {
     (_items: Item[], concealed: ReadonlySet<string>, covered: ReadonlySet<string>, hidden: ReadonlySet<string>) =>
       this.markSession(concealed, covered, hidden),
   );
-  private readonly drawVotes = whenChanged((items: Item[], _zoom: number) => this.renderVotes(items));
+  private readonly drawVotes = whenChanged((items: Item[], _zoom: number, coarse: boolean) => this.renderVotes(items, coarse));
   private readonly drawStepButton = whenChanged((items: Item[], button: StepButton | undefined, zoom: number, coarse: boolean) =>
     this.renderStepButton(items, button, zoom, coarse),
   );
@@ -279,9 +279,9 @@ export class Renderer {
     this.drawItems(items);
     this.drawSession(items, store.concealed, store.covered, store.hiddenFrames);
     this.enlargeEditedLabel();
-    this.drawVotes(items, view.zoom);
     this.drawShapers(items, selection, store.concealed);
     const coarse = matchMedia("(pointer: coarse)").matches;
+    this.drawVotes(items, view.zoom, coarse);
     this.drawOverlay(items, selection, overlay, view.zoom, coarse);
     this.drawCursors(store.peers, view.zoom);
     this.drawStepButton(items, this.stepButton, view.zoom, coarse);
@@ -317,7 +317,7 @@ export class Renderer {
   /** Shows the vote controls and result badges of `view`; items moving redraw them with the next `render`. */
   setVotes(view: VoteView): void {
     this.votes = view;
-    this.renderVotes(this.items);
+    this.renderVotes(this.items, matchMedia("(pointer: coarse)").matches);
   }
 
   /** The vote results of everything this person gets to see, on the board and in an export. */
@@ -326,16 +326,21 @@ export class Renderer {
     return result ? voteBadges(items, result).filter(({ id }) => !this.concealed.has(id)).map((badge) => badgeMarker(badge, zoom)) : [];
   }
 
-  private renderVotes(items: Item[]): void {
+  private renderVotes(items: Item[], coarse: boolean): void {
     const { round } = this.votes;
     this.resultLayer.replaceChildren(...this.resultBadges(items, this.zoom));
     const controls: SVGGElement[] = [];
+    let opened: SVGGElement | undefined;
     if (round) {
       for (const item of items) {
         if (!isBoxItem(item) || !round.votable.has(item.id) || this.concealed.has(item.id)) continue;
         const own = Object.hasOwn(round.own, item.id) ? round.own[item.id] : 0;
-        controls.push(voteControl(item, own, round.left > 0, this.zoom));
+        const open = round.open === item.id;
+        const control = voteControl(item, own, round.left > 0, this.zoom, coarse, open);
+        if (open) opened = control;
+        else controls.push(control);
       }
+      if (opened) controls.push(opened);
     }
     this.voteControlLayer.replaceChildren(...controls);
   }
@@ -365,7 +370,7 @@ export class Renderer {
       for (const [name, value] of Object.entries(place)) note.setAttribute(name, String(value));
       if (note.textContent !== text) note.textContent = text;
     }
-    if (votesAffected) this.renderVotes(this.items);
+    if (votesAffected) this.renderVotes(this.items, matchMedia("(pointer: coarse)").matches);
   }
 
   /** The editable label of a box item or connector. */
@@ -986,24 +991,45 @@ function badgeMarker(badge: VoteBadge, zoom: number): SVGGElement {
   );
 }
 
-/** Controls below an item: add (+), and with votes of your own their count and remove (minus). Adding is dimmed without votes left. */
-function voteControl(item: BoxItem, own: number, canAdd: boolean, zoom: number): SVGGElement {
-  const button = (cx: number, glyph: string, attrs: Attrs, enabled: boolean): SVGGElement =>
+const NO_VOTES_LEFT = "#757575";
+
+/**
+ * Controls below an item: add (+), and with votes of your own their count and remove (minus). Adding is dimmed without
+ * votes left. For a finger (`coarse`) the buttons are larger and would cover neighboring items side by side, so an
+ * item with votes shows only their count until it is the `open` one.
+ */
+function voteControl(item: BoxItem, own: number, canAdd: boolean, zoom: number, coarse: boolean, open: boolean): SVGGElement {
+  const radius = coarse ? 22 : 13;
+  const reach = coarse ? 46 : 30;
+  const button = (cx: number, glyph: string, attrs: Attrs, enabled: boolean, quiet = false): SVGGElement =>
     svgElement(
       "g",
-      { ...attrs, style: "cursor: pointer", opacity: enabled ? 1 : 0.4 },
-      svgElement("circle", { cx, cy: 0, r: 13, fill: enabled ? VOTE_RED : "#9e9e9e", stroke: "#ffffff", "stroke-width": 2 }),
-      voteText(glyph, cx, 0, 18, "#ffffff"),
+      { ...attrs, style: "cursor: pointer", opacity: enabled || coarse ? 1 : 0.4 },
+      svgElement("circle", { cx, cy: 0, r: radius, fill: quiet ? "#ffffff" : enabled ? VOTE_RED : coarse ? NO_VOTES_LEFT : "#9e9e9e", stroke: "#ffffff", "stroke-width": 2 }),
+      voteText(glyph, cx, 0, coarse ? 26 : 18, quiet ? VOTE_RED : "#ffffff"),
     );
+  const count = voteText(String(own), 0, 0, coarse ? 18 : 14, "#212121");
+  const add = (cx: number): SVGGElement => button(cx, "+", { class: "vote-add", "data-vote-add": item.id }, canAdd);
+  const parts: SVGElement[] =
+    own === 0 ? [add(0)]
+    : coarse && !open ? [
+        svgElement(
+          "g",
+          { class: "vote-own", "data-vote-open": item.id, style: "cursor: pointer" },
+          svgElement("circle", { r: radius - 1.5, fill: "#ffffff", stroke: VOTE_RED, "stroke-width": 3 }),
+          count,
+        ),
+      ]
+    : [
+        svgElement("rect", { x: -reach - radius - 3, y: -radius - 3, width: 2 * (reach + radius + 3), height: 2 * (radius + 3), rx: radius + 3, fill: "#ffffff", stroke: VOTE_RED, "stroke-width": 1.5 }),
+        button(-reach, "\u2212", { class: "vote-remove", "data-vote-remove": item.id }, true, coarse),
+        count,
+        add(reach),
+      ];
   const box = outerBox(item);
-  const parts: SVGElement[] = [button(own > 0 ? 30 : 0, "+", { class: "vote-add", "data-vote-add": item.id }, canAdd)];
-  if (own > 0) {
-    parts.unshift(button(-30, "\u2212", { class: "vote-remove", "data-vote-remove": item.id }, true), voteText(String(own), 0, 0, 14, "#212121"));
-  }
   return svgElement(
     "g",
     { transform: `translate(${box.x + box.w / 2} ${box.y + box.h}) scale(${1 / zoom}) translate(0 20)`, class: "vote-control", "data-vote-item": item.id },
-    ...(own > 0 ? [svgElement("rect", { x: -48, y: -16, width: 96, height: 32, rx: 16, fill: "#ffffff", stroke: VOTE_RED, "stroke-width": 1.5 })] : []),
     ...parts,
   );
 }

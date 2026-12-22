@@ -129,6 +129,13 @@ export function applyOption(item: Item, option: ItemOption): Item {
   return option.font === "mono" ? { ...rest, font: option.font } : { ...rest, typeface: option.font };
 }
 
+/** The color the editable items among `selected` share, for each target: null for a mix, undefined where none applies. */
+export const sharedColors = (selected: Item[]): Record<ColorTarget, string | null | undefined> => {
+  const of = (target: ColorTarget): string | null | undefined =>
+    shared(selected.flatMap((item) => (item.kind !== "image" && !isLocked(item) && COLOR_KINDS[target].has(item.kind) ? [item.color] : [])));
+  return { fill: of("fill"), stroke: of("stroke") };
+};
+
 /** The options' state for the editable items among `selected`; see `OptionsState`. */
 export function optionsState(selected: Item[]): OptionsState {
   const editable = selected.filter((item) => !isLocked(item));

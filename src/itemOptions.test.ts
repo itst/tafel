@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyOption, optionsState } from "./itemOptions";
+import { applyOption, optionsState, sharedColors } from "./itemOptions";
 import { createBoxItem, createConnector, DEFAULT_LINE_WIDTH, type FrameItem, LEGACY_FRAME_OPACITY, SEE_THROUGH_OPACITY, type Item, type ShapeItem } from "./model";
 import { isValidItem } from "./sanitize";
 
@@ -196,5 +196,15 @@ describe("the angle", () => {
     for (const selected of [[], [note, note], [note, frame], [frame], [{ ...note, locked: true as const }], [createConnector("a", "b")]]) {
       expect(optionsState(selected).angle).toBeUndefined();
     }
+  });
+});
+
+describe("sharedColors", () => {
+  const colored = (color: string): Item => ({ ...shape, id: color, color });
+
+  it("names the color all share, null for a mix and undefined where a target does not apply", () => {
+    expect(sharedColors([colored("#ffffff"), { ...colored("#ffffff"), id: "other" }])).toEqual({ fill: "#ffffff", stroke: undefined });
+    expect(sharedColors([colored("#ffffff"), colored("#fff176"), connector])).toEqual({ fill: null, stroke: connector.color });
+    expect(sharedColors([{ ...colored("#ffffff"), locked: true }])).toEqual({ fill: undefined, stroke: undefined });
   });
 });

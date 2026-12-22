@@ -22,7 +22,7 @@ Mit **Durchscheinend** wird die Füllung eines Rahmens transparent, sodass ein B
 
 [![Die Rahmenliste rechts, neben zwei Rahmen](/shots/de/frames.jpg)](/shots/de/frames.jpg)
 
-**Rahmen** (unten rechts, oder Umschalt F) listet die Rahmen des Boards auf, wie ein Inhaltsverzeichnis. Ein Klick oder Tipp bringt dich hin.
+**Rahmen** (unten rechts, auf dem Smartphone am rechten Rand, oder Umschalt F) listet die Rahmen des Boards auf, wie ein Inhaltsverzeichnis. Ein Klick oder Tipp bringt dich hin.
 
 Um die Reihenfolge zu ändern, zieh einen Rahmen an den Punkten links. Mit der Tastatur: Rahmen in der Liste auswählen und Alt ↑ oder Alt ↓ drücken. Auf dem Board selbst bewegt sich dabei nichts, und **Rückgängig** nimmt die Änderung zurück.
 

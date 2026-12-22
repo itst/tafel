@@ -22,7 +22,7 @@ With **See-through**, a frame's fill becomes transparent, so a picture or a grid
 
 [![The frames list at the right, next to two frames](/shots/en/frames.jpg)](/shots/en/frames.jpg)
 
-**Frames** (bottom right, or Shift F) lists the board's frames, like a table of contents. Click or tap one to go there.
+**Frames** (bottom right, on a phone on the right edge, or Shift F) lists the board's frames, like a table of contents. Click or tap one to go there.
 
 To change the order, drag a frame by the dots at its left. With the keyboard, select the frame in the list and press Alt ↑ or Alt ↓. Nothing moves on the board itself, and **Undo** takes the change back.
 

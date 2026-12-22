@@ -3,7 +3,7 @@ import type { Controller } from "./controller";
 import { isTypingTarget, ZOOM_STEP } from "./keys";
 import { arrangeUnits, type ArrangeAction } from "./arrange";
 import { lockGroupState } from "./groups";
-import { type ColorTarget, optionsState, type OptionsState } from "./itemOptions";
+import { type ColorTarget, optionsState, type OptionsState, sharedColors } from "./itemOptions";
 import { whenChanged } from "./memo";
 import { setupShapePicker, setupShapeTool } from "./shapePicker";
 import { splittable } from "./splitNote";
@@ -106,11 +106,13 @@ function setupLanguage(workspace: Workspace, showToast: ShowToast): void {
 function measureCoveredEdges(controller: Controller, renderer: Renderer): void {
   const toolbar = $<HTMLElement>(".toolbar");
   const zoomBar = $<HTMLElement>(".zoombar");
+  const strip = $<HTMLElement>("#session-strip");
+  const rail = $<HTMLElement>(".panel-rail");
   controller.viewport.setCoveredEdges(() => {
     const canvas = renderer.svg.getBoundingClientRect();
     return {
-      top: 0,
-      right: 0,
+      top: Math.max(0, strip.getBoundingClientRect().bottom - canvas.top),
+      right: rail.offsetWidth === 0 ? 0 : Math.max(0, canvas.right - rail.getBoundingClientRect().left),
       bottom: Math.max(0, canvas.bottom - zoomBar.getBoundingClientRect().top),
       left: Math.max(0, toolbar.getBoundingClientRect().right - canvas.left),
     };
@@ -268,6 +270,7 @@ function setupSwatches(target: ColorTarget, colors: string[], more: string[], co
     const button = document.createElement("button");
     button.style.background = color;
     button.title = color;
+    button.dataset.color = color;
     button.addEventListener("click", () => controller.setItemOption({ color, target }));
     return button;
   };
@@ -336,6 +339,7 @@ function setupContextBar(store: Store, controller: Controller, renderer: Rendere
   const renderOptions = setupItemOptions(controller);
   const renderFormats = setupFormatButtons(controller);
   const renderMore = setupMore(store, contextBar);
+  const renderColorButton = setupColorButton(store, contextBar);
 
   const renderSelection = whenChanged(
     (_items: Item[], _selection: ReadonlySet<string>, _tool: Tool, _route: ConnectorRoute, _ends: ConnectorEnds) => {
@@ -356,6 +360,7 @@ function setupContextBar(store: Store, controller: Controller, renderer: Rendere
       const optionsHidden = renderOptions(state);
       const formatsHidden = renderFormats();
       renderMore();
+      renderColorButton(selected);
       contextBar.hidden = fillSwatches.hidden && strokeSwatches.hidden && selectionActions.hidden && routeHidden && optionsHidden && formatsHidden;
       emptyHint.hidden = store.items.length > 0;
     },
@@ -389,6 +394,49 @@ function setupMore(store: Store, contextBar: HTMLElement): () => void {
     render();
   });
   return render;
+}
+
+/**
+ * In small windows the colors of a selection are behind one button that shows the current color, so the bar keeps to
+ * one row. Choosing a color or another selection puts them away again. Marks the current color in every window.
+ * Returns the render function.
+ */
+function setupColorButton(store: Store, contextBar: HTMLElement): (selected: Item[]) => void {
+  const button = $<HTMLButtonElement>("#bar-color");
+  const dot = $<HTMLElement>("#bar-color-dot");
+  const swatches = [...contextBar.querySelectorAll<HTMLButtonElement>(".swatches button[data-color]")];
+  let open = false;
+  let lastSelection = store.selection;
+  const show = (): void => {
+    button.setAttribute("aria-expanded", String(open));
+    contextBar.classList.toggle("colors-away", !button.hidden && !open);
+  };
+  for (const press of ["pointerdown", "mousedown"]) button.addEventListener(press, (e) => e.preventDefault());
+  button.addEventListener("click", () => {
+    open = !open;
+    show();
+  });
+  for (const swatch of swatches) {
+    swatch.addEventListener("click", () => {
+      open = false;
+      show();
+    });
+  }
+  return (selected) => {
+    if (store.selection !== lastSelection) open = false;
+    lastSelection = store.selection;
+    const colors = sharedColors(selected);
+    const applying = [colors.fill, colors.stroke].filter((color) => color !== undefined);
+    button.hidden = applying.length === 0;
+    const only = applying.length === 1 ? applying[0] : null;
+    dot.style.background = only ?? "";
+    dot.classList.toggle("mixed", only === null);
+    for (const swatch of swatches) {
+      const target = swatch.closest<HTMLElement>(".swatches")!.dataset.target as ColorTarget;
+      swatch.setAttribute("aria-pressed", String(colors[target] === swatch.dataset.color));
+    }
+    show();
+  };
 }
 
 /** The text size of the selection, with buttons that step it; returns the render function. */

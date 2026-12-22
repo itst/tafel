@@ -111,6 +111,10 @@ export const de: Dictionary = {
   "A moderator brought everyone here": "Die Moderation hat alle hierher geholt",
   "There are no notes to spread out here": "Hier gibt es keine Notizen zu verteilen",
   "Private writing": "Privates Schreiben",
+  "Only you see your notes": "Nur für dich sichtbar",
+  "All votes used": "Alle Stimmen vergeben",
+  "{count} votes left": { one: "Noch 1 Stimme", other: "Noch {count} Stimmen" },
+  "Panels": "Panels",
   "Your changes stay private until the moderator shows everyone's notes": "Deine Änderungen bleiben privat, bis die Moderation die Notizen aller zeigt",
   "Everyone's notes are shown now. Guide ▾ has Spread out notes": "Die Notizen aller sind jetzt sichtbar. Unter Anleiten ▾ gibt es Notizen verteilen",
   "Everyone's notes are shown now": "Die Notizen aller sind jetzt sichtbar",
@@ -295,7 +299,7 @@ export const de: Dictionary = {
     "{files} ist auch nach dem Komprimieren größer als {megabytes} MB und wurde nicht hinzugefügt.",
 
   /** Frames, voting, zoom and notices */
-  "Frames <0>Show all</0>": "Rahmen <0>Alle zeigen</0>",
+  "Frames <0>Show all</0><1/>": "Rahmen <0>Alle zeigen</0><1/>",
   "Frames": "Rahmen",
   "No frames yet. Pick the frame tool (F) and drag on the board to add one.":
     "Noch keine Rahmen. Wähle das Rahmenwerkzeug (F) und ziehe auf dem Board, um einen anzulegen.",
@@ -312,6 +316,7 @@ export const de: Dictionary = {
   "Hidden from participants": "Für Teilnehmende verborgen",
   "Voting": "Abstimmung",
   "Show or hide voting": "Abstimmung ein- oder ausblenden",
+  "Tap + below an element to vote, and − to take a vote back.": "Tippe auf + unter einem Element, um abzustimmen, und auf −, um eine Stimme zurückzunehmen.",
   "Use + below an element to vote, − (or Shift-click on +) to take a vote back.":
     "Mit + unter einem Element stimmst du ab, mit − (oder Umschalt-Klick auf +) nimmst du eine Stimme zurück.",
   "End voting": "Abstimmung beenden",

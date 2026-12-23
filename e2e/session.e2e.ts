@@ -72,6 +72,8 @@ async function share(host: Page): Promise<string> {
   await setup.locator('[name="password"]').fill(PASSWORD);
   await setup.locator('button[value="share"]').click();
   await expect(live(host)).toBeVisible();
+  // The board can be online a moment before the dialog shows its link.
+  await expect(host.locator('#share-dialog [name="link"]')).toHaveValue(/#board=/);
   const link = await host.locator('#share-dialog [name="link"]').inputValue();
   await host.locator('#share-dialog button[value="done"]').click();
   return link;

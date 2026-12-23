@@ -228,3 +228,26 @@ for (const [width, height] of [[360, 640], [375, 812], [768, 1024]] as const) {
     await context.close();
   });
 }
+
+for (const [width, height] of [[360, 640], [393, 700], [667, 375], [768, 600]] as const) {
+  test(`the templates of a new board can be read and scrolled on a ${width} × ${height} touchscreen`, async ({ browser }) => {
+    const context = await browser.newContext({ ...phone(browser, width, height), locale: "de-DE" });
+    const page = await context.newPage();
+    await openBoard(page, relay);
+    await page.locator("#boards-button").tap();
+    await page.locator('#boards-menu [data-action="new-board"]').tap();
+    const templates = page.locator("#template-list button");
+    await expect(templates.first()).toBeVisible();
+    const spilling = await templates.evaluateAll((buttons) =>
+      buttons.flatMap((button) => {
+        const { bottom } = button.getBoundingClientRect();
+        return [...button.children].some((part) => part.getBoundingClientRect().bottom > bottom) ? [button.textContent] : [];
+      }),
+    );
+    expect(spilling, "templates whose text leaves their button").toEqual([]);
+    if (height > 500) await expect(page.locator('#new-dialog button[value="cancel"]')).toBeInViewport({ ratio: 1 });
+    await templates.last().scrollIntoViewIfNeeded();
+    await expect(templates.last()).toBeInViewport({ ratio: 0.95 });
+    await context.close();
+  });
+}

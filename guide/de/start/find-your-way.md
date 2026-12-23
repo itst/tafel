@@ -35,20 +35,17 @@ Wähle ein Werkzeug und klicke oder tippe dann auf das Board, oder ziehe, um dem
 
 Wählst du etwas aus, erscheint oben eine Leiste mit allem, was sich mit dieser Auswahl machen lässt. Je nach Auswahl sind das:
 
-- **Farben** für die Füllung und für Linien und Text, mit weiteren Farben, wenn du mit der Maus darauf zeigst oder auf das **+** dahinter tippst;
-- **A−** und **A+** für die Textgröße, und **Schrift**;
-- **B**, *I* und ~~S~~ für fett, kursiv und durchgestrichen;
-- **Anordnen**, um mehrere Elemente auszurichten, zu verteilen und in der Größe anzugleichen;
-- **Umrandung**, die Linie um Formen und Rahmen;
-- **Drehen**, für einen genauen Winkel;
+- **Farben** für die Füllung und für Linien und Text, mit weiteren Farben, wenn du mit der Maus darauf zeigst oder auf das **+** dahinter tippst. Bei Formen und Rahmen ist der karierte Kreis am Ende **Durchscheinend**;
 - Form und Spitzen eines Pfeils;
-- **Form ändern** und **Durchscheinend**;
-- **Sperren**, **Gruppieren** und **Gruppe auflösen**;
-- **Nach vorn** und **Nach hinten**, **Duplizieren** und **Löschen**.
+- **A−** und **A+** für die Textgröße, **Schrift** sowie **B**, *I* und ~~S~~ für fett, kursiv und durchgestrichen;
+- **Umrandung**, die Linie um Formen und Rahmen, und **Form ändern**;
+- **Anordnen**, um mehrere Elemente auszurichten, zu verteilen und in der Größe anzugleichen, **Gruppieren** und **Gruppe auflösen**;
+- **Duplizieren** und der Papierkorb zum Löschen;
+- **Mehr** mit **Nach vorn bringen**, **Nach hinten stellen**, **Drehen** für einen genauen Winkel und **Sperren**. Ist etwas gesperrt, steht **Entsperren** direkt in der Leiste.
 
 Auf Touchscreens enthält die Leiste außerdem **Bearbeiten**, **Mehrere auswählen** und **Kopieren**.
 
-In einem kleinen Fenster, etwa auf dem Smartphone, zeigt die Leiste nur **Farbe**, **Bearbeiten** und **Löschen**. **Farbe** öffnet die Farben, und **Mehr** zeigt den Rest.
+In einem kleinen Fenster, etwa auf dem Smartphone, zeigt die Leiste nur **Farbe**, **Bearbeiten** und den Papierkorb. **Farbe** öffnet die Farben, und **Mehr** zeigt den Rest.
 
 ## Unten rechts
 

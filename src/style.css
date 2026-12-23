@@ -418,8 +418,7 @@ button.danger {
 .font-size,
 .connector-route,
 .toggle-group,
-.lock-group,
-.split-group,
+.bar-group,
 .selection-actions {
   display: flex;
   flex-wrap: wrap;
@@ -443,13 +442,119 @@ button.danger {
   }
 }
 
-.contextbar > :not([hidden], .small-only) ~ :not([hidden]) {
-  border-left: 1px solid var(--ui-border);
-  padding-left: 8px;
+.bar-group {
+  align-items: center;
 }
 
-#bar-more {
+.bar-group:not(:has(> :not([hidden]))) {
   display: none;
+}
+
+.connector-route:not([hidden]) + .connector-ends {
+  margin-left: 8px;
+}
+
+.contextbar [data-action="delete"] {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  padding: 0;
+}
+
+.contextbar [data-action="delete"][hidden] {
+  display: none;
+}
+
+.contextbar [data-action="delete"] svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#bar-more[aria-expanded="true"] {
+  background: #e3ebff;
+  color: var(--accent);
+}
+
+.contextbar.short .bar-menu,
+.bar-menu[hidden] {
+  display: none;
+}
+
+/* Dividers between the groups of the bar, and the menu of More, in windows that are not small (see `SMALL_WINDOW` in `sidePanels.ts`). */
+@media (min-width: 641px) and (min-height: 501px) {
+  .contextbar > :not([hidden], .small-only, .bar-group:not(:has(> :not([hidden])))) ~ :not([hidden]) {
+    border-left: 1px solid var(--ui-border);
+    padding-left: 8px;
+  }
+
+  .bar-menu:not([hidden]) {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: -1px;
+    display: grid;
+    min-width: 224px;
+    padding: 6px;
+    background: var(--ui-bg);
+    border: 1px solid var(--ui-border);
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    white-space: nowrap;
+  }
+
+  .contextbar.short .bar-menu:not([hidden]),
+  .contextbar:has(.bar-menu[hidden]) #bar-more {
+    display: none;
+  }
+
+  .bar-menu > button:not([hidden]) {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    min-height: 34px;
+  }
+
+  .bar-menu .keys {
+    margin-left: auto;
+  }
+
+  .bar-menu kbd {
+    min-width: 0;
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--ui-muted);
+    font-family: inherit;
+  }
+
+  .bar-menu > .rotate:not([hidden]) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-block: 6px;
+    padding: 6px 0 6px 11px;
+    border-block: 1px solid var(--ui-border);
+  }
+
+
+  .bar-menu #rotate-toggle {
+    display: none;
+  }
+
+  .contextbar .bar-menu .rotate-panel {
+    position: static;
+    display: flex !important;
+    gap: 4px;
+    padding: 0;
+    border: none;
+    box-shadow: none;
+    transform: none;
+  }
 }
 
 .swatches {
@@ -655,6 +760,20 @@ button.danger {
   padding: 0;
   border-radius: 50%;
   border: 1px solid rgba(0, 0, 0, 0.2);
+}
+
+.swatches button[aria-pressed="true"] {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.swatches [data-option="see-through"],
+.swatches [data-option="see-through"]:hover {
+  margin-left: 6px;
+  border-color: rgba(0, 0, 0, 0.35);
+  background:
+    linear-gradient(color-mix(in srgb, var(--fill, transparent) 55%, transparent) 0 100%),
+    repeating-conic-gradient(#b0b8be 0% 25%, #ffffff 0% 50%) 50% / 8px 8px;
 }
 
 /* Below the toolbar and the bar of a selection, whose panels reach down to it in a low window. */
@@ -2296,26 +2415,30 @@ kbd {
 
 /* Small windows, phones among them: a short bar for the selection, whose More button shows the rest. */
 @media (max-width: 640px), (max-height: 500px) {
-  #bar-more {
-    display: revert;
-  }
-
   .contextbar .swatches {
     gap: 3px;
   }
 
-  #bar-more[aria-expanded="true"] {
-    background: #e3ebff;
-    color: var(--accent);
+  .bar-group:has(> :not([hidden])),
+  .selection-actions,
+  .bar-menu:not([hidden]) {
+    display: contents;
   }
 
-  .contextbar > :not([hidden]) ~ :not([hidden]) {
-    border-left: none;
-    padding-left: 0;
+  :is(.rotate-label, .bar-menu .keys) {
+    display: none;
   }
 
-  .contextbar.short > :not(.swatches, .selection-actions),
-  .contextbar.short .selection-actions > :not([data-action="edit"], [data-action="delete"], [aria-pressed="true"], #bar-more) {
+  .swatches [data-option="see-through"] {
+    margin-left: 3px;
+  }
+
+  #bar-more {
+    order: 1;
+  }
+
+  .contextbar.short > .bar-group:has(> :not([hidden])),
+  .contextbar.short .selection-actions > :not([data-action="edit"], [data-action="delete"], [data-action="unlock"], [aria-pressed="true"], #bar-more) {
     display: none;
   }
 }
@@ -2643,13 +2766,18 @@ kbd {
   }
 
   .contextbar:has(#bar-color:not([hidden])) .swatches {
-    order: 1;
+    order: 2;
     flex-basis: 100%;
   }
+}
 
-  .swatches button[aria-pressed="true"] {
-    outline: 2px solid var(--accent);
-    outline-offset: 1px;
+/* See-through makes ten circles, which fit one row on the smallest phones only if they are smaller. */
+@media (max-width: 399px) and (pointer: coarse) {
+  .swatches:has([data-option="see-through"]:not([hidden])) > button {
+    width: 28px;
+    min-width: 28px;
+    height: 28px;
+    min-height: 28px;
   }
 }
 

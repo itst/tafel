@@ -26,7 +26,7 @@ Select one or more shapes and use **Change the shape** in the bar at the top. Th
 
 - Pick a fill color in the bar at the top. Hover over the colors, or tap **+** after them, for more.
 - **Outline** sets the line around a shape: none, thin, medium or thick, solid or dashed, and its color. **Default** brings back the usual outline.
-- **See-through** makes the fill transparent, so what lies below shows through. Overlapping see-through shapes mix their colors, for example in a Venn diagram.
+- **See-through**, the checkered circle after the colors, makes the fill transparent, so what lies below shows through. Overlapping see-through shapes mix their colors, for example in a Venn diagram.
 
 ## Icons from SVG files
 

@@ -14,7 +14,7 @@ Rahmen können in anderen Rahmen liegen, so tief du willst, etwa ein Team in ein
 
 ## Durchscheinende Rahmen und Umrandungen
 
-Mit **Durchscheinend** wird die Füllung eines Rahmens transparent, sodass ein Bild oder Raster darunter durchscheint.
+Mit **Durchscheinend**, dem karierten Kreis hinter den Farben, wird die Füllung eines Rahmens transparent, sodass ein Bild oder Raster darunter durchscheint.
 
 **Umrandung** bestimmt wie bei Formen die Linie um den Rahmen: Stärke, Strichelung und Farbe, oder gar keine Linie.
 

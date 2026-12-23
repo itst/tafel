@@ -35,20 +35,17 @@ Pick a tool, then click or tap on the board, or drag to give the new item a size
 
 Select something and a bar appears at the top, with what that selection can do. Depending on what you selected:
 
-- **colors** for the fill and for lines and text, with more colors when you hover over them, or tap **+** after them;
-- **A−** and **A+** for the text size, and **Font**;
-- **B**, *I* and ~~S~~ for bold, italic and strikethrough;
-- **Arrange**, to align, distribute and size several items;
-- **Outline**, the line around shapes and frames;
-- **Rotate**, for an exact angle;
+- **colors** for the fill and for lines and text, with more colors when you hover over them, or tap **+** after them. For shapes and frames, the checkered circle at the end is **See-through**;
 - the arrow's style and arrowheads;
-- **Change the shape** and **See-through**;
-- **Lock**, **Group** and **Ungroup**;
-- **Front** and **Back**, **Duplicate** and **Delete**.
+- **A−** and **A+** for the text size, **Font**, and **B**, *I* and ~~S~~ for bold, italic and strikethrough;
+- **Outline**, the line around shapes and frames, and **Change the shape**;
+- **Arrange**, to align, distribute and size several items, **Group** and **Ungroup**;
+- **Duplicate**, and the trash can to delete;
+- **More**, with **Bring to front**, **Send to back**, **Rotate** for an exact angle, and **Lock**. For something locked, **Unlock** is in the bar itself.
 
 On touch screens, the bar also has **Edit**, **Select several** and **Copy**.
 
-In a small window, such as on a phone, the bar shows only **Color**, **Edit** and **Delete**. **Color** opens the colors, and **More** shows the rest.
+In a small window, such as on a phone, the bar shows only **Color**, **Edit** and the trash can. **Color** opens the colors, and **More** shows the rest.
 
 ## Bottom right
 

@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { resolve } from "node:path";
 import { startRelay, type Relay } from "../test/relay";
-import { addNote, copiedText, exported, openBoard, paste, storedItems } from "./board";
+import { addNote, copiedText, exported, openBoard, paste, storedItems, chooseInMore } from "./board";
 
 /** What people do on every board, through the buttons and shortcuts they use for it. */
 let relay: Relay;
@@ -138,13 +138,15 @@ test("selects a group as one, and its parts alone once it is ungrouped", async (
 
 test("keeps a locked note in place until it is unlocked", async ({ page }) => {
   const note = await addNote(page, 400, 300, "one");
-  await action(page, "lock").click();
-  await expect(action(page, "lock")).toHaveText("Unlock");
+  await chooseInMore(page, "lock");
+  await expect(action(page, "unlock")).toBeVisible();
+  await expect(page.locator("#bar-more")).toBeHidden();
   const start = await placeOf(note);
   await page.keyboard.press("Delete");
   await page.keyboard.press("Shift+ArrowDown");
   expect(await placeOf(note)).toEqual(start);
-  await action(page, "lock").click();
+  await action(page, "unlock").click();
+  await expect(action(page, "unlock")).toBeHidden();
   await page.keyboard.press("Shift+ArrowDown");
   expect((await placeOf(note)).top).toBe(start.top + 10);
 });
@@ -165,9 +167,9 @@ test("brings a note to the front and sends it to the back", async ({ page }) => 
   await addNote(page, 400, 300, "one");
   await addNote(page, 800, 300, "two");
   await expect(notes(page)).toHaveText(["one", "two"]);
-  await action(page, "back").click();
+  await chooseInMore(page, "back");
   await expect(notes(page)).toHaveText(["two", "one"]);
-  await action(page, "front").click();
+  await chooseInMore(page, "front");
   await expect(notes(page)).toHaveText(["one", "two"]);
 });
 
@@ -220,7 +222,7 @@ test("exports a board with an image and imports it again unchanged", async ({ pa
 
 test("duplicates the board without the notes of the last group, keeping locked ones, and asks for a name", async ({ page }) => {
   await addNote(page, 400, 300, "prepared");
-  await action(page, "lock").click();
+  await chooseInMore(page, "lock");
   await addNote(page, 800, 300, "idea");
   await page.locator("#boards-button").click();
   await page.locator('#boards-menu [data-action="duplicate-board"]').click();

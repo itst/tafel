@@ -14,7 +14,7 @@ Frames can lie inside other frames, as deep as you need, for example a team insi
 
 ## See-through frames and outlines
 
-With **See-through**, a frame's fill becomes transparent, so a picture or a grid below shows through.
+With **See-through**, the checkered circle after the colors, a frame's fill becomes transparent, so a picture or a grid below shows through.
 
 **Outline** sets the line around the frame, as for shapes: its width, dashes and color, or no line at all.
 

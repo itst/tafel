@@ -24,7 +24,7 @@ Questions, topics or survey answers you already have as a list need no copying l
 
 ## Lock what should stay put
 
-Select headings, instructions and frames, and choose **Lock** (Ctrl/⌘ Shift L). Locked items cannot be moved by accident and are left out of votes. With **Lock layout**, participants cannot unlock them either.
+Select headings, instructions and frames, and choose **More**, then **Lock** (Ctrl/⌘ Shift L). Locked items cannot be moved by accident and are left out of votes. With **Lock layout**, participants cannot unlock them either.
 
 ## Rename the board
 

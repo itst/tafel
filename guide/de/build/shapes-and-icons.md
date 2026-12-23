@@ -26,7 +26,7 @@ Wähle eine oder mehrere Formen aus und nutze **Form ändern** in der Leiste obe
 
 - Wähle in der Leiste oben eine Füllfarbe. Weitere Farben erscheinen, wenn du mit der Maus auf die Farben zeigst oder auf das **+** dahinter tippst.
 - **Umrandung** bestimmt die Linie um eine Form: keine, dünn, mittel oder dick, durchgezogen oder gestrichelt, und ihre Farbe. **Standard** stellt die übliche Umrandung wieder her.
-- **Durchscheinend** macht die Füllung transparent, sodass zu sehen ist, was darunter liegt. Überlappende durchscheinende Formen mischen ihre Farben, etwa in einem Venn-Diagramm.
+- **Durchscheinend**, der karierte Kreis hinter den Farben, macht die Füllung transparent, sodass zu sehen ist, was darunter liegt. Überlappende durchscheinende Formen mischen ihre Farben, etwa in einem Venn-Diagramm.
 
 ## Symbole aus SVG-Dateien
 

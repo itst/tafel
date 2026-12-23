@@ -196,6 +196,7 @@ function setupActions(workspace: Workspace, controller: Controller, renderer: Re
     duplicate: () => controller.duplicateSelection(),
     delete: () => controller.deleteSelection(),
     lock: () => controller.toggleLockSelection(),
+    unlock: () => controller.toggleLockSelection(),
     group: () => controller.groupSelection(),
     ungroup: () => controller.ungroupSelection(),
     "font-smaller": () => controller.setItemOption({ fontSizeStep: -1 }),
@@ -323,7 +324,7 @@ function setupSwatches(target: ColorTarget, colors: string[], more: string[], co
   moreButton.title = t("More colors");
   moreButton.setAttribute("aria-label", t("More colors"));
   moreButton.setAttribute("aria-expanded", "false");
-  row.replaceChildren(...colors.map(swatch), moreButton, panel);
+  row.prepend(...colors.map(swatch), moreButton, panel);
   let timer: ReturnType<typeof setTimeout> | undefined;
   const setOpen = (open: boolean, delay: number): void => {
     clearTimeout(timer);
@@ -355,7 +356,7 @@ function setupSwatches(target: ColorTarget, colors: string[], more: string[], co
 
 /**
  * The context bar shows what applies to the selection and tool: swatches, selection actions, text size, arrange,
- * lock and group, connector route. Also keeps the zoom label and the empty-board hint current.
+ * lock and group, connector route; what is needed least is behind More. Also keeps the zoom label and the empty-board hint current.
  */
 function setupContextBar(store: Store, controller: Controller, renderer: Renderer): void {
   const contextBar = $<HTMLElement>(".contextbar");
@@ -373,7 +374,7 @@ function setupContextBar(store: Store, controller: Controller, renderer: Rendere
   const renderOutline = setupOutlinePanel(store, controller);
   const renderRotate = setupRotatePanel(store, controller);
   const renderLockGroup = setupLockGroup(store);
-  const splitGroup = $<HTMLElement>(".split-group");
+  const splitButton = $<HTMLButtonElement>('[data-action="split-note"]');
   const renderRoute = setupRouteButtons(controller);
   const renderOptions = setupItemOptions(controller);
   const renderFormats = setupFormatButtons(controller);
@@ -394,9 +395,9 @@ function setupContextBar(store: Store, controller: Controller, renderer: Rendere
       renderOutline(state);
       renderRotate(state, selected);
       renderLockGroup();
-      splitGroup.hidden = !splittable(store.items, store.selection);
+      splitButton.hidden = !splittable(store.items, store.selection);
       const routeHidden = renderRoute(state);
-      const optionsHidden = renderOptions(state);
+      const optionsHidden = renderOptions(state, selected);
       const formatsHidden = renderFormats();
       renderMore();
       renderColorButton(selected);
@@ -413,24 +414,44 @@ function setupContextBar(store: Store, controller: Controller, renderer: Rendere
 }
 
 /**
- * In small windows the bar of a selection is short: colors, Edit, Delete and More, which shows the rest until the
- * selection changes. The styles decide which windows are small. A press on More does not take the focus from a label
- * being edited, which would end the edit. Returns the render function.
+ * The More button. In small windows it shows everything but colors, Edit and Delete in the bar, until the selection
+ * changes; the styles leave that out while the bar is `short`. In larger ones it opens a menu with what is needed
+ * least, which a choice, Escape and a press elsewhere close too; turning keeps it open. A press on More does not take
+ * the focus from a label being edited, which would end the edit. Returns the render function.
  */
 function setupMore(store: Store, contextBar: HTMLElement): () => void {
   const button = $<HTMLButtonElement>("#bar-more");
+  const menu = $<HTMLElement>(".bar-menu");
+  const small = matchMedia(SMALL_WINDOW);
   let expanded = false;
   let lastSelection = store.selection;
   const render = (): void => {
     if (store.selection !== lastSelection) expanded = false;
     lastSelection = store.selection;
+    menu.hidden = [...menu.children].every((child) => (child as HTMLElement).hidden);
     button.setAttribute("aria-expanded", String(expanded));
     contextBar.classList.toggle("short", store.selection.size > 0 && !expanded);
+  };
+  const closeMenu = (): void => {
+    if (!expanded || small.matches) return;
+    expanded = false;
+    render();
   };
   for (const press of ["pointerdown", "mousedown"]) button.addEventListener(press, (e) => e.preventDefault());
   button.addEventListener("click", () => {
     expanded = !expanded;
     render();
+  });
+  menu.addEventListener("click", (e) => {
+    if (!(e.target as Element).closest("[data-action]") || small.matches) return;
+    closeMenu();
+    button.focus();
+  });
+  document.addEventListener("pointerdown", (e) => {
+    if (!menu.contains(e.target as Node) && !button.contains(e.target as Node)) closeMenu();
+  });
+  window.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") closeMenu();
   });
   return render;
 }
@@ -672,18 +693,17 @@ function setupArrangePanel(store: Store, controller: Controller): () => void {
   };
 }
 
-/** Lock, Group and Ungroup per `lockGroupState`; editing buttons hide while everything selected is locked. */
+/** Lock, Unlock, Group and Ungroup per `lockGroupState`; editing buttons hide while everything selected is locked. */
 function setupLockGroup(store: Store): () => void {
-  const lockGroup = $<HTMLElement>(".lock-group");
   const lockButton = $<HTMLButtonElement>('[data-action="lock"]');
+  const unlockButton = $<HTMLButtonElement>('[data-action="unlock"]');
   const groupButton = $<HTMLButtonElement>('[data-action="group"]');
   const ungroupButton = $<HTMLButtonElement>('[data-action="ungroup"]');
   const editOnlyButtons = ["front", "back", "delete"].map((action) => $<HTMLButtonElement>(`[data-action="${action}"]`));
   return () => {
     const state = lockGroupState(store.items, store.selection, store.canUnlock);
-    lockGroup.hidden = !state.anySelected;
-    lockButton.hidden = !state.canToggleLock;
-    lockButton.textContent = state.allLocked ? t("Unlock") : t("Lock");
+    lockButton.hidden = state.allLocked;
+    unlockButton.hidden = !state.allLocked || !state.canToggleLock;
     groupButton.hidden = !state.canGroup;
     ungroupButton.hidden = !state.canUngroup;
     for (const button of editOnlyButtons) button.hidden = state.allLocked;
@@ -732,14 +752,13 @@ function setupFormatButtons(controller: Controller): () => boolean {
 }
 
 /**
- * The item options: arrowheads (for selected connectors and in the connector tool, like the route buttons), shape
- * outline (for shapes), see-through fill (for shapes and frames). Returns a render function
- * that says whether all of them are hidden.
+ * The item options: arrowheads (for selected connectors and in the connector tool, like the route buttons), kind of
+ * shape, see-through fill (for shapes and frames), which stands with the colors and shows the current one. Returns a
+ * render function that says whether all of them are hidden.
  */
-function setupItemOptions(controller: Controller): (state: OptionsState) => boolean {
+function setupItemOptions(controller: Controller): (state: OptionsState, selected: Item[]) => boolean {
   const endsGroup = $<HTMLElement>(".connector-ends");
   const shapeGroup = $<HTMLElement>(".shape-kind");
-  const toggles = $<HTMLElement>(".item-options");
   const endButtons = [...endsGroup.querySelectorAll<HTMLButtonElement>("[data-ends]")];
   const shapeButton = shapeGroup.querySelector<HTMLButtonElement>(".shape-kind-button")!;
   const shapePicker = setupShapePicker(shapeButton, shapeGroup.querySelector<HTMLElement>(".shape-picker")!, (shape) =>
@@ -750,7 +769,7 @@ function setupItemOptions(controller: Controller): (state: OptionsState) => bool
   for (const button of endButtons) button.addEventListener("click", () => controller.setItemOption({ ends: button.dataset.ends as ConnectorEnds }));
   const pressed = (button: HTMLButtonElement): boolean => button.getAttribute("aria-pressed") === "true";
   seeThrough.addEventListener("click", () => controller.setItemOption({ seeThrough: !pressed(seeThrough) }));
-  return (state) => {
+  return (state, selected) => {
     const connectorTool = controller.tool === "connector";
     endsGroup.hidden = state.ends === undefined && !connectorTool;
     const ends = state.ends === undefined ? controller.connectorEnds : state.ends;
@@ -760,8 +779,8 @@ function setupItemOptions(controller: Controller): (state: OptionsState) => bool
     else shapePicker.setCurrent(state.shape ?? null);
     seeThrough.hidden = state.seeThrough === undefined;
     seeThrough.setAttribute("aria-pressed", String(state.seeThrough === true));
-    toggles.hidden = seeThrough.hidden;
-    return endsGroup.hidden && shapeGroup.hidden && toggles.hidden;
+    seeThrough.style.setProperty("--fill", sharedColors(selected).fill ?? "transparent");
+    return endsGroup.hidden && shapeGroup.hidden && seeThrough.hidden;
   };
 }
 

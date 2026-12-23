@@ -15,12 +15,12 @@
 
 ## Rotate
 
-[![A turned note with the round handle above it, and the Rotate menu showing 15°](/shots/en/rotate.jpg)](/shots/en/rotate.jpg)
+[![A turned note with the round handle above it, and the open More menu, with Rotate at 15°](/shots/en/rotate.jpg)](/shots/en/rotate.jpg)
 
 Select one item and drag the round handle above it. It snaps into place at every 45°, and a small label shows the angle.
 
 - Hold Alt to turn freely, or Shift to turn in 15° steps.
-- For an exact angle, open **Rotate** in the bar at the top and type it, such as 47 or -10. The arrows beside it turn to the next 45° step.
+- For an exact angle, open **More** in the bar at the top and type it next to **Rotate**, such as 47 or -10. The arrows beside it turn to the next 45° step.
 
 Notes, text, shapes, pictures, icons and drawings can turn; frames and locked items cannot. Items turn one at a time. While several are selected and resized together, turned ones keep their proportions.
 
@@ -43,11 +43,11 @@ Select several items and open **Arrange** in the bar at the top:
 
 ## Front and back
 
-**Front** (]) brings items to the front, **Back** ([) sends them behind the others.
+Under **More** in the bar at the top, **Bring to front** (]) puts items before the others, **Send to back** ([) behind them.
 
 ## Lock
 
-**Lock** (Ctrl/⌘ Shift L) fixes items in place, so they cannot be moved or edited by accident. Dragging on a locked item draws a selection box instead of moving it. **Select all** leaves locked items out, and locked items cannot be voted on.
+**Lock** (Ctrl/⌘ Shift L), under **More** in the bar at the top, fixes items in place, so they cannot be moved or edited by accident. Dragging on a locked item draws a selection box instead of moving it. **Select all** leaves locked items out, and locked items cannot be voted on.
 
 To unlock an item, click or tap it to select it, then choose **Unlock**.
 
@@ -59,7 +59,7 @@ To unlock an item, click or tap it to select it, then choose **Unlock**.
 
 - **Duplicate** (Ctrl/⌘ D) makes a copy next to the original.
 - Copy, cut and paste with Ctrl/⌘ C, X and V, also between boards. Copying a frame takes everything that lies fully inside it along; cutting or duplicating takes only the frame itself. For pasting into other apps, see [Copy text to another app](/build/notes-and-text#copy-text-to-another-app).
-- **Delete** (Del or Backspace) removes the selection. **Undo** (Ctrl/⌘ Z) brings it back.
+- **Delete** (the trash can, Del or Backspace) removes the selection. **Undo** (Ctrl/⌘ Z) brings it back.
 
 ## How much a board holds
 

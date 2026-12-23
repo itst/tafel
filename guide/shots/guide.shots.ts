@@ -209,7 +209,7 @@ for (const language of ["en", "de"] as const) {
     await mkdir(`${OUT}/${language}`, { recursive: true });
     const page = await newPage(browser, language);
     for (const { name, board, selected, toggle, panel } of [
-      { name: "rotate", board: turnedBoard(language), selected: "turned", toggle: "#rotate-toggle", panel: ".rotate-panel" },
+      { name: "rotate", board: turnedBoard(language), selected: "turned", toggle: "#bar-more", panel: ".bar-menu" },
       { name: "fonts", board: fontsBoard(language), selected: "font-2", toggle: "#font-toggle", panel: ".font-panel" },
       { name: "outline", board: outlinesBoard(language), selected: "outline-1", toggle: "#outline-toggle", panel: ".outline-panel" },
     ]) {

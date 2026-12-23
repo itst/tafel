@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { resolve } from "node:path";
 import { startRelay, type Relay } from "../test/relay";
-import { addNote, allPressable, openBoard, paste, phone } from "./board";
+import { addNote, allPressable, chooseInMore, openBoard, paste, phone, storedItems } from "./board";
 
 let relay: Relay;
 
@@ -93,11 +93,83 @@ test("Split into notes is behind More on a phone, and everything there stays in 
   await context.close();
 });
 
-test("a wide window has the whole bar and no More", async ({ page }) => {
+test("in a wide window, More opens a menu that a choice, Escape and a press elsewhere close", async ({ page }) => {
   await openBoard(page, relay);
-  await addNote(page, 640, 400, "one");
-  await expect(more(page)).toBeHidden();
+  const note = await addNote(page, 640, 400, "one");
+  const menu = page.locator(".bar-menu");
   await expect(action(page, "duplicate")).toBeVisible();
+  await expect(page.locator(".font-size")).toBeVisible();
+  await expect(menu).toBeHidden();
+
+  await more(page).click();
+  await expect(more(page)).toHaveAttribute("aria-expanded", "true");
+  await allPressable(menu);
+  await menu.locator('[data-turn="1"]').click();
+  await expect(note).toHaveAttribute("transform", /rotate\(45 /);
+  await expect(menu).toBeVisible();
+  await action(page, "front").click();
+  await expect(menu).toBeHidden();
+  await expect(more(page)).toBeFocused();
+
+  await more(page).click();
+  await page.locator('[data-format="bold"]').click();
+  await expect(menu).toBeHidden();
+  await more(page).click();
+  await page.keyboard.press("Escape");
+  await expect(menu).toBeHidden();
+});
+
+for (const locale of ["en-US", "de-DE"]) {
+  test(`the bar of a note, a shape and two notes is one row in a window 1000 px wide, in ${locale}`, async ({ browser }) => {
+    const context = await browser.newContext({ viewport: { width: 1000, height: 800 }, locale });
+    const page = await context.newPage();
+    await openBoard(page, relay);
+    const oneRow = async (): Promise<void> => expect((await bar(page).boundingBox())!.height).toBeLessThan(50);
+    await addNote(page, 400, 300, "one");
+    await oneRow();
+    await addNote(page, 700, 300, "two");
+    await page.keyboard.press("ControlOrMeta+a");
+    await oneRow();
+    await page.keyboard.press("Escape");
+    await page.keyboard.press("r");
+    await page.mouse.click(500, 600);
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#outline-toggle")).toBeVisible();
+    await oneRow();
+    await context.close();
+  });
+}
+
+test("see-through stands with the colors of a shape, and stays on when the color changes", async ({ page }) => {
+  await openBoard(page, relay);
+  await addNote(page, 300, 300, "one");
+  const seeThrough = page.getByRole("button", { name: "See-through" });
+  await expect(seeThrough).toBeHidden();
+  await page.keyboard.press("Escape");
+  await page.keyboard.press("r");
+  await page.mouse.click(700, 400);
+  await page.keyboard.press("Escape");
+  await expect(seeThrough).toHaveAttribute("aria-pressed", "false");
+  await seeThrough.click();
+  await expect(seeThrough).toHaveAttribute("aria-pressed", "true");
+  const green = page.locator('.swatches[data-target="fill"] > [data-color="#a5d6a7"]');
+  await green.click();
+  await expect(green).toHaveAttribute("aria-pressed", "true");
+  await expect(seeThrough).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => storedItems(page)).toContainEqual(expect.objectContaining({ kind: "shape", color: "#a5d6a7", fillOpacity: 0.5 }));
+});
+
+test("a locked note has Unlock in the short bar", async ({ browser }) => {
+  const context = await browser.newContext(phone(browser, 360, 667));
+  const page = await context.newPage();
+  await openBoard(page, relay);
+  await addNote(page, 180, 400, "one");
+  await chooseInMore(page, "lock");
+  if ((await more(page).getAttribute("aria-expanded")) === "true") await more(page).tap();
+  await allPressable(bar(page));
+  await action(page, "unlock").tap();
+  await expect(action(page, "delete")).toBeVisible();
+  await context.close();
 });
 
 for (const [width, height] of [[852, 393], [667, 375], [734, 331], [568, 264], [375, 553], [375, 667]] as const) {

@@ -40,7 +40,7 @@ test("turns a note with its handle, snapping to 45°, and exactly by typing, and
   await expect(first).toHaveAttribute("transform", /rotate\(45 /);
 
   const input = page.locator("#angle-input");
-  await page.locator("#rotate-toggle").click();
+  await page.locator("#bar-more").click();
   await expect(input).toHaveValue("45°");
   await page.locator('[data-turn="1"]').click();
   await expect(input).toHaveValue("90°");

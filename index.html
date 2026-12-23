@@ -140,118 +140,123 @@
 
     <div class="contextbar" hidden>
       <button type="button" id="bar-color" class="small-only" title="Color" aria-label="Color" aria-expanded="false" hidden><span id="bar-color-dot" aria-hidden="true"></span><span id="bar-color-name">Color</span></button>
-      <div class="swatches" data-target="fill"></div>
+      <div class="swatches" data-target="fill">
+        <button type="button" data-option="see-through" title="See-through fill, so what lies below shows" aria-label="See-through" aria-pressed="false" hidden></button>
+      </div>
       <div class="swatches" data-target="stroke"></div>
-      <div class="font-size">
-        <button data-action="font-smaller" title="Smaller text (Ctrl/⌘ Shift ,)" aria-label="Smaller text">A−</button>
-        <span id="font-size-label" title="Text size"></span>
-        <button data-action="font-larger" title="Larger text (Ctrl/⌘ Shift .)" aria-label="Larger text">A+</button>
-      </div>
-      <div class="font-choice">
-        <button type="button" id="font-toggle" aria-haspopup="true" aria-expanded="false" title="Font of the text">Font</button>
-        <div class="font-panel" hidden>
-          <button type="button" data-font="standard" aria-pressed="false">Standard</button>
-          <button type="button" data-font="serif" class="label serif" aria-pressed="false">Serif</button>
-          <button type="button" data-font="hand" class="label hand" aria-pressed="false">Handwriting</button>
-          <button type="button" data-font="mono" class="label mono" title="Fixed-width font, for code and text art" aria-pressed="false">Mono</button>
+      <div class="bar-group">
+        <div class="connector-route" role="group" aria-label="Arrow style">
+          <button data-route="straight" title="Straight arrow" aria-label="Straight arrow" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 14L14 2" /></svg></button>
+          <button data-route="angled" title="Angled arrow: goes around other items" aria-label="Angled arrow" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 14H8V2H14" /></svg></button>
+          <button data-route="rounded" title="Rounded arrow: goes around other items" aria-label="Rounded arrow" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 14H5Q8 14 8 11V5Q8 2 11 2H14" /></svg></button>
+        </div>
+        <div class="connector-ends toggle-group" role="group" aria-label="Arrowheads">
+          <button data-ends="end" title="Arrowhead at the end" aria-label="Arrowhead at the end" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8H14M10 4L14 8L10 12" /></svg></button>
+          <button data-ends="both" title="Arrowheads at both ends" aria-label="Arrowheads at both ends" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8H14M10 4L14 8L10 12M6 4L2 8L6 12" /></svg></button>
+          <button data-ends="none" title="No arrowheads: a plain line" aria-label="No arrowheads" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8H14" /></svg></button>
         </div>
       </div>
-      <div class="arrange">
-        <button type="button" id="arrange-toggle" aria-haspopup="true" aria-expanded="false" title="Align, distribute, arrange as grid, make same size">Arrange</button>
-        <div class="arrange-panel" hidden>
-          <span>Align</span>
-          <div>
-            <button type="button" data-arrange="align:left" title="Align left (Alt A)" aria-label="Align left"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 1v14M5 4h9M5 10h5"/></svg></button>
-            <button type="button" data-arrange="align:center" title="Align centers horizontally (Alt H)" aria-label="Align centers horizontally"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1v14M3 4h10M5 10h6"/></svg></button>
-            <button type="button" data-arrange="align:right" title="Align right (Alt D)" aria-label="Align right"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M14 1v14M2 4h9M6 10h5"/></svg></button>
-            <button type="button" data-arrange="align:top" title="Align top (Alt W)" aria-label="Align top"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2h14M4 5v9M10 5v5"/></svg></button>
-            <button type="button" data-arrange="align:middle" title="Align middles vertically (Alt V)" aria-label="Align middles vertically"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8h14M4 3v10M10 5v6"/></svg></button>
-            <button type="button" data-arrange="align:bottom" title="Align bottom (Alt S)" aria-label="Align bottom"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 14h14M4 2v9M10 6v5"/></svg></button>
-          </div>
-          <span>Distribute</span>
-          <div>
-            <button type="button" data-arrange="distribute:x" title="Distribute horizontally (Alt Shift H)" aria-label="Distribute horizontally"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2v12M15 2v12M6 5v6M10 5v6"/></svg></button>
-            <button type="button" data-arrange="distribute:y" title="Distribute vertically (Alt Shift V)" aria-label="Distribute vertically"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 1h12M2 15h12M5 6h6M5 10h6"/></svg></button>
-          </div>
-          <span>Arrange</span>
-          <div>
-            <button type="button" data-arrange="grid" title="Arrange as grid" aria-label="Arrange as grid"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z"/></svg></button>
-          </div>
-          <span>Size</span>
-          <div>
-            <button type="button" data-arrange="same-size" title="Make same size" aria-label="Make same size"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h5v8H2zM9 4h5v8H9z"/></svg></button>
+      <div class="bar-group">
+        <div class="font-size">
+          <button data-action="font-smaller" title="Smaller text (Ctrl/⌘ Shift ,)" aria-label="Smaller text">A−</button>
+          <span id="font-size-label" title="Text size"></span>
+          <button data-action="font-larger" title="Larger text (Ctrl/⌘ Shift .)" aria-label="Larger text">A+</button>
+        </div>
+        <div class="font-choice">
+          <button type="button" id="font-toggle" aria-haspopup="true" aria-expanded="false" title="Font of the text">Font</button>
+          <div class="font-panel" hidden>
+            <button type="button" data-font="standard" aria-pressed="false">Standard</button>
+            <button type="button" data-font="serif" class="label serif" aria-pressed="false">Serif</button>
+            <button type="button" data-font="hand" class="label hand" aria-pressed="false">Handwriting</button>
+            <button type="button" data-font="mono" class="label mono" title="Fixed-width font, for code and text art" aria-pressed="false">Mono</button>
           </div>
         </div>
-      </div>
-      <div class="outline">
-        <button type="button" id="outline-toggle" aria-haspopup="true" aria-expanded="false" title="Outline: width, dashes and color">Outline</button>
-        <div class="outline-panel" hidden>
-          <span>Width</span>
-          <div>
-            <button type="button" data-line-width="0" title="No outline" aria-label="No outline" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3L13 13M13 3L3 13" /></svg></button>
-            <button type="button" data-line-width="1.5" title="Thin outline" aria-label="Thin outline" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8H14" stroke-width="1.2" /></svg></button>
-            <button type="button" data-line-width="3" title="Medium outline" aria-label="Medium outline" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8H14" stroke-width="3" /></svg></button>
-            <button type="button" data-line-width="6" title="Thick outline" aria-label="Thick outline" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8H14" stroke-width="6" stroke-linecap="butt" /></svg></button>
-          </div>
-          <span>Line</span>
-          <div>
-            <button type="button" data-dashed="false" title="Solid outline" aria-label="Solid outline" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8H15" /></svg></button>
-            <button type="button" data-dashed="true" title="Dashed outline" aria-label="Dashed outline" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8H4M6.5 8H9.5M12 8H15" /></svg></button>
-          </div>
-          <span>Color</span>
-          <div class="outline-colors"></div>
-          <button type="button" id="outline-default" title="Back to the usual outline">Default</button>
+        <div class="text-formats toggle-group" role="group" aria-label="Text format">
+          <button data-format="bold" title="Bold (Ctrl/⌘ B)" aria-label="Bold" aria-pressed="false"><b>B</b></button>
+          <button data-format="italic" title="Italic (Ctrl/⌘ I)" aria-label="Italic" aria-pressed="false"><i>I</i></button>
+          <button data-format="strike" title="Strikethrough (Ctrl/⌘ Shift X)" aria-label="Strikethrough" aria-pressed="false"><s>S</s></button>
         </div>
       </div>
-      <div class="rotate">
-        <button type="button" id="rotate-toggle" aria-haspopup="true" aria-expanded="false" title="Rotate: angle and 45° steps">Rotate</button>
-        <div class="rotate-panel" hidden>
-          <button type="button" data-turn="-1" title="Turn left to the next 45° step" aria-label="Turn left to the next 45° step"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5V6H6M2.8 6A5.8 5.8 0 1 1 2.6 9.8" /></svg></button>
-          <input id="angle-input" type="text" inputmode="text" autocomplete="off" maxlength="10" title="Angle in degrees" aria-label="Angle in degrees" />
-          <button type="button" data-turn="1" title="Turn right to the next 45° step" aria-label="Turn right to the next 45° step"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 2.5V6H10M13.2 6A5.8 5.8 0 1 0 13.4 9.8" /></svg></button>
+      <div class="bar-group">
+        <div class="outline">
+          <button type="button" id="outline-toggle" aria-haspopup="true" aria-expanded="false" title="Outline: width, dashes and color">Outline</button>
+          <div class="outline-panel" hidden>
+            <span>Width</span>
+            <div>
+              <button type="button" data-line-width="0" title="No outline" aria-label="No outline" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3L13 13M13 3L3 13" /></svg></button>
+              <button type="button" data-line-width="1.5" title="Thin outline" aria-label="Thin outline" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8H14" stroke-width="1.2" /></svg></button>
+              <button type="button" data-line-width="3" title="Medium outline" aria-label="Medium outline" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8H14" stroke-width="3" /></svg></button>
+              <button type="button" data-line-width="6" title="Thick outline" aria-label="Thick outline" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8H14" stroke-width="6" stroke-linecap="butt" /></svg></button>
+            </div>
+            <span>Line</span>
+            <div>
+              <button type="button" data-dashed="false" title="Solid outline" aria-label="Solid outline" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8H15" /></svg></button>
+              <button type="button" data-dashed="true" title="Dashed outline" aria-label="Dashed outline" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8H4M6.5 8H9.5M12 8H15" /></svg></button>
+            </div>
+            <span>Color</span>
+            <div class="outline-colors"></div>
+            <button type="button" id="outline-default" title="Back to the usual outline">Default</button>
+          </div>
         </div>
-      </div>
-      <div class="connector-route" role="group" aria-label="Arrow style">
-        <button data-route="straight" title="Straight arrow" aria-label="Straight arrow" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 14L14 2" /></svg></button>
-        <button data-route="angled" title="Angled arrow: goes around other items" aria-label="Angled arrow" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 14H8V2H14" /></svg></button>
-        <button data-route="rounded" title="Rounded arrow: goes around other items" aria-label="Rounded arrow" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 14H5Q8 14 8 11V5Q8 2 11 2H14" /></svg></button>
-      </div>
-      <div class="connector-ends toggle-group" role="group" aria-label="Arrowheads">
-        <button data-ends="end" title="Arrowhead at the end" aria-label="Arrowhead at the end" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8H14M10 4L14 8L10 12" /></svg></button>
-        <button data-ends="both" title="Arrowheads at both ends" aria-label="Arrowheads at both ends" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8H14M10 4L14 8L10 12M6 4L2 8L6 12" /></svg></button>
-        <button data-ends="none" title="No arrowheads: a plain line" aria-label="No arrowheads" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 8H14" /></svg></button>
-      </div>
-      <div class="shape-kind">
-        <button class="shape-kind-button" title="Change the shape" aria-label="Change the shape" aria-haspopup="true" aria-expanded="false">
-          <svg viewBox="0 0 20 20" aria-hidden="true"></svg>
-        </button>
-        <div class="shape-picker" hidden></div>
-      </div>
-      <div class="text-formats toggle-group" role="group" aria-label="Text format">
-        <button data-format="bold" title="Bold (Ctrl/⌘ B)" aria-label="Bold" aria-pressed="false"><b>B</b></button>
-        <button data-format="italic" title="Italic (Ctrl/⌘ I)" aria-label="Italic" aria-pressed="false"><i>I</i></button>
-        <button data-format="strike" title="Strikethrough (Ctrl/⌘ Shift X)" aria-label="Strikethrough" aria-pressed="false"><s>S</s></button>
-      </div>
-      <div class="item-options toggle-group">
-        <button data-option="see-through" title="See-through fill, so what lies below shows" aria-pressed="false">See-through</button>
-      </div>
-      <div class="split-group" hidden>
-        <button data-action="split-note" title="Make every line a sticky note of its own">Split into notes</button>
-      </div>
-      <div class="lock-group">
-        <button data-action="lock" title="Lock or unlock (Ctrl/⌘ Shift L)">Lock</button>
-        <button data-action="group" title="Group (Ctrl/⌘ G)">Group</button>
-        <button data-action="ungroup" title="Ungroup (Ctrl/⌘ Shift G)">Ungroup</button>
+        <div class="shape-kind">
+          <button class="shape-kind-button" title="Change the shape" aria-label="Change the shape" aria-haspopup="true" aria-expanded="false">
+            <svg viewBox="0 0 20 20" aria-hidden="true"></svg>
+          </button>
+          <div class="shape-picker" hidden></div>
+        </div>
       </div>
       <div class="selection-actions">
         <button data-action="edit" class="touch-only" title="Edit text (Enter, or double-tap)">Edit</button>
         <button data-action="select-several" class="touch-only" aria-pressed="false" title="Select several: tap things to add or remove them">Select several</button>
-        <button data-action="front" title="Bring to front (])">Front</button>
-        <button data-action="back" title="Send to back ([)">Back</button>
+        <div class="arrange">
+          <button type="button" id="arrange-toggle" aria-haspopup="true" aria-expanded="false" title="Align, distribute, arrange as grid, make same size">Arrange</button>
+          <div class="arrange-panel" hidden>
+            <span>Align</span>
+            <div>
+              <button type="button" data-arrange="align:left" title="Align left (Alt A)" aria-label="Align left"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 1v14M5 4h9M5 10h5"/></svg></button>
+              <button type="button" data-arrange="align:center" title="Align centers horizontally (Alt H)" aria-label="Align centers horizontally"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1v14M3 4h10M5 10h6"/></svg></button>
+              <button type="button" data-arrange="align:right" title="Align right (Alt D)" aria-label="Align right"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M14 1v14M2 4h9M6 10h5"/></svg></button>
+              <button type="button" data-arrange="align:top" title="Align top (Alt W)" aria-label="Align top"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2h14M4 5v9M10 5v5"/></svg></button>
+              <button type="button" data-arrange="align:middle" title="Align middles vertically (Alt V)" aria-label="Align middles vertically"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8h14M4 3v10M10 5v6"/></svg></button>
+              <button type="button" data-arrange="align:bottom" title="Align bottom (Alt S)" aria-label="Align bottom"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 14h14M4 2v9M10 6v5"/></svg></button>
+            </div>
+            <span>Distribute</span>
+            <div>
+              <button type="button" data-arrange="distribute:x" title="Distribute horizontally (Alt Shift H)" aria-label="Distribute horizontally"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 2v12M15 2v12M6 5v6M10 5v6"/></svg></button>
+              <button type="button" data-arrange="distribute:y" title="Distribute vertically (Alt Shift V)" aria-label="Distribute vertically"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 1h12M2 15h12M5 6h6M5 10h6"/></svg></button>
+            </div>
+            <span>Arrange</span>
+            <div>
+              <button type="button" data-arrange="grid" title="Arrange as grid" aria-label="Arrange as grid"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z"/></svg></button>
+            </div>
+            <span>Size</span>
+            <div>
+              <button type="button" data-arrange="same-size" title="Make same size" aria-label="Make same size"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 4h5v8H2zM9 4h5v8H9z"/></svg></button>
+            </div>
+          </div>
+        </div>
+        <button data-action="group" title="Group (Ctrl/⌘ G)">Group</button>
+        <button data-action="ungroup" title="Ungroup (Ctrl/⌘ Shift G)">Ungroup</button>
+        <button data-action="split-note" hidden title="Make every line a sticky note of its own">Split into notes</button>
+        <button data-action="unlock" title="Lock or unlock (Ctrl/⌘ Shift L)">Unlock</button>
         <button data-action="copy" class="touch-only" title="Copy (Ctrl/⌘ C)">Copy</button>
         <button data-action="duplicate" title="Duplicate (Ctrl/⌘ D)">Duplicate</button>
-        <button data-action="delete" title="Delete (Del)">Delete</button>
+        <button data-action="delete" title="Delete (Del)" aria-label="Delete"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 5.5h13M8 5.5v-2h4v2M5 5.5l.8 11h8.4l.8-11M8.4 8.5v5M11.6 8.5v5" /></svg></button>
         <button type="button" id="bar-more" aria-expanded="false" title="Everything else for the selection">More</button>
+        <div class="bar-menu" role="group" aria-label="Everything else for the selection">
+          <button data-action="front" title="Bring to front (])"><span>Bring to front</span><span class="keys" aria-hidden="true"><kbd>]</kbd></span></button>
+          <button data-action="back" title="Send to back ([)"><span>Send to back</span><span class="keys" aria-hidden="true"><kbd>[</kbd></span></button>
+          <div class="rotate">
+            <span class="rotate-label">Rotate</span>
+            <button type="button" id="rotate-toggle" aria-haspopup="true" aria-expanded="false" title="Rotate: angle and 45° steps">Rotate</button>
+            <div class="rotate-panel" hidden>
+              <button type="button" data-turn="-1" title="Turn left to the next 45° step" aria-label="Turn left to the next 45° step"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 2.5V6H6M2.8 6A5.8 5.8 0 1 1 2.6 9.8" /></svg></button>
+              <input id="angle-input" type="text" inputmode="text" autocomplete="off" maxlength="10" title="Angle in degrees" aria-label="Angle in degrees" />
+              <button type="button" data-turn="1" title="Turn right to the next 45° step" aria-label="Turn right to the next 45° step"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M13.5 2.5V6H10M13.2 6A5.8 5.8 0 1 0 13.4 9.8" /></svg></button>
+            </div>
+          </div>
+          <button data-action="lock" title="Lock or unlock (Ctrl/⌘ Shift L)"><span>Lock</span><span class="keys" aria-hidden="true"><kbd>Ctrl/⌘</kbd> <kbd>Shift</kbd> <kbd>L</kbd></span></button>
+        </div>
       </div>
     </div>
 

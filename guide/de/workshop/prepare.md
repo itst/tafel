@@ -24,7 +24,7 @@ Fragen, Themen oder Umfrageantworten, die du schon als Liste hast, musst du nich
 
 ## Sperren, was bleiben soll
 
-Wähle Überschriften, Anleitungen und Rahmen aus und dann **Sperren** (Strg/⌘ Umschalt L). Gesperrte Elemente lassen sich nicht versehentlich verschieben und sind von Abstimmungen ausgenommen. Mit **Layout sperren** können auch die Teilnehmenden sie nicht entsperren.
+Wähle Überschriften, Anleitungen und Rahmen aus und dann **Mehr** und **Sperren** (Strg/⌘ Umschalt L). Gesperrte Elemente lassen sich nicht versehentlich verschieben und sind von Abstimmungen ausgenommen. Mit **Layout sperren** können auch die Teilnehmenden sie nicht entsperren.
 
 ## Das Board benennen
 

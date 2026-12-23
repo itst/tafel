@@ -244,8 +244,6 @@ export const de: Dictionary = {
   "Edit text (Enter, or double-tap)": "Text bearbeiten (Eingabe oder Doppeltipp)",
   "Select several": "Mehrere auswählen",
   "Select several: tap things to add or remove them": "Mehrere auswählen: Antippen fügt Elemente hinzu oder entfernt sie",
-  "Front": "Nach vorn",
-  "Back": "Nach hinten",
   "Bring to front (])": "Nach vorn bringen (])",
   "Send to back ([)": "Nach hinten stellen ([)",
   "Copy": "Kopieren",

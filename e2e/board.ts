@@ -39,6 +39,12 @@ export async function openBoard(page: Page, relay: Relay): Promise<void> {
   await page.keyboard.press("Escape");
 }
 
+/** Presses what stands behind More in the bar of a selection: `front`, `back` or `lock`. */
+export async function chooseInMore(page: Page, name: "front" | "back" | "lock"): Promise<void> {
+  await page.locator("#bar-more").click();
+  await page.locator(`.bar-menu [data-action="${name}"]`).click();
+}
+
 /** What opens and closes the Frames panel: a button at the bottom, in small windows one on the right edge. */
 export const framesButton = (page: Page): Locator => page.locator('#frames-toggle:visible, .panel-rail [data-panel="frames"]:visible');
 

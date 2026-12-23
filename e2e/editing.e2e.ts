@@ -61,6 +61,22 @@ test("draws with the pen", async ({ page }) => {
   await expect(page.locator(".item.ink .ink-line")).toHaveCount(1);
 });
 
+test("the New board dialog says what each template is for and how long it takes, and keeps Cancel in view", async ({ page }) => {
+  for (const [width, height] of [[1280, 800], [1024, 600], [375, 700]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.locator("#boards-button").click();
+    await page.locator('#boards-menu [data-action="new-board"]').click();
+    const dialog = page.locator("#new-dialog");
+    const retro = dialog.getByRole("button", { name: /^Retrospective 60 min Look back at the last iteration/ });
+    await retro.scrollIntoViewIfNeeded();
+    await expect(retro).toBeInViewport({ ratio: 1 });
+    await expect(dialog.getByRole("button", { name: "Cancel" })).toBeInViewport({ ratio: 1 });
+    await expect(dialog.locator('button[value="blank"]')).toBeInViewport({ ratio: 1 });
+    expect(await dialog.evaluate((element) => [...element.querySelectorAll("*"), element].filter((part) => part.scrollWidth > part.clientWidth + 1 && getComputedStyle(part).display !== "inline").length)).toBe(0);
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+  }
+});
+
 test("Undo and Redo show whether there is anything to undo or redo", async ({ page }) => {
   const is = async (undo: boolean, redo: boolean): Promise<void> => {
     await expect(action(page, "undo")).toHaveAttribute("aria-disabled", String(!undo));

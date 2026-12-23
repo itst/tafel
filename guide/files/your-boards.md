@@ -14,7 +14,7 @@ An icon of two people before the name marks a shared board. Boards without it ar
 
 [![The New board dialog with a blank board and the templates](/shots/en/new-board.jpg)](/shots/en/new-board.jpg)
 
-**New board…** offers a blank board, **Welcome to Tafel**, or one of the workshop templates. See [Prepare the board](/workshop/prepare) for the templates.
+**New board…** offers a blank board, **Welcome to Tafel**, or one of the workshop templates, each with what it is for and how many minutes it takes. See [Prepare the board](/workshop/prepare) for the templates.
 
 A new blank board asks for a name right away.
 

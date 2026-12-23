@@ -1404,7 +1404,7 @@ dialog input {
 }
 
 #new-dialog {
-  width: min(520px, calc(100vw - 32px));
+  width: min(680px, calc(100vw - 32px));
 }
 
 #template-list {
@@ -1414,9 +1414,45 @@ dialog input {
 }
 
 #template-list button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-content: start;
+  gap: 2px 8px;
   border-color: var(--ui-border);
   padding: 8px 10px;
   text-align: left;
+}
+
+.template-name {
+  font-weight: 600;
+}
+
+.template-minutes,
+.template-description {
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.template-minutes {
+  white-space: nowrap;
+}
+
+.template-description {
+  grid-column: 1 / -1;
+}
+
+/* The templates scroll by themselves, so Blank board and Cancel stay in view. */
+@media (min-height: 501px) {
+  #new-dialog form {
+    max-height: calc(100vh - 80px);
+    max-height: calc(100dvh - 80px);
+  }
+
+  #template-list {
+    min-height: 0;
+    overflow-y: auto;
+  }
 }
 
 #help-dialog {
@@ -1483,6 +1519,7 @@ dialog input {
 }
 
 @media (max-width: 640px) {
+  #template-list,
   #help-dialog .highlights {
     grid-template-columns: 1fr;
   }

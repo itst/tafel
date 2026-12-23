@@ -4,7 +4,7 @@ import { frameItems, frameOutline } from "./frameIndex";
 import { LANGUAGES } from "./i18n";
 import { DEFAULT_SIZES, FRAME_TITLE_HEIGHT, isBoxItem, type Box, type BoxItem } from "./model";
 import { isValidItem } from "./sanitize";
-import { templates, templatesFor, translatedTemplates, welcome } from "./templates";
+import { describeTemplate, templates, templatesFor, translatedTemplates, welcome } from "./templates";
 
 type RawItem = { id?: unknown; kind?: unknown };
 
@@ -69,6 +69,28 @@ describe("templates", () => {
     expect(board.items.every(isValidItem)).toBe(true);
     expect(new Set(board.items.map((item) => item.id)).size).toBe(board.items.length);
     expect(frameItems(board.items).length).toBeGreaterThan(0);
+  });
+});
+
+describe("what the picker says about a template", () => {
+  const all = [...english.map((template) => ["en", template.file, template] as const), ...perLanguage.map(([language, file, template]) => [language, file, template] as const)];
+
+  it.each(all)("%s/%s has a description, and minutes unless it is the welcome board", (_, file, template) => {
+    expect(template.description).toMatch(/^[^\d]{15,130}\.$/);
+    if (file === welcome.file) expect(template.minutes).toBeUndefined();
+    else expect(template.minutes).toMatch(/^\d+(–\d+)?$/);
+  });
+
+  it("takes as long in every language", () => {
+    for (const [, file, template] of all) expect(template.minutes).toBe(english.find((source) => source.file === file)!.minutes);
+  });
+
+  it("reads one duration, a range or none, and copes with a board without that line", () => {
+    const board = (text: string) => ({ items: [{ kind: "text", text: "Title" }, { kind: "frame", text: "1" }, { kind: "text", text }] });
+    expect(describeTemplate(board("Sort ideas. About 30 minutes."))).toEqual({ description: "Sort ideas.", minutes: "30" });
+    expect(describeTemplate(board("Eine Diskussion. 45 bis 60 Minuten."))).toEqual({ description: "Eine Diskussion.", minutes: "45–60" });
+    expect(describeTemplate(board("Try it. It is yours."))).toEqual({ description: "Try it. It is yours." });
+    expect(describeTemplate({})).toEqual({ description: "" });
   });
 });
 

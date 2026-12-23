@@ -776,7 +776,15 @@ function setupBoardControls(workspace: Workspace, controller: Controller, showTo
     ...templates.map((template, index) => {
       const button = document.createElement("button");
       button.value = String(index);
-      button.textContent = template.name;
+      const part = (className: string, text: string): HTMLElement => {
+        const element = document.createElement("span");
+        element.className = className;
+        element.textContent = text;
+        return element;
+      };
+      button.append(part("template-name", template.name));
+      if (template.minutes) button.append(part("template-minutes", t("{minutes} min", { minutes: template.minutes })));
+      button.append(part("template-description", template.description));
       return button;
     }),
   );

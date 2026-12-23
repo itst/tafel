@@ -14,7 +14,7 @@ Ein Symbol mit zwei Personen vor dem Namen kennzeichnet ein geteiltes Board. Boa
 
 [![Der Dialog Neues Board mit leerem Board und den Vorlagen](/shots/de/new-board.jpg)](/shots/de/new-board.jpg)
 
-**Neues Board…** bietet ein leeres Board, **Willkommen bei Tafel** oder eine der Workshop-Vorlagen. Die Vorlagen stellt [Das Board vorbereiten](/de/workshop/prepare) vor.
+**Neues Board…** bietet ein leeres Board, **Willkommen bei Tafel** oder eine der Workshop-Vorlagen; bei jeder steht, wofür sie da ist und wie viele Minuten sie dauert. Die Vorlagen stellt [Das Board vorbereiten](/de/workshop/prepare) vor.
 
 Ein neues leeres Board fragt gleich nach einem Namen.
 

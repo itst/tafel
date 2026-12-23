@@ -2,12 +2,23 @@ import { language } from "./i18n";
 import { readBoard, type ImportedBoard } from "./io";
 import { boardName } from "./sanitize";
 
-type TemplateFile = { name?: unknown };
+type TemplateFile = { name?: unknown; items?: { kind?: unknown; text?: unknown }[] };
 
 const english = import.meta.glob<TemplateFile>("../templates/*.tafel.json", { eager: true, import: "default" });
 const translated = import.meta.glob<TemplateFile>("../templates/*/*.tafel.json", { eager: true, import: "default" });
 
-export type Template = { file: string; name: string; load: () => Promise<ImportedBoard> };
+/** `description` says what the template is for; `minutes` how long it takes, such as "20" or "45–60", if it says so. */
+export type Template = { file: string; name: string; description: string; minutes?: string; load: () => Promise<ImportedBoard> };
+
+const DURATION_SENTENCE = /^(.*\.)\s+[^.\d]*(\d+)(?:\D+(\d+))?[^.\d]*\.$/s;
+
+/** Reads the line under a template's title, its second text: what it is for, then a sentence with the minutes it takes. */
+export function describeTemplate(board: TemplateFile): Pick<Template, "description" | "minutes"> {
+  const text = board.items?.filter((item) => item.kind === "text")[1]?.text;
+  if (typeof text !== "string") return { description: "" };
+  const [, description, from, to] = DURATION_SENTENCE.exec(text) ?? [];
+  return description === undefined ? { description: text } : { description, minutes: to ? `${from}–${to}` : from };
+}
 
 const fileOf = (path: string): string => path.slice(path.lastIndexOf("/") + 1, -".tafel.json".length);
 
@@ -29,7 +40,7 @@ export function templatesFor(language: string): Template[] {
       const file = fileOf(path);
       const own = `../templates/${language}/${file}.tafel.json`;
       const [source, board] = own in translated ? [own, translated[own]] : [path, english[path]];
-      return { file, name: boardName(board.name, source), load: () => readBoard(board, source) };
+      return { file, name: boardName(board.name, source), ...describeTemplate(board), load: () => readBoard(board, source) };
     });
 }
 

@@ -358,7 +358,9 @@ people("a moderator's phone keeps the list open until everyone is brought along"
         await expect(panel).toBeVisible();
         await allPressable(panel);
         await allPressable(guest.locator(".panel-rail"));
-        for (const icon of await guest.locator("#frames-list .frame-action:visible").all()) expect((await icon.boundingBox())!.width).toBeGreaterThanOrEqual(44);
+        const icons = guest.locator("#frames-list .frame-action:visible");
+        const narrowest = (): Promise<number> => icons.evaluateAll((all) => all.length && Math.min(...all.map((icon) => icon.getBoundingClientRect().width)));
+        await expect.poll(narrowest).toBeGreaterThanOrEqual(44);
         await guest.locator("#frames-bring button").tap();
         await expect(panel).toBeHidden();
       });

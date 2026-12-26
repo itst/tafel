@@ -81,8 +81,8 @@ export function connectionHandler(
   /** The room `hello` may join. Failures are counted again after loading, since many logins can wait for one load. */
   async function checkLogin(socket: WebSocket, address: string, hello: Hello, slot: Slot): Promise<Room | undefined> {
     const verifierHash = hashVerifier(hello.verifier);
-    const creating = hello.create === true;
-    const tokenName = creating ? createTokenName(typeof hello.token === "string" ? hello.token : "") : undefined;
+    const creating = hello.create;
+    const tokenName = creating ? createTokenName(hello.token ?? "") : undefined;
     const allowed = creating && (createTokens.size === 0 || tokenName !== undefined);
     const hasRoom = allowed && !rooms.diskFull() && limits.mayCreateMore(address);
     const trashed = creating && (await rooms.inTrash(hello.board));
@@ -106,8 +106,8 @@ export function connectionHandler(
    * `reserve` is asked before the board is loaded whether the address has room for what it holds (see `Limits.hold`).
    */
   async function authenticate(socket: WebSocket, address: string, hello: Hello, reserve: (board: string, bytes: number) => boolean): Promise<Login | undefined> {
-    if (typeof hello.board !== "string" || !BOARD_ID.test(hello.board) || typeof hello.verifier !== "string") return refuse(socket, "denied");
-    const creating = hello.create === true;
+    if (!BOARD_ID.test(hello.board)) return refuse(socket, "denied");
+    const creating = hello.create;
     if (limits.loginLimited(address, hello.board, creating)) return refuse(socket, "limited");
     if (!rooms.has(hello.board) && (await rooms.storedWithAnotherPassword(hello.board, hashVerifier(hello.verifier)))) {
       if (limits.loginLimited(address, hello.board, creating)) return refuse(socket, "limited");
@@ -154,7 +154,7 @@ export function connectionHandler(
       }
       if (!login || !client) {
         if (message.t !== "hello" || client) return;
-        client = { socket, clientId: Number(message.client), welcomeBytes: 0 };
+        client = { socket, clientId: message.client, welcomeBytes: 0 };
         const accepted = await authenticate(socket, address, message, (board, bytes) => {
           if (socket.readyState !== socket.OPEN || !limits.hasRoomFor(address, board, bytes)) return false;
           limits.hold(address, board, () => bytes);
@@ -181,9 +181,10 @@ export function connectionHandler(
       if (room.failed || rooms.takenDown(room.id)) return;
       switch (message.t) {
         case "hello":
+        case "unknown":
           break;
         case "update": {
-          const data = String(message.data);
+          const { data } = message;
           const grown = room.bytes + data.length;
           if (client.refused || rooms.diskFull() || grown > maxRoomBytes || !limits.hasRoomFor(address, room.id, grown)) return refuseUpdate(client);
           const entry: Entry = { seq: ++room.lastSeq, data };
@@ -196,23 +197,23 @@ export function connectionHandler(
           break;
         }
         case "awareness":
-          if (String(message.data).length > MAX_PRESENCE_BYTES) {
+          if (message.data.length > MAX_PRESENCE_BYTES) {
             socket.close(1009, "presence too large");
             break;
           }
-          client.awareness = String(message.data);
+          client.awareness = message.data;
           broadcast(room, client, { t: "awareness", data: client.awareness });
           break;
         case "compact": {
-          const upTo = Number(message.upTo);
+          const { upTo, data } = message;
           if (!(Number.isInteger(upTo) && upTo > 0 && upTo <= room.lastSeq)) break;
-          room.entries = [{ seq: upTo, data: String(message.data) }, ...room.entries.filter((entry) => entry.seq > upTo)];
+          room.entries = [{ seq: upTo, data }, ...room.entries.filter((entry) => entry.seq > upTo)];
           room.bytes = room.entries.reduce((sum, entry) => sum + entry.data.length, 0);
           rooms.rewrite(room);
           break;
         }
         case "flush": {
-          if (typeof message.id !== "string" || message.id.length > 64 || client.refused) break;
+          if (message.id.length > 64 || client.refused) break;
           await room.writes;
           if (!room.failed && !rooms.takenDown(room.id)) send(socket, { t: "flushed", id: message.id });
           break;

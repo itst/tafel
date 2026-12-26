@@ -71,7 +71,9 @@ describe("who may connect and create", () => {
     const { right } = await logins(relay);
     const first = await connect(relay.port, right);
     expect(await first.next()).toMatchObject({ t: "welcome" });
-    expect(await answerTo(relay.port, { ...right, board: [right.board] })).toBe("denied");
+    const second = await connect(relay.port, { ...right, board: [right.board] });
+    expect(await new Promise<number>((resolve) => second.socket.once("close", resolve))).toBe(1003);
+    await expect(second.next()).rejects.toThrow("socket closed");
     first.socket.close();
   });
 

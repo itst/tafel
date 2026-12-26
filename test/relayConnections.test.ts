@@ -216,6 +216,30 @@ describe("what a participant may send", () => {
     late.socket.close();
   });
 
+  it("disconnects a client whose update is no text, and stores nothing of it", async () => {
+    const id = boardId();
+    await writeBoard(relay.dataDir, id, "secret", "");
+    const client = await joinBoard(id);
+    await client.next();
+    const code = new Promise<number>((resolve) => client.socket.once("close", resolve));
+    client.send({ t: "update", data: { surprise: 1 } });
+    expect(await code).toBe(1003);
+    const reader = await joinBoard(id);
+    expect((await reader.next()).entries).toEqual([]);
+    reader.socket.close();
+  });
+
+  it("ignores a message type it does not know, as a newer page may send one", async () => {
+    const id = boardId();
+    await writeBoard(relay.dataDir, id, "secret", "");
+    const client = await joinBoard(id);
+    await client.next();
+    client.send({ t: "wave", data: 1 });
+    client.send({ t: "update", data: "data-1" });
+    expect(await client.next()).toEqual({ t: "ack", seq: 1 });
+    client.socket.close();
+  });
+
   it("ignores a compaction up to a position that is no whole number", async () => {
     const id = boardId();
     await writeBoard(relay.dataDir, id, "secret", "");

@@ -1,6 +1,7 @@
 import { $ } from "./dom";
 import type { Controller } from "./controller";
 import { isTypingTarget, ZOOM_STEP } from "./keys";
+import { closesOnEscape } from "./escape";
 import { arrangeUnits, type ArrangeAction } from "./arrange";
 import { lockGroupState } from "./groups";
 import { type ColorTarget, optionsState, type OptionsState, sharedColors } from "./itemOptions";
@@ -326,10 +327,12 @@ function setupSwatches(target: ColorTarget, colors: string[], more: string[], co
   moreButton.setAttribute("aria-expanded", "false");
   row.prepend(...colors.map(swatch), moreButton, panel);
   let timer: ReturnType<typeof setTimeout> | undefined;
+  const layer = closesOnEscape(() => setOpen(false, 0), panel);
   const setOpen = (open: boolean, delay: number): void => {
     clearTimeout(timer);
     timer = setTimeout(() => {
       panel.hidden = !open;
+      layer.set(open);
       moreButton.setAttribute("aria-expanded", String(open));
     }, delay);
   };
@@ -416,8 +419,8 @@ function setupContextBar(store: Store, controller: Controller, renderer: Rendere
 /**
  * The More button. In small windows it shows everything but colors, Edit and Delete in the bar, until the selection
  * changes; the styles leave that out while the bar is `short`. In larger ones it opens a menu with what is needed
- * least, which a choice, Escape and a press elsewhere close too; turning keeps it open. A press on More does not take
- * the focus from a label being edited, which would end the edit. Returns the render function.
+ * least and takes the focus, which a choice, Escape and a press elsewhere close too; turning keeps it open. A press on
+ * More does not take the focus from a label being edited, which would end the edit. Returns the render function.
  */
 function setupMore(store: Store, contextBar: HTMLElement): () => void {
   const button = $<HTMLButtonElement>("#bar-more");
@@ -425,8 +428,13 @@ function setupMore(store: Store, contextBar: HTMLElement): () => void {
   const small = matchMedia(SMALL_WINDOW);
   let expanded = false;
   let lastSelection = store.selection;
+  const layer = closesOnEscape(() => {
+    closeMenu();
+    button.focus();
+  });
   const render = (): void => {
     if (store.selection !== lastSelection) expanded = false;
+    layer.set(expanded && !small.matches);
     lastSelection = store.selection;
     menu.hidden = [...menu.children].every((child) => (child as HTMLElement).hidden);
     button.setAttribute("aria-expanded", String(expanded));
@@ -441,6 +449,7 @@ function setupMore(store: Store, contextBar: HTMLElement): () => void {
   button.addEventListener("click", () => {
     expanded = !expanded;
     render();
+    if (expanded && !small.matches && !isTypingTarget(document.activeElement)) focusInto(menu);
   });
   menu.addEventListener("click", (e) => {
     if (!(e.target as Element).closest("[data-action]") || small.matches) return;
@@ -449,9 +458,6 @@ function setupMore(store: Store, contextBar: HTMLElement): () => void {
   });
   document.addEventListener("pointerdown", (e) => {
     if (!menu.contains(e.target as Node) && !button.contains(e.target as Node)) closeMenu();
-  });
-  window.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") closeMenu();
   });
   return render;
 }
@@ -529,21 +535,32 @@ function arrangeActionOf(value: string): ArrangeAction {
   return kind === "grid" ? "grid" : "same-size";
 }
 
+/** Moves the focus to the choice in use in `panel`, or to its first button. */
+function focusInto(panel: HTMLElement): void {
+  const buttons = [...panel.querySelectorAll<HTMLButtonElement>("button:not(:disabled)")].filter((button) => button.offsetParent !== null);
+  (buttons.find((button) => button.getAttribute("aria-pressed") === "true") ?? buttons[0])?.focus();
+}
+
 /**
- * Lets `toggle` open and close `panel`, which Escape, a press outside `group` and another selection close too. Returns
- * what closes it, and what shows or hides the whole `group` whenever the selection bar is rendered.
+ * Lets `toggle` open and close `panel`, which takes the focus when it opens. Escape, a press outside `group` and
+ * another selection close it too, and Escape gives the focus back to `toggle`. Returns what closes it, and what shows or hides the whole `group` whenever the selection bar is rendered.
  */
 function setupPanel(store: Store, group: HTMLElement, toggle: HTMLButtonElement, panel: HTMLElement): { close: () => void; show: (applies: boolean) => void } {
+  const layer = closesOnEscape(() => {
+    setOpen(false);
+    toggle.focus();
+  }, panel);
   const setOpen = (open: boolean): void => {
     panel.hidden = !open;
+    layer.set(open);
     toggle.setAttribute("aria-expanded", String(open));
   };
-  toggle.addEventListener("click", () => setOpen(panel.hidden === true));
+  toggle.addEventListener("click", () => {
+    setOpen(panel.hidden === true);
+    if (!panel.hidden) focusInto(panel);
+  });
   document.addEventListener("pointerdown", (e) => {
     if (!group.contains(e.target as Node)) setOpen(false);
-  });
-  window.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") setOpen(false);
   });
   let lastSelection = store.selection;
   return {
@@ -663,6 +680,7 @@ function setupRotatePanel(store: Store, controller: Controller): (state: Options
   });
   input.addEventListener("keydown", (e) => {
     if (e.key !== "Enter" && e.key !== "Escape") return;
+    if (e.key === "Escape" && !typing?.typed) return;
     if (e.key === "Escape") {
       e.stopPropagation();
       if (typing) typing.typed = false;

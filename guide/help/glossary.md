@@ -16,6 +16,10 @@ One endless canvas with everything on it. Your boards are kept in your browser. 
 
 ## Bring everyone here
 
+Moves everyone's view to the frame the moderator is at. See [Guide the room](/workshop/guide-the-room).
+
+## Center everyone here
+
 Moves everyone's view to what the moderator sees. See [Guide the room](/workshop/guide-the-room).
 
 ## Dot voting

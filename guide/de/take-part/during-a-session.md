@@ -8,7 +8,7 @@ Alle sehen, wer moderiert. Auf dem Smartphone erkennst du Moderierende an einem 
 
 ## Deine Ansicht springt woandershin
 
-Wählt jemand aus der Moderation **Alle hierher holen**, springt deine Ansicht dorthin, wo diese Person gerade ist, oder zu dem Rahmen, bei dem sie ist. Das passiert einmal; danach kannst du dich wieder frei bewegen. Tippst du gerade, wirst du nicht unterbrochen.
+Wählt jemand aus der Moderation **Alle hierher bringen**, springt deine Ansicht dorthin, wo diese Person gerade ist. Bei **Alle hierher holen** springt sie zu dem Rahmen, bei dem die Person ist. Das passiert einmal; danach kannst du dich wieder frei bewegen. Tippst du gerade, wirst du nicht unterbrochen.
 
 ## Werkzeuge fehlen
 

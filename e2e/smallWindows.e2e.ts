@@ -200,6 +200,8 @@ test("the bar and its panels fit on a phone held sideways, also in German", asyn
     await page.locator(toggle).tap();
     await allPressable(page.locator(panel));
     expect(await coveredCorners(page.locator(panel)), `${panel} lies above the zoom bar`).toEqual([]);
+    await page.keyboard.press("Escape");
+    await expect(page.locator(panel)).toBeHidden();
   }
   await context.close();
 });
@@ -222,6 +224,8 @@ for (const [width, height] of [[360, 640], [375, 812], [768, 1024]] as const) {
       if (await more(page).isVisible()) await more(page).tap();
       await page.locator(toggle).tap();
       await allPressable(page.locator(panel));
+      await page.keyboard.press("Escape");
+      await expect(page.locator(panel)).toBeHidden();
     }
     const help = (await page.locator("#help-button").boundingBox())!;
     expect(help.width).toBe(help.height);

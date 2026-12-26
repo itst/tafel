@@ -16,6 +16,7 @@ Tastenkürzel pausieren, während du tippst oder ein Dialog offen ist.
 | Rahmen | <kbd>F</kbd> |
 | Stift | <kbd>P</kbd> |
 | Verbinder | <kbd>C</kbd> |
+| Offenes Menü oder Panel schließen | <kbd>Esc</kbd> |
 | Zurück zu Auswählen, Auswahl aufheben | <kbd>Esc</kbd> |
 
 ## Bearbeiten

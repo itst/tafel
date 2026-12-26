@@ -309,6 +309,15 @@ people("going to a frame moves only the moderator, until they bring everyone the
   await expect(toast).toBeHidden();
 });
 
+people("Center everyone here brings the group to the moderator's view, and says so to both", async ({ session: { host, guest } }) => {
+  await moderate(host);
+  await host.locator("#guide-button").click();
+  await expect(host.locator("#gather-item")).toHaveText("Center everyone here");
+  await host.locator("#gather-item").click();
+  await expect(host.locator("#toast")).toHaveText("You centered everyone here");
+  await expect(guest.locator("#toast")).toHaveText("Fay centered everyone here");
+});
+
 people("a moderator hides frames and chooses where people arrive with the icons in the Frames panel", async ({ session: { host, guest } }) => {
   await host.locator("#frames-toggle").click();
   await framesButton(guest).click();

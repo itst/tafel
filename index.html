@@ -60,7 +60,7 @@
       <div class="menu" id="guide" hidden>
         <button id="guide-button" class="not-phone" title="Guide participants" aria-haspopup="menu" aria-expanded="false" aria-controls="guide-menu">Guide ▾</button>
         <div id="guide-menu" class="menu-list" role="menu" hidden>
-          <button id="gather-item" role="menuitem" title="Everyone else's view moves to what you see now">Bring everyone here</button>
+          <button id="gather-item" role="menuitem" title="Everyone else's view moves to what you see now">Center everyone here</button>
           <button id="layout-lock-item" role="menuitemcheckbox" aria-checked="false" title="Participants cannot unlock locked items">Lock layout</button>
           <button id="spread-item" role="menuitem" title="Lays the sticky notes in the frame you are looking at out as a grid, for example after private writing">Spread out notes</button>
           <button id="next-step-item" role="menuitem" title="Copies the sticky notes to another frame and locks the originals where they are">Copy stickies to next step…</button>
@@ -262,7 +262,7 @@
 
     <main id="stage"></main>
 
-    <aside id="frames-panel" class="frames-panel" aria-labelledby="frames-heading" hidden>
+    <aside id="frames-panel" class="frames-panel" tabindex="-1" aria-labelledby="frames-heading" hidden>
       <h2 id="frames-heading">Frames <button type="button" id="frames-show-all" hidden title="Show every hidden frame to participants">Show all</button><button type="button" class="small-only" data-close-panel aria-label="Close" title="Close"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" /></svg></button></h2>
       <p class="frames-empty">No frames yet. Pick the frame tool (F) and drag on the board to add one.</p>
       <ol id="frames-list"></ol>
@@ -456,6 +456,7 @@
               <div><dt>Frame</dt><dd><kbd>F</kbd></dd></div>
               <div><dt>Pen</dt><dd><kbd>P</kbd></dd></div>
               <div><dt>Connector</dt><dd><kbd>C</kbd></dd></div>
+              <div><dt>Close the open menu or panel</dt><dd><kbd>Esc</kbd></dd></div>
               <div><dt>Back to Select, clear selection</dt><dd><kbd>Esc</kbd></dd></div>
             </dl>
           </section>

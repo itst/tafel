@@ -14,13 +14,13 @@ Während du moderierst, kannst du die Gruppe über das Menü **Anleiten** und da
 
 Geh im Panel **Rahmen** zu einem Rahmen und wähle den Pfeil daneben. Das Board öffnet sich dann dort für alle, die beitreten, und der Pfeil bleibt als Markierung sichtbar. Ein erneuter Klick hebt das auf. Ohne Startrahmen kommen die Leute beim ersten Rahmen des Boards an.
 
-## Alle hierher holen
+## Alle hierher bringen
 
-**Anleiten** › **Alle hierher holen** bringt die Ansicht aller anderen einmal dorthin, wo du gerade bist. Wer gerade tippt, wird nicht unterbrochen.
+**Anleiten** › **Alle hierher bringen** bringt die Ansicht aller anderen einmal dorthin, wo du gerade bist. Wer gerade tippt, wird nicht unterbrochen.
 
 ## Alle zu einem Rahmen holen
 
-Klicke oder tippe im Panel **Rahmen** auf einen Rahmen. Nur du springst dorthin, du kannst dich also umsehen, ohne jemanden mitzunehmen. Willst du die Gruppe dabeihaben, wähle unter der Liste **Alle hierher holen**: Alle anderen springen einmal zum hervorgehobenen Rahmen.
+Klicke oder tippe im Panel **Rahmen** auf einen Rahmen. Nur du springst dorthin, du kannst dich also umsehen, ohne jemanden mitzunehmen. Willst du die Gruppe dabeihaben, wähle unter der Liste **Alle hierher holen**: Alle anderen springen einmal zum hervorgehobenen Rahmen. Ist kein Rahmen im Blick, springen sie dorthin, wo du gerade bist, wie bei **Alle hierher bringen**.
 
 Auf dem Smartphone bleibt die Liste offen, solange du moderierst, und schließt sich, sobald du alle geholt hast.
 

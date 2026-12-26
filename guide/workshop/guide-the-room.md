@@ -14,13 +14,13 @@ While you moderate, the **Guide** menu and the **Frames** panel let you lead the
 
 Go to a frame in the **Frames** panel and choose the arrow next to it. The board then opens there for everyone who joins, and the arrow stays visible as a mark. Click it again to clear it. Without a start frame, people arrive at the board's first frame.
 
-## Bring everyone here
+## Center everyone here
 
-**Guide** › **Bring everyone here** moves everyone else's view to what you see now, once. Someone who is typing is not interrupted.
+**Guide** › **Center everyone here** moves everyone else's view to what you see now, once. Someone who is typing is not interrupted.
 
 ## Bring everyone to a frame
 
-Click or tap a frame in the **Frames** panel. Only you go there, so you can look around without moving anyone. To take the group along, choose **Bring everyone here** below the list: everyone else goes to the highlighted frame, once.
+Click or tap a frame in the **Frames** panel. Only you go there, so you can look around without moving anyone. To take the group along, choose **Bring everyone here** below the list: everyone else goes to the highlighted frame, once. With no frame in view, they go to what you see, as with **Center everyone here**.
 
 On a phone, the list stays open while you moderate, and closes once you have brought everyone.
 

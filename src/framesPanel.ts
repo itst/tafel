@@ -171,6 +171,16 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller, s
     if (sidePanels.small) return sidePanels.toggle("frames");
     writeOpen(!isOpen());
     show(!isOpen());
+    if (isOpen()) panel.focus({ preventScroll: true });
+  };
+
+  /** In larger windows the panel stays open beside the work, so Escape closes it only while the focus is in it. */
+  const closeOnEscape = (e: KeyboardEvent): void => {
+    if (e.key !== "Escape" || sidePanels.small) return;
+    e.preventDefault();
+    e.stopPropagation();
+    toggleOpen();
+    toggle.focus();
   };
 
   const showWhatApplies = (): void => {
@@ -214,7 +224,7 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller, s
       );
     } else {
       workspace.facilitation.gather(viewport.visibleWorldBox());
-      controller.notify(t("You brought everyone here"));
+      controller.notify(t("You centered everyone here"));
     }
     sidePanels.close();
   };
@@ -234,6 +244,7 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller, s
   bringButton.addEventListener("click", bringEveryone);
   showAll.addEventListener("click", () => workspace.facilitation.settings.showAll());
   toggle.addEventListener("click", toggleOpen);
+  panel.addEventListener("keydown", closeOnEscape);
   window.addEventListener("keydown", (e) => {
     if (isTypingTarget(e.target) || document.querySelector("dialog[open]")) return;
     if (!e.shiftKey || e.metaKey || e.ctrlKey || e.altKey || e.key.toLowerCase() !== "f") return;

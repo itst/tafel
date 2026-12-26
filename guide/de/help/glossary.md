@@ -2,9 +2,13 @@
 
 Die Begriffe, die Tafel und diese Anleitung verwenden, in alphabetischer Reihenfolge.
 
-## Alle hierher holen
+## Alle hierher bringen
 
 Bringt die Ansicht aller zu dem, was die Moderation gerade sieht. Siehe [Die Gruppe anleiten](/de/workshop/guide-the-room).
+
+## Alle hierher holen
+
+Bringt die Ansicht aller zu dem Rahmen, bei dem die Moderation gerade ist. Siehe [Die Gruppe anleiten](/de/workshop/guide-the-room).
 
 ## Anordnen
 

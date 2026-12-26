@@ -1,4 +1,5 @@
 import { $, setHidden } from "./dom";
+import { closesOnEscape } from "./escape";
 import { Listeners } from "./listeners";
 import type { Controller } from "./controller";
 import type { Store } from "./store";
@@ -67,7 +68,9 @@ export function setupSidePanels(store: Store, controller: Controller): SidePanel
   for (const button of document.querySelectorAll<HTMLButtonElement>("[data-close-panel]")) button.addEventListener("click", () => panels.close());
   const votesLeft = $<HTMLButtonElement>("#votes-left");
   votesLeft.addEventListener("click", () => panels.toggle("voting"));
+  const layer = closesOnEscape(() => panels.close());
   panels.onChange(() => {
+    layer.set(panels.shown !== undefined);
     for (const button of [...buttons, votesLeft]) button.setAttribute("aria-expanded", String((button.dataset.panel ?? "voting") === panels.shown));
     if (panels.shown === undefined) return;
     controller.finishEditing();
@@ -75,9 +78,6 @@ export function setupSidePanels(store: Store, controller: Controller): SidePanel
   });
   store.subscribe(() => {
     if (store.selection.size > 0) panels.close();
-  });
-  window.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && !document.querySelector("dialog[open]")) panels.close();
   });
   return panels;
 }

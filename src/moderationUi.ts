@@ -322,7 +322,10 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
   const guideMenuItem = $<HTMLButtonElement>("#guide-menu-item");
   setupMenu(guideButton, $<HTMLElement>("#guide-menu"));
   guideMenuItem.addEventListener("click", () => guideButton.click());
-  $<HTMLButtonElement>("#gather-item").addEventListener("click", () => workspace.facilitation.gather(controller.viewport.visibleWorldBox()));
+  $<HTMLButtonElement>("#gather-item").addEventListener("click", () => {
+    workspace.facilitation.gather(controller.viewport.visibleWorldBox());
+    controller.notify(t("You centered everyone here"));
+  });
 
   const layoutLockItem = $<HTMLButtonElement>("#layout-lock-item");
   layoutLockItem.addEventListener("click", () => workspace.facilitation.settings.setLayoutLocked(!workspace.facilitation.settings.settings.layoutLocked));
@@ -362,7 +365,8 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
     else if (gather.frame) controller.viewport.fitBox(gather.box, JUMP_MAX_ZOOM, READABLE_ZOOM);
     else controller.viewport.fitBox(gather.box, GATHER_MAX_ZOOM);
     const from = store.peers.find((peer) => peer.gather?.id === gather.id);
-    controller.notify(from ? t("{name} brought everyone here", { name: from.name }) : t("A moderator brought everyone here"));
+    if (gather.frame) controller.notify(from ? t("{name} brought everyone here", { name: from.name }) : t("A moderator brought everyone here"));
+    else controller.notify(from ? t("{name} centered everyone here", { name: from.name }) : t("A moderator centered everyone here"));
   };
 
   update = (): void => {

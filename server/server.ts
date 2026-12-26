@@ -49,7 +49,7 @@ const settings = readSettings(process.env, defaultDistDir(import.meta.dirname));
 const fonts: Fonts = settings.fontsDir ? await findFonts(settings.fontsDir, console.log) : { offered: [], files: new Map() };
 const handwriting = await findHandwriting(join(settings.distDir, "handwriting"), fonts.files);
 const limits = openLimits(settings);
-const rooms = openRooms(settings, limits.created);
+const rooms = openRooms(settings, (address) => limits.created(address));
 
 await mkdir(settings.dataDir, { recursive: true });
 await rooms.checkDisk();

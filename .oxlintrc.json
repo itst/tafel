@@ -1,0 +1,39 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "options": { "typeAware": true },
+  "categories": { "correctness": "error", "suspicious": "warn" },
+  "ignorePatterns": ["dist", "e2e/results", "guide/.vitepress/cache", "guide/.vitepress/dist"],
+  "rules": {
+    "typescript/no-floating-promises": "error",
+    "typescript/no-misused-promises": ["error", { "checksVoidReturn": { "arguments": false } }],
+    "typescript/switch-exhaustiveness-check": ["error", { "considerDefaultExhaustiveForUnions": true }],
+    "typescript/no-explicit-any": "warn",
+    "typescript/consistent-type-imports": ["warn", { "disallowTypeAnnotations": false }],
+    "typescript/no-base-to-string": "off",
+    "typescript/no-meaningless-void-operator": "off",
+    "typescript/no-misused-spread": "off",
+    "typescript/no-unsafe-type-assertion": "off",
+    "typescript/consistent-return": "off",
+    "unicorn/no-useless-spread": "off",
+    "unicorn/consistent-function-scoping": "off",
+    "unicorn/no-array-sort": "off",
+    "unicorn/no-array-reverse": "off",
+    "unicorn/prefer-add-event-listener": "off",
+    "unicorn/require-post-message-target-origin": "off",
+    "no-underscore-dangle": "off"
+  },
+  "overrides": [
+    {
+      "files": ["**/*.test.ts", "test/**", "e2e/**", "guide/shots/**"],
+      "rules": {
+        "no-shadow": "off",
+        "oxc/erasing-op": "off",
+        "typescript/no-this-alias": "off",
+        "typescript/no-unsafe-unary-minus": "off",
+        "typescript/require-array-sort-compare": "off",
+        "typescript/unbound-method": "off",
+        "unicorn/no-new-array": "off"
+      }
+    }
+  ]
+}

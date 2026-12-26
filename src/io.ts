@@ -89,7 +89,7 @@ export async function readBoard(data: unknown, source: string): Promise<Imported
   const board = data as Partial<BoardFile>;
   if (board.format !== "tafel" || !Array.isArray(board.items)) throw new Error(t("{source} is not a Tafel board file", { source }));
   const valid = board.items.filter(isValidItem);
-  const cleaned = await Promise.all(valid.map((item) => (item.kind === "image" ? cleanImage(item) : item)));
+  const cleaned = await Promise.all(valid.map(async (item) => (item.kind === "image" ? cleanImage(item) : item)));
   return finishImport(cleaned, board.name, source, board.items.length);
 }
 

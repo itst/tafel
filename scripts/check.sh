@@ -5,7 +5,7 @@ usage() {
   cat <<'EOF'
 Usage: scripts/check.sh [--if-needed]
 
-Runs the typecheck, all tests and the browser tests in Chromium (needs
+Runs the linter, the typecheck, all tests and the browser tests in Chromium (needs
 `npx playwright install chromium` once). When they pass, remembers the git tree of the
 working directory (tracked and untracked files, .gitignore respected), so the
 same files are never checked twice: committing or merging them keeps the tree.
@@ -34,11 +34,12 @@ working_tree() {
 
 TREE="$(working_tree)"
 if [ "${1:-}" = "--if-needed" ] && [ -f "$STAMP" ] && [ "$(cat "$STAMP")" = "$TREE" ]; then
-  echo "  types, tests and browser tests already passed for these exact files, skipping"
+  echo "  lint, types, tests and browser tests already passed for these exact files, skipping"
   exit 0
 fi
 
 rm -f "$STAMP"
+npm run lint --silent -- --quiet
 npm run typecheck --silent
 npm test --silent
 E2E_BROWSER=chromium npm run test:e2e --silent

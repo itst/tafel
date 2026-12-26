@@ -180,6 +180,8 @@ export function connectionHandler(
       const { room } = login;
       if (room.failed || rooms.takenDown(room.id)) return;
       switch (message.t) {
+        case "hello":
+          break;
         case "update": {
           const data = String(message.data);
           const grown = room.bytes + data.length;

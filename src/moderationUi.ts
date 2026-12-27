@@ -128,8 +128,6 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
   measureSessionStrip();
   const updateNextStep = setupNextStep(workspace, controller, renderer, moderating);
 
-  // Timer
-
   let soundOn = readSound();
   soundBox.checked = soundOn;
   /**
@@ -239,8 +237,6 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
     schedule();
   });
 
-  // What a moderator starts from the Guide menu
-
   /** The time left on a timer that still counts, not one that only blinks because it ran out. */
   const timeLeft = (): string | undefined => {
     const timer = workspace.facilitation.timer?.timer;
@@ -286,8 +282,6 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
     writingDialog.update();
   }
 
-  // Private writing
-
   writingEnd.addEventListener("click", () => workspace.facilitation.endWriting());
   $<HTMLButtonElement>("#spread-item").addEventListener("click", () => {
     const frame = controller.viewport.frameInView();
@@ -314,8 +308,6 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
     if (phase && !on && lastPhase?.id !== phase.id) followWriting(phase);
     lastPhase = phase ? { board, id: phase.id } : undefined;
   };
-
-  // Moderation mode and moderators
 
   const toggleModeration = (): void => {
     if (!shared()) return;
@@ -344,8 +336,6 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
     setText(moderatorsShort, names.length > 1 ? `M${names.length}` : "M");
     if (moderators.title !== full) moderators.title = full;
   };
-
-  // Guiding participants
 
   const guideButton = $<HTMLButtonElement>("#guide-button");
   const guideMenuItem = $<HTMLButtonElement>("#guide-menu-item");

@@ -64,3 +64,15 @@ test("the outline panel fits on a small phone, also in German", async ({ browser
   expect(box.y + box.height).toBeLessThanOrEqual(667);
   await context.close();
 });
+
+test("names the colors in words for screen readers", async ({ page }) => {
+  await openBoard(page, relay);
+  await page.keyboard.press("r");
+  await page.mouse.click(700, 420);
+  await page.keyboard.press("Escape");
+  await page.getByRole("group", { name: "Fill color" }).getByRole("button", { name: "Yellow", exact: true }).click();
+  await expect(page.locator(".shape-body")).toHaveAttribute("fill", "#fff176");
+  await page.locator("#outline-toggle").click();
+  await page.getByRole("group", { name: "Outline color" }).getByRole("button", { name: "Red", exact: true }).click();
+  await expect(page.locator(".shape-body")).toHaveCSS("stroke", "rgb(229, 57, 53)");
+});

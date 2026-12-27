@@ -99,8 +99,6 @@ export function setupVoting(
     },
   });
 
-  // The round dialog
-
   votesField.max = String(MAX_VOTES_PER_PERSON);
   const syncStacking = (): void => {
     stackingField.closest("label")!.hidden = !(votesField.valueAsNumber > 1);
@@ -123,8 +121,6 @@ export function setupVoting(
     schedule();
   });
 
-  // The strip and the Boards menu
-
   endButton.addEventListener("click", () => {
     if (state.moderating) bind().end(Date.now());
     schedule();
@@ -136,8 +132,6 @@ export function setupVoting(
     ranking.close();
     schedule();
   });
-
-  // Vote controls and totals on the board
 
   const layer = renderer.voteControlLayer;
   layer.addEventListener("pointerdown", (e) => {
@@ -167,8 +161,6 @@ export function setupVoting(
   for (const type of ["click", "dblclick", "contextmenu"]) {
     for (const part of [layer, totals]) part.addEventListener(type, (e) => e.stopPropagation());
   }
-
-  // Rendering
 
   const setVotes = (view: VoteView, key: string): void => {
     if (key === votesKey) return;

@@ -8,6 +8,7 @@ One row per module. Keep it current when a module is added, split or removed.
 | `src/main.ts` | Startup: loads the workspace and wires renderer, controller and UI together |
 | `src/appPath.ts` | `directoryUrl`: opened at `/app` instead of `/app/`, the app reloads with the slash so relative requests reach the relay behind a prefix-stripping proxy |
 | `src/model.ts` | Item types, factories, colors, pure geometry |
+| `src/colorNames.ts` | `colorName`: every offered color in words, for screen readers and tooltips; a new color needs a name there |
 | `src/ops.ts` | Pure `Item[]` transforms: move, remove, clone, z-order, frame contents |
 | `src/boardDoc.ts` | `BoardDoc`: the Yjs document (`items`, `order`, `assets`, `meta`) exposed as an immutable `Item[]`; local undo |
 | `src/store.ts` | `Store`: open board, per-user view, selection, peers, undo; change notifications |

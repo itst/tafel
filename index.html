@@ -150,10 +150,10 @@
 
     <div class="contextbar" hidden>
       <button type="button" id="bar-color" class="small-only" title="Color" aria-label="Color" aria-expanded="false" hidden><span id="bar-color-dot" aria-hidden="true"></span><span id="bar-color-name">Color</span></button>
-      <div class="swatches" data-target="fill">
+      <div class="swatches" data-target="fill" role="group" aria-label="Fill color">
         <button type="button" data-option="see-through" title="See-through fill, so what lies below shows" aria-label="See-through" aria-pressed="false" hidden></button>
       </div>
-      <div class="swatches" data-target="stroke"></div>
+      <div class="swatches" data-target="stroke" role="group" aria-label="Line and text color"></div>
       <div class="bar-group">
         <div class="connector-route" role="group" aria-label="Arrow style">
           <button data-route="straight" title="Straight arrow" aria-label="Straight arrow" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 14L14 2" /></svg></button>
@@ -204,7 +204,7 @@
               <button type="button" data-dashed="true" title="Dashed outline" aria-label="Dashed outline" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 8H4M6.5 8H9.5M12 8H15" /></svg></button>
             </div>
             <span>Color</span>
-            <div class="outline-colors"></div>
+            <div class="outline-colors" role="group" aria-label="Outline color"></div>
             <button type="button" id="outline-default" title="Back to the usual outline">Default</button>
           </div>
         </div>

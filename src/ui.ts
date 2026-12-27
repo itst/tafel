@@ -1,4 +1,5 @@
 import { $, markActive } from "./dom";
+import { colorName } from "./colorNames";
 import type { Controller } from "./controller";
 import { isTypingTarget, ZOOM_STEP } from "./keys";
 import { closesOnEscape } from "./escape";
@@ -310,7 +311,7 @@ function setupSwatches(target: ColorTarget, colors: string[], more: string[], co
   const swatch = (color: string): HTMLButtonElement => {
     const button = document.createElement("button");
     button.style.background = color;
-    button.title = color;
+    button.title = colorName(color);
     button.dataset.color = color;
     button.addEventListener("click", () => controller.setItemOption({ color, target }));
     return button;
@@ -624,7 +625,7 @@ function setupOutlinePanel(store: Store, controller: Controller): (state: Option
     button.type = "button";
     button.dataset.color = color;
     button.style.background = color;
-    button.title = color;
+    button.title = colorName(color);
     button.addEventListener("click", () => controller.setItemOption({ lineColor: color }));
     return button;
   });

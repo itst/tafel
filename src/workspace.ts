@@ -696,9 +696,9 @@ export class Workspace {
 
   /**
    * Opens `session` in place of the open board, unless that one cannot be left (see `leave`): then `session` ends.
-   * With `lossAccepted`, the person already agreed to lose what the open board could not save.
+   * With `lossAccepted`, the person already agreed to lose what the open board could not save. The board left is
+   * closed unless `endPrevious` is false, when the caller ends it later.
    */
-  /** Opens `session`; the board left is closed unless `endPrevious` is false, when the caller ends it later. */
   private async switchTo(session: Session, lossAccepted = false, endPrevious = true): Promise<void> {
     try {
       await this.leave(lossAccepted);

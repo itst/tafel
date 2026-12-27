@@ -99,8 +99,6 @@ export function setupNextStep(
     if (dialog.returnValue === "copy" && to.value !== "" && moderating()) copy();
   });
 
-  // The button on the frame
-
   const layer = renderer.stepButtonLayer;
   for (const type of ["pointerdown", "dblclick", "contextmenu"]) layer.addEventListener(type, (e) => e.stopPropagation());
   layer.addEventListener("pointerdown", (e) => e.preventDefault());

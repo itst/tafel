@@ -205,7 +205,6 @@ export class Renderer {
   private items: Item[] = [];
   private votes: VoteView = {};
   private concealed: ReadonlySet<string> = new Set();
-  /** Total badges of the result shown; part of the export. */
   /** Vote controls (add and remove per item); never exported. Listen for pointerdown here. */
   readonly voteControlLayer: SVGGElement;
   /** The totals of the shown result; a press on one asks for the ranking. */

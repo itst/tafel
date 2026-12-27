@@ -129,16 +129,52 @@ describe("BoardDoc image assets", () => {
     expect(assetCount(reloaded)).toBe(1);
   });
 
-  it.fails("[card: Undo can bring an image back without its picture] restores pixels when undo follows a remote deletion of the last asset reference", () => {
-    const [a, b] = [image(), image()];
-    const board = BoardDoc.fromItems("Board", [a, b]);
-    board.apply(board.items.filter((item) => item.id === b.id));
+  /** Two copies of one picture: `board` deleted `mine`, then `peer` the other one, and with it the data. */
+  const bothDeleted = (): { mine: Item; board: BoardDoc; peer: BoardDoc } => {
+    const [mine, theirs] = [image(), image()];
+    const board = BoardDoc.fromItems("Board", [mine, theirs]);
+    board.apply(board.items.filter((item) => item.id === theirs.id));
     const peer = new BoardDoc(board.encode());
     peer.apply([]);
     board.merge(peer.encode());
-    board.undoManager.undo();
-    const reopened = new BoardDoc(board.encode());
-    expect(reopened.items).toEqual([a]);
+    expect(assetCount(board)).toBe(0);
+    return { mine, board, peer };
+  };
+
+  it("restores pixels for everyone when undo follows a remote deletion of the last asset reference", () => {
+    const { mine, board, peer } = bothDeleted();
+    board.undo();
+    peer.merge(board.encode());
+    expect(board.items).toEqual([mine]);
+    expect(peer.items).toEqual([mine]);
+    expect(new BoardDoc(board.encode()).items).toEqual([mine]);
+  });
+
+  it("removes restored pixels again on redo, and undo and redo go on in turn", () => {
+    const { mine, board } = bothDeleted();
+    for (let round = 0; round < 2; round++) {
+      board.undo();
+      expect(new BoardDoc(board.encode()).items).toEqual([mine]);
+      expect(board.undoManager.canUndo()).toBe(false);
+      board.redo();
+      expect(board.items).toEqual([]);
+      expect(assetCount(board)).toBe(0);
+      expect(board.undoManager.canRedo()).toBe(false);
+    }
+  });
+
+  it("restores pixels that came from someone else", () => {
+    const board = BoardDoc.fromItems("Board", []);
+    const peer = new BoardDoc(board.encode());
+    const [mine, theirs] = [image(), image()];
+    peer.apply([mine, theirs]);
+    board.merge(peer.encode());
+    board.apply(board.items.filter((item) => item.id === theirs.id));
+    peer.merge(board.encode());
+    peer.apply([]);
+    board.merge(peer.encode());
+    board.undo();
+    expect(new BoardDoc(board.encode()).items).toEqual([mine]);
   });
 
   it("reuses data added again after its asset was removed", () => {

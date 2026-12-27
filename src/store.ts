@@ -280,13 +280,13 @@ export class Store {
   /** Does nothing during a drag, whose next step would bring the undone position back. */
   undo(): void {
     if (this.drag) return;
-    this.board.undoManager.undo();
+    this.board.undo();
   }
 
   /** Does nothing during a drag, like `undo`. */
   redo(): void {
     if (this.drag) return;
-    this.board.undoManager.redo();
+    this.board.redo();
   }
 
   /** Concealed items and covered frames are left out, so a guided person cannot move or delete what is hidden. */

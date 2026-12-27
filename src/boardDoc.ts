@@ -6,6 +6,7 @@ import { t } from "./i18n";
 
 export const LOCAL_ORIGIN = Symbol("local");
 const MERGE_ORIGIN = Symbol("merge");
+const SETTLE_ORIGIN = Symbol("settle");
 
 type StoredImage = Omit<ImageItem, "src"> & { asset: string };
 type StoredItem = Exclude<Item, ImageItem> | StoredImage;
@@ -37,6 +38,8 @@ export class BoardDoc {
   private readonly assets: Y.Map<string>;
   private readonly meta: Y.Map<string>;
   private readonly assetIds = new Map<string, string>();
+  /** The data of every asset this board has held since it was opened, by asset id, also of those removed since. */
+  private readonly heldAssets = new Map<string, string>();
   /** Items that are not stored as they are, by what they were put together from. */
   private readonly resolved = new WeakMap<StoredItem, { box: Box | undefined; item: Item }>();
   private cache: Item[] = [];
@@ -59,11 +62,11 @@ export class BoardDoc {
       trackedOrigins: new Set([LOCAL_ORIGIN]),
       captureTimeout: Infinity,
     });
-    for (const [id, src] of this.assets) this.assetIds.set(src, id);
+    for (const [id, src] of this.assets) this.holdAsset(id, src);
     this.assets.observe((event) => {
       for (const [id, change] of event.changes.keys) {
         const src = this.assets.get(id);
-        if (src) this.assetIds.set(src, id);
+        if (src) this.holdAsset(id, src);
         else if (change.action === "delete" && this.assetIds.get(change.oldValue) === id) this.assetIds.delete(change.oldValue);
       }
     });
@@ -143,6 +146,18 @@ export class BoardDoc {
     Y.applyUpdate(this.doc, state, MERGE_ORIGIN);
   }
 
+  /** Undoes this person's last step, and stores the data of images it brought back if someone else removed that since. */
+  undo(): void {
+    this.undoManager.undo();
+    this.settleAssets();
+  }
+
+  /** Redoes the step undone last, with image data settled as in `undo`. */
+  redo(): void {
+    this.undoManager.redo();
+    this.settleAssets();
+  }
+
   /**
    * Takes back what was done here since there were `steps` undo steps, and leaves no step to redo it. The steps before
    * are out of reach meanwhile: Yjs's undo goes on to the next one when a step has nothing left to undo, as when
@@ -205,6 +220,26 @@ export class BoardDoc {
     for (const index of stale.reverse()) this.order.delete(index, 1);
     const added = nextOrder.slice(kept.length);
     if (added.length > 0) this.order.push(added);
+  }
+
+  private holdAsset(id: string, src: string): void {
+    this.assetIds.set(src, id);
+    this.heldAssets.set(id, src);
+  }
+
+  /**
+   * Gives every stored image its data and removes data no image uses. Undo and redo reverse only this person's steps,
+   * so they can part an image from data someone else removed. This is no step itself, so undo and redo go on as before.
+   */
+  private settleAssets(): void {
+    this.doc.transact(() => {
+      for (const stored of this.itemMap.values()) {
+        if (!isPlainObject(stored) || stored.kind !== "image" || this.assets.has(stored.asset)) continue;
+        const src = this.heldAssets.get(stored.asset);
+        if (src) this.assets.set(stored.asset, src);
+      }
+      this.removeUnusedAssets();
+    }, SETTLE_ORIGIN);
   }
 
   /** Deletes image data no stored item refers to, including items `items` leaves out (invalid or over the limits). */

@@ -81,77 +81,38 @@ const CREATABLE_KINDS: ReadonlySet<Tool> = new Set<CreatableKind>(["sticky", "te
 /** Whether `tool` draws a new box item of its own kind. */
 export const isCreatableKind = (tool: Tool): tool is CreatableKind => CREATABLE_KINDS.has(tool);
 
+/** Colors given as columns, in the order a grid fills up: row by row. */
+const rowsOf = (columns: string[][]): string[] => columns[0].flatMap((_, row) => columns.map((column) => column[row]));
+
 export const STICKY_COLORS = ["#fff176", "#ffcc80", "#f48fb1", "#ce93d8", "#90caf9", "#80deea", "#a5d6a7", "#ffffff"];
-/** Fills shown after a long hover over the fill swatches; all light enough for the dark label text. */
-export const MORE_FILL_COLORS = [
-  "#fff9c4",
-  "#ffe0b2",
-  "#ffccbc",
-  "#f8bbd0",
-  "#e1bee7",
-  "#d1c4e9",
-  "#c5cae9",
-  "#bbdefb",
-  "#b2ebf2",
-  "#b2dfdb",
-  "#c8e6c9",
-  "#dcedc8",
-  "#f0f4c3",
-  "#d7ccc8",
-  "#f5f5f5",
-  "#e0e0e0",
-  "#ffd54f",
-  "#ffb74d",
-  "#ff8a65",
-  "#f06292",
-  "#ba68c8",
-  "#9575cd",
-  "#7986cb",
-  "#64b5f6",
-  "#4dd0e1",
-  "#4db6ac",
-  "#81c784",
-  "#aed581",
-  "#dce775",
-  "#a1887f",
-  "#bdbdbd",
-  "#90a4ae",
-];
-/** Ink, text and connector colors shown after a long hover over the stroke swatches. */
-export const MORE_INK_COLORS = [
-  "#b71c1c",
-  "#c2185b",
-  "#7b1fa2",
-  "#512da8",
-  "#303f9f",
-  "#1565c0",
-  "#0277bd",
-  "#00838f",
-  "#00695c",
-  "#2e7d32",
-  "#558b2f",
-  "#f9a825",
-  "#ef6c00",
-  "#d84315",
-  "#5d4037",
-  "#455a64",
-  "#ff5252",
-  "#ff4081",
-  "#e040fb",
-  "#7c4dff",
-  "#536dfe",
-  "#448aff",
-  "#40c4ff",
-  "#00bcd4",
-  "#1de9b6",
-  "#00c853",
-  "#76ff03",
-  "#c6ff00",
-  "#ffd600",
-  "#ffab00",
-  "#ff6d00",
-  "#bdbdbd",
-];
+/**
+ * Fills shown after a long hover over the fill swatches; all light enough for the dark label text. One column for each
+ * of `STICKY_COLORS`, which stand above, with related colors from light to strong.
+ */
+export const MORE_FILL_COLORS = rowsOf([
+  ["#fff9c4", "#f0f4c3", "#ffd54f", "#dce775"],
+  ["#ffe0b2", "#d7ccc8", "#ffb74d", "#a1887f"],
+  ["#f8bbd0", "#ffccbc", "#f06292", "#ff8a65"],
+  ["#e1bee7", "#d1c4e9", "#ba68c8", "#9575cd"],
+  ["#bbdefb", "#c5cae9", "#64b5f6", "#7986cb"],
+  ["#b2ebf2", "#b2dfdb", "#4dd0e1", "#4db6ac"],
+  ["#c8e6c9", "#dcedc8", "#81c784", "#aed581"],
+  ["#f5f5f5", "#e0e0e0", "#bdbdbd", "#90a4ae"],
+]);
+/**
+ * Ink, text and connector colors shown after a long hover over the stroke swatches. One column for each of `INK_COLORS`,
+ * which stand above, from dark to bright; the yellows are below black and the turquoises below white.
+ */
+export const MORE_INK_COLORS = rowsOf([
+  ["#f9a825", "#ffab00", "#ffd600", "#c6ff00"],
+  ["#b71c1c", "#c2185b", "#ff5252", "#ff4081"],
+  ["#5d4037", "#d84315", "#ef6c00", "#ff6d00"],
+  ["#2e7d32", "#558b2f", "#00c853", "#76ff03"],
+  ["#1565c0", "#0277bd", "#448aff", "#40c4ff"],
+  ["#7b1fa2", "#512da8", "#e040fb", "#7c4dff"],
+  ["#bdbdbd", "#455a64", "#303f9f", "#536dfe"],
+  ["#00695c", "#00838f", "#00bcd4", "#1de9b6"],
+]);
 export const INK_COLORS = ["#212121", "#e53935", "#fb8c00", "#43a047", "#1e88e5", "#8e24aa", "#757575", "#ffffff"];
 /** New connectors' color: a soft blue grey (one of `MORE_FILL_COLORS`), so arrows stay behind the notes they join. */
 export const CONNECTOR_COLOR = "#90a4ae";

@@ -96,6 +96,12 @@ describe("SyncClient with the relay", () => {
     await vi.waitFor(() => expect(text(b.doc)).toBe("last words"));
   });
 
+  it("stops waiting for the relay when it is destroyed", async () => {
+    const a = peer(boardId(), true);
+    a.client.destroy();
+    await expect(a.client.ready).rejects.toBe("offline");
+  });
+
   it("keeps back what private writing holds when the board is closed", async () => {
     const board = boardId();
     const a = peer(board, true, new Y.Doc(), () => true);

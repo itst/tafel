@@ -14,7 +14,7 @@ import { MAX_WRITING_MS } from "./writing";
 const { stored, connections, relay } = vi.hoisted(() => ({
   relay: { deletes: true, refuses: undefined as string | undefined, deleted: [] as string[], waitForReady: undefined as Promise<void> | undefined, flushes: true },
   stored: new Map<string, unknown>(),
-  connections: [] as { board: string; createToken: string | undefined; shouldHold: () => boolean; holdChanges: number; doc: Y.Doc }[],
+  connections: [] as { board: string; createToken: string | undefined; shouldHold: () => boolean; holdChanges: number; doc: Y.Doc; ended: boolean }[],
 }));
 
 vi.mock("./db", () => ({
@@ -41,7 +41,11 @@ vi.mock("./db", () => ({
 vi.mock("./sync", () => ({
   syncAvailable: () => true,
   SyncClient: class {
-    readonly ready: Promise<void> = relay.waitForReady ?? (relay.refuses === undefined ? Promise.resolve() : Promise.reject(relay.refuses));
+    private end!: (status: string) => void;
+    readonly ready: Promise<void> = Promise.race([
+      relay.waitForReady ?? (relay.refuses === undefined ? Promise.resolve() : Promise.reject(relay.refuses)),
+      new Promise<void>((_, reject) => (this.end = reject)),
+    ]);
     readonly status = "online";
     private readonly connection: (typeof connections)[number];
     constructor(
@@ -53,7 +57,8 @@ vi.mock("./sync", () => ({
       _onStatus: unknown,
       shouldHold: () => boolean = () => false,
     ) {
-      this.connection = { board, createToken, shouldHold, holdChanges: 0, doc };
+      this.connection = { board, createToken, shouldHold, holdChanges: 0, doc, ended: false };
+      this.ready.catch(() => undefined);
       connections.push(this.connection);
     }
     async flush(): Promise<boolean> {
@@ -66,7 +71,10 @@ vi.mock("./sync", () => ({
     holdChanged(): void {
       this.connection.holdChanges += 1;
     }
-    destroy(): void {}
+    destroy(): void {
+      this.connection.ended = true;
+      this.end("offline");
+    }
   },
 }));
 
@@ -964,13 +972,79 @@ describe("interrupted sharing and recovery", () => {
     expect((await load()).shared).toBe(true);
   });
 
-  it.fails("connects a second open tab when its local board becomes shared", async () => {
+  it("connects a second open tab when its local board becomes shared", async () => {
     const first = await load();
     const other = await load();
     await first.share("correct horse battery", "");
     other.store.rename("Another edit");
     await other.saveNow();
-    expect(other.shared && !other.status).toBe(false);
+    expect(other.shared).toBe(true);
+    expect(other.status).toBe("online");
+    expect(connections.map(({ createToken }) => createToken)).toEqual(["", undefined]);
+    await other.saveNow();
+    expect(connections).toHaveLength(2);
+  });
+
+  it("gives up its own share when another tab has shared the board", async () => {
+    const first = await load();
+    const other = await load();
+    delayReady();
+    const sharing = expect(other.share("another long password", "")).rejects.toMatchObject({ status: "offline" });
+    await vi.waitFor(() => expect(connections).toHaveLength(1));
+    relay.waitForReady = undefined;
+    await first.share("correct horse battery", "");
+    await other.saveNow();
+    await sharing;
+    expect(other.shared).toBe(true);
+    expect(other.status).toBe("online");
+    expect(connections.map(({ ended }) => ended)).toEqual([true, false, false]);
+  });
+
+  it("keeps the connection of a second try when the first one ends", async () => {
+    const workspace = await load();
+    const stalled = delayReady();
+    const first = expect(workspace.share("correct horse battery", "")).rejects.toMatchObject({ status: "offline" });
+    await vi.waitFor(() => expect(connections).toHaveLength(1));
+    relay.waitForReady = undefined;
+    expect(await workspace.share("correct horse battery", "")).toBe(true);
+    stalled.reject("offline");
+    await first;
+    expect(workspace.shared).toBe(true);
+    expect(workspace.status).toBe("online");
+    expect(connections.map(({ ended }) => ended)).toEqual([true, false]);
+  });
+
+  it("connects only the last of two shares started at once", async () => {
+    const workspace = await load();
+    const first = expect(workspace.share("correct horse battery", "")).rejects.toMatchObject({ status: "offline" });
+    expect(await workspace.share("another long password", "")).toBe(true);
+    await first;
+    expect(connections).toHaveLength(1);
+    expect(workspace.status).toBe("online");
+  });
+
+  it("ends a share whose board is left", async () => {
+    const workspace = await load();
+    delayReady();
+    const sharing = expect(workspace.share("correct horse battery", "")).rejects.toMatchObject({ status: "offline" });
+    await vi.waitFor(() => expect(connections).toHaveLength(1));
+    await workspace.create("Next");
+    await sharing;
+    expect(workspace.current.name).toBe("Next");
+    expect(workspace.status).toBeUndefined();
+  });
+
+  it("remembers the password of a share until the relay confirms it", async () => {
+    const workspace = await load();
+    expect(workspace.unconfirmedPassword).toBeUndefined();
+    const ready = delayReady();
+    const sharing = workspace.share("correct horse battery", "");
+    expect(workspace.unconfirmedPassword).toBe("correct horse battery");
+    await expect(workspace.share("short", "")).rejects.toThrow(WeakPasswordError);
+    expect(workspace.unconfirmedPassword).toBe("correct horse battery");
+    ready.resolve();
+    await sharing;
+    expect(workspace.unconfirmedPassword).toBeUndefined();
   });
 
   it.fails("does not give a new voting allowance to the same person after resharing", async () => {

@@ -234,6 +234,64 @@ people("Share suggests four words, shows them once to copy, and they let a guest
   expect(await password.inputValue()).not.toBe(phrase);
 });
 
+people("closing the dialog on a share that hangs keeps its words, and another try goes live", async ({ pages: { host } }) => {
+  let sockets = 0;
+  await host.routeWebSocket(/\/sync/, (socket) => void (++sockets > 1 && socket.connectToServer()));
+  await visit(host, addressOf(relay));
+  await host.locator("#share-button").click();
+  const setup = host.locator('#share-dialog [data-step="setup"]');
+  await setup.locator('[name="name"]').fill("Fay");
+  const words = await setup.locator('[name="password"]').inputValue();
+  await setup.locator('button[value="share"]').click();
+  await expect.poll(() => sockets).toBe(1);
+  await host.keyboard.press("Escape");
+  await host.locator("#share-button").click();
+  await expect(setup.locator('[name="password"]')).toHaveValue(words);
+  await setup.locator('button[value="share"]').click();
+  await expect(host.locator('#share-dialog [name="shared-password"]')).toHaveValue(words);
+  await host.locator('#share-dialog button[value="done"]').click();
+  await expect(live(host)).toBeVisible();
+});
+
+people("a share that succeeds after its dialog was opened again shows the link there", async ({ pages: { host } }) => {
+  let release = (): void => {};
+  await host.routeWebSocket(/\/sync/, (socket) => {
+    const server = socket.connectToServer();
+    const waiting: (string | Buffer)[] = [];
+    let open = false;
+    socket.onMessage((message) => void (open ? server.send(message) : waiting.push(message)));
+    release = () => {
+      open = true;
+      for (const message of waiting) server.send(message);
+    };
+  });
+  await visit(host, addressOf(relay));
+  await host.locator("#share-button").click();
+  const setup = host.locator('#share-dialog [data-step="setup"]');
+  await setup.locator('[name="name"]').fill("Fay");
+  const words = await setup.locator('[name="password"]').inputValue();
+  await setup.locator('button[value="share"]').click();
+  await expect(host.locator('#sync-status[data-status="connecting"]')).toBeAttached();
+  await host.keyboard.press("Escape");
+  await host.locator("#share-button").click();
+  await expect(setup).toBeVisible();
+  release();
+  await expect(host.locator('#share-dialog [name="shared-password"]')).toHaveValue(words);
+  await host.locator('#share-dialog button[value="done"]').click();
+  await expect(live(host)).toBeVisible();
+});
+
+people("a second tab goes live once the board is shared in the first", async ({ pages: { host } }) => {
+  await visit(host, addressOf(relay));
+  const other = await host.context().newPage();
+  await visit(other, addressOf(relay));
+  await share(host);
+  await addNote(host, { x: 640, y: 420 }, "From the first tab");
+  await expect(other.locator("#share-label")).toHaveText("Shared");
+  await host.close();
+  await expect(live(other)).toBeVisible();
+});
+
 people("Share offers the same words again after the connection failed", async ({ pages: { host } }) => {
   let reachable = false;
   await host.routeWebSocket(/\/sync/, (socket) => void (reachable ? socket.connectToServer() : socket.close()));

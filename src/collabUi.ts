@@ -223,22 +223,23 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
   const phraseHint = $<HTMLElement>("#share-phrase-hint");
   /** The phrase Tafel last suggested; the hint about its strength shows only while the field still holds it. */
   let suggestion = "";
-  /**
-   * Passwords of shares that failed, by board id, kept in this page only. The relay may have stored the board before
-   * the connection broke, and then accepts no other password for that id, so Share offers the same password again.
-   */
-  const unconfirmed = new Map<string, { password: string; suggested: boolean }>();
+  /** Every phrase Tafel suggested on this page, to tell one from a password the person chose when it is offered again. */
+  const suggestions = new Set<string>();
   /** Counts submits and dialog closes, so a share that ends after the dialog closed or reopened leaves it alone. */
   let attempt = 0;
   const showPhraseHint = (): void => setHidden(phraseHint, !suggestion || passwordInput.value !== suggestion);
-  const fillPassword = (password: string, suggested: boolean): void => {
-    suggestion = suggested ? password : "";
+  const fillPassword = (password: string): void => {
+    suggestion = suggestions.has(password) ? password : "";
     passwordInput.value = password;
     showPasswordToggle.checked = true;
     passwordInput.type = "text";
     showPhraseHint();
   };
-  const suggestPhrase = (): void => fillPassword(generatePhrase(wordList(language)), true);
+  const suggestPhrase = (): void => {
+    const phrase = generatePhrase(wordList(language));
+    suggestions.add(phrase);
+    fillPassword(phrase);
+  };
   const lockPassword = (locked: boolean): void => {
     passwordInput.readOnly = locked;
     newWordsButton.disabled = locked;
@@ -256,8 +257,8 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
     concealPasswords(setupForm);
     attempt++;
     lockPassword(false);
-    const kept = unconfirmed.get(workspace.current.id);
-    if (kept) fillPassword(kept.password, kept.suggested);
+    const kept = workspace.unconfirmedPassword;
+    if (kept !== undefined) fillPassword(kept);
     else suggestPhrase();
     shareError.hidden = true;
     field(setupForm, "name").value = workspace.displayName;
@@ -288,25 +289,26 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
     shareError.hidden = true;
     workspace.displayName = field(setupForm, "name").value.trim();
     const password = passwordInput.value;
-    const suggested = password === suggestion;
     const mine = ++attempt;
     const current = (): boolean => mine === attempt;
+    /** The dialog was closed and opened again meanwhile, and asks for the password of a board that is shared by now. */
+    const overtaken = (): boolean => shareDialog.open && !setupForm.hidden && !sharingAgain && workspace.shared;
     lockPassword(true);
     try {
       const token = tokenLabel.hidden ? "" : field(setupForm, "token").value.trim();
       if (sharingAgain && workspace.current.keys) {
         const { oldDeleted, stored } = await workspace.reshare(password, token);
-        unconfirmed.delete(workspace.current.id);
-        if (current()) showLink(stored, !oldDeleted, password);
+        if (current() || overtaken()) showLink(stored, !oldDeleted, password);
+      } else if (workspace.shared) {
+        showLink();
       } else {
         const stored = await workspace.share(password, token);
-        unconfirmed.delete(workspace.current.id);
-        if (current()) showLink(stored, false, password);
+        if (current() || overtaken()) showLink(stored, false, password);
       }
     } catch (error) {
       if (!(error instanceof SyncError || error instanceof WeakPasswordError || error instanceof SaveError)) throw error;
-      if (error instanceof SyncError) unconfirmed.set(workspace.current.id, { password, suggested });
       if (!current()) return;
+      if (error instanceof SyncError && workspace.shared) return showLink();
       shareError.textContent =
         error instanceof ReadError ? READ_FAILED : error instanceof SaveError ? SAVE_FAILED : error instanceof WeakPasswordError ? WEAK_PASSWORD_ERROR : (SHARE_ERRORS[error.status] ?? OFFLINE_ERROR);
       shareError.hidden = false;

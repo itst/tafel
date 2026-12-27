@@ -34,7 +34,10 @@ type Session = {
   awareness: Awareness;
   tabs: TabSync;
   facilitation: Facilitation;
+  /** The board's one connection: there while its record has keys (where the page can sync), or while `share` waits for the relay. */
   sync?: SyncClient;
+  /** The latest `share` of this session; an earlier one that finds another here has been replaced. */
+  sharing?: symbol;
   /** What changed since the last save: only the view, or the board itself (which saves the view too). */
   unsaved?: "view" | "state";
   /** What the save under way stores; it counts as stored only once that save is done. */
@@ -99,6 +102,8 @@ export class Workspace {
   /** Every board in this browser, without content: a board's content is read from storage when it opens. */
   private readonly records: Map<string, BoardInfo>;
   private readonly voterIds = new VoterIds();
+  /** Passwords of shares the relay has not confirmed, by board id, kept in this page only (see `unconfirmedPassword`). */
+  private readonly unconfirmed = new Map<string, string>();
   /** The board `load`'s `starter` made on this page load, and when it was saved: unchanged since, nobody worked on it. */
   private starter?: { id: string; updatedAt: number };
   private session: Session;
@@ -403,22 +408,34 @@ export class Workspace {
    * `WeakPasswordError` for a password that is too short. False when the board is shared but this browser could not
    * store that: it stays shared in this tab and unsaved, and a reload before the next save opens it as a local board.
    * The keys join the board's record only once the relay has let this browser in, so no save, also not one that runs
-   * while the relay is still answering, can store keys of a share that fails.
+   * while the relay is still answering, can store keys of a share that fails. A share started while another one waits
+   * for the relay replaces it, and so do keys another tab stored meanwhile; the replaced one throws `SyncError`, as
+   * does one whose board is left, and touches nothing any more.
    */
   async share(password: string, createToken: string): Promise<boolean> {
     requireStrongPassword(password);
     write(CREATE_TOKEN_KEY, createToken);
     const session = this.session;
-    const keys = await deriveKeys(password, session.record.id);
-    session.sync = this.connect(session, keys, createToken);
+    const { id } = session.record;
+    if (session.record.keys) throw new Error("A shared board can only be shared again");
+    const sharing = (session.sharing = Symbol("sharing"));
+    this.unconfirmed.set(id, password);
+    session.sync?.destroy();
+    session.sync = undefined;
+    const keys = await deriveKeys(password, id);
+    if (session !== this.session || session.sharing !== sharing || session.record.keys) throw new SyncError("offline");
+    const sync = this.connect(session, keys, createToken);
+    session.sync = sync;
     this.emit();
     let refused: SyncError | undefined;
     try {
-      await session.sync.ready;
+      await sync.ready;
       session.record.keys = keys;
+      this.unconfirmed.delete(id);
       this.emit();
     } catch (status) {
-      session.sync.destroy();
+      if (session !== this.session || session.sync !== sync) throw new SyncError(status as SyncStatus);
+      sync.destroy();
       session.sync = undefined;
       this.emit();
       refused = new SyncError(status as SyncStatus);
@@ -427,6 +444,23 @@ export class Workspace {
     const stored = await this.flush(session);
     if (refused) throw refused;
     return stored;
+  }
+
+  /**
+   * The password of a share of the open board that the relay has not confirmed. It may have stored the board before the
+   * connection broke, and then accepts no other password for that id, so another try should use the same one.
+   */
+  get unconfirmedPassword(): string | undefined {
+    return this.unconfirmed.get(this.current.id);
+  }
+
+  /** Connects the open board with the `keys` another tab stored when it shared the board, in place of a share of this tab. */
+  private connectShared(session: Session, keys: BoardKeys): void {
+    this.unconfirmed.delete(session.record.id);
+    if (session !== this.session || !syncAvailable()) return;
+    session.sync?.destroy();
+    session.sync = this.connect(session, keys);
+    this.emit();
   }
 
   /**
@@ -834,12 +868,13 @@ export class Workspace {
   private async save(session: Session, viewOnly = false): Promise<void> {
     const { record, board } = session;
     let kept: string | undefined;
+    let sharedElsewhere: BoardKeys | undefined;
     let vector = session.stored;
     await saveMerged(record.id, (stored) => {
       if (stored && viewOnly) return { ...stored, view: record.view };
       if (stored) {
         board.merge(stored.state);
-        record.keys ??= stored.keys;
+        if (!record.keys && stored.keys) record.keys = sharedElsewhere = stored.keys;
       }
       kept = lastChanges(record.id);
       if (kept !== undefined) mergeLastChanges(kept, (update) => board.merge(update));
@@ -849,6 +884,7 @@ export class Workspace {
     });
     session.stored = vector;
     if (kept !== undefined) forgetLastChanges(record.id, kept);
+    if (sharedElsewhere) this.connectShared(session, sharedElsewhere);
   }
 
   private emit(): void {

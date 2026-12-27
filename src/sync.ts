@@ -200,7 +200,7 @@ export class SyncClient {
 
   /**
    * Stops syncing. Changes still waiting to go out are sent first, so the others get the last 100 ms of work too;
-   * what a hold keeps back stays back. Nothing more is taken from the relay.
+   * what a hold keeps back stays back. Nothing more is taken from the relay, so a `ready` still waiting for it rejects.
    */
   destroy(): void {
     this.closed = true;
@@ -211,6 +211,8 @@ export class SyncClient {
     if (socket) socket.onmessage = null;
     this.flushOutbox();
     this.enqueue(() => socket?.close());
+    this.settle?.reject("offline");
+    this.settle = undefined;
   }
 
   private connect(): void {

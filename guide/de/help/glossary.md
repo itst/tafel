@@ -60,7 +60,7 @@ Eine Linie von einem Element zu einem anderen, gezogen mit dem Werkzeug **Verbin
 
 ## Privates Schreiben
 
-Ein Timer, bei dem die neuen Notizen aller vor den anderen verborgen bleiben, bis die Zeit um ist. Siehe [Timer und privates Schreiben](/de/workshop/timer-and-private-writing).
+Eine Phase mit oder ohne Zeitlimit, in der die neuen Notizen aller vor den anderen verborgen bleiben. Siehe [Timer und privates Schreiben](/de/workshop/timer-and-private-writing).
 
 ## Punktabstimmung
 

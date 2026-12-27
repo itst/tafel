@@ -23,8 +23,8 @@ Doppelklicke auf den Titel eines Rahmens, um ihn umzubenennen.
 
 ## Auf einem geteilten Board
 
-- **Schritt 2:** Starte den Timer mit **Privates Schreiben**, damit alle schreiben, bevor sie die Notizen der anderen lesen.
-- **Abstimmen:** Wähle **Abstimmung starten…** mit 3 Stimmen pro Person, über das ganze Board. Am Ende der Runde erscheinen die Summen.
+- **Schritt 2:** Wähle **Anleiten** › **Privates Schreiben starten…**, damit alle schreiben, bevor sie die Notizen der anderen lesen.
+- **Abstimmen:** Wähle **Anleiten** › **Abstimmung starten…** mit 3 Stimmen pro Person, über das ganze Board. Am Ende der Runde erscheinen die Summen.
 
 ## Für dich allein
 

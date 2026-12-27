@@ -14,10 +14,10 @@ Viele Ideen sammeln, gruppieren und die besten auswählen. Etwa 40 Minuten.
 
 ## Auf einem geteilten Board
 
-- **Stilles Schreiben:** Starte den Timer mit **Privates Schreiben**. Die Notizen aller bleiben für die anderen verborgen, bis die Zeit um ist, sodass niemand an der ersten Idee hängen bleibt. Siehe [Timer und privates Schreiben](/de/workshop/timer-and-private-writing).
+- **Stilles Schreiben:** Wähle **Anleiten** › **Privates Schreiben starten…** mit einem Zeitlimit. Die Notizen aller bleiben für die anderen verborgen, bis die Zeit um ist, sodass niemand an der ersten Idee hängen bleibt. Siehe [Timer und privates Schreiben](/de/workshop/timer-and-private-writing).
 - Nach dem privaten Schreiben legt **Anleiten** › **Notizen verteilen** die Notizen im Rahmen als Raster aus, bereit zum Clustern.
 - **Clustern:** Drücke oben rechts am Rahmen **Stilles Schreiben** auf **… Haftnotizen kopieren →**, um die Ideen in den Rahmen **Clustern** zu holen. Die Originale bleiben gesperrt dort, wo sie geschrieben wurden. Siehe [Haftnotizen in den nächsten Schritt kopieren](/de/workshop/guide-the-room#haftnotizen-in-den-nachsten-schritt-kopieren).
-- **Abstimmen:** Wähle **Abstimmung starten…** mit 3 Stimmen pro Person, über den Rahmen **Clustern**. Am Ende der Runde erscheinen die Summen. Siehe [Punktabstimmung und Ergebnisse](/de/workshop/voting).
+- **Abstimmen:** Wähle **Anleiten** › **Abstimmung starten…** mit 3 Stimmen pro Person, über den Rahmen **Clustern**. Am Ende der Runde erscheinen die Summen. Siehe [Punktabstimmung und Ergebnisse](/de/workshop/voting).
 - **Top 3:** Wähle die drei Gewinner aus, dann **Anleiten** › **Haftnotizen in den nächsten Schritt kopieren…**, und stelle unter **Nach** den Rahmen **Top 3** ein.
 
 ## Für dich allein

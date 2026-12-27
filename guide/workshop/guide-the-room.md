@@ -2,7 +2,7 @@
 
 On a shared board, anyone can switch on **Moderate**. Everyone sees who is moderating. On a phone, **Moderate** is in the moderation menu, the flag in the top bar. Leaving the board ends your moderation.
 
-While you moderate, the **Guide** menu and the **Frames** panel let you lead the group. What you set there applies to **participants**: everyone on the board who is not moderating.
+While you moderate, the **Guide** menu and the **Frames** panel let you lead the group. The first entries of the menu start a [timer, private writing](./timer-and-private-writing) and [voting](./voting). What you set there applies to **participants**: everyone on the board who is not moderating.
 
 <video controls playsinline preload="none" width="1920" height="1080" poster="/video/moderation-guide.jpg" aria-label="Video: guiding participants on a Tafel board">
   <source src="/video/moderation-guide.mp4" type="video/mp4">

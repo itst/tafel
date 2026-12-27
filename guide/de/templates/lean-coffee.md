@@ -14,7 +14,7 @@ Eine strukturierte Diskussion ohne vorbereitete Agenda. 45 bis 60 Minuten.
 
 ## Auf einem geteilten Board
 
-- **Abstimmen:** Wähle **Abstimmung starten…** mit 2 Stimmen pro Person, über den Rahmen **Themen**.
+- **Abstimmen:** Wähle **Anleiten** › **Abstimmung starten…** mit 2 Stimmen pro Person, über den Rahmen **Themen**.
 - **Im Gespräch:** Starte für jedes Thema den Timer mit 8 Minuten. **+1 min** gibt mehr Zeit, wenn die Gruppe weitermachen will, ohne von vorn zu beginnen.
 
 ## Für dich allein

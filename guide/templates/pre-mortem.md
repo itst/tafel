@@ -15,7 +15,7 @@ Imagine the project failed, then deal with the reasons now. About 45 minutes.
 
 ## On a shared board
 
-Start the timer for step 1 with **Private writing**: everyone writes their own reasons before seeing the others', and the notes appear for everyone when the time is up.
+For step 1, choose **Guide** › **Start private writing…** with a time limit: everyone writes their own reasons before seeing the others', and the notes appear for everyone when the time is up.
 
 ## Tips
 

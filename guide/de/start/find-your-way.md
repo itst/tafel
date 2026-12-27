@@ -9,12 +9,12 @@ Von links nach rechts:
 - **Boards** öffnet das Menü für deine Boards: zu einem anderen Board wechseln, ein **Neues Board…** beginnen, umbenennen, duplizieren, löschen, importieren und exportieren. Siehe [Deine Boards](/de/files/your-boards).
 - Der **Name** des Boards, auf dem du gerade bist.
 - Die **Leute** auf dem Board, wenn es geteilt ist.
-- **Moderieren**, **Anleiten** und **Timer** auf geteilten Boards. Siehe [Die Gruppe anleiten](/de/workshop/guide-the-room).
+- **Moderieren** und, solange du moderierst, **Anleiten** auf geteilten Boards. Siehe [Die Gruppe anleiten](/de/workshop/guide-the-room).
 - **Teilen**, um gemeinsam am Board zu arbeiten. Siehe [Teilen und einladen](/de/workshop/share).
 - **Rückgängig** und **Wiederholen**. Sie sind blass, solange es nichts zurückzunehmen oder zu wiederholen gibt.
 - **?** öffnet die **Tastenkürzel**, **Was ist Tafel?**, eine kurze Erklärung von Tafel mit der Einstellung für die Sprache, und **Anleitung**, das diese Seiten in einem neuen Tab öffnet.
 
-Auf dem Smartphone werden manche davon zu Symbolen, bei einem Board, das **Geteilt** ist, zum Beispiel zu einem Kettenglied, und **Moderieren**, der Timer und **Anleiten** wandern ins Moderationsmenü (die Fahne).
+Auf dem Smartphone werden manche davon zu Symbolen, bei einem Board, das **Geteilt** ist, zum Beispiel zu einem Kettenglied, und **Moderieren** und **Anleiten** wandern ins Moderationsmenü (die Fahne).
 
 ## Die Werkzeuge links
 
@@ -53,7 +53,7 @@ In einem kleinen Fenster, etwa auf dem Smartphone, zeigt die Leiste nur **Farbe*
 - **Einpassen** zeigt alles, was auf dem Board ist.
 - **Rahmen** öffnet die Liste der Rahmen des Boards. Siehe [Rahmen](/de/build/frames).
 
-In einem kleinen Fenster ist **Rahmen** stattdessen eine Schaltfläche am rechten Rand. Während einer Sitzung liegt darunter die Schaltfläche für die **Abstimmung**. Es ist immer nur eine der beiden Listen offen, und wenn du einen Rahmen wählst, schließt sich die Liste, außer du moderierst.
+In einem kleinen Fenster ist **Rahmen** stattdessen eine Schaltfläche am rechten Rand. Wenn du einen Rahmen wählst, schließt sich die Liste, außer du moderierst.
 
 ## Hilfe in der App
 

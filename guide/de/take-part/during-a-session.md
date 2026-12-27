@@ -24,7 +24,7 @@ Die Moderation kann einen Rahmen verbergen, bis er an der Reihe ist. Du siehst d
 
 ## Ein Timer läuft
 
-Alle auf dem Board sehen denselben Countdown, auf Smartphones und Tablets in einem Streifen unter der oberen Leiste. Die letzte Minute wird hervorgehoben, und bei null gibt es ein sichtbares Signal. Wenn du zusätzlich einen Signalton hören möchtest, schalte beim Timer **Ton** ein. Der Ton ist standardmäßig aus und gilt nur für dich.
+Alle auf dem Board sehen denselben Countdown, in einem Streifen unter der oberen Leiste. Die letzte Minute wird hervorgehoben, und bei null gibt es ein sichtbares Signal. Wenn du zusätzlich einen Signalton hören möchtest, schalte beim Timer **Ton** ein. Der Ton ist standardmäßig aus und gilt nur für dich.
 
 ## Privates Schreiben
 
@@ -42,6 +42,7 @@ Beginnt eine Abstimmung, erscheint unter den Elementen, über die abgestimmt wir
 
 - Klicke oder tippe auf **+**, um eine Stimme zu vergeben. Mit **−** nimmst du sie zurück, mit der Maus auch per Umschalt-Klick.
 - Auf einem Touchscreen zeigt ein Element, für das du gestimmt hast, die Zahl deiner Stimmen. Tippe auf die Zahl, um **−** und **+** wieder zu sehen.
-- Auf dem Smartphone zeigt der Streifen unter der oberen Leiste, wie viele Stimmen du noch hast. Tippe darauf, um die **Abstimmung** zu öffnen.
+- Der Streifen unter der oberen Leiste zeigt, wie viele Stimmen du noch hast.
 - Wie viele Stimmen du hast und ob du einem Element mehrere geben darfst, legt die Moderation fest.
-- Bis die Moderation die Runde beendet, siehst du nur deine eigenen Stimmen. Danach zeigt jedes Element seine Stimmenzahl, und eine Rangliste erscheint.
+- Bis die Moderation die Runde beendet, siehst du nur deine eigenen Stimmen. Danach zeigt jedes Element seine Stimmenzahl. **Rangliste** im Streifen öffnet die Liste mit den Plätzen, und **Ausblenden** entfernt die Meldung für dich.
+- Später öffnest du die Rangliste, indem du auf eine Summe klickst oder tippst, oder mit **Boards** › **Abstimmungsergebnisse…**.

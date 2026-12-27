@@ -206,9 +206,10 @@ export class Renderer {
   private votes: VoteView = {};
   private concealed: ReadonlySet<string> = new Set();
   /** Total badges of the result shown; part of the export. */
-  private readonly resultLayer: SVGGElement;
   /** Vote controls (add and remove per item); never exported. Listen for pointerdown here. */
   readonly voteControlLayer: SVGGElement;
+  /** The totals of the shown result; a press on one asks for the ranking. */
+  readonly voteResultLayer: SVGGElement;
   /** The button that copies a frame's stickies to the next step; never exported. Listen for clicks here. */
   readonly stepButtonLayer: SVGGElement;
   private stepButton?: StepButton;
@@ -246,7 +247,7 @@ export class Renderer {
     this.overlayLayer = svgElement("g", { class: "overlay" });
     this.shaperLayer = svgElement("g", { class: "overlay" });
     this.cursorLayer = svgElement("g", { class: "cursors" });
-    this.resultLayer = svgElement("g", { class: "vote-results", "pointer-events": "none" });
+    this.voteResultLayer = svgElement("g", { class: "vote-results" });
     this.voteControlLayer = svgElement("g", { class: "vote-controls" });
     this.stepButtonLayer = svgElement("g", { class: "step-buttons" });
     this.world = svgElement(
@@ -256,7 +257,7 @@ export class Renderer {
       this.layers.connectors,
       this.layers.items,
       this.layers.labels,
-      this.resultLayer,
+      this.voteResultLayer,
       this.shaperLayer,
       this.overlayLayer,
       this.cursorLayer,
@@ -328,7 +329,7 @@ export class Renderer {
 
   private renderVotes(items: Item[], coarse: boolean): void {
     const { round } = this.votes;
-    this.resultLayer.replaceChildren(...this.resultBadges(items, this.zoom));
+    this.voteResultLayer.replaceChildren(...this.resultBadges(items, this.zoom).map((badge) => pressable(badge, coarse)));
     const controls: SVGGElement[] = [];
     let opened: SVGGElement | undefined;
     if (round) {
@@ -989,6 +990,15 @@ function badgeMarker(badge: VoteBadge, zoom: number): SVGGElement {
     svgElement("circle", { r: 13, fill: VOTE_RED, stroke: "#ffffff", "stroke-width": 2 }),
     voteText(badge.text, 0, 0, 13, "#ffffff"),
   );
+}
+
+/** A total on the board, with its name and, for a finger, a larger area to press. */
+function pressable(badge: SVGGElement, coarse: boolean): SVGGElement {
+  const title = svgElement("title");
+  title.textContent = t("Show the ranking");
+  badge.prepend(title);
+  if (coarse) badge.append(svgElement("circle", { r: 22, fill: "transparent" }));
+  return badge;
 }
 
 const NO_VOTES_LEFT = "#757575";

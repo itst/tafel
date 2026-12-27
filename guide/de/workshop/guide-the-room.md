@@ -2,7 +2,7 @@
 
 Auf einem geteilten Board kann jede Person **Moderieren** einschalten. Alle sehen, wer moderiert. Auf dem Smartphone findest du **Moderieren** im Moderationsmenü (die Fahne in der oberen Leiste). Wer das Board verlässt, beendet damit auch das Moderieren.
 
-Während du moderierst, kannst du die Gruppe über das Menü **Anleiten** und das Panel **Rahmen** führen. Was du dort einstellst, gilt für die **Teilnehmenden**: alle auf dem Board, die nicht moderieren.
+Während du moderierst, kannst du die Gruppe über das Menü **Anleiten** und das Panel **Rahmen** führen. Die ersten Einträge des Menüs starten [Timer, privates Schreiben](./timer-and-private-writing) und [Abstimmungen](./voting). Was du dort einstellst, gilt für die **Teilnehmenden**: alle auf dem Board, die nicht moderieren.
 
 <video controls playsinline preload="none" width="1920" height="1080" poster="/video/moderation-guide.jpg" aria-label="Video: Teilnehmende auf einem Tafel-Board anleiten">
   <source src="/video/moderation-guide.mp4" type="video/mp4">

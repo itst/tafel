@@ -7,9 +7,12 @@ import {
   TOMBSTONE_MS,
   currentTimer,
   isVisible,
+  remainingMs,
   peerTimer,
   restoreModeration,
   shouldDropOwn,
+  startTimer,
+  stopTimer,
   type ModerationPresence,
   type OwnedTimer,
   type TimerState,
@@ -104,15 +107,25 @@ export class Facilitation {
   /**
    * Starts a private writing phase: until it ends, the browsers of guided people keep their board changes to
    * themselves. Only while moderating a shared board, and not during a voting round, whose ballots would be kept too.
+   * A timer with time left becomes the time limit; without one it is `limitMs`, or none.
    */
-  startWriting(frame: string | undefined): void {
+  startWriting(frame: string | undefined, limitMs?: number): void {
     if (!this.host.shared() || !this.own.moderating || this.voting.round) return;
-    this.settings.startWriting(frame, Date.now());
+    const now = Date.now();
+    const timer = this.timer?.timer;
+    if (!timer || remainingMs(timer, now) === 0) {
+      if (limitMs !== undefined) this.setTimer(startTimer(limitMs, now));
+      else if (timer) this.setTimer(stopTimer(timer, now));
+    }
+    this.settings.startWriting(frame, now);
   }
 
-  /** Ends the phase, so everyone's kept changes go out; only while moderating. */
+  /** Ends the phase and its time limit, so everyone's kept changes go out; only while moderating. */
   endWriting(): void {
-    if (this.own.moderating) this.settings.endWriting();
+    if (!this.own.moderating || !this.writing) return;
+    const timer = this.timer?.timer;
+    this.settings.endWriting();
+    if (timer) this.setTimer(stopTimer(timer, Date.now()));
   }
 
   /** Asks everyone else on the board to look at `box` (board coordinates), a frame's if `frame`; only while moderating. */
@@ -157,7 +170,8 @@ export class Facilitation {
 
   /**
    * Keeps the connection's hold in step with the writing phase and with whether this person is guided, lets the
-   * phase lapse after `MAX_WRITING_MS`, and ends it when this moderator's running timer reaches zero.
+   * phase lapse after `MAX_WRITING_MS`, and ends it when this moderator's running timer reaches zero. A timer that
+   * ran out before the phase began is still announced for a moment and says nothing about it.
    */
   watchWriting(): void {
     this.host.holdChanged();
@@ -172,7 +186,7 @@ export class Facilitation {
       this.host.writingLapsed();
     }, phase.startedAt + MAX_WRITING_MS - now);
     const timer = this.own.timer;
-    if (!this.own.moderating || timer?.state !== "running") return;
+    if (!this.own.moderating || timer?.state !== "running" || timer.endsAt <= phase.startedAt) return;
     this.writingEnd = setTimeout(() => {
       if (this.own.moderating && this.own.timer?.id === timer.id && this.settings.settings.writing?.id === phase.id) this.settings.endWriting();
     }, Math.max(0, timer.endsAt - now));

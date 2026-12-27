@@ -63,7 +63,7 @@
    "y": 16,
    "w": 880,
    "h": 170,
-   "text": "Auf einem geteilten Board klickt die Moderation auf Abstimmung starten: 2 Stimmen pro Person, über den Rahmen Themen. Alle stimmen mit + unter den Themen ab, die sie am liebsten besprechen möchten.\n\nAuf einem nicht geteilten Board: Markiere deine zwei Themen mit einem kleinen Kreis (O).",
+   "text": "Auf einem geteilten Board wählt die Moderation Anleiten > Abstimmung starten: 2 Stimmen pro Person, über den Rahmen Themen. Alle stimmen mit + unter den Themen ab, die sie am liebsten besprechen möchten.\n\nAuf einem nicht geteilten Board: Markiere deine zwei Themen mit einem kleinen Kreis (O).",
    "color": "#757575",
    "fontSize": 20
   },

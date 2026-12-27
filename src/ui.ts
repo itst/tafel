@@ -8,8 +8,8 @@ import { type ColorTarget, optionsState, type OptionsState, sharedColors } from 
 import { latestPerFrame } from "./frameBatch";
 import { whenChanged } from "./memo";
 import { setupShapePicker, setupShapeTool } from "./shapePicker";
-import { NO_PANELS, type Insets, type Panels } from "./fit";
-import { SMALL_WINDOW } from "./sidePanels";
+import type { Insets } from "./fit";
+import { SMALL_WINDOW } from "./sidePanel";
 import { splittable } from "./splitNote";
 import { exportJson, exportPdf, exportPng, exportSvg, boardsIn } from "./io";
 import {
@@ -107,8 +107,8 @@ function setupLanguage(workspace: Workspace, showToast: ShowToast): void {
 }
 
 /**
- * Tells the controller what the bars and the side panels cover, so fitting the view keeps clear of them. A small
- * window opens its panels over the board for a moment, so there they do not count.
+ * Tells the controller what the bars and the Frames panel cover, so fitting the view keeps clear of them. A small
+ * window opens the panel over the board for a moment, so there they do not count.
  */
 function measureCoveredEdges(controller: Controller, renderer: Renderer): void {
   const toolbar = $<HTMLElement>(".toolbar");
@@ -116,7 +116,6 @@ function measureCoveredEdges(controller: Controller, renderer: Renderer): void {
   const strip = $<HTMLElement>("#session-strip");
   const rail = $<HTMLElement>(".panel-rail");
   const framesPanel = $<HTMLElement>("#frames-panel");
-  const votingPanel = $<HTMLElement>("#voting-panel");
   const small = matchMedia(SMALL_WINDOW);
   const edges = (): Insets => {
     const canvas = renderer.svg.getBoundingClientRect();
@@ -127,16 +126,9 @@ function measureCoveredEdges(controller: Controller, renderer: Renderer): void {
       left: Math.max(0, toolbar.getBoundingClientRect().right - canvas.left),
     };
   };
-  const panels = (): Panels => {
-    if (small.matches) return NO_PANELS;
-    const canvas = renderer.svg.getBoundingClientRect();
-    const voting = votingPanel.getBoundingClientRect();
-    return {
-      side: framesPanel.hidden ? 0 : canvas.right - framesPanel.getBoundingClientRect().left,
-      corner: votingPanel.hidden ? undefined : { w: canvas.right - voting.left, h: voting.bottom - canvas.top },
-    };
-  };
-  controller.viewport.setCovered(edges, panels);
+  const sidePanel = (): number =>
+    small.matches || framesPanel.hidden ? 0 : renderer.svg.getBoundingClientRect().right - framesPanel.getBoundingClientRect().left;
+  controller.viewport.setCovered(edges, sidePanel);
 }
 
 /** The buttons with a `data-action` attribute, and the tool buttons. */

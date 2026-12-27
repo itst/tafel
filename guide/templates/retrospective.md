@@ -23,8 +23,8 @@ Double-click a frame's title to rename it.
 
 ## On a shared board
 
-- **Step 2:** start the timer with **Private writing**, so everyone writes before reading the others' notes.
-- **Vote:** choose **Start voting…** with 3 votes per person, on the whole board. Ending the round shows the totals.
+- **Step 2:** choose **Guide** › **Start private writing…**, so everyone writes before reading the others' notes.
+- **Vote:** choose **Guide** › **Start voting…** with 3 votes per person, on the whole board. Ending the round shows the totals.
 
 ## On your own
 

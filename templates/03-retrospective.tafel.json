@@ -116,7 +116,7 @@
    "y": 1140,
    "w": 2840,
    "h": 34,
-   "text": "Other formats: rename the three frames to Liked / Learned / Lacked (4Ls), Mad / Sad / Glad, or Wind / Anchors / Rocks (Sailboat). On a shared board, start the timer with Private writing, so everyone writes before reading the others' notes.",
+   "text": "Other formats: rename the three frames to Liked / Learned / Lacked (4Ls), Mad / Sad / Glad, or Wind / Anchors / Rocks (Sailboat). On a shared board, choose Guide > Start private writing, so everyone writes before reading the others' notes.",
    "color": "#757575",
    "fontSize": 20
   },
@@ -137,7 +137,7 @@
    "y": 1246,
    "w": 880,
    "h": 170,
-   "text": "On a shared board, a moderator clicks Start voting: 3 votes per person, on the whole board. Everyone votes with + below the topics that matter most. Ending the round shows the totals.\n\nOn a board that is not shared, mark your three topics with a small circle (O).",
+   "text": "On a shared board, a moderator chooses Guide > Start voting: 3 votes per person, on the whole board. Everyone votes with + below the topics that matter most. Ending the round shows the totals.\n\nOn a board that is not shared, mark your three topics with a small circle (O).",
    "color": "#757575",
    "fontSize": 20
   },

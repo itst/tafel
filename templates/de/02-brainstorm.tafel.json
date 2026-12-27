@@ -63,7 +63,7 @@
    "y": 286,
    "w": 880,
    "h": 72,
-   "text": "Alle schreiben für sich, eine Idee pro Haftnotiz. Menge vor Qualität, keine Diskussion. Geteiltes Board: Timer mit Privates Schreiben starten, dann sehen alle die Notizen erst am Ende.",
+   "text": "Alle schreiben für sich, eine Idee pro Haftnotiz. Menge vor Qualität, keine Diskussion. Geteiltes Board: Anleiten > Privates Schreiben starten, dann sehen alle die Notizen erst am Ende.",
    "color": "#757575",
    "fontSize": 20
   },
@@ -105,7 +105,7 @@
    "y": 1336,
    "w": 880,
    "h": 170,
-   "text": "Auf einem geteilten Board klickt die Moderation auf Abstimmung starten: 3 Stimmen pro Person, über den Rahmen Clustern. Alle stimmen mit + unter den Ideen oder Clustern ab, die sie verfolgen würden. Am Ende der Runde erscheinen die Summen.\n\nAuf einem nicht geteilten Board: Markiere deine drei Favoriten mit einem kleinen Kreis (O).",
+   "text": "Auf einem geteilten Board wählt die Moderation Anleiten > Abstimmung starten: 3 Stimmen pro Person, über den Rahmen Clustern. Alle stimmen mit + unter den Ideen oder Clustern ab, die sie verfolgen würden. Am Ende der Runde erscheinen die Summen.\n\nAuf einem nicht geteilten Board: Markiere deine drei Favoriten mit einem kleinen Kreis (O).",
    "color": "#757575",
    "fontSize": 20
   },

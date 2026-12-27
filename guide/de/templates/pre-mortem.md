@@ -15,7 +15,7 @@ Stellt euch vor, das Projekt ist gescheitert, und kümmert euch jetzt um die Gr�
 
 ## Auf einem geteilten Board
 
-Starte den Timer für Schritt 1 mit **Privates Schreiben**: Alle schreiben ihre eigenen Gründe auf, bevor sie die der anderen sehen, und die Notizen erscheinen für alle, wenn die Zeit um ist.
+Wähle für Schritt 1 **Anleiten** › **Privates Schreiben starten…** mit einem Zeitlimit: Alle schreiben ihre eigenen Gründe auf, bevor sie die der anderen sehen, und die Notizen erscheinen für alle, wenn die Zeit um ist.
 
 ## Tipps
 

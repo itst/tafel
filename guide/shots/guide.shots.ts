@@ -307,16 +307,22 @@ for (const language of ["en", "de"] as const) {
       await expect(guest.locator('#sync-status[data-status="online"]')).toBeAttached();
 
       await host.locator("#moderation-button").click();
-      await host.locator("#timer-start").click();
-      const timer = host.locator("#timer-dialog");
-      await expect(timer).toBeVisible();
-      await timer.locator('[name="private"]').check();
+      const start = async (activity: "timer" | "writing" | "vote"): Promise<Locator> => {
+        await host.locator("#guide-button").click();
+        await host.locator(`#start-${activity}`).click();
+        const dialog = host.locator(`#${activity}-dialog`);
+        await expect(dialog).toBeVisible();
+        return dialog;
+      };
+      const timer = await start("timer");
       await shoot(host, language, "timer", [timer]);
       await timer.locator('button[value="cancel"]').click();
 
-      await host.locator("#voting-start").click();
-      const vote = host.locator("#vote-dialog");
-      await expect(vote).toBeVisible();
+      const writing = await start("writing");
+      await shoot(host, language, "private-writing", [writing]);
+      await writing.locator('button[value="cancel"]').click();
+
+      const vote = await start("vote");
       await vote.locator('[name="scope"]').selectOption("");
       await shoot(host, language, "start-voting", [vote]);
       await vote.locator('button[value="start"]').click();
@@ -329,9 +335,10 @@ for (const language of ["en", "de"] as const) {
         for (const id of ids) await page.locator(`.vote-add[data-vote-add="${id}"]`).click();
       }
       await host.locator("#voting-end").click();
-      await expect(host.locator("#voting-results li").first()).toBeVisible();
-      await closeMenus(host);
+      await host.locator("#ranking-button").click();
+      await expect(host.locator("#ranking .ranked li").first()).toBeVisible();
       await shoot(host, language, "voting-results");
+      await host.locator("#ranking-close").click();
       await guest.context().close();
     });
 

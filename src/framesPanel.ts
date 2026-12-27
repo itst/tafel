@@ -7,7 +7,7 @@ import { frameHandle, setupFrameOrder } from "./frameOrder";
 import { frameBox, type FrameItem } from "./model";
 import { svgElement } from "./render";
 import { startFrame } from "./session";
-import type { SidePanels } from "./sidePanels";
+import type { SidePanel } from "./sidePanel";
 import type { Workspace } from "./workspace";
 import { t } from "./i18n";
 
@@ -29,10 +29,10 @@ const writeOpen = (open: boolean): void => write(OPEN_KEY, open ? "open" : undef
  * The Frames panel: the open board's frames as a table of contents, with jump-to and "you are here". Going to a frame
  * moves only this person. While moderating a shared board, one button below the list brings everyone else along, an eye
  * beside each frame hides it, and the frame people arrive at is marked; the styles offer that mark on the current frame
- * too, to move it there. In a small window the panel covers most of the board, so `sidePanels` opens it there, and
+ * too, to move it there. In a small window the panel covers most of the board, so `sidePanel` opens it there, and
  * going to a frame closes it, or for a moderator, bringing everyone there.
  */
-export function setupFramesPanel(workspace: Workspace, controller: Controller, sidePanels: SidePanels): void {
+export function setupFramesPanel(workspace: Workspace, controller: Controller, sidePanel: SidePanel): void {
   const { store } = workspace;
   const panel = $<HTMLElement>("#frames-panel");
   const list = $<HTMLOListElement>("#frames-list");
@@ -168,7 +168,7 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller, s
   };
 
   const toggleOpen = (): void => {
-    if (sidePanels.small) return sidePanels.toggle("frames");
+    if (sidePanel.small) return sidePanel.toggle();
     writeOpen(!isOpen());
     show(!isOpen());
     if (isOpen()) panel.focus({ preventScroll: true });
@@ -176,7 +176,7 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller, s
 
   /** In larger windows the panel stays open beside the work, so Escape closes it only while the focus is in it. */
   const closeOnEscape = (e: KeyboardEvent): void => {
-    if (e.key !== "Escape" || sidePanels.small) return;
+    if (e.key !== "Escape" || sidePanel.small) return;
     e.preventDefault();
     e.stopPropagation();
     toggleOpen();
@@ -184,7 +184,7 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller, s
   };
 
   const showWhatApplies = (): void => {
-    const open = sidePanels.small ? sidePanels.shown === "frames" : readOpen();
+    const open = sidePanel.small ? sidePanel.open : readOpen();
     if (open !== isOpen()) show(open);
   };
 
@@ -226,7 +226,7 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller, s
       workspace.facilitation.gather(viewport.visibleWorldBox());
       controller.notify(t("You centered everyone here"));
     }
-    sidePanels.close();
+    sidePanel.close();
   };
 
   list.addEventListener("click", (e) => {
@@ -239,7 +239,7 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller, s
     if (item?.kind !== "frame") return;
     controller.viewport.goToFrame(item);
     if (moderating()) tellMovedAlone();
-    else sidePanels.close();
+    else sidePanel.close();
   });
   bringButton.addEventListener("click", bringEveryone);
   showAll.addEventListener("click", () => workspace.facilitation.settings.showAll());
@@ -258,6 +258,6 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller, s
   store.subscribe(scheduleUpdate);
   workspace.onModerationChange(scheduleUpdate);
   workspace.onSettingsChange(scheduleUpdate);
-  sidePanels.onChange(showWhatApplies);
+  sidePanel.onChange(showWhatApplies);
   showWhatApplies();
 }

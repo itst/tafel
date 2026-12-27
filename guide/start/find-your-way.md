@@ -9,12 +9,12 @@ From left to right:
 - **Boards** opens the menu for your boards: switch to another board, start a **New board…**, rename, duplicate, delete, import and export. See [Your boards](/files/your-boards).
 - The **name** of the board you are on.
 - The **people** on the board, when it is shared.
-- **Moderate**, **Guide** and **Timer**, on shared boards. See [Guide the room](/workshop/guide-the-room).
+- **Moderate** and, while you moderate, **Guide**, on shared boards. See [Guide the room](/workshop/guide-the-room).
 - **Share**, to work on the board together. See [Share and invite](/workshop/share).
 - **Undo** and **Redo**. They are pale while there is nothing to undo or redo.
 - **?** opens **Keyboard shortcuts**, **What is Tafel?**, a short explanation of Tafel and the settings for your language, and **User guide**, which opens this guide in a new tab.
 
-On a phone, some of these become icons, such as a link for a board that is **Shared**, and **Moderate**, the timer and **Guide** move into the moderation menu, the flag.
+On a phone, some of these become icons, such as a link for a board that is **Shared**, and **Moderate** and **Guide** move into the moderation menu, the flag.
 
 ## The tools on the left
 
@@ -53,7 +53,7 @@ In a small window, such as on a phone, the bar shows only **Color**, **Edit** an
 - **Fit** shows everything on the board.
 - **Frames** opens the list of the board's frames. See [Frames](/build/frames).
 
-In a small window, **Frames** is a button on the right edge instead. During a session, the button for **Voting** is below it. One of the two lists is open at a time, and choosing a frame closes the list, unless you moderate.
+In a small window, **Frames** is a button on the right edge instead. Choosing a frame closes the list, unless you moderate.
 
 ## Help in the app
 

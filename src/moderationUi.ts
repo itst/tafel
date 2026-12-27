@@ -15,7 +15,8 @@ import {
 } from "./moderation";
 import type { Renderer } from "./render";
 import { servedByServer } from "./sync";
-import { $, frameOptions, setHidden, setText } from "./dom";
+import { $, setHidden, setText } from "./dom";
+import { obstacles, type Activity } from "./activities";
 import { TOOLSETS, toolsetName, type ToolsetName } from "./toolset";
 import { arrangeGrid, spreadInFrame } from "./arrange";
 import { frameItems } from "./frameIndex";
@@ -25,8 +26,8 @@ import { sameBox } from "./ops";
 import { notesToSpread, type WritingPhase } from "./writing";
 import { read, write } from "./storage";
 import { setupNextStep } from "./nextStepUi";
-import { setupVotingPanel } from "./votingUi";
-import type { SidePanels } from "./sidePanels";
+import { setupVoting } from "./votingUi";
+import { minutesButton, setupWritingDialog } from "./writingDialog";
 import { measureSessionStrip } from "./sessionStrip";
 import { MAX_CLOCK_SKEW_MS } from "./facilitation";
 import type { Workspace } from "./workspace";
@@ -86,8 +87,8 @@ function createBeeper(): { unlock: () => Promise<boolean>; beep: () => void } {
   return { unlock, beep };
 }
 
-/** Moderation toggle, list of moderators, the shared timer and the voting panel; only on shared, relay-served boards. */
-export function setupModeration(workspace: Workspace, renderer: Renderer, controller: Controller, sidePanels: SidePanels): void {
+/** Moderation toggle, list of moderators, the Guide menu, and the strip with timer, private writing and voting; only on shared, relay-served boards. */
+export function setupModeration(workspace: Workspace, renderer: Renderer, controller: Controller): void {
   const moderationButton = $<HTMLButtonElement>("#moderation-button");
   const moderators = $<HTMLElement>("#moderators");
   const moderatorsFull = $<HTMLElement>("#moderators .moderators-full");
@@ -95,19 +96,19 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
   const moderationMenuItem = $<HTMLButtonElement>("#moderation-menu-item");
   const sessionMenu = $<HTMLElement>("#session");
   setupMenu($<HTMLButtonElement>("#session-button"), $<HTMLElement>("#session-menu"));
-  const timerMenuItem = $<HTMLButtonElement>("#timer-menu-item");
   const timerBox = $<HTMLElement>("#timer");
   const display = $<HTMLElement>("#timer-display");
   const timerControls = $<HTMLElement>("#timer-controls");
   const timerButton = (name: string): HTMLButtonElement => $<HTMLButtonElement>(`#timer [data-timer="${name}"]`);
   const pauseButton = timerButton("pause");
   const resumeButton = timerButton("resume");
+  const stopButton = timerButton("stop");
+  const soundLabel = $<HTMLElement>(".timer-sound");
   const soundBox = $<HTMLInputElement>("#timer-sound");
-  const startButton = $<HTMLButtonElement>("#timer-start");
   const timerDialog = $<HTMLDialogElement>("#timer-dialog");
   const timerForm = $<HTMLFormElement>("#timer-dialog form");
   const minutesField = timerForm.elements.namedItem("minutes") as HTMLInputElement;
-  const privateField = timerForm.elements.namedItem("private") as HTMLInputElement;
+  const timerHint = $<HTMLElement>("#timer-dialog .hint");
   const writingBar = $<HTMLElement>("#writing");
   const writingText = $<HTMLElement>("#writing-text");
   const writingShort = $<HTMLElement>("#writing-short");
@@ -122,8 +123,8 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
   let update = (): void => {};
   const batch = latestPerFrame<void>(() => update());
   const schedule = (): void => batch.push();
-  const updateVoting = setupVotingPanel(workspace, renderer, schedule, sidePanels, () => controller.viewport.frameInView());
-  sidePanels.onChange(schedule);
+  const viewedFrame = (): string | undefined => controller.viewport.frameInView();
+  const voting = setupVoting(workspace, renderer, schedule, viewedFrame);
   measureSessionStrip();
   const updateNextStep = setupNextStep(workspace, controller, renderer, moderating);
 
@@ -168,10 +169,9 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
 
   const renderTimer = (): void => {
     const owned = shared() ? workspace.facilitation.timer : undefined;
-    const cannotStart = !moderating() || owned !== undefined;
-    setHidden(startButton, cannotStart);
-    setHidden(timerMenuItem, cannotStart);
     setHidden(timerBox, owned === undefined);
+    setHidden(soundLabel, owned === undefined);
+    renderStarts();
     if (!owned) {
       clearInterval(ticker);
       ticker = undefined;
@@ -190,6 +190,7 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
     setHidden(timerControls, !moderating());
     setHidden(pauseButton, timer.state !== "running" || ended);
     setHidden(resumeButton, timer.state !== "paused");
+    setHidden(stopButton, workspace.facilitation.writing !== undefined);
   };
 
   /** Applies `change` to the visible timer, taking it over when another moderator owns it. */
@@ -211,13 +212,7 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
     if (change) changeTimer(change);
   });
 
-  const picks = TIMER_QUICK_PICKS_MIN.map((minutes) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.value = String(minutes);
-    button.textContent = t("{minutes} min", { minutes });
-    return button;
-  });
+  const picks = TIMER_QUICK_PICKS_MIN.map(minutesButton);
   /** Marks the quick pick that matches the minutes in the field, if any. */
   const markPick = (): void => {
     for (const button of picks) button.setAttribute("aria-pressed", String(Number(button.value) === minutesField.valueAsNumber));
@@ -231,29 +226,65 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
   minutesField.addEventListener("input", markPick);
   $<HTMLElement>("#timer-picks").replaceChildren(...picks);
   minutesField.max = String(MAX_TIMER_MS / MINUTE_MS);
-  const frameLabel = $<HTMLElement>("#timer-frame");
-  const frameField = timerForm.elements.namedItem("frame") as HTMLSelectElement;
-  privateField.addEventListener("change", () => setHidden(frameLabel, !privateField.checked));
   const openTimerDialog = (): void => {
-    if (!moderating()) return;
     timerForm.reset();
     markPick();
-    frameField.replaceChildren(...frameOptions(store.items));
-    frameField.value = controller.viewport.frameInView() ?? "";
-    setHidden(frameLabel, true);
-    privateField.disabled = workspace.facilitation.voting.round !== undefined;
     timerDialog.returnValue = "";
     timerDialog.showModal();
   };
-  startButton.addEventListener("click", openTimerDialog);
-  timerMenuItem.addEventListener("click", openTimerDialog);
   timerDialog.addEventListener("close", () => {
     const minutes = timerDialog.returnValue === "start" ? minutesField.valueAsNumber : NaN;
     if (!(minutes > 0) || !moderating()) return;
     workspace.facilitation.setTimer(startTimer(minutes * MINUTE_MS, Date.now()));
-    if (privateField.checked) workspace.facilitation.startWriting(frameField.value || undefined);
     schedule();
   });
+
+  // What a moderator starts from the Guide menu
+
+  /** The time left on a timer that still counts, not one that only blinks because it ran out. */
+  const timeLeft = (): string | undefined => {
+    const timer = workspace.facilitation.timer?.timer;
+    const left = timer ? remainingMs(timer, Date.now()) : 0;
+    return left > 0 ? formatTimer(left) : undefined;
+  };
+  const writingDialog = setupWritingDialog(workspace, { timeLeft, viewedFrame, started: schedule });
+  const starts: { activity: Activity; item: HTMLButtonElement; dialog: HTMLDialogElement; open: () => void }[] = (
+    [
+      ["timer", openTimerDialog],
+      ["writing", writingDialog.open],
+      ["vote", voting.openDialog],
+    ] as const
+  ).map(([activity, open]) => ({ activity, open, item: $(`#start-${activity}`), dialog: $(`#${activity}-dialog`) }));
+  const found = (): ReturnType<typeof obstacles> => {
+    const { writing, voting: votes } = workspace.facilitation;
+    return obstacles({ timer: timeLeft() !== undefined, writing: writing !== undefined, vote: votes.round !== undefined });
+  };
+  for (const { activity, item, open } of starts) {
+    item.addEventListener("click", (e) => {
+      if (found()[activity]) e.stopPropagation();
+      else if (moderating()) open();
+    });
+  }
+  /** Says in the menu why something cannot start now, and closes its dialog when that happens meanwhile. */
+  function renderStarts(): void {
+    const reasons = moderating() ? found() : {};
+    for (const { activity, item, dialog } of starts) {
+      const reason = reasons[activity];
+      const disabled = String(reason !== undefined);
+      if (item.getAttribute("aria-disabled") !== disabled) item.setAttribute("aria-disabled", disabled);
+      const why = item.querySelector("small")!;
+      setText(why, reason ?? "");
+      setHidden(why, reason === undefined);
+      if (dialog.open && (reason !== undefined || !moderating())) dialog.close("cancel");
+    }
+    setText(
+      timerHint,
+      workspace.facilitation.writing
+        ? t("Private writing gets this time limit: everyone's notes appear when the time is up.")
+        : t("Everyone on this board sees the countdown."),
+    );
+    writingDialog.update();
+  }
 
   // Private writing
 
@@ -312,8 +343,6 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
     setText(moderatorsFull, full);
     setText(moderatorsShort, names.length > 1 ? `M${names.length}` : "M");
     if (moderators.title !== full) moderators.title = full;
-    if (!timerDialog.open || on) return;
-    timerDialog.close("cancel");
   };
 
   // Guiding participants
@@ -383,7 +412,7 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
     renderWriting();
     renderModeration();
     renderTimer();
-    updateVoting(shared(), moderating());
+    voting.update(shared(), moderating());
     updateNextStep();
   };
 

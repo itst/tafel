@@ -63,7 +63,7 @@
    "y": 16,
    "w": 880,
    "h": 170,
-   "text": "On a shared board, a moderator clicks Start voting: 2 votes per person, on the Topics frame. Everyone votes with + below the topics they want to discuss most.\n\nOn a board that is not shared, mark your two topics with a small circle (O).",
+   "text": "On a shared board, a moderator chooses Guide > Start voting: 2 votes per person, on the Topics frame. Everyone votes with + below the topics they want to discuss most.\n\nOn a board that is not shared, mark your two topics with a small circle (O).",
    "color": "#757575",
    "fontSize": 20
   },

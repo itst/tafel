@@ -116,7 +116,7 @@
    "y": 1140,
    "w": 2840,
    "h": 34,
-   "text": "Andere Formate: Benennt die drei Rahmen um in Gemocht / Gelernt / Gefehlt (4Ls), Mad / Sad / Glad oder Wind / Anker / Felsen (Segelboot). Auf einem geteilten Board: Starte den Timer mit Privates Schreiben, damit alle schreiben, bevor sie die Notizen der anderen lesen.",
+   "text": "Andere Formate: Benennt die drei Rahmen um in Gemocht / Gelernt / Gefehlt (4Ls), Mad / Sad / Glad oder Wind / Anker / Felsen (Segelboot). Auf einem geteilten Board: Wähle Anleiten > Privates Schreiben starten, damit alle schreiben, bevor sie die Notizen der anderen lesen.",
    "color": "#757575",
    "fontSize": 20
   },
@@ -137,7 +137,7 @@
    "y": 1246,
    "w": 880,
    "h": 170,
-   "text": "Auf einem geteilten Board klickt die Moderation auf Abstimmung starten: 3 Stimmen pro Person, über das ganze Board. Alle stimmen mit + unter den Themen ab, die ihnen am wichtigsten sind. Am Ende der Runde erscheinen die Summen.\n\nAuf einem nicht geteilten Board: Markiere deine drei Themen mit einem kleinen Kreis (O).",
+   "text": "Auf einem geteilten Board wählt die Moderation Anleiten > Abstimmung starten: 3 Stimmen pro Person, über das ganze Board. Alle stimmen mit + unter den Themen ab, die ihnen am wichtigsten sind. Am Ende der Runde erscheinen die Summen.\n\nAuf einem nicht geteilten Board: Markiere deine drei Themen mit einem kleinen Kreis (O).",
    "color": "#757575",
    "fontSize": 20
   },

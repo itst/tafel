@@ -64,7 +64,7 @@ Someone on a shared board who is not moderating.
 
 ## Private writing
 
-A timer during which everyone's new notes stay hidden from the others. See [Timer and private writing](/workshop/timer-and-private-writing).
+A phase, with or without a time limit, in which everyone's new notes stay hidden from the others. See [Timer and private writing](/workshop/timer-and-private-writing).
 
 ## Relay, server
 

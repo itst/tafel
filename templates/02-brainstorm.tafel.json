@@ -63,7 +63,7 @@
    "y": 286,
    "w": 880,
    "h": 72,
-   "text": "Everyone writes alone, one idea per sticky. Quantity over quality, no discussion yet. On a shared board, start the timer with Private writing: notes appear for everyone when the time is up.",
+   "text": "Everyone writes alone, one idea per sticky. Quantity over quality, no discussion yet. On a shared board, choose Guide > Start private writing: notes appear for everyone when the time is up.",
    "color": "#757575",
    "fontSize": 20
   },
@@ -105,7 +105,7 @@
    "y": 1336,
    "w": 880,
    "h": 170,
-   "text": "On a shared board, a moderator clicks Start voting: 3 votes per person, on the Cluster frame. Everyone votes with + below the ideas or clusters they'd pursue. Ending the round shows the totals.\n\nOn a board that is not shared, mark your three favorites with a small circle (O).",
+   "text": "On a shared board, a moderator chooses Guide > Start voting: 3 votes per person, on the Cluster frame. Everyone votes with + below the ideas or clusters they'd pursue. Ending the round shows the totals.\n\nOn a board that is not shared, mark your three favorites with a small circle (O).",
    "color": "#757575",
    "fontSize": 20
   },

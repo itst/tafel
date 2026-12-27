@@ -35,6 +35,7 @@ describe("Enter in a dialog", () => {
     ["share-dialog", "password", "share"],
     ["join-dialog", "password", "join"],
     ["timer-dialog", "minutes", "start"],
+    ["writing-dialog", "minutes", "start"],
     ["vote-dialog", "votes", "start"],
   ])("confirms %s", (dialog, name, action) => {
     expect(enter(fieldOf(dialog, name))).toBe(action);

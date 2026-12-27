@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BoardDoc } from "./boardDoc";
 import { Facilitation } from "./facilitation";
 import { GATHER_TTL_MS } from "./gather";
-import { END_SIGNAL_MS, startTimer } from "./moderation";
+import { END_SIGNAL_MS, pauseTimer, remainingMs, startTimer } from "./moderation";
 import { MAX_WRITING_MS } from "./writing";
 
 const BOARD = "board-1";
@@ -187,6 +187,61 @@ describe("Facilitation", () => {
     expect(facilitation.writing).toBeDefined();
     vi.advanceTimersByTime(1);
     expect(facilitation.writing).toBeUndefined();
+  });
+
+  it("gives private writing the time limit it is started with", () => {
+    const { facilitation } = open();
+    facilitation.setModerating(true);
+    facilitation.startWriting(undefined, 180_000);
+    expect(remainingMs(facilitation.timer!.timer, Date.now())).toBe(180_000);
+    facilitation.watchWriting();
+    vi.advanceTimersByTime(180_000);
+    expect(facilitation.writing).toBeUndefined();
+  });
+
+  it("makes a timer that is already there the time limit, paused or not", () => {
+    const { facilitation } = open();
+    facilitation.setModerating(true);
+    const paused = pauseTimer(startTimer(60_000, Date.now()), Date.now());
+    facilitation.setTimer(paused);
+    facilitation.startWriting(undefined, 180_000);
+    expect(facilitation.timer?.timer).toEqual(paused);
+  });
+
+  it("starts private writing without a limit while a timer that ran out is still blinking", () => {
+    const { facilitation } = open();
+    facilitation.setModerating(true);
+    facilitation.setTimer(startTimer(60_000, Date.now()));
+    vi.advanceTimersByTime(60_000);
+    expect(facilitation.timer).toBeDefined();
+    facilitation.startWriting(undefined);
+    expect(facilitation.timer).toBeUndefined();
+    facilitation.watchWriting();
+    vi.advanceTimersByTime(END_SIGNAL_MS);
+    expect(facilitation.writing).toBeDefined();
+  });
+
+  it("does not let a timer that ran out before the phase end it", () => {
+    const { facilitation } = open();
+    facilitation.setModerating(true);
+    facilitation.setTimer(startTimer(60_000, Date.now()));
+    vi.advanceTimersByTime(60_001);
+    facilitation.settings.startWriting(undefined, Date.now());
+    facilitation.watchWriting();
+    vi.advanceTimersByTime(1000);
+    expect(facilitation.writing).toBeDefined();
+  });
+
+  it("ends the countdown together with the phase, but leaves a timer alone without one", () => {
+    const { facilitation } = open();
+    facilitation.setModerating(true);
+    facilitation.startWriting(undefined, 180_000);
+    facilitation.endWriting();
+    expect(facilitation.writing).toBeUndefined();
+    expect(facilitation.timer).toBeUndefined();
+    facilitation.setTimer(startTimer(60_000, Date.now()));
+    facilitation.endWriting();
+    expect(facilitation.timer).toBeDefined();
   });
 
   it("does nothing after it was destroyed", () => {

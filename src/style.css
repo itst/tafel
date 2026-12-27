@@ -217,22 +217,6 @@ button.danger {
   color: #c62828;
 }
 
-#writing {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 2px 8px;
-  border-radius: 6px;
-  background: #fff8e1;
-  color: #5d4037;
-  font-size: 13px;
-  white-space: nowrap;
-}
-
-#writing[hidden] {
-  display: none;
-}
-
 .menu-heading {
   padding: 4px 10px 2px;
   font-size: 12px;
@@ -427,18 +411,8 @@ button.danger {
 }
 
 @media (min-width: 760px) {
-  body:has(#voting-panel:not([hidden])) {
-    --side-panels: calc(272px + var(--safe-right));
-  }
-
   body:has(#frames-panel:not([hidden])) {
     --side-panels: calc(12px + var(--frames-width) + var(--safe-right));
-  }
-}
-
-@media (min-width: 1010px) {
-  body:has(#frames-panel:not([hidden])):has(#voting-panel:not([hidden])) {
-    --side-panels: calc(284px + var(--frames-width) + var(--safe-right));
   }
 }
 
@@ -485,7 +459,7 @@ button.danger {
   display: none;
 }
 
-/* Dividers between the groups of the bar, and the menu of More, in windows that are not small (see `SMALL_WINDOW` in `sidePanels.ts`). */
+/* Dividers between the groups of the bar, and the menu of More, in windows that are not small (see `SMALL_WINDOW` in `sidePanel.ts`). */
 @media (min-width: 641px) and (min-height: 501px) {
   .contextbar > :not([hidden], .small-only, .bar-group:not(:has(> :not([hidden])))) ~ :not([hidden]) {
     border-left: 1px solid var(--ui-border);
@@ -1089,27 +1063,114 @@ button[aria-disabled="true"] {
   text-overflow: ellipsis;
 }
 
+/* Timer, private writing and votes, a row each only where the window is too narrow. On a wide window it floats as a card on the left, so it adds no width to the top bar. */
 #session-strip {
-  display: contents;
+  position: fixed;
+  top: calc(var(--topbar-height) + 8px);
+  left: calc(8px + var(--safe-left));
+  z-index: -1;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 40px;
+  padding: 0 6px 0 10px;
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  background: var(--ui-bg);
+  box-shadow: var(--shadow);
+  white-space: nowrap;
 }
 
 #session-strip:not(:has(> :not([hidden]))) {
   display: none;
 }
 
-#votes-left {
-  align-items: center;
-  gap: 8px;
-  padding: 0 8px;
+#session-strip:has(#writing:not([hidden])) {
+  background: #fff8e1;
+  border-color: #ffe082;
+  color: #5d4037;
 }
 
-#votes-left:not([hidden]) {
+#session-strip:has(#timer[data-ended]) {
+  animation: timer-ended 0.5s steps(1) infinite;
+}
+
+@keyframes timer-ended {
+  50% {
+    background: #e53935;
+    color: #ffffff;
+    border-color: #e53935;
+  }
+}
+
+#writing,
+#vote,
+#votes-left {
   display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+:is(#writing, #vote, #votes-left)[hidden] {
+  display: none;
+}
+
+#writing {
+  gap: 6px;
+}
+
+#writing .icon {
+  flex: none;
+}
+
+#timer:not([hidden]) {
+  display: contents;
+}
+
+#timer-display {
+  min-width: 44px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+#timer[data-warning] #timer-display {
+  color: #c62828;
+}
+
+#timer-controls:not([hidden]) {
+  display: flex;
+  gap: 2px;
+}
+
+.timer-sound {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 10px;
+}
+
+.timer-sound[hidden] {
+  display: none;
+}
+
+#vote {
+  gap: 2px;
+}
+
+#votes-left {
+  gap: 8px;
+  font-weight: 600;
 }
 
 #votes-dots {
   display: flex;
+  flex: none;
   gap: 4px;
+}
+
+#votes-dots:empty {
+  display: none;
 }
 
 #votes-dots span {
@@ -1124,59 +1185,56 @@ button[aria-disabled="true"] {
   background: #e53935;
 }
 
-/* Floats just below the top bar on the left, so a running timer adds no width to the bar. */
-#timer {
-  position: fixed;
-  top: calc(var(--topbar-height) + 8px);
-  left: calc(8px + var(--safe-left));
-  z-index: 3;
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  min-height: 36px;
-  padding: 0 4px 0 8px;
-  border: 1px solid var(--ui-border);
-  border-radius: 8px;
-  background: var(--ui-bg);
-  box-shadow: var(--shadow);
+#voting-progress {
+  padding-left: 12px;
+  font-size: 13px;
+  color: var(--ui-muted);
 }
 
-#timer-display {
-  min-width: 44px;
+#vote-ended {
   font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
 }
 
-#timer[data-warning] #timer-display {
-  color: #c62828;
+/* A line between the timer and the vote, which are two things. */
+.timer-sound:not([hidden]) ~ #vote {
+  margin-left: 4px;
+  padding-left: 14px;
+  border-left: 1px solid var(--ui-border);
 }
 
-#timer[data-ended] {
-  animation: timer-ended 0.5s steps(1) infinite;
+#guide-menu [id^="start-"][aria-disabled="true"] {
+  opacity: 1;
 }
 
-@keyframes timer-ended {
-  50% {
-    background: #e53935;
-    color: #ffffff;
-    border-color: #e53935;
-  }
+#guide-menu [id^="start-"][aria-disabled="true"] span {
+  opacity: 0.5;
 }
 
-#timer-controls {
-  display: flex;
-  gap: 2px;
-}
-
-.timer-sound {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0 4px;
+#guide-menu small {
+  display: block;
   font-size: 12px;
   color: var(--ui-muted);
-  white-space: nowrap;
+}
+
+#guide-menu small[hidden] {
+  display: none;
+}
+
+#writing-limit {
+  margin-bottom: -6px;
+  font-weight: 600;
+}
+
+#writing-picks[hidden] {
+  display: none;
+}
+
+#writing-picks button:last-child {
+  grid-column: 1 / -1;
+}
+
+.vote-results .vote-badge {
+  cursor: pointer;
 }
 
 .timer-picks {
@@ -1212,82 +1270,87 @@ dialog select {
   background: var(--ui-bg);
 }
 
-.voting-panel {
+#ranking {
   position: fixed;
-  top: calc(var(--topbar-height) + var(--session-height) + 12px);
-  right: calc(12px + var(--safe-right));
-  width: 260px;
-  max-height: calc(100% - var(--topbar-height) - var(--session-height) - 88px - var(--safe-bottom));
+  z-index: 4;
   display: flex;
   flex-direction: column;
+  width: min(300px, calc(100vw - 16px));
+  max-height: min(460px, calc(100dvh - 16px));
   background: var(--ui-bg);
   border: 1px solid var(--ui-border);
   border-radius: 10px;
   box-shadow: var(--shadow);
-  z-index: 1;
+  outline-offset: -1px;
 }
 
-.frames-panel:not([hidden]) ~ .voting-panel {
-  right: calc(12px + var(--frames-width) + 12px + var(--safe-right));
+#ranking[hidden] {
+  display: none;
 }
 
-.voting-panel h2 {
-  margin: 0;
-  font-size: 13px;
-}
-
-#voting-heading {
-  width: 100%;
-  padding: 10px 14px 6px;
-  text-align: left;
-  font-weight: 600;
-  color: var(--ui-muted);
-}
-
-#voting-body {
+#ranking h2 {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0;
+  padding: 4px 4px 0 14px;
+  font-size: 14px;
+}
+
+#ranking-close {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+}
+
+#ranking-close .icon {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+#ranking-content {
   padding: 0 14px 12px;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
-#voting-round {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+#ranking-content p {
+  margin: 0 0 6px;
 }
 
-#voting-round p {
-  margin: 0;
-}
-
-#voting-used {
-  font-weight: 600;
-}
-
-#voting-round .hint,
-#voting-results .hint {
+#ranking-content .hint {
   font-size: 12px;
 }
 
-#voting-results,
-#voting-results .ranked {
+#ranking-content ol {
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-#voting-results > li + li {
+#ranking-content summary {
+  padding: 6px 0;
+  cursor: pointer;
+}
+
+#ranking-content > details {
+  margin-top: 6px;
   border-top: 1px solid var(--ui-border);
 }
 
-#voting-results summary {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 2px 8px;
-  padding: 6px 0;
-  cursor: pointer;
+#earlier-results {
+  padding-left: 12px;
+}
+
+#earlier-results > li + li {
+  border-top: 1px solid var(--ui-border);
 }
 
 .result-time {
@@ -1299,18 +1362,18 @@ dialog select {
   font-size: 12px;
 }
 
-#voting-results .ranked {
+#ranking-content .ranked {
   counter-reset: rank;
 }
 
-#voting-results .ranked li {
+.ranked li {
   display: flex;
   gap: 8px;
   padding: 2px 0;
   counter-increment: rank;
 }
 
-#voting-results .ranked li::before {
+.ranked li::before {
   content: counter(rank) ".";
   min-width: 20px;
   color: var(--ui-muted);
@@ -1329,14 +1392,14 @@ dialog select {
 
 .result-actions {
   display: flex;
-  justify-content: flex-end;
-  gap: 6px;
-  padding: 6px 0;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-left: -10px;
+  padding-top: 6px;
 }
 
 .result-actions button {
-  border-color: var(--ui-border);
-  font-size: 12px;
+  white-space: nowrap;
 }
 
 @media (max-width: 640px) {
@@ -2138,7 +2201,6 @@ kbd {
 
 .narrow-only,
 .small-only,
-.strip-only,
 .phone-only,
 .touch-only,
 .toolbar .touch-only {
@@ -2485,9 +2547,9 @@ kbd {
   }
 }
 
-/* The timer floats over the left end of the bar of a selection, which makes room for it. */
+/* The strip floats over the left end of the bar of a selection and of the notices, which make room for it. */
 @media (min-width: 1201px) and (min-height: 501px) {
-  body:has(#timer:not([hidden])) .contextbar {
+  body:has(#session-strip > :not([hidden])) :is(.contextbar, #top-notices) {
     top: calc(var(--topbar-height) + 60px);
   }
 }
@@ -2499,33 +2561,15 @@ kbd {
   }
 
   #session-strip {
-    position: fixed;
     top: var(--topbar-height);
     left: 0;
     right: 0;
-    z-index: -1;
-    display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: 0 4px;
     min-height: 48px;
-    padding: 0 calc(8px + var(--safe-right)) 0 calc(8px + var(--safe-left));
-    background: var(--ui-bg);
-    border-bottom: 1px solid var(--ui-border);
-  }
-
-  #session-strip:has(#writing:not([hidden])) {
-    background: #fff8e1;
-    border-color: #ffe082;
-    color: #5d4037;
-  }
-
-  #session-strip:has(#timer[data-ended]) {
-    animation: timer-ended 0.5s steps(1) infinite;
-  }
-
-  #timer {
-    display: contents;
+    padding: 0 calc(8px + var(--safe-right)) 0 calc(12px + var(--safe-left));
+    border-width: 0 0 1px;
+    border-radius: 0;
+    box-shadow: none;
   }
 
   #timer-display {
@@ -2533,33 +2577,17 @@ kbd {
   }
 
   .timer-sound {
-    order: 1;
     min-width: 44px;
     min-height: 44px;
-    margin-left: auto;
-    padding: 0;
     justify-content: center;
-    color: inherit;
   }
 
   .timer-sound .icon {
     flex: none;
   }
 
-  #writing {
-    min-width: 0;
-    padding: 0 4px;
-    background: none;
-    color: inherit;
-  }
-
-  .strip-only {
-    display: revert;
-    flex: none;
-  }
-
   /* One row for participants, who need the space; a moderator's controls may take more. */
-  #session-strip:has(#timer-controls[hidden]) {
+  #session-strip:has(#timer-controls[hidden]):has(#voting-end[hidden]) {
     flex-wrap: nowrap;
   }
 
@@ -2581,7 +2609,7 @@ kbd {
   }
 }
 
-/* Small windows show one side panel at a time, opened from the right edge, and the colors of a selection behind one button. The condition is `SMALL_WINDOW` in `sidePanels.ts`. */
+/* Small windows open the Frames panel from the right edge, and the colors of a selection behind one button. The condition is `SMALL_WINDOW` in `sidePanel.ts`. */
 @media (max-width: 640px), (max-height: 500px) {
   .small-only {
     display: revert;
@@ -2663,9 +2691,7 @@ kbd {
     stroke-linejoin: round;
   }
 
-  .frames-panel,
-  .voting-panel,
-  .frames-panel:not([hidden]) ~ .voting-panel {
+  .frames-panel {
     --panel-top: calc(var(--topbar-height) + var(--session-height) + 8px);
     top: var(--panel-top);
     right: calc(78px + var(--safe-right));
@@ -2676,7 +2702,7 @@ kbd {
   }
 
   /* Fades the last lines, so that a list that goes on looks cut off. */
-  :is(.frames-panel, .voting-panel)::after {
+  .frames-panel::after {
     content: "";
     position: absolute;
     inset: auto 0 0;
@@ -2700,26 +2726,18 @@ kbd {
     border-radius: 0;
   }
 
-  #frames-list,
-  #voting-body {
+  #frames-list {
     padding-bottom: 28px;
     overscroll-behavior: contain;
   }
 
-  :is(.frames-panel, .voting-panel) h2 {
+  .frames-panel h2 {
     flex: none;
     display: flex;
     align-items: center;
     padding: 0 0 0 14px;
     font-size: 15px;
     color: var(--ui-text);
-  }
-
-  #voting-heading {
-    width: auto;
-    padding: 0;
-    color: inherit;
-    pointer-events: none;
   }
 
   [data-close-panel] {
@@ -2831,7 +2849,7 @@ kbd {
     top: calc(var(--topbar-height) + 8px);
   }
 
-  :is(.frames-panel, .voting-panel, .frames-panel:not([hidden]) ~ .voting-panel) {
+  .frames-panel {
     max-height: calc(100% - var(--panel-top) - 8px - var(--safe-bottom));
   }
 
@@ -2842,7 +2860,7 @@ kbd {
     transform: none;
   }
 
-  body:has(:is(.frames-panel, .voting-panel):not([hidden])) .zoombar {
+  body:has(.frames-panel:not([hidden])) .zoombar {
     display: none;
   }
 
@@ -2860,7 +2878,7 @@ kbd {
     gap: 0 2px;
   }
 
-  body:has(:is(.contextbar, .frames-panel, .voting-panel):not([hidden])) #session-strip:has(#timer-controls[hidden]) {
+  body:has(:is(.contextbar, .frames-panel):not([hidden])) #session-strip:has(#timer-controls[hidden]) {
     max-width: calc(100vw - 24px - 304px - var(--side-panels) - var(--safe-left));
   }
 
@@ -2869,7 +2887,7 @@ kbd {
   }
 
   /* A moderator's strip is too wide for the bar of a selection beside it. */
-  body:has(#timer-controls:not([hidden])):has(#timer:not([hidden])) .contextbar {
+  body:has(#session-strip > :not([hidden])):has(#guide:not([hidden])) .contextbar {
     top: calc(var(--topbar-height) + var(--strip-height, 0px) + 8px);
     left: calc(8px + var(--safe-left));
     max-width: calc(100vw - 24px - var(--side-panels) - var(--safe-left));

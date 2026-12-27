@@ -14,7 +14,7 @@ A structured discussion without a prepared agenda. 45 to 60 minutes.
 
 ## On a shared board
 
-- **Vote:** choose **Start voting…** with 2 votes per person, on the **Topics** frame.
+- **Vote:** choose **Guide** › **Start voting…** with 2 votes per person, on the **Topics** frame.
 - **Discussing:** start the timer for 8 minutes for each topic. **+1 min** adds time if the group wants more, without starting over.
 
 ## On your own

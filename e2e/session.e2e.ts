@@ -19,7 +19,7 @@ test.afterAll(async () => {
 
 const live = (page: Page): Locator => page.locator('#sync-status[data-status="online"]');
 
-const MODERATOR_CONTROLS = ["#timer-start", "#guide-button", "#moderation-button", "#help-button"];
+const MODERATOR_CONTROLS = ["#guide-button", "#moderation-button", "#help-button"];
 
 /** Every control a moderator needs in the bar is fully on screen. */
 async function moderatorBarFits(page: Page): Promise<void> {
@@ -35,6 +35,44 @@ async function reloadIn(page: Page, code: string): Promise<void> {
 async function moderate(page: Page): Promise<void> {
   const button = page.locator("#moderation-button");
   if ((await button.getAttribute("aria-pressed")) !== "true") await button.click();
+}
+
+/** Chooses an entry of the Guide menu and returns the dialog it opens. */
+async function guide(host: Page, activity: "timer" | "writing" | "vote"): Promise<Locator> {
+  await host.locator("#guide-button").click();
+  await host.locator(`#start-${activity}`).click();
+  const dialog = host.locator(`#${activity}-dialog`);
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
+
+const start = (dialog: Locator): Promise<void> => dialog.locator('button[value="start"]').click();
+
+/** Starts private writing on the whole board, with the time limit named on a button of the dialog. */
+async function startPrivateWriting(host: Page, limit = "5 min"): Promise<void> {
+  await moderate(host);
+  const dialog = await guide(host, "writing");
+  await dialog.locator('[name="frame"]').selectOption("");
+  await dialog.getByRole("button", { name: limit, exact: true }).click();
+  await start(dialog);
+}
+
+async function startVoting(host: Page, votes: number): Promise<void> {
+  await moderate(host);
+  const dialog = await guide(host, "vote");
+  await dialog.locator('[name="scope"]').selectOption("");
+  await dialog.locator('[name="votes"]').fill(String(votes));
+  await start(dialog);
+}
+
+/** The entries of the Guide menu that start something, with why they cannot. */
+async function startEntries(host: Page): Promise<string[]> {
+  await host.locator("#guide-button").click();
+  const entries = await host.locator('#guide-menu [id^="start-"]').evaluateAll((items) =>
+    items.map((item) => [...item.children].filter((part) => !(part as HTMLElement).hidden).map((part) => part.textContent).join(": ")),
+  );
+  await host.locator("#guide-button").click();
+  return entries;
 }
 
 /** Adds a sticky note with `text` at a point of the canvas, with the note tool, as a mouse or a finger would. */
@@ -221,8 +259,7 @@ people("Share offers the same words again after the connection failed", async ({
 
 people("a quick pick only sets the timer's minutes, and Start starts it", async ({ session: { host } }) => {
   await moderate(host);
-  await host.locator("#timer-start").click();
-  const dialog = host.locator("#timer-dialog");
+  const dialog = await guide(host, "timer");
   const picked = dialog.locator('#timer-picks [aria-pressed="true"]');
   const minutes = dialog.locator('[name="minutes"]');
   await expect(picked).toHaveText("5 min");
@@ -236,13 +273,12 @@ people("a quick pick only sets the timer's minutes, and Start starts it", async 
   await minutes.fill("7");
   await expect(picked).toHaveCount(0);
   await dialog.getByRole("button", { name: "3 min" }).click();
-  await dialog.locator('[name="private"]').check();
-  await dialog.locator('button[value="start"]').click();
+  await start(dialog);
   await expect(host.locator("#timer-display")).toHaveText(/^(3:00|2:5\d)$/);
-  await expect(host.locator("#writing")).toBeVisible();
+  await expect(host.locator("#writing")).toBeHidden();
 
   await host.locator('[data-timer="stop"]').click();
-  await host.locator("#timer-start").click();
+  await guide(host, "timer");
   await expect(picked).toHaveText("5 min");
   await dialog.getByRole("button", { name: "1 min", exact: true }).click();
   await dialog.locator('button[value="cancel"]').click();
@@ -253,14 +289,7 @@ people("a note reaches the other page, and private writing stays private until i
   await addNote(host, { x: 640, y: 400 }, "An idea from Fay");
   await expect(guest.getByText("An idea from Fay")).toBeAttached();
 
-  await moderate(host);
-  await host.locator("#timer-start").click();
-  const timer = host.locator("#timer-dialog");
-  await timer.locator('[name="private"]').check();
-  await expect(timer.locator('[name="frame"]')).toBeVisible();
-  await timer.locator('[name="frame"]').selectOption("");
-  await timer.locator('button[value="start"]').click();
-
+  await startPrivateWriting(host);
   await expect(guest.locator("#writing-short")).toHaveText("Only you see your notes");
   await expect(guest.locator("#writing-short")).toBeVisible();
   await expect(guest.locator("#writing")).toBeInViewport({ ratio: 1 });
@@ -273,7 +302,81 @@ people("a note reaches the other page, and private writing stays private until i
 
   await host.locator("#writing-end").click();
   await expect(host.getByText("A secret from Pat")).toBeAttached();
-  await expect(guest.locator("#writing")).toBeHidden();
+  await expect(guest.locator("#session-strip")).toBeHidden();
+  await expect(host.locator("#session-strip")).toBeHidden();
+  for (const page of [host, guest]) await expect(page.locator("#toast")).toContainText("Everyone's notes are shown now");
+});
+
+people("private writing runs without a limit until a timer gives it one", async ({ session: { host, guest } }) => {
+  await moderate(host);
+  const dialog = await guide(host, "writing");
+  await dialog.getByRole("button", { name: "No limit" }).click();
+  await expect(dialog.locator('[name="minutes"]')).toBeHidden();
+  await expect(dialog.locator("#writing-unlimited")).toContainText("after 99 minutes at the latest");
+  await start(dialog);
+  await expect(guest.locator("#writing")).toBeVisible();
+  for (const page of [host, guest]) await expect(page.locator("#timer")).toBeHidden();
+  await expect(guest.locator(".timer-sound")).toBeHidden();
+  expect(await startEntries(host)).toEqual(["Start timer…", "Start private writing…: Private writing is running", "Start voting…: Private writing is running"]);
+
+  const timer = await guide(host, "timer");
+  await expect(timer.locator(".hint")).toHaveText("Private writing gets this time limit: everyone's notes appear when the time is up.");
+  await start(timer);
+  await expect(guest.locator("#timer-display")).toHaveText(/^4:5\d$/);
+  await expect(host.locator('[data-timer="stop"]')).toBeHidden();
+  await expect(host.locator('[data-timer="pause"]')).toBeVisible();
+  expect((await startEntries(host))[0]).toBe("Start timer…: Private writing already has a time limit");
+});
+
+people("a running timer becomes the time limit of private writing", async ({ session: { host, guest } }) => {
+  await moderate(host);
+  await start(await guide(host, "timer"));
+  await expect(host.locator('[data-timer="stop"]')).toBeVisible();
+  expect(await startEntries(host)).toEqual(["Start timer…: A timer is running", "Start private writing…", "Start voting…"]);
+  const dialog = await guide(host, "writing");
+  await expect(dialog.locator("#writing-limit")).toHaveText(/^Time limit: 4:5\d left on the timer$/);
+  await expect(dialog.locator("#writing-picks")).toBeHidden();
+  await expect(dialog.locator('[name="minutes"]')).toBeHidden();
+  await start(dialog);
+  await expect(guest.locator("#writing")).toBeVisible();
+  await expect(guest.locator("#timer-display")).toHaveText(/^4:[45]\d$/);
+});
+
+people("a timer that ends while the private writing dialog is open gives its choices back", async ({ session: { host } }) => {
+  await moderate(host);
+  await start(await guide(host, "timer"));
+  const dialog = await guide(host, "writing");
+  await expect(dialog.locator("#writing-picks")).toBeHidden();
+  await host.locator('[data-timer="stop"]').evaluate((button) => (button as HTMLButtonElement).click());
+  await expect(dialog.locator("#writing-picks")).toBeVisible();
+  await expect(dialog.locator('#writing-picks [aria-pressed="true"]')).toHaveText("5 min");
+  await expect(dialog.locator('[name="minutes"]')).toHaveValue("5");
+});
+
+people("the entries that cannot start say why and stay in reach of the arrow keys", async ({ session: { host } }) => {
+  await startVoting(host, 3);
+  expect(await startEntries(host)).toEqual(["Start timer…", "Start private writing…: A vote is running", "Start voting…: A vote is running"]);
+  await host.locator("#guide-button").click();
+  await expect(host.locator("#start-timer")).toBeFocused();
+  await host.keyboard.press("ArrowDown");
+  await expect(host.locator("#start-writing")).toBeFocused();
+  await host.keyboard.press("Enter");
+  await expect(host.locator("#start-writing small")).toBeVisible();
+  await expect(host.locator("#writing-dialog")).toBeHidden();
+});
+
+people("the menus open above the strip", async ({ session: { host } }) => {
+  await moderate(host);
+  await start(await guide(host, "timer"));
+  await expect(host.locator("#timer")).toBeVisible();
+  for (const width of [1440, 1194, 834]) {
+    await host.setViewportSize({ width, height: 900 });
+    for (const menu of ["boards", "guide"]) {
+      await host.locator(`#${menu}-button`).click();
+      await allPressable(host.locator(`#${menu}-menu`));
+      await host.keyboard.press("Escape");
+    }
+  }
 });
 
 people("going to a frame moves only the moderator, until they bring everyone there", async ({ session: { host, guest } }) => {
@@ -428,22 +531,83 @@ people("someone else's changes do not disturb a drag in the Frames panel", async
 people("a participant votes and sees the result", async ({ session: { host, guest } }) => {
   await addNote(guest, { x: 200, y: 400 }, "An idea from Pat");
   await expect(host.getByText("An idea from Pat")).toBeAttached();
-  await moderate(host);
-  await host.locator("#voting-start").click();
-  const dialog = host.locator("#vote-dialog");
-  await dialog.locator('[name="scope"]').selectOption("");
-  await dialog.locator('[name="votes"]').fill("1");
-  await dialog.locator('button[value="start"]').click();
+  await startVoting(host, 1);
   await expect(guest.locator(".vote-add").first()).toBeAttached();
   const add = await visibleVoteButton(guest);
   await guest.touchscreen.tap(add.x, add.y);
   await expect(guest.locator(".vote-remove")).toHaveCount(1);
   await expect(host.locator("#voting-progress")).toContainText("1 of 2 done");
   await host.locator("#voting-end").click();
-  await expect(host.locator("#voting-results li").first()).toBeVisible();
   await expect(guest.locator(".vote-badge").first()).toBeAttached();
+  const ranking = host.locator("#ranking");
+  await host.locator("#ranking-button").click();
+  await expect(ranking).toBeFocused();
+  await expect(ranking.locator(".ranked li")).toHaveCount(1);
+  await expect(ranking.locator(".result-meta").first()).toContainText("Whole board · 1 vote");
+  await host.keyboard.press("Escape");
+  await expect(ranking).toBeHidden();
+  await expect(host.locator("#ranking-button")).toBeFocused();
   await host.keyboard.press("ControlOrMeta+a");
   expect((await copiedText(host)).match(/\(1 vote\)/g)).toHaveLength(1);
+});
+
+people("the ranking opens from the strip, from a total and from the Boards menu, and Dismiss removes only the message", async ({ session: { host, guest } }) => {
+  await addNote(host, { x: 640, y: 400 }, "Winner");
+  await host.keyboard.press("Escape");
+  await expect(host.locator(".contextbar")).toBeHidden();
+  await startVoting(host, 1);
+  await host.locator(".vote-add").last().click();
+  await expect(host.locator("#votes-left-text")).toHaveText("All votes used");
+  await expect(guest.locator("#votes-left-text")).toHaveText("1 vote left");
+  await host.locator("#voting-end").click();
+  const [ranking, badge] = [host.locator("#ranking"), host.locator(".vote-badge").first()];
+
+  await host.locator("#ranking-button").click();
+  await expect(ranking).toBeVisible();
+  await host.locator("#ranking-button").click();
+  await expect(ranking).toBeHidden();
+
+  await host.locator("#vote-dismiss").click();
+  await expect(host.locator("#session-strip")).toBeHidden();
+  await expect(guest.locator("#ranking-button")).toBeVisible();
+
+  await badge.click();
+  await expect(ranking).toBeVisible();
+  await expect(ranking).toBeInViewport({ ratio: 1 });
+  await expect(host.locator(".contextbar")).toBeHidden();
+  await ranking.getByRole("button", { name: "Hide on board" }).click();
+  await expect(badge).toHaveCount(0);
+  await expect(ranking.getByRole("button", { name: "Show on board" })).toBeVisible();
+  await expect(host.locator("#ranking:focus-within")).toHaveCount(1);
+  await expect(guest.locator(".vote-badge")).toHaveCount(1);
+  await host.mouse.click(700, 700);
+  await expect(ranking).toBeHidden();
+
+  await guest.locator("#boards-button").tap();
+  await guest.locator("#results-item").tap();
+  await expect(guest.locator("#ranking")).toBeInViewport({ ratio: 1 });
+  await expect(guest.locator("#ranking .ranked li")).toHaveCount(1);
+  await expect(guest.getByRole("button", { name: "Delete result" })).toHaveCount(0);
+  await guest.locator("#ranking-close").tap();
+  await expect(guest.locator("#ranking")).toBeHidden();
+
+  await startPrivateWriting(host, "No limit");
+  await expect(guest.locator("#writing")).toBeVisible();
+  await expect(guest.locator("#vote")).toBeHidden();
+  await host.locator("#writing-end").click();
+
+  await startVoting(host, 1);
+  await expect(host.locator("#votes-left")).toBeVisible();
+  await host.locator("#voting-end").click();
+  await host.locator("#ranking-button").click();
+  await ranking.locator("summary", { hasText: "Earlier votes (1)" }).click();
+  await ranking.locator("#earlier-results summary").click();
+  await expect(ranking.locator("#earlier-results .ranked li")).toHaveCount(1);
+  host.once("dialog", (question) => void question.accept());
+  await ranking.locator('.result-actions [data-action="delete"]').first().click();
+  await expect(ranking.locator("#earlier-results")).toHaveCount(0);
+  await expect(ranking.locator(".ranked li")).toHaveCount(1);
+  await expect(host.locator("#vote")).toBeHidden();
 });
 
 const EDIT_STEP = "2 · Edit and arrange";
@@ -611,38 +775,25 @@ people("a moderator's bar fits on a narrow tablet, also in German", async ({ ses
   await host.setViewportSize({ width: 1280, height: 800 });
 });
 
-people("the side panels leave the bar of a selected note usable", async ({ session: { host } }) => {
+people("the Frames panel leaves the bar of a selected note usable", async ({ session: { host } }) => {
   await addNote(host, { x: 400, y: 500 }, "A note to format");
   await moderate(host);
   const bar = host.locator(".contextbar");
-  const voting = host.locator("#voting-panel");
   const frames = host.locator("#frames-panel");
   await expect(bar).toBeVisible();
-  await expect(voting).toBeVisible();
-
-  const apart = async (panel: Locator): Promise<void> => {
-    const [left, right] = [(await bar.boundingBox())!, (await panel.boundingBox())!];
-    expect(left.x).toBeGreaterThanOrEqual(0);
-    expect(left.x + left.width).toBeLessThanOrEqual(right.x);
-  };
-
-  for (const width of [1280, 1010, 820, 760]) {
-    await host.setViewportSize({ width, height: 800 });
-    await apart(voting);
-    await allPressable(bar);
-  }
   await host.setViewportSize({ width: 641, height: 800 });
   await allPressable(bar);
 
   await host.setViewportSize({ width: 1010, height: 800 });
   await host.locator("#frames-toggle").click();
   await expect(frames).toBeVisible();
-  await apart(voting);
-  await apart(frames);
-  await allPressable(bar);
-  await host.setViewportSize({ width: 820, height: 800 });
-  await apart(frames);
-  await allPressable(bar);
+  for (const width of [1280, 1010, 820, 760]) {
+    await host.setViewportSize({ width, height: 800 });
+    const [left, right] = [(await bar.boundingBox())!, (await frames.boundingBox())!];
+    expect(left.x).toBeGreaterThanOrEqual(0);
+    expect(left.x + left.width).toBeLessThanOrEqual(right.x);
+    await allPressable(bar);
+  }
 });
 
 people("on a phone a shared board has a small Shared icon and room for its name", async ({ session: { host, guest } }) => {
@@ -665,10 +816,10 @@ people("on a phone a shared board has a small Shared icon and room for its name"
   await expect(host.locator("#share-label")).toBeVisible();
 });
 
-/** The frames on the board, or only the one with `id`, that an open side panel covers in part or that are not wholly on screen. */
+/** The frames on the board, or only the one with `id`, that the open Frames panel or the strip covers in part or that are not wholly on screen. */
 const coveredFrames = (page: Page, id?: string | null): Promise<string[]> =>
   page.evaluate((only) => {
-    const panels = [...document.querySelectorAll("#frames-panel:not([hidden]), #voting-panel:not([hidden])")].map((panel) => panel.getBoundingClientRect());
+    const panels = [...document.querySelectorAll("#frames-panel:not([hidden]), #session-strip")].map((panel) => panel.getBoundingClientRect());
     return [...document.querySelectorAll<SVGElement>(".item.frame")]
       .filter((frame) => !only || frame.dataset.id === only)
       .filter((frame) => {
@@ -679,7 +830,7 @@ const coveredFrames = (page: Page, id?: string | null): Promise<string[]> =>
       .map((frame) => frame.dataset.id!);
   }, id);
 
-people("Fit and every move to a frame keep clear of the open side panels", async ({ session: { host, guest } }) => {
+people("Fit and every move to a frame keep clear of the open Frames panel and the strip", async ({ session: { host, guest } }) => {
   await guest.setViewportSize({ width: 1180, height: 820 });
   for (const page of [host, guest]) {
     await page.locator("#frames-toggle").click();
@@ -689,7 +840,8 @@ people("Fit and every move to a frame keep clear of the open side panels", async
   await fit.click();
   await expect.poll(() => coveredFrames(host)).toEqual([]);
   await moderate(host);
-  await expect(host.locator("#voting-panel")).toBeVisible();
+  await start(await guide(host, "timer"));
+  await expect(host.locator("#timer")).toBeVisible();
   await fit.click();
   await expect.poll(() => coveredFrames(host)).toEqual([]);
 
@@ -704,11 +856,9 @@ people("Fit and every move to a frame keep clear of the open side panels", async
   await expect.poll(() => coveredFrames(guest, id)).toEqual([]);
 
   const other = await host.locator("#frames-list button[data-id]").nth(5).getAttribute("data-id");
-  await host.locator("#timer-start").click();
-  const timer = host.locator("#timer-dialog");
-  await timer.locator('[name="private"]').check();
-  await timer.locator('[name="frame"]').selectOption(other!);
-  await timer.locator('button[value="start"]').click();
+  const writing = await guide(host, "writing");
+  await writing.locator('[name="frame"]').selectOption(other!);
+  await start(writing);
   await expect(guest.locator("#writing")).toBeVisible();
   await expect.poll(() => coveredFrames(guest, other)).toEqual([]);
   await host.locator("#writing-end").click();
@@ -721,7 +871,6 @@ people("Fit and every move to a frame keep clear of the open side panels", async
   await host.locator("#template-list button").filter({ hasText: "Brainstorm" }).click();
   await expect(host.locator("#new-dialog")).toBeHidden();
   await expect(host.locator("#frames-list li")).toHaveCount(8);
-  await expect(host.locator("#voting-panel")).toBeHidden();
   await expect.poll(() => coveredFrames(host)).toEqual([]);
 });
 
@@ -803,25 +952,6 @@ test("the Boards menu stays within a small phone with many boards", async ({ bro
   await context.close();
 });
 
-/** Starts a timer with private writing on the whole board, as the moderator. */
-async function startPrivateWriting(host: Page): Promise<void> {
-  await moderate(host);
-  await host.locator("#timer-start").click();
-  const timer = host.locator("#timer-dialog");
-  await timer.locator('[name="private"]').check();
-  await timer.locator('[name="frame"]').selectOption("");
-  await timer.locator('button[value="start"]').click();
-}
-
-async function startVoting(host: Page, votes: number): Promise<void> {
-  await moderate(host);
-  await host.locator("#voting-start").click();
-  const dialog = host.locator("#vote-dialog");
-  await dialog.locator('[name="scope"]').selectOption("");
-  await dialog.locator('[name="votes"]').fill(String(votes));
-  await dialog.locator('button[value="start"]').click();
-}
-
 const PHONES = [[360, 640], [375, 667], [375, 812]] as const;
 const SIDEWAYS = [[667, 375], [734, 331], [568, 264]] as const;
 const TABLETS = [[820, 1180], [1180, 820]] as const;
@@ -887,43 +1017,68 @@ people("a finger votes with large buttons, one item's − and + at a time", asyn
   await part(pairing, "remove").tap();
   await expect(left).toHaveText("1 vote left");
   await expect(part(pairing, "add")).toBeVisible();
-
-  await left.tap();
-  await expect(guest.locator("#voting-panel")).toBeVisible();
-  await expect(guest.locator("#voting-used")).toHaveText("1 of 2 votes used");
-  await expect(guest.locator("#voting-round .hint:visible")).toHaveText("Tap + below an element to vote, and − to take a vote back.");
-  await expect(host.locator("#voting-round .hint:visible")).toContainText("Shift-click");
 });
 
-people("a phone shows one side panel at a time, beside the tools, and scrolls it to its end", async ({ session: { host, guest } }) => {
+people("a phone opens the Frames panel beside the tools, and scrolls it to its end", async ({ session: { host, guest } }) => {
   await startVoting(host, 3);
-  const [frames, voting] = [guest.locator("#frames-panel"), guest.locator("#voting-panel")];
-  const button = (panel: string): Locator => guest.locator(`.panel-rail [data-panel="${panel}"]`);
-  await expect(button("voting")).toBeVisible();
-  await expect(voting).toBeHidden();
+  const frames = guest.locator("#frames-panel");
+  const button = framesButton(guest);
+  await expect(guest.locator("#votes-left")).toBeVisible();
   for (const [width, height] of [[360, 640], [375, 812], [667, 375], [568, 264]] as const) {
     await guest.setViewportSize({ width, height });
     await test.step(`${width} × ${height}`, async () => {
-      await button("frames").tap();
+      await button.tap();
       await expect(frames).toBeVisible();
       await allPressable(frames);
       await allPressable(guest.locator(".panel-rail"));
-      await button("voting").tap();
-      await expect(voting).toBeVisible();
+      await frames.locator("[data-close-panel]").tap();
       await expect(frames).toBeHidden();
-      await allPressable(guest.locator(".panel-rail"));
-      await voting.locator("[data-close-panel]").tap();
-      await expect(voting).toBeHidden();
     });
   }
   await guest.setViewportSize(PHONE);
-  await button("frames").tap();
+  await button.tap();
   await guest.locator("#frames-list button[data-id]").first().tap();
   await expect(frames).toBeHidden();
 
   await addNote(guest, { x: 200, y: 500 }, "Selected");
   await expect(guest.locator(".contextbar")).toBeVisible();
-  await button("frames").tap();
+  await button.tap();
   await expect(guest.locator(".contextbar")).toBeHidden();
   await expect(frames).toBeVisible();
 });
+
+/** Every part of the strip that shows is whole, and all are in one row. */
+async function oneRow(page: Page, moment: string): Promise<void> {
+  const strip = page.locator("#session-strip");
+  await expect(strip).toBeInViewport({ ratio: 1 });
+  expect.soft((await strip.boundingBox())!.height, moment).toBeLessThanOrEqual(52);
+  const cut = await strip.evaluate((el) => [...el.querySelectorAll<HTMLElement>("span, button")].filter((part) => part.offsetParent && part.scrollWidth > part.clientWidth + 1 && getComputedStyle(part).display !== "inline").map((part) => part.textContent));
+  expect.soft(cut, moment).toEqual([]);
+}
+
+for (const language of ["en", "de"]) {
+  people(`the strip is one row for a moderator on a tablet or desktop and a participant on a phone, in ${language}`, async ({ session: { host, guest } }) => {
+    for (const page of [host, guest]) {
+      await reloadIn(page, language);
+      await expect(live(page)).toBeAttached();
+    }
+    const fits = async (moment: string): Promise<void> => {
+      for (const [width, height] of [[834, 1194], [1194, 834], [1201, 800], [1440, 900]] as const) {
+        await host.setViewportSize({ width, height });
+        await oneRow(host, `${moment}, moderator, ${width}`);
+      }
+      await oneRow(guest, `${moment}, participant`);
+    };
+    await startVoting(host, 5);
+    await start(await guide(host, "timer"));
+    await expect(guest.locator("#timer")).toBeVisible();
+    await fits("timer and vote");
+    await host.locator("#voting-end").click();
+    await expect(guest.locator("#ranking-button")).toBeVisible();
+    await fits("timer and ended vote");
+    await start(await guide(host, "writing"));
+    await expect(guest.locator("#writing")).toBeVisible();
+    await expect(host.locator("#vote")).toBeHidden();
+    await fits("private writing with a limit");
+  });
+}

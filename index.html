@@ -24,6 +24,7 @@
           <button data-action="new-board" role="menuitem" title="New board, blank or from a template">New board…</button>
           <button data-action="rename-board" role="menuitem">Rename board…</button>
           <button data-action="duplicate-board" role="menuitem" title="A local copy of this board, for another group">Duplicate board…</button>
+          <button id="results-item" role="menuitem" hidden title="The ranked results of the votes on this board">Voting results…</button>
           <button data-action="delete-board" role="menuitem" class="danger-text" title="Delete this board">Delete board…</button>
           <hr />
           <button data-action="import" role="menuitem" title="Import a .tafel.json or Conceptboard board">Import board…</button>
@@ -38,6 +39,11 @@
       <div id="peers"></div>
       <span id="moderators" hidden><span class="moderators-full not-phone"></span><span class="moderators-short phone-only"></span></span>
       <div id="session-strip">
+        <div id="writing" hidden>
+          <svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 9h15M5.8 9l1-4.6q.2-1 1.2-.8l2 .5 2-.5q1-.2 1.2.8l1 4.6M3.8 13.7a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M11.2 13.7a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M8.8 13.2q1.2-.8 2.4 0" /></svg>
+          <span id="writing-text" class="not-small"></span>
+          <span id="writing-short" class="small-only"></span>
+        </div>
         <div id="timer" hidden>
           <span id="timer-display" role="timer">0:00</span>
           <span id="timer-controls" hidden>
@@ -46,20 +52,25 @@
             <button type="button" data-timer="add" aria-label="Add one minute" title="Add one minute"><span class="not-phone">+1 min</span><span class="phone-only">+1</span></button>
             <button type="button" data-timer="stop" aria-label="Stop" title="Stop the timer for everyone"><span class="not-phone">Stop</span><svg class="icon phone-only" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5h10v10H5z" /></svg></button>
           </span>
-          <label class="timer-sound" title="Beep when the timer ends"><input id="timer-sound" type="checkbox" aria-label="Sound" /><span class="not-phone not-small">Sound</span><svg class="icon small-only" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8h3l4-3v10l-4-3H3zM13 7a4 4 0 0 1 0 6" /></svg></label>
         </div>
-        <div id="writing" hidden>
-          <svg class="icon strip-only" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 9h10v8H5zM7 9V6.5a3 3 0 0 1 6 0V9" /></svg>
-          <span id="writing-text" class="not-small"></span>
-          <span id="writing-short" class="small-only"></span>
-          <button type="button" id="writing-end" hidden title="End private writing: everyone's notes appear for everyone">Show notes now</button>
+        <button type="button" id="writing-end" hidden title="End private writing: everyone's notes appear for everyone">Show notes now</button>
+        <label class="timer-sound" hidden title="Beep when the timer ends"><input id="timer-sound" type="checkbox" aria-label="Sound" /><span class="not-small">Sound</span><svg class="icon small-only" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 8h3l4-3v10l-4-3H3zM13 7a4 4 0 0 1 0 6" /></svg></label>
+        <div id="vote" hidden>
+          <span id="votes-left" title="Use + below an element to vote, − (or Shift-click on +) to take a vote back."><span id="votes-dots" aria-hidden="true"></span><span id="votes-left-text"></span></span>
+          <span id="voting-progress"></span>
+          <button type="button" id="voting-end">End voting</button>
+          <span id="vote-ended" class="not-small">Vote ended</span>
+          <button type="button" id="ranking-button" aria-haspopup="dialog">Ranking</button>
+          <button type="button" id="vote-dismiss" title="Removes this message for you. The totals stay on the board.">Dismiss</button>
         </div>
-        <button type="button" id="votes-left" hidden aria-expanded="false" aria-controls="voting-panel"><span id="votes-dots" aria-hidden="true"></span><span id="votes-left-text"></span></button>
       </div>
-      <button id="timer-start" class="not-phone" hidden title="Start a timer everyone sees">Timer</button>
       <div class="menu" id="guide" hidden>
         <button id="guide-button" class="not-phone" title="Guide participants" aria-haspopup="menu" aria-expanded="false" aria-controls="guide-menu">Guide ▾</button>
         <div id="guide-menu" class="menu-list" role="menu" hidden>
+          <button id="start-timer" role="menuitem"><span>Start timer…</span><small hidden></small></button>
+          <button id="start-writing" role="menuitem"><span>Start private writing…</span><small hidden></small></button>
+          <button id="start-vote" role="menuitem"><span>Start voting…</span><small hidden></small></button>
+          <hr />
           <button id="gather-item" role="menuitem" title="Everyone else's view moves to what you see now">Center everyone here</button>
           <button id="layout-lock-item" role="menuitemcheckbox" aria-checked="false" title="Participants cannot unlock locked items">Lock layout</button>
           <button id="spread-item" role="menuitem" title="Lays the sticky notes in the frame you are looking at out as a grid, for example after private writing">Spread out notes</button>
@@ -71,12 +82,11 @@
           <button data-toolset="notesAndArrows" role="menuitemradio" aria-checked="false">Notes, text and arrows</button>
         </div>
       </div>
-      <button id="moderation-button" class="not-phone" hidden aria-pressed="false" title="Moderation: run a timer and dot voting for everyone">Moderate</button>
+      <button id="moderation-button" class="not-phone" hidden aria-pressed="false" title="Moderation: run a timer, private writing and dot voting, and guide everyone">Moderate</button>
       <div class="menu phone-only" id="session" hidden>
         <button id="session-button" title="Moderation" aria-label="Moderation" aria-haspopup="menu" aria-expanded="false" aria-controls="session-menu"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 17V3.5M5 4h9.5l-2 3.25 2 3.25H5" /></svg> ▾</button>
         <div id="session-menu" class="menu-list" role="menu" hidden>
-          <button id="moderation-menu-item" role="menuitem" hidden title="Moderation: run a timer and dot voting for everyone">Moderate</button>
-          <button id="timer-menu-item" role="menuitem" hidden title="Start a timer everyone sees">Start timer…</button>
+          <button id="moderation-menu-item" role="menuitem" hidden title="Moderation: run a timer, private writing and dot voting, and guide everyone">Moderate</button>
           <button id="guide-menu-item" role="menuitem" hidden title="Guide participants">Guide participants…</button>
         </div>
       </div>
@@ -269,29 +279,14 @@
       <div id="frames-bring" hidden><button type="button" class="primary">Bring everyone here</button></div>
     </aside>
 
-    <aside id="voting-panel" class="voting-panel" aria-labelledby="voting-heading" hidden>
-      <h2>
-        <button type="button" id="voting-heading" aria-expanded="true" aria-controls="voting-body" title="Show or hide voting">Voting</button><button type="button" class="small-only" data-close-panel aria-label="Close" title="Close"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" /></svg></button>
-      </h2>
-      <div id="voting-body">
-        <section id="voting-round" hidden>
-          <p id="voting-used"></p>
-          <p id="voting-progress" hidden></p>
-          <p class="hint touch-only">Tap + below an element to vote, and − to take a vote back.</p>
-          <p class="hint not-touch">Use + below an element to vote, − (or Shift-click on +) to take a vote back.</p>
-          <button type="button" id="voting-end" class="primary" hidden>End voting</button>
-        </section>
-        <button type="button" id="voting-start" class="primary" hidden>Start voting…</button>
-        <ol id="voting-results"></ol>
-      </div>
-    </aside>
+    <div id="ranking" role="dialog" aria-labelledby="ranking-heading" tabindex="-1" hidden>
+      <h2><span id="ranking-heading">Ranking</span><button type="button" id="ranking-close" aria-label="Close" title="Close"><svg class="icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5L5 15" /></svg></button></h2>
+      <div id="ranking-content"></div>
+    </div>
 
     <nav class="panel-rail" aria-label="Panels">
       <button type="button" data-panel="frames" title="Frames (Shift F)" aria-label="Frames" aria-expanded="false" aria-controls="frames-panel">
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 5h1M8 5h8M4 10h1M8 10h8M4 15h1M8 15h8" /></svg>
-      </button>
-      <button type="button" data-panel="voting" title="Voting" aria-label="Voting" aria-expanded="false" aria-controls="voting-panel" hidden>
-        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM7 10l2.2 2.2L13.2 8" /></svg>
       </button>
     </nav>
 
@@ -670,11 +665,25 @@
     <dialog id="timer-dialog">
       <form method="dialog">
         <h2>Start a timer</h2>
-        <p class="hint">Everyone on this board sees the countdown.</p>
+        <p class="hint"></p>
         <div id="timer-picks" class="timer-picks"></div>
         <label>Minutes <input name="minutes" type="number" min="1" max="99" step="1" value="5" required /></label>
-        <label class="check" title="Until then, participants' browsers keep their changes to themselves"><input name="private" type="checkbox" /> Private writing: notes appear for everyone when the time is up</label>
-        <label id="timer-frame" hidden title="Participants are brought to this frame when the writing starts">Write in <select name="frame"></select></label>
+        <div class="dialog-actions">
+          <button value="cancel" formnovalidate>Cancel</button>
+          <button value="start" class="primary">Start</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="writing-dialog">
+      <form method="dialog">
+        <h2>Start private writing</h2>
+        <p id="writing-about" class="hint"></p>
+        <label title="Participants are brought to this frame when the writing starts">Write in <select name="frame"></select></label>
+        <div id="writing-limit"></div>
+        <div id="writing-picks" class="timer-picks"></div>
+        <label id="writing-minutes">Minutes <input name="minutes" type="number" min="1" max="99" step="1" value="5" required /></label>
+        <p id="writing-unlimited" class="hint" hidden>Without a limit, notes appear when you show them, or after 99 minutes at the latest.</p>
         <div class="dialog-actions">
           <button value="cancel" formnovalidate>Cancel</button>
           <button value="start" class="primary">Start</button>

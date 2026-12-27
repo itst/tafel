@@ -1,5 +1,5 @@
 import { currentFrame } from "./frameIndex";
-import { bestFit, fitAreas, JUMP_MAX_ZOOM, MIN_FIT_WIDTH, NO_INSETS, NO_PANELS, type Insets, type Panels } from "./fit";
+import { fitArea, fitView, JUMP_MAX_ZOOM, MIN_FIT_WIDTH, NO_INSETS, type Insets } from "./fit";
 import { boundsOf, clamp, frameBox, isBoxItem, type Box, type FrameItem, type Point, type View } from "./model";
 import type { Store } from "./store";
 
@@ -23,7 +23,7 @@ type ClientPoint = { clientX: number; clientY: number };
 export class Viewport {
   private trackpadPinch?: { zoom: number };
   private coveredEdges: () => Insets = () => NO_INSETS;
-  private panels: () => Panels = () => NO_PANELS;
+  private sidePanel: () => number = () => 0;
   /** The frame last gone to, and the view that showed it. */
   private visited?: { id: string; view: View };
 
@@ -58,21 +58,22 @@ export class Viewport {
     this.fitBox(bounds, 1.5);
   }
 
-  /** Tells fitting which canvas edges floating controls and open side panels cover, measured when a fit happens. */
-  setCovered(edges: () => Insets, panels: () => Panels): void {
+  /** Tells fitting which canvas edges floating controls and the side panel cover (its width, 0 when closed), measured when a fit happens. */
+  setCovered(edges: () => Insets, sidePanel: () => number): void {
     this.coveredEdges = edges;
-    this.panels = panels;
+    this.sidePanel = sidePanel;
   }
 
   /**
-   * Fits `box` into the canvas, clear of the controls and side panels floating over it, zoomed to at most `maxZoom`
+   * Fits `box` into the canvas, clear of the controls and the side panel floating over it, zoomed to at most `maxZoom`
    * (see `fitArea` for narrow screens) and at least `minZoom`: a box too large for that is shown from its top left.
-   * Panels follow a change of the board only in the next frame, so it then fits again if the view is still the same.
+   * The panel follows a change of the board only in the next frame, so it then fits again if the view is still the same.
    */
   fitBox(box: Box, maxZoom: number, minZoom = MIN_ZOOM): void {
     const fit = (): View | undefined => {
       const { clientWidth, clientHeight } = this.svg;
-      return bestFit(box, fitAreas(clientWidth, clientHeight, this.coveredEdges(), this.panels()), minZoom, maxZoom);
+      const area = fitArea(clientWidth, clientHeight, this.coveredEdges(), this.sidePanel());
+      return area.w > 0 && area.h > 0 ? fitView(box, area, minZoom, maxZoom) : undefined;
     };
     const view = fit();
     if (!view) return;
@@ -111,7 +112,7 @@ export class Viewport {
   visibleWorldBox(): Box {
     const { x, y, zoom } = this.store.view;
     const full = this.svg.clientWidth;
-    const free = full - this.panels().side;
+    const free = full - this.sidePanel();
     return { x: -x / zoom, y: -y / zoom, w: (free >= MIN_FIT_WIDTH ? free : full) / zoom, h: this.svg.clientHeight / zoom };
   }
 

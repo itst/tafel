@@ -17,8 +17,11 @@ export type Peer = { id: number; name: string; color: string; cursor?: Point; mo
 const NONE: ReadonlySet<string> = new Set();
 
 type Turn = { id: string; angle: number };
-/** A drag in progress: where the dragged items are now or how far one is turned, and whether the board has been changed by it yet. */
-type Drag = { boxes: ReadonlyMap<string, Box>; turn?: Turn; written: boolean; nextWrite?: ReturnType<typeof setTimeout> };
+/**
+ * A drag in progress: where the dragged items are now or how far one is turned, whether the board has been changed by it
+ * yet, and how many undo steps there were before it.
+ */
+type Drag = { boxes: ReadonlyMap<string, Box>; turn?: Turn; written: boolean; stepsBefore: number; nextWrite?: ReturnType<typeof setTimeout> };
 
 const withTurn = (item: Item, { id, angle }: Turn): Item => (item.id === id && !isLocked(item) ? withAngle(item, angle) : item);
 
@@ -191,10 +194,9 @@ export class Store {
    * or `cancelDrag`. Only boxes are given, never whole items, so a drag cannot undo what others change meanwhile.
    */
   dragTo(boxes: ReadonlyMap<string, Box>): void {
-    if (!this.drag) this.board.undoManager.stopCapturing();
-    this.drag ??= { boxes, written: false };
-    this.drag.boxes = boxes;
-    if (this.drag.nextWrite === undefined) this.writeDrag(this.drag);
+    const drag = (this.drag ??= this.startDrag());
+    drag.boxes = boxes;
+    if (drag.nextWrite === undefined) this.writeDrag(drag);
     else this.emit();
   }
 
@@ -203,9 +205,8 @@ export class Store {
    * item, so it is written only at the end: every write sends the whole item and would undo what others change in it.
    */
   turnTo(id: string, angle: number): void {
-    if (!this.drag) this.board.undoManager.stopCapturing();
-    this.drag ??= { boxes: new Map(), written: false };
-    this.drag.turn = { id, angle };
+    const drag = (this.drag ??= this.startDrag());
+    drag.turn = { id, angle };
     this.emit();
   }
 
@@ -229,13 +230,13 @@ export class Store {
   cancelDrag(): void {
     const drag = this.stopDrag();
     if (!drag) return;
-    const { undoManager } = this.board;
-    if (drag.written) {
-      undoManager.stopCapturing();
-      undoManager.undo();
-      undoManager.clear(false, true);
-    }
+    if (drag.written) this.board.undoSince(drag.stepsBefore);
     this.emit();
+  }
+
+  private startDrag(): Drag {
+    this.board.undoManager.stopCapturing();
+    return { boxes: new Map(), written: false, stepsBefore: this.board.undoManager.undoStack.length };
   }
 
   private writeDrag(drag: Drag): void {

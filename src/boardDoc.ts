@@ -143,6 +143,20 @@ export class BoardDoc {
     Y.applyUpdate(this.doc, state, MERGE_ORIGIN);
   }
 
+  /**
+   * Takes back what was done here since there were `steps` undo steps, and leaves no step to redo it. The steps before
+   * are out of reach meanwhile: Yjs's undo goes on to the next one when a step has nothing left to undo, as when
+   * someone else changed the same items since.
+   */
+  undoSince(steps: number): void {
+    const { undoManager } = this;
+    const before = undoManager.undoStack.splice(0, steps);
+    undoManager.stopCapturing();
+    undoManager.undo();
+    undoManager.undoStack.unshift(...before);
+    undoManager.clear(false, true);
+  }
+
   destroy(): void {
     this.undoManager.destroy();
     this.doc.destroy();

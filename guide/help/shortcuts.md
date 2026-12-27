@@ -35,6 +35,9 @@ Shortcuts are paused while you type or while a dialog is open.
 
 | Action | Keys |
 | --- | --- |
+| Select the next / previous item | <kbd>Tab</kbd> / <kbd>Shift</kbd> + <kbd>Tab</kbd> |
+| Select an item when the board has the focus | <kbd>Enter</kbd> |
+| Go to the bar of the selection | <kbd>B</kbd> |
 | Select all | <kbd>Ctrl/⌘</kbd> + <kbd>A</kbd> |
 | Add to or remove from selection | <kbd>Shift</kbd> + click |
 | Move by 1 px | <kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd> |

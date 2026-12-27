@@ -19,6 +19,15 @@ Ziehst du mit der Maus an einer leeren Stelle, verschiebt sich das Board nicht: 
 
 Ein Apple Pencil oder S Pen zeichnet mit dem Stift-Werkzeug, während dein Finger das Board verschiebt. Eine Hand, die auf dem Bildschirm aufliegt, wird ignoriert.
 
+## Mit der Tastatur
+
+- **Anfangen:** Drücke Tab, bis das Board einen blauen Rand hat, dann die Eingabetaste. Das wählt das erste sichtbare Element aus.
+- **Von Element zu Element:** Tab wählt das nächste aus, Umschalt Tab das vorherige. Zuerst kommt, was außerhalb von Rahmen liegt, dann Rahmen für Rahmen. Das Board bewegt sich mit, wenn ein Element nicht zu sehen ist, und eine Gruppe zählt als ein Element.
+- **Ändern:** Die Pfeiltasten verschieben das ausgewählte Element, die Eingabetaste bearbeitet seinen Text, Entf löscht es. B führt zur Leiste mit Farben und weiteren Optionen, Esc führt zurück.
+- **Verlassen:** Drücke Esc, um die Auswahl aufzuheben, dann Tab.
+
+Ein Screenreader liest jedes ausgewählte Element vor: was es ist, seine Farbe, seinen Text und den Rahmen, in dem es liegt. Nach einem Klick auf ein Element geht Tab von dort weiter. Auch Verbinder zwischen Elementen lassen sich so auswählen. Um einen zu zeichnen, brauchst du aber Maus, Finger oder Stift.
+
 ## Dinge wiederfinden
 
 - **Einpassen** (unten rechts, oder Umschalt 1) zoomt so, dass alles auf dem Board zu sehen ist.

@@ -163,6 +163,7 @@ export class TextEditor {
         if (e.key === "Escape" || (e.key === "Enter" && (e.metaKey || e.ctrlKey))) {
           e.preventDefault();
           label.blur();
+          this.renderer.svg.focus({ preventScroll: true });
         }
       },
       { signal },
@@ -195,7 +196,7 @@ export class TextEditor {
       "keydown",
       (e) => {
         const mod = e.metaKey || e.ctrlKey;
-        const pressed = keyCommand({ key: e.key, code: e.code, shift: e.shiftKey, mod, alt: e.altKey, selected: 1 });
+        const pressed = keyCommand({ key: e.key, code: e.code, shift: e.shiftKey, mod, alt: e.altKey, selected: 1, focus: "control" });
         if (pressed?.type === "format") {
           e.preventDefault();
           this.toggleFormat(pressed.format);

@@ -1,6 +1,6 @@
 import { currentFrame } from "./frameIndex";
 import { fitArea, fitView, JUMP_MAX_ZOOM, MIN_FIT_WIDTH, NO_INSETS, type Insets } from "./fit";
-import { boundsOf, clamp, frameBox, isBoxItem, type Box, type FrameItem, type Point, type View } from "./model";
+import { boundsOf, clamp, containsBox, frameBox, isBoxItem, type Box, type FrameItem, type Point, type View } from "./model";
 import type { Store } from "./store";
 
 export const MIN_ZOOM = 0.1;
@@ -85,6 +85,15 @@ export class Viewport {
       if (this.visited && this.isAt(this.visited.view)) this.visited = { ...this.visited, view: settled };
       this.store.setView(settled);
     });
+  }
+
+  /** Moves the view so that `box` is clear of what floats over the canvas, unless it is already; the zoom stays. */
+  bringIntoView(box: Box): void {
+    const { x, y, zoom } = this.store.view;
+    const area = fitArea(this.svg.clientWidth, this.svg.clientHeight, this.coveredEdges(), this.sidePanel());
+    const shown = { x: box.x * zoom + x, y: box.y * zoom + y, w: box.w * zoom, h: box.h * zoom };
+    if (area.w <= 0 || area.h <= 0 || containsBox(area, shown)) return;
+    this.store.setView(fitView(box, area, zoom, zoom));
   }
 
   private isAt({ x, y, zoom }: View): boolean {

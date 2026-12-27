@@ -8,6 +8,7 @@ const press = (key: string, options: Partial<KeyPress> = {}): KeyPress => ({
   mod: false,
   alt: false,
   selected: 0,
+  focus: "page",
   ...options,
 });
 
@@ -50,6 +51,22 @@ describe("keyCommand", () => {
   it("edits with Enter only when one item is selected", () => {
     expect(keyCommand(press("Enter", { selected: 1 }))).toEqual({ type: "edit" });
     expect(keyCommand(press("Enter", { selected: 2 }))).toBeUndefined();
+  });
+
+  it("walks through the items with Tab while something is selected and no control has the focus", () => {
+    expect(keyCommand(press("Tab", { selected: 1, focus: "board" }))).toEqual({ type: "step", back: false });
+    expect(keyCommand(press("Tab", { selected: 1, focus: "page", shift: true }))).toEqual({ type: "step", back: true });
+    expect(keyCommand(press("Tab", { selected: 1, focus: "control" }))).toBeUndefined();
+    expect(keyCommand(press("Tab", { selected: 0, focus: "board" }))).toBeUndefined();
+    expect(keyCommand(press("Tab", { selected: 1, focus: "board", alt: true }))).toBeUndefined();
+    expect(keyCommand(press("Tab", { selected: 1, focus: "board", mod: true }))).toBeUndefined();
+  });
+
+  it("starts with Enter on the board itself and goes to the bar of a selection with B", () => {
+    expect(keyCommand(press("Enter", { focus: "board" }))).toEqual({ type: "enter" });
+    expect(keyCommand(press("Enter", { focus: "page" }))).toBeUndefined();
+    expect(keyCommand(press("b", { selected: 2 }))).toEqual({ type: "bar" });
+    expect(keyCommand(press("b"))).toBeUndefined();
   });
 
   it("arranges with Alt by key position, since Option types other characters on macOS", () => {

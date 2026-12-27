@@ -16,6 +16,8 @@ export type KeyPress = {
   alt: boolean;
   /** How many items are selected. */
   selected: number;
+  /** What has the focus: the board, nothing in particular, or a button or panel. */
+  focus: "board" | "page" | "control";
 };
 
 export type KeyCommand =
@@ -34,8 +36,11 @@ export type KeyCommand =
         | "cancel"
         | "edit"
         | "front"
-        | "back";
+        | "back"
+        | "enter"
+        | "bar";
     }
+  | { type: "step"; back: boolean }
   | { type: "zoom"; factor: number }
   | { type: "fontSize"; step: 1 | -1 }
   | { type: "format"; format: Format }
@@ -106,6 +111,9 @@ export function keyCommand(press: KeyPress): KeyCommand | undefined {
   if (key === "delete" || key === "backspace") return { type: "delete" };
   if (key === "escape") return { type: "cancel" };
   if (key === "enter" && selected === 1) return { type: "edit" };
+  if (key === "enter" && selected === 0 && press.focus === "board") return { type: "enter" };
+  if (key === "tab" && !mod && !alt && selected > 0 && press.focus !== "control") return { type: "step", back: shift };
+  if (key === "b" && !mod && !alt && !shift && selected > 0) return { type: "bar" };
   const arrow = ARROWS[key];
   if (arrow && selected > 0) {
     const step = shift ? SHIFT_NUDGE : NUDGE;

@@ -35,6 +35,9 @@ Tastenkürzel pausieren, während du tippst oder ein Dialog offen ist.
 
 | Aktion | Tasten |
 | --- | --- |
+| Nächstes / vorheriges Element auswählen | <kbd>Tab</kbd> / <kbd>Umschalt</kbd> + <kbd>Tab</kbd> |
+| Ein Element auswählen, wenn das Board den Fokus hat | <kbd>Eingabe</kbd> |
+| Zur Leiste der Auswahl gehen | <kbd>B</kbd> |
 | Alles auswählen | <kbd>Strg/⌘</kbd> + <kbd>A</kbd> |
 | Zur Auswahl hinzufügen oder daraus entfernen | <kbd>Umschalt</kbd> + Klick |
 | Um 1 px verschieben | <kbd>←</kbd> <kbd>↑</kbd> <kbd>→</kbd> <kbd>↓</kbd> |

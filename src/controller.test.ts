@@ -995,3 +995,49 @@ describe("copyStickies", () => {
     expect(store.items).toBe(before);
   });
 });
+
+describe("selecting with the keyboard", () => {
+  const pressKey = (key: string, shiftKey = false): KeyboardEvent => {
+    const event = new KeyboardEvent("keydown", { key, shiftKey, cancelable: true, bubbles: true });
+    (document.activeElement ?? document.body).dispatchEvent(event);
+    return event;
+  };
+
+  it("goes from item to item and lets Tab leave the board at the end", () => {
+    const { mine, theirs, store, controller } = setup();
+    const said: string[] = [];
+    controller.onSpoken((text) => said.push(text));
+    store.select([mine.id]);
+    expect(pressKey("Tab").defaultPrevented).toBe(true);
+    expect([...store.selection]).toEqual([theirs.id]);
+    expect(said).toEqual(["Sticky note, Yellow, theirs, 2 of 2"]);
+    expect(pressKey("Tab").defaultPrevented).toBe(false);
+    expect([...store.selection]).toEqual([theirs.id]);
+    expect(pressKey("Tab", true).defaultPrevented).toBe(true);
+    expect([...store.selection]).toEqual([mine.id]);
+  });
+
+  it("leaves Tab to the browser while nothing is selected", () => {
+    const { store, renderer } = setup();
+    renderer.svg.setAttribute("tabindex", "0");
+    renderer.svg.focus();
+    expect(document.activeElement).toBe(renderer.svg);
+    expect(pressKey("Tab").defaultPrevented).toBe(false);
+    expect(store.selection.size).toBe(0);
+  });
+
+  it("neither selects nor reads out what a hidden frame conceals", () => {
+    const { mine, theirs, store, controller } = setup();
+    const said: string[] = [];
+    controller.onSpoken((text) => said.push(text));
+    const cover = createBoxItem("frame", { x: 450, y: 50, w: 300, h: 300 }, "Secret");
+    const after = note("after", 900);
+    store.commit([cover, ...store.items, after]);
+    store.setSession(new Set([cover.id]), true);
+    store.select([mine.id]);
+    pressKey("Tab");
+    expect([...store.selection]).toEqual([after.id]);
+    expect(said.join()).not.toMatch(/theirs|Secret/);
+    expect(store.concealed.has(theirs.id)).toBe(true);
+  });
+});

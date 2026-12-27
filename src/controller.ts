@@ -19,6 +19,7 @@ import {
   type Tool,
 } from "./model";
 import { bringToFront, cloneItems, extractSubset, moveItems, removeItems, sendToBack, updateItems, withFrameContents } from "./ops";
+import { boardStops, describeStop, firstStop, nextStop, type Stop } from "./boardStops";
 import { expandGroups, groupItems, lockGroupState, setLocked, ungroupItems, unlockedIds } from "./groups";
 import { latestPerFrame } from "./frameBatch";
 import { Listeners } from "./listeners";
@@ -36,7 +37,7 @@ import type { VoteResult } from "./voting";
 import { dragThreshold, isDoubleTap, type Tap } from "./touch";
 import { ClipboardCommands } from "./clipboardCommands";
 import { classifyImageFiles, placeImages, reencodeNotices } from "./imageImport";
-import { isTypingTarget, keyCommand, type KeyCommand } from "./keys";
+import { isTypingTarget, keyCommand, type KeyPress, type KeyCommand } from "./keys";
 import { pressGesture, pressItem } from "./press";
 import { TextEditor } from "./textEditor";
 import { applyOption, optionsState, type ItemOption } from "./itemOptions";
@@ -99,6 +100,8 @@ export class Controller {
   /** Touch replacement for Shift-click: while on, a tap adds an item to the selection or removes it. */
   private selectSeveral = false;
   private readonly notices = new Listeners<[string]>();
+  private readonly spoken = new Listeners<[string]>();
+  private readonly barWanted = new Listeners();
   /**
    * Pointer moves during a gesture are applied at most once per frame, so a drag writes one document change per frame.
    * Pen strokes record every move as it arrives (`Gesture.sample`); only redrawing the draft waits for the frame.
@@ -194,6 +197,16 @@ export class Controller {
   /** Messages for the user, e.g. why something was not added. */
   onNotice(listener: (message: string) => void): void {
     this.notices.add(listener);
+  }
+
+  /** What a screen reader should say, since the keyboard selected something. */
+  onSpoken(listener: (text: string) => void): void {
+    this.spoken.add(listener);
+  }
+
+  /** Someone wants to go on in the bar of the selection with the keyboard. */
+  onBarWanted(listener: () => void): void {
+    this.barWanted.add(listener);
   }
 
   /** A tool moderators switched off for this person is refused with a notice. */
@@ -676,6 +689,42 @@ export class Controller {
     this.store.select(this.store.items.filter((item) => !isLocked(item)).map((item) => item.id));
   }
 
+  private stops(): Stop[] {
+    const { items, concealed, covered } = this.store;
+    return boardStops(items, new Set([...concealed, ...covered]));
+  }
+
+  /** Selects `stop`, brings it into view and has it read out; the focus is on the board from then on. */
+  private goToStop(stops: Stop[], stop: Stop): void {
+    const { store, renderer } = this;
+    renderer.svg.focus({ preventScroll: true });
+    store.select(stop.items.map((item) => item.id));
+    this.viewport.bringIntoView(stop.box);
+    this.spoken.emit(describeStop(stops, stop, store.items));
+  }
+
+  /** Selects the next item, or with `back` the one before; false at the end, where the browser moves the focus on. */
+  private step(back: boolean): boolean {
+    const stops = this.stops();
+    const stop = nextStop(stops, this.store.selection, back);
+    if (stop) this.goToStop(stops, stop);
+    return stop !== undefined;
+  }
+
+  /** Selects the first item in view, for someone who came to the board with the keyboard. */
+  private enterBoard(): void {
+    const stops = this.stops();
+    const stop = firstStop(stops, this.viewport.visibleWorldBox());
+    if (stop) this.goToStop(stops, stop);
+  }
+
+  /** What has the focus, as far as key presses depend on it. */
+  private focusPlace(): KeyPress["focus"] {
+    const { activeElement } = document;
+    if (activeElement === this.renderer.svg) return "board";
+    return activeElement === null || activeElement === document.body ? "page" : "control";
+  }
+
   /** Starts editing the text or label of the one selected item, if it has one and is not locked. */
   editSelection(): void {
     if (this.store.selection.size === 1) this.text.start([...this.store.selection][0]);
@@ -710,13 +759,18 @@ export class Controller {
       mod: e.metaKey || e.ctrlKey,
       alt: e.altKey,
       selected: this.store.selection.size,
+      focus: this.focusPlace(),
     });
     if (!command) return;
+    if (command.type === "step") {
+      if (this.gesture || this.step(command.back)) e.preventDefault();
+      return;
+    }
     e.preventDefault();
     this.run(command);
   };
 
-  private run(command: KeyCommand): void {
+  private run(command: Exclude<KeyCommand, { type: "step" }>): void {
     const { store } = this;
     switch (command.type) {
       case "undo":
@@ -752,6 +806,10 @@ export class Controller {
         return this.setTool("select");
       case "edit":
         return this.editSelection();
+      case "enter":
+        return this.enterBoard();
+      case "bar":
+        return this.barWanted.emit();
       case "nudge":
         return store.commit(
           moveItems(store.items, withFrameContents(store.items, this.editableSelection()), command.dx, command.dy),

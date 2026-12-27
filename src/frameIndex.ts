@@ -10,7 +10,9 @@ export type FrameEntry = {
   parent?: string;
 };
 
-type Node = { frame: FrameItem; box: Box; index: number; children: Node[] };
+/** Something with a place on the board and in the z-order. */
+type Laid = { box: Box; index: number };
+type Node = Laid & { frame: FrameItem; children: Node[] };
 
 const area = (box: Box): number => box.w * box.h;
 
@@ -30,12 +32,12 @@ export function sameFrames(a: readonly FrameItem[], b: readonly FrameItem[]): bo
 }
 
 /**
- * Reading order of sibling frames: by top, grouped into rows (a frame joins the row when its top is within
- * half the smaller height of the row's first frame), each row left to right, ties in z-order.
+ * Reading order of siblings: by top, grouped into rows (a sibling joins the row when its top is within half the
+ * smaller height of the row's first), each row left to right, ties in z-order.
  */
-function readingOrder(nodes: Node[]): Node[] {
+export function readingOrder<T extends Laid>(nodes: T[]): T[] {
   const byTop = [...nodes].sort((a, b) => a.box.y - b.box.y || a.index - b.index);
-  const rows: Node[][] = [];
+  const rows: T[][] = [];
   for (const node of byTop) {
     const row = rows.at(-1);
     const first = row?.[0];

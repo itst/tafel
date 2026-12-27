@@ -26,6 +26,9 @@ export const SHAPE_TITLES: Record<ShapeKind, string> = {
   star: t("Star: highlights and favorites"),
 };
 
+/** The short name of a shape: its tooltip up to the colon. */
+export const shapeName = (shape: ShapeKind): string => SHAPE_TITLES[shape].split(":")[0];
+
 /** The picker's rows: three shapes each. */
 export const SHAPE_ROWS: readonly { name: string; shapes: readonly ShapeKind[] }[] = [
   { name: t("Basic"), shapes: ["rect", "ellipse", "triangle"] },

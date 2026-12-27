@@ -1,7 +1,7 @@
 import { markActive } from "./dom";
 import { isShapeKind, type ShapeKind } from "./model";
 import { svgElement } from "./render";
-import { cloudPath, gridStep, SHAPE_ROWS, SHAPE_TITLES, shapeGeometry } from "./shapes";
+import { cloudPath, gridStep, SHAPE_ROWS, SHAPE_TITLES, shapeGeometry, shapeName } from "./shapes";
 import { read, write } from "./storage";
 import type { Controller } from "./controller";
 
@@ -21,9 +21,6 @@ const ICON_BOXES: Record<ShapeKind, [number, number, number, number]> = {
   cloud: [2, 4.5, 16, 11],
   star: [2.5, 2.5, 15, 14.5],
 };
-
-/** The short name of a shape: its tooltip up to the colon. */
-export const shapeName = (shape: ShapeKind): string => SHAPE_TITLES[shape].split(":")[0];
 
 /** Fills `svg` (20 × 20 view box) with the outline of `shape`. */
 export function drawShapeIcon(svg: SVGSVGElement, shape: ShapeKind): void {

@@ -570,6 +570,7 @@ export const de: Dictionary = {
   "Backspace": "Rücktaste",
   "Alt": "Alt",
   "Enter": "Eingabe",
+  "Tab": "Tab",
   "Space": "Leertaste",
   "<0/> + <1/> + <2/> or <3/> + <4/>": "<0/> + <1/> + <2/> oder <3/> + <4/>",
   "<0/> or <1/>": "<0/> oder <1/>",
@@ -718,4 +719,17 @@ export const de: Dictionary = {
   "Bright lime": "Leuchtende Limette",
   "Bright yellow": "Leuchtendes Gelb",
   "Bright orange": "Leuchtendes Orange",
+
+  /** What a screen reader hears when Tab selects something */
+  "Drawing": "Zeichnung",
+  "Connector from “{from}” to “{to}”": "Verbinder von „{from}“ zu „{to}“",
+  "in {frame}": "in {frame}",
+  "locked": "gesperrt",
+  "{at} of {count}": "{at} von {count}",
+  "Group of {count} items": { one: "Gruppe aus {count} Element", other: "Gruppe aus {count} Elementen" },
+  "Board": "Board",
+  "Press Enter to select something, then Tab for the next. Escape ends the selection, so that Tab leaves the board.": "Drücke die Eingabetaste, um etwas auszuwählen, dann Tab für das Nächste. Esc hebt die Auswahl auf, sodass Tab das Board verlässt.",
+  "Select the next / previous item": "Nächstes / vorheriges Element auswählen",
+  "Select an item when the board has the focus": "Ein Element auswählen, wenn das Board den Fokus hat",
+  "Go to the bar of the selection": "Zur Leiste der Auswahl gehen",
 };

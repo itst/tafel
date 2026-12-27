@@ -1,4 +1,5 @@
 import "./style.css";
+import { setupBoardKeys } from "./boardKeys";
 import { setupCollaboration } from "./collabUi";
 import { setupModeration } from "./moderationUi";
 import { Controller } from "./controller";
@@ -46,6 +47,7 @@ const controller = new Controller(workspace.store, renderer);
 workspace.beforeLeave(() => controller.finishEditing());
 setupDialogs();
 setupUi(workspace, controller, renderer);
+setupBoardKeys(controller, renderer);
 const sidePanel = setupSidePanel(workspace.store, controller);
 setupFramesPanel(workspace, controller, sidePanel);
 setupCollaboration(workspace, controller, renderer);

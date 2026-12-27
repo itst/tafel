@@ -517,6 +517,34 @@ describe("when this browser cannot store a board", () => {
     expect(asked).toEqual(["Unsaved work"]);
   });
 
+  it("waits for the answer, and stays on the board when it is no", async () => {
+    const { workspace, first, second } = await withUnsavedWork();
+    let answer!: (leave: boolean) => void;
+    workspace.confirmLeaving(() => new Promise((resolve) => (answer = resolve)));
+    vi.mocked(saveMerged).mockImplementationOnce(full);
+    const opening = workspace.open(first);
+    await vi.waitFor(() => expect(answer).toBeDefined());
+    expect(workspace.current.id).toBe(second);
+    answer(false);
+    await expect(opening).rejects.toBeInstanceOf(SaveError);
+    expect(workspace.current.id).toBe(second);
+  });
+
+  it("does not lose changes of the board that opened in the meantime", async () => {
+    const { workspace, first, second } = await withUnsavedWork();
+    let answer!: (leave: boolean) => void;
+    workspace.confirmLeaving(() => new Promise((resolve) => (answer = resolve)));
+    vi.mocked(saveMerged).mockImplementationOnce(full);
+    const opening = workspace.create("Third");
+    await vi.waitFor(() => expect(answer).toBeDefined());
+    await workspace.remove(second);
+    expect(workspace.current.id).toBe(first);
+    workspace.store.rename("Changed meanwhile");
+    answer(true);
+    await opening;
+    expect(storedName(first)).toBe("Changed meanwhile");
+  });
+
   it("does not carry one board's unsaved changes over to the next board", async () => {
     const { workspace, first, second } = await withUnsavedWork();
     workspace.confirmLeaving(() => true);

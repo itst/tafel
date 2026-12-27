@@ -1,3 +1,4 @@
+import { ask } from "./ask";
 import { $ } from "./dom";
 import { closesOnEscape } from "./escape";
 import { frameTitle } from "./frameIndex";
@@ -164,11 +165,16 @@ export function setupRanking(source: RankingSource): Ranking {
     place();
   };
 
+  const askToRemove = async (round: string): Promise<void> => {
+    const sure = await ask({ title: t("Delete this result for everyone?"), text: t("This can't be undone."), action: t("Delete result") });
+    if (sure && source.moderating()) source.remove(round);
+  };
+
   content.addEventListener("click", (e) => {
     const { action, round } = (e.target as Element).closest<HTMLButtonElement>("button[data-round]")?.dataset ?? {};
     if (!round) return;
     if (action === "toggle") source.toggleHidden(round);
-    else if (source.moderating() && confirm(t("Delete this result for everyone? This can't be undone."))) source.remove(round);
+    else if (source.moderating()) void askToRemove(round);
   });
   content.addEventListener("toggle", place, true);
   $<HTMLButtonElement>("#ranking-close").addEventListener("click", leave);
@@ -178,8 +184,8 @@ export function setupRanking(source: RankingSource): Ranking {
   document.addEventListener(
     "pointerdown",
     (e) => {
-      const target = e.target as Node;
-      if (!box.hidden && !box.contains(target) && !opener?.contains(target)) close();
+      const target = e.target as Element;
+      if (!box.hidden && !box.contains(target) && !opener?.contains(target) && !target.closest("dialog")) close();
     },
     true,
   );

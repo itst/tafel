@@ -121,11 +121,17 @@ export const de: Dictionary = {
   "Everyone's notes are shown now": "Die Notizen aller sind jetzt sichtbar",
   "{minutes} min": "{minutes} min",
   "Untitled board": "Unbenanntes Board",
-  "Delete the board “{name}”? This can't be undone.": "Das Board „{name}“ löschen? Das lässt sich nicht rückgängig machen.",
+  "Delete the board “{name}”?": "Das Board „{name}“ löschen?",
+  "This can't be undone.": "Das lässt sich nicht rückgängig machen.",
+  "Delete board": "Board löschen",
+  "This file could not be imported": "Diese Datei ließ sich nicht importieren",
+  "OK": "OK",
   "Tafel could not save this board in this browser, maybe because storage is full. Export it to keep a copy.":
     "Tafel konnte dieses Board nicht in diesem Browser speichern, vielleicht weil der Speicher voll ist. Exportiere es, um eine Kopie zu behalten.",
-  "The latest changes to “{name}” could not be saved in this browser. Leave this board anyway and lose them?":
-    "Die letzten Änderungen an „{name}“ konnten nicht in diesem Browser gespeichert werden. Dieses Board trotzdem verlassen und sie verlieren?",
+  "Leave this board and lose the latest changes?": "Dieses Board verlassen und die letzten Änderungen verlieren?",
+  "The latest changes to “{name}” could not be saved in this browser.": "Die letzten Änderungen an „{name}“ konnten nicht in diesem Browser gespeichert werden.",
+  "Leave and lose them": "Verlassen und verlieren",
+  "Stay on this board": "Auf dem Board bleiben",
   "Tafel could not read the board: this browser did not let it. Try again in a moment.":
     "Tafel konnte das Board nicht lesen: Dieser Browser hat es nicht zugelassen. Versuche es gleich noch einmal.",
   "The board is shared, but Tafel could not save that in this browser, maybe because storage is full. Keep this tab open and make room: until the board is saved, reloading would leave you with an unshared copy.":
@@ -357,7 +363,7 @@ export const de: Dictionary = {
   "Element": "Element",
   "Whole board": "Ganzes Board",
   "Deleted frame": "Gelöschter Rahmen",
-  "Delete this result for everyone? This can't be undone.": "Dieses Ergebnis für alle löschen? Das lässt sich nicht rückgängig machen.",
+  "Delete this result for everyone?": "Dieses Ergebnis für alle löschen?",
   "No votes on existing elements.": "Keine Stimmen für vorhandene Elemente.",
   "Show on board": "Auf dem Board zeigen",
   "Hide on board": "Auf dem Board ausblenden",

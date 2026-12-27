@@ -105,7 +105,7 @@ export class Workspace {
   /** The saves under way, one after the other, so leaving a board waits for all of them. Never rejects. */
   private saving: Promise<unknown> = Promise.resolve();
   /** Asked when the open board, called `name`, cannot be saved and is about to be left: whether to lose its changes. */
-  private mayLoseChanges: (name: string) => boolean = () => false;
+  private mayLoseChanges: (name: string) => boolean | Promise<boolean> = () => false;
   private saveTimer?: ReturnType<typeof setTimeout>;
   private readonly changes = new Listeners();
   private readonly leaving = new Listeners();
@@ -230,7 +230,7 @@ export class Workspace {
    * `ask` decides, e.g. by asking the person, whether to leave a board whose latest changes could not be saved and so
    * lose them. Without it nobody leaves such a board.
    */
-  confirmLeaving(ask: (name: string) => boolean): void {
+  confirmLeaving(ask: (name: string) => boolean | Promise<boolean>): void {
     this.mayLoseChanges = ask;
   }
 
@@ -650,13 +650,14 @@ export class Workspace {
   /**
    * Saves the open board before it is left, again for every change that arrived while it was being saved. When that
    * fails, `mayLoseChanges` decides, unless the loss was accepted before: staying throws `SaveError`. The changes stay
-   * unsaved either way, so they are only lost once the board is in fact left. Says whether the loss is accepted.
+   * unsaved either way, so they are only lost once the board is in fact left. An answer is about the board it was asked
+   * for: when another one opened meanwhile, that one is saved in turn. Says whether the loss is accepted.
    */
   private async leave(lossAccepted = false): Promise<boolean> {
     const session = this.session;
     while (await this.flush()) if (!session.unsaved || !this.records.has(session.record.id)) return lossAccepted;
-    if (!lossAccepted && !this.mayLoseChanges(session.board.name)) throw new SaveError();
-    return true;
+    if (!lossAccepted && !(await this.mayLoseChanges(session.board.name))) throw new SaveError();
+    return session === this.session || this.leave();
   }
 
   /**

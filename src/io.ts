@@ -154,7 +154,13 @@ function isBoardsFile(data: unknown): data is BoardsFile {
  * its own, so one that cannot be imported does not stop the others; see `readBoard` and `readConceptboard`.
  */
 export async function boardsIn(file: File): Promise<(() => Promise<ImportedBoard>)[]> {
-  const data: unknown = JSON.parse(await file.text());
+  const text = await file.text();
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new Error(t("{source} is not a Tafel board file", { source: file.name }));
+  }
   if (isBoardsFile(data)) return data.boards.map((board) => () => readBoard(board ?? {}, file.name));
   return [() => (isConceptboardExport(data) ? readConceptboard(data, file.name) : readBoard(data, file.name))];
 }

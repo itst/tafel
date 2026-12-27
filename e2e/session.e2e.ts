@@ -603,8 +603,9 @@ people("the ranking opens from the strip, from a total and from the Boards menu,
   await ranking.locator("summary", { hasText: "Earlier votes (1)" }).click();
   await ranking.locator("#earlier-results summary").click();
   await expect(ranking.locator("#earlier-results .ranked li")).toHaveCount(1);
-  host.once("dialog", (question) => void question.accept());
   await ranking.locator('.result-actions [data-action="delete"]').first().click();
+  await host.locator('#question-dialog button[value="yes"]').click();
+  await expect(ranking).toBeVisible();
   await expect(ranking.locator("#earlier-results")).toHaveCount(0);
   await expect(ranking.locator(".ranked li")).toHaveCount(1);
   await expect(host.locator("#vote")).toBeHidden();

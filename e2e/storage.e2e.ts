@@ -86,9 +86,9 @@ test("the only board survives when deleting it fails", async ({ page }) => {
   await visit(page, addressOf(relay));
   const id = await boardEntries(page).getAttribute("data-board");
   await failNextWrite(page, "add");
-  page.once("dialog", (dialog) => void dialog.accept());
   await page.locator("#boards-button").click();
   await page.locator('[data-action="delete-board"]').click();
+  await page.locator('#question-dialog button[value="yes"]').click();
   await expect(page.locator("#toast")).toContainText("could not save");
   await reload(page);
   await expect(boardEntries(page)).toHaveAttribute("data-board", id!);
@@ -102,14 +102,13 @@ test("asks before leaving a board whose changes could not be saved, and keeps th
   await page.locator('[data-action="rename-board"]').click();
   await title.locator("input").fill("Keep this edit");
   await failNextWrite(page, "put");
-  const asked = page.waitForEvent("dialog");
   await page.evaluate(() => {
     document.querySelector<HTMLInputElement>("#board-title input")!.blur();
     document.querySelector<HTMLButtonElement>('#board-list [aria-checked="false"]')!.click();
   });
-  const question = await asked;
-  expect(question.message()).toContain("Keep this edit");
-  await question.dismiss();
+  const question = page.locator("#question-dialog");
+  await expect(question).toContainText("Keep this edit");
+  await question.locator('button[value="cancel"]').click();
   await expect(title).toHaveText("Keep this edit");
   await page.locator("#boards-button").click();
   await other.click();
@@ -128,9 +127,9 @@ test("the only board survives when its replacement cannot even be handed to the 
       throw new DOMException("The record could not be cloned", "DataCloneError");
     };
   });
-  page.once("dialog", (dialog) => void dialog.accept());
   await page.locator("#boards-button").click();
   await page.locator('[data-action="delete-board"]').click();
+  await page.locator('#question-dialog button[value="yes"]').click();
   await expect(page.locator("#toast")).toContainText("could not save");
   await reload(page);
   await expect(boardEntries(page)).toHaveAttribute("data-board", id!);
@@ -176,9 +175,9 @@ test("a board deleted in one tab closes in the other and stays deleted", async (
   const other = await context.newPage();
   await visit(other, addressOf(relay));
   await expect(boardEntries(other)).toHaveCount(2);
-  page.once("dialog", (dialog) => void dialog.accept());
   await page.locator("#boards-button").click();
   await page.locator('[data-action="delete-board"]').click();
+  await page.locator('#question-dialog button[value="yes"]').click();
   await expect(boardEntries(page)).toHaveCount(1);
   await expect(other.locator("#toast")).toContainText("was deleted in another tab");
   await expect(boardEntries(other)).toHaveCount(1);

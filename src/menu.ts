@@ -1,4 +1,8 @@
-/** A dropdown menu: `button` opens `menu`; a click on an item, Escape, Tab or a press outside its `.menu` closes it. */
+/**
+ * A dropdown menu: `button` opens `menu`; a click on an item, Escape, Tab or a press outside its `.menu` closes it.
+ * The button has the focus while an item does its work, so that a dialog the item opens gives the focus back to it. It
+ * also keeps it after a choice by keyboard; after one with the mouse the keys belong to the board again.
+ */
 export function setupMenu(button: HTMLButtonElement, menu: HTMLElement): void {
   let open = false;
   const setOpen = (next: boolean): void => {
@@ -8,7 +12,18 @@ export function setupMenu(button: HTMLButtonElement, menu: HTMLElement): void {
     if (next) menu.querySelector("button")?.focus();
   };
   button.addEventListener("click", () => setOpen(!open));
-  menu.addEventListener("click", () => setOpen(false));
+  menu.addEventListener(
+    "click",
+    (e) => {
+      const item = (e.target as Element).closest("button");
+      if (item && item.getAttribute("aria-disabled") !== "true") button.focus({ preventScroll: true });
+    },
+    true,
+  );
+  menu.addEventListener("click", (e) => {
+    setOpen(false);
+    if (e.detail > 0 && document.activeElement === button) button.blur();
+  });
   menu.addEventListener("keydown", (e) => {
     const items = [...menu.querySelectorAll("button")].filter((item) => item.offsetParent !== null);
     const at = items.indexOf(document.activeElement as HTMLButtonElement);

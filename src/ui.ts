@@ -41,6 +41,7 @@ import { nextStep, parseAngle } from "./rotation";
 import { familyOf, onRelayFonts, relayFonts } from "./relayFonts";
 import { userGuideUrl } from "./userGuide";
 import { setupDuplicateDialog } from "./duplicateDialog";
+import { ask, tell } from "./ask";
 
 const MORE_COLORS_HOVER_MS = 500;
 const MORE_COLORS_LEAVE_MS = 250;
@@ -69,7 +70,12 @@ export function setupUi(workspace: Workspace, controller: Controller, renderer: 
     );
   });
   workspace.confirmLeaving((name) =>
-    confirm(t("The latest changes to “{name}” could not be saved in this browser. Leave this board anyway and lose them?", { name })),
+    ask({
+      title: t("Leave this board and lose the latest changes?"),
+      text: t("The latest changes to “{name}” could not be saved in this browser.", { name }),
+      action: t("Leave and lose them"),
+      stay: t("Stay on this board"),
+    }),
   );
   measureCoveredEdges(controller, renderer);
   const boards = setupBoardsMenu(boardsSource(workspace));
@@ -168,7 +174,9 @@ function setupActions(workspace: Workspace, controller: Controller, renderer: Re
       () => boards.startRename(),
     ),
     "delete-board": async () => {
-      if (confirm(t("Delete the board “{name}”? This can't be undone.", { name: store.name }))) await completed(workspace.remove(workspace.current.id));
+      const { id } = workspace.current;
+      const sure = await ask({ title: t("Delete the board “{name}”?", { name: store.name }), text: t("This can't be undone."), action: t("Delete board") });
+      if (sure) await completed(workspace.remove(id));
     },
     undo: () => store.undo(),
     edit: () => controller.editSelection(),
@@ -829,13 +837,14 @@ function setupBoardControls(workspace: Workspace, controller: Controller, showTo
     if (await completed(workspace.create(board.name, board.items))) controller.viewport.fitToContent();
   });
 
+  const tellFailed = (error: Error): Promise<void> => tell(t("This file could not be imported"), error.message);
   importInput.addEventListener("change", async () => {
     const files = [...(importInput.files ?? [])];
     importInput.value = "";
     for (const file of files) {
       let skipped = 0;
-      for (const read of (await boardsIn(file).catch((error: Error) => alert(error.message))) ?? []) {
-        const board = await read().catch((error: Error) => alert(error.message));
+      for (const read of (await boardsIn(file).catch(tellFailed)) ?? []) {
+        const board = await read().catch(tellFailed);
         if (!board) continue;
         if (!(await completed(workspace.create(board.name, board.items)))) return;
         skipped += board.skipped;

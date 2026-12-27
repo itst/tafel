@@ -185,7 +185,9 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller, s
 
   const showWhatApplies = (): void => {
     const open = sidePanel.small ? sidePanel.open : readOpen();
-    if (open !== isOpen()) show(open);
+    if (open === isOpen()) return;
+    show(open);
+    if (open && sidePanel.small) panel.focus({ preventScroll: true });
   };
 
   const order = setupFrameOrder(list, {

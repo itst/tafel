@@ -70,7 +70,7 @@ Tafel keeps your boards in your browser, and the browser did not let it read the
 
 The browser refused to store the board, usually because its storage is full. Your changes are still on the screen: export the board to keep a copy, then make room, for example by deleting boards you no longer need. Tafel tries again with your next change.
 
-While a board cannot be saved, Tafel asks before you leave it for another board. Choose **Cancel** to stay and export it first; if you leave, the changes that were not saved are lost. A new board that cannot be stored is not created.
+While a board cannot be saved, Tafel asks before you leave it for another board. Choose **Stay on this board** and export it first; if you leave, the changes that were not saved are lost. A new board that cannot be stored is not created.
 
 If this happens while you share a board, the link works, but the dialog warns that the browser could not save that the board is shared. Keep the tab open and make room: after a reload before the next save, this browser would show an unshared copy.
 

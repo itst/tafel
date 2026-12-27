@@ -1,3 +1,4 @@
+import { $ } from "./dom";
 import { closesOnEscape } from "./escape";
 import { Listeners } from "./listeners";
 import type { Controller } from "./controller";
@@ -59,13 +60,18 @@ export function setupSidePanel(store: Store, controller: Controller): SidePanel 
   const query = matchMedia(SMALL_WINDOW);
   const panel = new SidePanel(query.matches);
   query.addEventListener("change", () => panel.resize(query.matches));
-  const buttons = document.querySelectorAll<HTMLButtonElement>(".panel-rail button");
-  for (const button of buttons) button.addEventListener("click", () => panel.toggle());
-  for (const button of document.querySelectorAll<HTMLButtonElement>("[data-close-panel]")) button.addEventListener("click", () => panel.close());
-  const layer = closesOnEscape(() => panel.close());
+  const button = $<HTMLButtonElement>('.panel-rail [data-panel="frames"]');
+  /** Closes the panel and gives the focus back to its button. */
+  const leave = (): void => {
+    panel.close();
+    button.focus();
+  };
+  button.addEventListener("click", () => panel.toggle());
+  $<HTMLButtonElement>("#frames-panel [data-close-panel]").addEventListener("click", leave);
+  const layer = closesOnEscape(leave);
   panel.onChange(() => {
     layer.set(panel.open);
-    for (const button of buttons) button.setAttribute("aria-expanded", String(panel.open));
+    button.setAttribute("aria-expanded", String(panel.open));
     if (!panel.open) return;
     controller.finishEditing();
     store.select([]);

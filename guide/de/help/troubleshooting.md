@@ -70,7 +70,7 @@ Tafel speichert deine Boards in deinem Browser, und der Browser hat Tafel nicht 
 
 Der Browser hat das Board nicht gespeichert, meist weil sein Speicher voll ist. Deine Änderungen sind noch auf dem Bildschirm: Exportiere das Board, um eine Kopie zu behalten, und schaffe dann Platz, zum Beispiel indem du Boards löschst, die du nicht mehr brauchst. Mit deiner nächsten Änderung versucht Tafel es erneut.
 
-Solange ein Board nicht gespeichert werden kann, fragt Tafel nach, bevor du es für ein anderes Board verlässt. Wähle **Abbrechen**, um zu bleiben und es erst zu exportieren; wenn du es verlässt, gehen die nicht gespeicherten Änderungen verloren. Ein neues Board, das nicht gespeichert werden kann, wird nicht angelegt.
+Solange ein Board nicht gespeichert werden kann, fragt Tafel nach, bevor du es für ein anderes Board verlässt. Wähle **Auf dem Board bleiben** und exportiere es zuerst; wenn du es verlässt, gehen die nicht gespeicherten Änderungen verloren. Ein neues Board, das nicht gespeichert werden kann, wird nicht angelegt.
 
 Passiert das, während du ein Board teilst, funktioniert der Link, aber der Dialog warnt, dass der Browser nicht speichern konnte, dass das Board geteilt ist. Lass den Tab offen und schaffe Platz: Nach einem Neuladen vor dem nächsten Speichern würde dieser Browser eine ungeteilte Kopie zeigen.
 

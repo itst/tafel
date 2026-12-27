@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Awareness, applyAwarenessUpdate, encodeAwarenessUpdate } from "y-protocols/awareness";
 import * as Y from "yjs";
 import { BoardDoc } from "./boardDoc";
+import { VoterIds } from "./voterIds";
 import { keepLastChanges, lastChanges } from "./lastChanges";
 import { newDraftRef, sealDraft } from "../shared/drafts";
 import { deleteBoard, loadBoard, saveBoard, saveMerged, type BoardRecord } from "./db";
@@ -1047,13 +1048,27 @@ describe("interrupted sharing and recovery", () => {
     expect(workspace.unconfirmedPassword).toBeUndefined();
   });
 
-  it.fails("[card: Sharing again during a vote gives everyone new votes] does not give a new voting allowance to the same person after resharing", async () => {
+  it("does not give a new voting allowance to the same person after resharing", async () => {
     const workspace = await load();
     await workspace.share("correct horse battery", "");
-    const round = workspace.facilitation.voting.start({ votesPerPerson: 1, allowStacking: false }, Date.now());
+    const { voting } = workspace.facilitation;
+    const round = voting.start({ votesPerPerson: 1, allowStacking: false }, Date.now());
     const item = workspace.store.items[0].id;
-    expect(workspace.facilitation.voting.cast(workspace.voterId(round.id), item)).toBe(true);
+    expect(voting.cast(workspace.voterId(round.id), item)).toBe(true);
     await workspace.reshare("another long password", "");
-    expect(workspace.facilitation.voting.cast(workspace.voterId(round.id), item)).toBe(false);
+    const { voting: copied } = workspace.facilitation;
+    expect(copied.cast(workspace.voterId(round.id), item)).toBe(false);
+    expect(copied.retract(workspace.voterId(round.id), item)).toBe(true);
+  });
+
+  it("does not give a participant who joins the board shared again a new voting allowance", async () => {
+    const moderator = await load();
+    await moderator.share("correct horse battery", "");
+    const round = moderator.facilitation.voting.start({ votesPerPerson: 1, allowStacking: false }, Date.now());
+    const item = moderator.store.items[0].id;
+    const participantVote = (): boolean => moderator.facilitation.voting.cast(new VoterIds().of(moderator.current.id, round.id), item);
+    expect(participantVote()).toBe(true);
+    await moderator.reshare("another long password", "");
+    expect(participantVote()).toBe(false);
   });
 });

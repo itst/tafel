@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { read, removeAll, write } from "./storage";
+import { keysWith, read, removeAll, write } from "./storage";
 
 function memoryStorage(): Storage {
   const values = new Map<string, string>();
@@ -34,6 +34,12 @@ describe("storage", () => {
     expect(read("a")).toBeUndefined();
   });
 
+  it("lists the keys with the prefix", () => {
+    vi.stubGlobal("localStorage", memoryStorage());
+    for (const key of ["x:1", "y:1", "x:2"]) write(key, "v");
+    expect(keysWith("x:").sort()).toEqual(["x:1", "x:2"]);
+  });
+
   it("removes only the keys with the prefix", () => {
     vi.stubGlobal("localStorage", memoryStorage());
     for (const key of ["x:1", "x:2", "y:1"]) write(key, "v");
@@ -50,5 +56,6 @@ describe("storage", () => {
     expect(read("a")).toBeUndefined();
     expect(() => write("a", "1")).not.toThrow();
     expect(() => removeAll("a")).not.toThrow();
+    expect(keysWith("a")).toEqual([]);
   });
 });

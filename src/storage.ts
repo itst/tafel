@@ -25,15 +25,17 @@ export function write(key: string, value: string | undefined, kind: StorageKind 
   }
 }
 
-/** Removes every key that starts with `prefix`. */
-export function removeAll(prefix: string, kind: StorageKind = "local"): void {
+/** Every key that starts with `prefix`; none when storage is unavailable. */
+export function keysWith(prefix: string, kind: StorageKind = "local"): string[] {
   try {
     const storage = storageOf(kind);
-    for (let i = storage.length - 1; i >= 0; i--) {
-      const key = storage.key(i);
-      if (key?.startsWith(prefix)) storage.removeItem(key);
-    }
+    return Array.from({ length: storage.length }, (_, i) => storage.key(i)).filter((key) => key !== null && key.startsWith(prefix)) as string[];
   } catch {
-    return;
+    return [];
   }
+}
+
+/** Removes every key that starts with `prefix`. */
+export function removeAll(prefix: string, kind: StorageKind = "local"): void {
+  for (const key of keysWith(prefix, kind)) write(key, undefined, kind);
 }

@@ -10,6 +10,20 @@ journalctl -u tafel
 
 Es protokolliert neue Boards (mit dem Namen des Tokens, das sie angelegt hat), Löschungen, Entfernungen und Wiederherstellungen, Probleme mit seinen Einstellungen und knappen Speicherplatz. Außerdem warnt es einmal, wenn Anfragen über einen Proxy kommen, während `TRUST_PROXY` auf `0` steht.
 
+## Wie schnell die Seite lädt
+
+Ganz Tafel ist eine einzige Seite von etwa 740 KB. Browser holen sie bei jedem Besuch und jedem Neuladen neu, damit alle eine neue Version sofort bekommen. Das macht sich vor allem bemerkbar, wenn eine ganze Gruppe gleichzeitig ein Board öffnet, auf Handys oder in einem gemeinsamen WLAN.
+
+Das Relay sendet die Seite unkomprimiert und überlässt das Komprimieren dem Proxy; damit sind es weniger als 300 KB. Die Beispiele für [Caddy](./install#_6-https-davorschalten) und [nginx](./nginx) schalten es ein. Hast du deinen Server nach einer älteren Fassung dieser Anleitung eingerichtet, ergänze `encode` bei Caddy oder die beiden `gzip`-Zeilen bei nginx, und lade den Proxy neu.
+
+So prüfst du deinen Server:
+
+```sh
+curl -so /dev/null -H "Accept-Encoding: gzip" -w "%{size_download}\n" https://tafel.example.com/
+```
+
+Der Befehl zeigt, wie viele Bytes gesendet wurden: weniger als 300.000 mit Komprimierung, etwa 740.000 ohne. Manche Hosting-Anbieter komprimieren Seiten von sich aus; dann ist nichts zu tun.
+
 ## Boards auflisten, entfernen und wiederherstellen
 
 Setze `ADMIN_TOKEN`, um Boards aufzulisten, zu entfernen und wiederherzustellen, ohne Dateien anzufassen. Es muss mindestens 20 Zeichen lang sein; `openssl rand -hex 24` erzeugt eines. Ohne dieses Token gibt es die folgenden Adressen nicht.

@@ -10,6 +10,20 @@ journalctl -u tafel
 
 It logs new boards (with the name of the token that created them), deletions, removals and restores, problems with its settings, and when the disk gets too full. It also warns once if requests arrive through a proxy while `TRUST_PROXY` is `0`.
 
+## How fast the page opens
+
+All of Tafel is one page of about 740 KB. Browsers fetch it again on every visit and every reload, so everyone gets a new release at once. That matters most when a whole group opens a board at the same time, on phones or a shared Wi-Fi.
+
+The relay sends the page uncompressed and leaves compression to the proxy, which brings it down to less than 300 KB. The examples for [Caddy](./install#_6-put-https-in-front) and [nginx](./nginx) turn it on. If you set up your server from an older version of this guide, add `encode` for Caddy, or the two `gzip` lines for nginx, and reload the proxy.
+
+To check your server:
+
+```sh
+curl -so /dev/null -H "Accept-Encoding: gzip" -w "%{size_download}\n" https://tafel.example.com/
+```
+
+It prints the number of bytes sent: less than 300,000 with compression, about 740,000 without. Some hosting providers compress pages by themselves; then there is nothing to do.
+
 ## List, remove and restore boards
 
 Set `ADMIN_TOKEN` to list, remove and restore boards without touching files. It must be at least 20 characters; `openssl rand -hex 24` makes one. Without it, these addresses do not exist.

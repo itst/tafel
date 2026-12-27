@@ -78,9 +78,12 @@ Die Antwort ist eine Zeile wie `{"createTokenRequired":true,"boardRetentionDays"
 
 ```
 tafel.example.com {
+    encode
     reverse_proxy 127.0.0.1:8787
 }
 ```
+
+`encode` komprimiert die Seite, damit sie schneller lädt; siehe [Wie schnell die Seite lädt](./maintenance#wie-schnell-die-seite-ladt).
 
 Lade Caddy neu:
 

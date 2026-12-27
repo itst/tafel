@@ -78,9 +78,12 @@ The answer is a line like `{"createTokenRequired":true,"boardRetentionDays":7,"b
 
 ```
 tafel.example.com {
+    encode
     reverse_proxy 127.0.0.1:8787
 }
 ```
+
+`encode` compresses the page, so it opens faster; see [How fast the page opens](./maintenance#how-fast-the-page-opens).
 
 Reload Caddy:
 

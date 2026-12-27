@@ -1,7 +1,7 @@
 /** @vitest-environment happy-dom */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { BoardDoc } from "./boardDoc";
-import { itemsFromHtml } from "./clipboard";
+import { clipboardContent, itemsFromHtml } from "./clipboard";
 import { Controller } from "./controller";
 import { currentFrame } from "./frameIndex";
 import * as images from "./images";
@@ -499,6 +499,95 @@ describe("hidden frames", () => {
     body.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, clientX: 1200, clientY: 1200 }));
     expect(store.items).toHaveLength(3);
     expect(notices).toEqual(["That area is hidden for now"]);
+  });
+
+  describe("refuse whatever a participant adds inside them", () => {
+    /** A board whose frame at 300,0 to 1300,1000 is covered, with the pointer over it, and a note across its left edge. */
+    const covered = (guided = true, beside: Item = { ...note("beside", 280), w: 110, h: 110 }) => {
+      const frame = createBoxItem("frame", { x: 300, y: 0, w: 1000, h: 1000 }, "Step 2");
+      const board = BoardDoc.fromItems("Board", [frame, beside]);
+      const store = new Store("id", board, { x: 0, y: 0, zoom: 1 });
+      const renderer = new Renderer(document.body);
+      const controller = new Controller(store, renderer);
+      store.setSession(new Set([frame.id]), guided);
+      const notices: string[] = [];
+      controller.onNotice((message) => notices.push(message));
+      const pointer = (type: string, target: EventTarget, clientX: number, clientY: number): void => {
+        target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, pointerType: "mouse", button: 0, clientX, clientY }));
+        vi.advanceTimersByTime(20);
+      };
+      const paste = (type: string, value: string): void => {
+        const clipboardData = { files: [], getData: (kind: string) => (kind === type ? value : "") };
+        document.dispatchEvent(Object.defineProperty(new Event("paste", { bubbles: true, cancelable: true }), "clipboardData", { value: clipboardData }));
+      };
+      pointer("pointermove", renderer.svg, 700, 500);
+      return { store, renderer, controller, notices, beside, pointer, paste };
+    };
+    const expectRefused = ({ store, notices }: ReturnType<typeof covered>): void => {
+      expect(store.items).toHaveLength(2);
+      expect(notices).toEqual(["That area is hidden for now"]);
+      expect(store.canUndo).toBe(false);
+    };
+
+    it("pasted text", () => {
+      const board = covered();
+      board.paste("text/plain", "my idea");
+      expectRefused(board);
+    });
+
+    it("pasted items", () => {
+      const board = covered();
+      board.paste("text/html", clipboardContent([note("copied", 0)]).html);
+      expectRefused(board);
+    });
+
+    it("images", async () => {
+      const board = covered();
+      vi.spyOn(images, "importImage").mockResolvedValue({ path: ICON.path, evenOddPath: "", vx: 0, vy: 0, vw: 20, vh: 10, color: "#000000" });
+      try {
+        await board.controller.insertImages([new File(["a"], "a.svg", { type: "image/svg+xml" })], { x: 700, y: 500 });
+      } finally {
+        vi.restoreAllMocks();
+      }
+      expectRefused(board);
+    });
+
+    it("duplicates", () => {
+      const board = covered();
+      board.store.select([board.beside.id]);
+      board.controller.duplicateSelection();
+      expectRefused(board);
+      expect([...board.store.selection]).toEqual([board.beside.id]);
+    });
+
+    it("pen strokes", () => {
+      const board = covered();
+      board.controller.setTool("pen");
+      board.pointer("pointerdown", board.renderer.svg, 700, 500);
+      board.pointer("pointermove", window, 760, 540);
+      board.pointer("pointerup", window, 760, 540);
+      expectRefused(board);
+    });
+
+    it("the notes a note is split into", () => {
+      const board = covered(true, { ...note("one\ntwo\nthree", 250), w: 160 });
+      board.store.select([board.beside.id]);
+      board.controller.splitSelection();
+      expectRefused(board);
+      expect(board.store.find(board.beside.id)).toBe(board.beside);
+    });
+
+    it("but not what only overlaps them, nor anything a moderator adds", () => {
+      const participant = covered();
+      participant.pointer("pointermove", participant.renderer.svg, 300, 500);
+      participant.paste("text/plain", "at the edge");
+      expect(participant.store.items).toHaveLength(3);
+      expect(participant.notices).toEqual([]);
+      const moderator = covered(false);
+      moderator.paste("text/plain", "for step 2");
+      expect(moderator.store.items).toHaveLength(3);
+      expect(moderator.notices).toEqual([]);
+    });
   });
 });
 

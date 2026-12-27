@@ -326,6 +326,7 @@ export class Controller {
     if (!note) return;
     const split = splitNote(store.items, note);
     if (withinBoardLimits(split.items) !== split.items) return this.notify(t("This board is too full to split that note."));
+    if (this.refuseConcealed(split.items.filter((item) => split.notes.has(item.id)))) return;
     store.commit(split.items);
     store.select(split.notes);
   }
@@ -370,10 +371,20 @@ export class Controller {
     this.notices.emit(message);
   }
 
-  /** Adds items in front of (or, for frames, behind) the rest, unless the board would exceed its limits. */
+  /**
+   * Adds items in front of (or, for frames, behind) the rest: all of them, or none if one would vanish in a frame hidden
+   * from this person or the board would exceed its limits.
+   */
   private add(items: Item[], position: "front" | "back" = "front"): boolean {
-    if (items.length === 0) return false;
+    if (items.length === 0 || this.refuseConcealed(items)) return false;
     return this.commitWithinLimits(position === "back" ? [...items, ...this.store.items] : [...this.store.items, ...items]);
+  }
+
+  /** Whether one of the new `items` would vanish in a frame hidden from this person; says so then. */
+  private refuseConcealed(items: Item[]): boolean {
+    const refused = items.some((item) => isBoxItem(item) && this.store.wouldConceal(item));
+    if (refused) this.notify(t("That area is hidden for now"));
+    return refused;
   }
 
   /** Writes `next` as one undo step; beyond the board's limits it says so instead and returns false. */
@@ -635,7 +646,6 @@ export class Controller {
   }
 
   private addAndEdit(item: BoxItem): void {
-    if (this.store.wouldConceal(item)) return this.notify(t("That area is hidden for now"));
     if (!this.add([item], item.kind === "frame" ? "back" : "front")) return;
     this.setTool("select");
     this.store.select([item.id]);

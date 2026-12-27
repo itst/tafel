@@ -1,4 +1,4 @@
-import { $ } from "./dom";
+import { $, markActive } from "./dom";
 import type { Controller } from "./controller";
 import { isTypingTarget, ZOOM_STEP } from "./keys";
 import { closesOnEscape } from "./escape";
@@ -225,7 +225,7 @@ function setupActions(workspace: Workspace, controller: Controller, renderer: Re
     button.addEventListener("click", () => controller.setTool(button.dataset.tool as Tool));
   }
   controller.onToolChange((tool) => {
-    for (const button of toolButtons) button.classList.toggle("active", button.dataset.tool === tool);
+    for (const button of toolButtons) markActive(button, button.dataset.tool === tool);
   });
   setupShapeTool(controller);
   const shapeTool = $<HTMLElement>(".shape-tool");

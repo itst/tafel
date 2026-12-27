@@ -1,4 +1,4 @@
-import { $ } from "./dom";
+import { $, markActive } from "./dom";
 import { read, write } from "./storage";
 import type { Controller } from "./controller";
 import { isTypingTarget } from "./keys";
@@ -160,8 +160,7 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller, s
 
   const show = (open: boolean): void => {
     panel.hidden = !open;
-    toggle.classList.toggle("active", open);
-    toggle.setAttribute("aria-pressed", String(open));
+    markActive(toggle, open);
     shownKey = undefined;
     currentId = undefined;
     update();

@@ -27,3 +27,9 @@ export function option(value: string, text: string): HTMLOptionElement {
 
 /** The choices of a frame picker: the whole board (an empty value), then the board's frames as the Frames panel lists them. */
 export const frameOptions = (items: Item[]): HTMLOptionElement[] => [option("", t("Whole board")), ...frameOutline(items).map(({ id, title }) => option(id, title))];
+
+/** Marks a button that stays on, such as the active tool: by color, and as pressed for screen readers. */
+export function markActive(button: HTMLElement, active: boolean): void {
+  button.classList.toggle("active", active);
+  button.setAttribute("aria-pressed", String(active));
+}

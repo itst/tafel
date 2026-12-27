@@ -1,3 +1,4 @@
+import { markActive } from "./dom";
 import { isShapeKind, type ShapeKind } from "./model";
 import { svgElement } from "./render";
 import { cloudPath, gridStep, SHAPE_ROWS, SHAPE_TITLES, shapeGeometry } from "./shapes";
@@ -129,7 +130,7 @@ export function setupShapeTool(controller: Controller): void {
   });
   controller.onToolChange((tool) => {
     const active = isShapeKind(tool);
-    opener.classList.toggle("active", active);
+    markActive(opener, active);
     if (!active) return picker.setOpen(false);
     if (tool !== last) write(LAST_SHAPE_KEY, tool);
     last = tool;

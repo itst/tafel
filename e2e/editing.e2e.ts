@@ -274,3 +274,20 @@ test("a copied frame brings its notes along when pasted", async ({ page }) => {
   await expect(selected(page)).toHaveCount(1);
   expect(await copiedText(page)).toContain("- inside");
 });
+
+test("the toolbar tells screen readers which one tool is active", async ({ page }) => {
+  const toolbar = page.locator(".toolbar");
+  const pressed = toolbar.getByRole("button", { pressed: true });
+  await expect(page.locator(".toolbar > button[aria-pressed], .shape-tool > button[aria-pressed]")).toHaveCount(7);
+  for (const [key, name] of [["v", /^Select/], ["n", /^Sticky note/], ["t", /^Text/], ["r", "Shapes"], ["o", "Shapes"], ["f", /^Frame/], ["p", /^Pen/], ["c", /^Connector/], ["Escape", /^Select/]] as const) {
+    await page.keyboard.press(key);
+    await expect(pressed).toHaveCount(1);
+    await expect(pressed).toHaveAccessibleName(name);
+  }
+});
+
+test("a new page starts with Select marked as active for screen readers", async ({ page }) => {
+  const pressed = page.locator(".toolbar").getByRole("button", { pressed: true });
+  await expect(pressed).toHaveCount(1);
+  await expect(pressed).toHaveAccessibleName(/^Select/);
+});

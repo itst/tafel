@@ -1048,7 +1048,7 @@ people("a phone opens the Frames panel beside the tools, and scrolls it to its e
   await expect(frames).toBeVisible();
 });
 
-/** Every part of the strip that shows is whole, and all are in one row. */
+/** Every part of the strip that shows is whole, and all are in one row. Systems differ in their font, so test with a wide one. */
 async function oneRow(page: Page, moment: string): Promise<void> {
   const strip = page.locator("#session-strip");
   await expect(strip).toBeInViewport({ ratio: 1 });
@@ -1062,6 +1062,7 @@ for (const language of ["en", "de"]) {
     for (const page of [host, guest]) {
       await reloadIn(page, language);
       await expect(live(page)).toBeAttached();
+      await page.evaluate(() => (document.body.style.fontFamily = "Verdana, 'DejaVu Sans', sans-serif"));
     }
     const fits = async (moment: string): Promise<void> => {
       for (const [width, height] of [[834, 1194], [1194, 834], [1201, 800], [1440, 900]] as const) {

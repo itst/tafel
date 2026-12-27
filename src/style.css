@@ -2600,6 +2600,13 @@ kbd {
   }
 }
 
+/* The dots only repeat the number next to them, and the two activities of a moderator fill the row of a narrow tablet. */
+@media (max-width: 1000px) {
+  #session-strip:has(#timer-controls:not([hidden])):has(#voting-end:not([hidden])) #votes-dots {
+    display: none;
+  }
+}
+
 /* On a tablet the bar of a selection takes two rows: with the strip above it, the tools start below both. */
 @media (min-width: 641px) and (max-width: 1200px) and (max-height: 900px) and (pointer: coarse) {
   body:has(#session-strip > :not([hidden])) .toolbar {

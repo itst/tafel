@@ -129,7 +129,7 @@ describe("BoardDoc image assets", () => {
     expect(assetCount(reloaded)).toBe(1);
   });
 
-  it.fails("restores pixels when undo follows a remote deletion of the last asset reference", () => {
+  it.fails("[card: Undo can bring an image back without its picture] restores pixels when undo follows a remote deletion of the last asset reference", () => {
     const [a, b] = [image(), image()];
     const board = BoardDoc.fromItems("Board", [a, b]);
     board.apply(board.items.filter((item) => item.id === b.id));

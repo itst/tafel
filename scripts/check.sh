@@ -9,6 +9,7 @@ Runs the linter, the typecheck, all tests and the browser tests in Chromium (nee
 `npx playwright install chromium` once). When they pass, remembers the git tree of the
 working directory (tracked and untracked files, .gitignore respected), so the
 same files are never checked twice: committing or merging them keeps the tree.
+Ends with the known bugs whose tests are parked (docs/testing.md).
 
   --if-needed   skip the checks when this exact tree already passed
 EOF
@@ -32,9 +33,16 @@ working_tree() {
   rm -f "$index"
 }
 
+list_known_bugs() {
+  local found
+  found="$(grep -rhoE --include='*.ts' '\.fails?\("\[card: [^]]+\]' src test e2e | sed -E 's/.*\[card: (.*)\]/    - \1/' | sort -u || true)"
+  if [ -n "$found" ]; then printf '  Known bugs, not fixed yet (cards in the backlog):\n%s\n' "$found"; fi
+}
+
 TREE="$(working_tree)"
 if [ "${1:-}" = "--if-needed" ] && [ -f "$STAMP" ] && [ "$(cat "$STAMP")" = "$TREE" ]; then
   echo "  lint, types, tests and browser tests already passed for these exact files, skipping"
+  list_known_bugs
   exit 0
 fi
 
@@ -44,3 +52,4 @@ npm run typecheck --silent
 npm test --silent
 E2E_BROWSER=chromium npm run test:e2e --silent
 echo "$TREE" > "$STAMP"
+list_known_bugs

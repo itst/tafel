@@ -213,7 +213,7 @@ describe("Store drags", () => {
     expect(store.items).toHaveLength(3);
   });
 
-  it.fails("keeps unrelated undo history when a remote move supersedes a canceled drag", () => {
+  it.fails("[card: Canceling a drag undoes an earlier step] keeps unrelated undo history when a remote move supersedes a canceled drag", () => {
     const { mine, store, board, peer } = setup();
     store.commit([...store.items, note("earlier")]);
     store.dragTo(at(mine.id, 10));

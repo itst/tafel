@@ -1047,7 +1047,7 @@ describe("interrupted sharing and recovery", () => {
     expect(workspace.unconfirmedPassword).toBeUndefined();
   });
 
-  it.fails("does not give a new voting allowance to the same person after resharing", async () => {
+  it.fails("[card: Sharing again during a vote gives everyone new votes] does not give a new voting allowance to the same person after resharing", async () => {
     const workspace = await load();
     await workspace.share("correct horse battery", "");
     const round = workspace.facilitation.voting.start({ votesPerPerson: 1, allowStacking: false }, Date.now());

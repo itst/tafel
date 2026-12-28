@@ -1,20 +1,18 @@
 import { $, setHidden, setText } from "./dom";
 import type { Controller } from "./controller";
-import { READABLE_ZOOM } from "./fit";
-import { firstFrame, frameTitle } from "./frameIndex";
-import type { FrameItem } from "./model";
-import { startFrame } from "./session";
+import { setupBoardLinks } from "./boardLinks";
+import { frameTitle } from "./frameIndex";
+import { arrivalFrame } from "./session";
 import type { Renderer } from "./render";
-import { parseDraftLink } from "../shared/drafts";
-import { BOARD_ID } from "../shared/protocol";
+import { blockIfInsecure, concealPasswords, field, LIMITED_ERROR, OFFLINE_ERROR, READ_FAILED, SAVE_FAILED, setupShowPassword } from "./passwordForm";
 import { offerRelayFonts } from "./relayFonts";
-import { serverConfig, servedByServer, syncAvailable, type SyncStatus } from "./sync";
+import { serverConfig, servedByServer, type SyncStatus } from "./sync";
 import { MIN_PASSWORD_LENGTH } from "./crypto";
 import { showMovedBar } from "./movedBar";
 import { setupOwnCursor, setupPeerChips } from "./presence";
 import { setupServerNotices, showServerDetails } from "./serverNotices";
 import { sharedAgainOnly } from "./syncStatus";
-import { completed, ReadError, SaveError, SyncError, WeakPasswordError, type Workspace } from "./workspace";
+import { ReadError, SaveError, SyncError, WeakPasswordError, type Workspace } from "./workspace";
 import { language, t } from "./i18n";
 import { generatePhrase, wordList } from "./passphrase";
 
@@ -28,46 +26,19 @@ const STATUS_LABELS: Record<SyncStatus, string> = {
   full: t("Server is full, retrying…"),
 };
 
-const LIMITED_ERROR = t("Too many wrong passwords from your network. Try again in 10 minutes.");
-
-const JOIN_ERRORS: Partial<Record<SyncStatus, string>> = {
-  denied: t("Wrong password."),
-  missing: t("This board does not exist on the server."),
-  limited: LIMITED_ERROR,
-};
-
 const SHARE_ERRORS: Partial<Record<SyncStatus, string>> = {
   denied: t("The server rejected the access token."),
   full: t("The server cannot take a new board right now. Try again later, or export the board to share it as a file."),
   limited: LIMITED_ERROR,
 };
 
-/** Shown in the share and join dialogs, which cover the toast that says the same. */
-const READ_FAILED = t("Tafel could not read the board: this browser did not let it. Try again in a moment.");
-const SAVE_FAILED = t("Tafel could not save this board in this browser, maybe because storage is full. Export it to keep a copy.");
-const OFFLINE_ERROR = t("Could not reach the server.");
 const WEAK_PASSWORD_ERROR = t("The password needs at least {count} characters.", { count: MIN_PASSWORD_LENGTH });
-const INSECURE_ERROR = t("Sharing needs an HTTPS address. Open Tafel via https:// instead of http://.");
-
-const INSECURE_DRAFT = t("Boards from an assistant need an HTTPS address. Open the link with https:// instead of http://.");
-const INCOMPLETE_DRAFT = t("This link is incomplete. Copy the whole link from your assistant.");
-const DRAFT_MESSAGES = {
-  kept: t("The draft has changed. Your own version is still in the Boards menu."),
-  missing: t("This draft has expired or been removed. Ask your assistant for a new one."),
-  unreachable: t("The draft could not be loaded. Check your connection and open the link again."),
-};
-
 const SHARE_AGAIN_HINT =
   t("The board gets a new link and this new password. Everyone needs both. The old link stops working, and the board is deleted from the server under its old link.");
 
 const DEAD_LINK_HINT = t("The board gets a new link and this new password. Everyone needs both.");
 
-const boardFromHash = (): string | null => {
-  const id = new URLSearchParams(location.hash.slice(1)).get("board");
-  return id && BOARD_ID.test(id) ? id : null;
-};
-
-/** Share and join dialogs, connection status, peer list, cursor broadcasting and `#board=` links. */
+/** Sharing: the share dialog, the connection status, and what is set up from its own module. Only on pages a relay serves. */
 export function setupCollaboration(workspace: Workspace, controller: Controller, renderer: Renderer): void {
   const shareButton = $<HTMLButtonElement>("#share-button");
   const shareLabel = $<HTMLElement>("#share-label");
@@ -75,29 +46,14 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
   const shareDialog = $<HTMLDialogElement>("#share-dialog");
   const setupForm = $<HTMLFormElement>('#share-dialog [data-step="setup"]');
   const linkForm = $<HTMLFormElement>('#share-dialog [data-step="link"]');
-  const joinDialog = $<HTMLDialogElement>("#join-dialog");
-  const joinForm = $<HTMLFormElement>("#join-dialog form");
-  const joinError = $<HTMLElement>("#join-dialog .error");
   const shareError = $<HTMLElement>('#share-dialog [data-step="setup"] .error');
   const tokenLabel = $<HTMLElement>('#share-dialog [data-step="setup"] [name="token"]').closest("label")!;
-  const field = (form: HTMLFormElement, name: string): HTMLInputElement =>
-    form.elements.namedItem(name) as HTMLInputElement;
-
   if (!servedByServer()) {
     shareButton.hidden = true;
     return;
   }
 
-  const passwordFields = (form: HTMLFormElement): HTMLInputElement[] =>
-    [...form.querySelectorAll<HTMLInputElement>('[name="password"]')];
-  const concealPasswords = (form: HTMLFormElement): void => {
-    for (const input of passwordFields(form)) input.type = "password";
-  };
-  for (const toggle of document.querySelectorAll<HTMLInputElement>("[data-show-password]")) {
-    toggle.addEventListener("change", () => {
-      for (const input of passwordFields(toggle.form!)) input.type = toggle.checked ? "text" : "password";
-    });
-  }
+  setupShowPassword(setupForm);
 
   const notices = setupServerNotices(workspace, { open: () => shareButton.click(), openAgain: () => openShareAgain() });
   serverConfig().then(
@@ -111,18 +67,7 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
     (error: unknown) => console.warn("Tafel could not read the server config; showing the token field.", error),
   );
 
-  const blockIfInsecure = (form: HTMLFormElement, error: HTMLElement): void => {
-    const blocked = !syncAvailable();
-    form.querySelector<HTMLButtonElement>("button.primary")!.disabled = blocked;
-    if (!blocked) return;
-    error.textContent = INSECURE_ERROR;
-    error.hidden = false;
-  };
-
   const arrivalHint = $<HTMLElement>("#share-arrival");
-  /** The frame people see first when they join: the one a moderator chose in the Frames panel, else the board's first. */
-  const arrivalFrame = (): FrameItem | undefined =>
-    startFrame(workspace.store.items, workspace.facilitation.settings.settings.start) ?? firstFrame(workspace.store.items);
   const shareUnsaved = $<HTMLElement>("#share-unsaved");
   const deletionUnconfirmed = $<HTMLElement>("#share-deletion-unconfirmed");
   const sharedPasswordParts = [...linkForm.querySelectorAll<HTMLElement>("[data-shared-password]")];
@@ -142,7 +87,7 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
     field(linkForm, "shared-password").value = password;
     for (const part of sharedPasswordParts) part.hidden = !password;
     for (const part of passwordSetParts) part.hidden = !!password;
-    const frame = arrivalFrame();
+    const frame = arrivalFrame(workspace.store.items, workspace.facilitation.settings.settings.start);
     setText(arrivalHint, frame ? t("People who join arrive at the frame “{frame}”. To choose another, moderate, go to it in the Frames panel and press the arrow next to it.", { frame: frameTitle(frame) }) : "");
     setHidden(arrivalHint, !frame);
   };
@@ -270,80 +215,7 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
     copyPasswordButton.textContent = t("Copy password");
   });
 
-  const syncHash = (): void => {
-    const hash = workspace.current.keys ? `#board=${workspace.current.id}` : "";
-    if (location.hash !== hash) history.replaceState(null, "", hash || location.pathname + location.search);
-  };
-
-  let pendingJoin: string | null = null;
-  const openJoinDialog = (id: string): void => {
-    pendingJoin = id;
-    joinForm.reset();
-    concealPasswords(joinForm);
-    joinError.hidden = true;
-    field(joinForm, "name").value = workspace.displayName;
-    blockIfInsecure(joinForm, joinError);
-    joinDialog.returnValue = "";
-    joinDialog.showModal();
-  };
-
-  joinForm.addEventListener("submit", async (e) => {
-    if (e.submitter?.getAttribute("value") !== "join" || !pendingJoin) return;
-    e.preventDefault();
-    const submit = e.submitter as HTMLButtonElement;
-    submit.disabled = true;
-    joinError.hidden = true;
-    workspace.displayName = field(joinForm, "name").value.trim();
-    try {
-      await workspace.join(pendingJoin, field(joinForm, "password").value);
-      const start = arrivalFrame();
-      if (start) controller.viewport.goToFrame(start, READABLE_ZOOM);
-      else controller.viewport.fitToContent();
-      joinDialog.close("joined");
-    } catch (error) {
-      if (!(error instanceof SyncError || error instanceof SaveError)) throw error;
-      joinError.textContent = error instanceof ReadError ? READ_FAILED : error instanceof SaveError ? SAVE_FAILED : (JOIN_ERRORS[error.status] ?? OFFLINE_ERROR);
-      joinError.hidden = false;
-    } finally {
-      submit.disabled = false;
-    }
-  });
-  joinDialog.addEventListener("close", () => {
-    pendingJoin = null;
-    field(joinForm, "password").value = "";
-    if (joinDialog.returnValue !== "joined") syncHash();
-  });
-
-  /** Opens the board behind an assistant's link. */
-  const openDraftLink = async (link: string): Promise<void> => {
-    if (joinDialog.open) joinDialog.close();
-    const ref = parseDraftLink(link);
-    if (!ref) return controller.notify(INCOMPLETE_DRAFT);
-    if (!syncAvailable()) return controller.notify(INSECURE_DRAFT);
-    controller.finishEditing();
-    const result = await workspace.openDraft(ref);
-    if (result === "created" || result === "kept") controller.viewport.fitToContent();
-    if (result !== "created" && result !== "reopened") controller.notify(DRAFT_MESSAGES[result]);
-  };
-  let openingDraft: Promise<unknown> = Promise.resolve();
-
-  /** Opens what the address names. A draft's key leaves the address at once, so nobody reads it there while an earlier draft still loads. */
-  const handleHash = async (): Promise<void> => {
-    const { hash } = location;
-    if (hash.startsWith("#draft=")) {
-      syncHash();
-      openingDraft = openingDraft.then(() => completed(openDraftLink(hash))).catch((error: unknown) => {
-        console.error("Tafel could not open the draft", error);
-        controller.notify(DRAFT_MESSAGES.unreachable);
-      });
-      return;
-    }
-    const id = boardFromHash();
-    if (!id || id === workspace.current.id) return;
-    if (!workspace.has(id)) openJoinDialog(id);
-    else if (!(await completed(workspace.open(id)))) syncHash();
-  };
-  window.addEventListener("hashchange", () => void handleHash());
+  const links = setupBoardLinks(workspace, controller);
 
   const render = (): void => {
     const current = workspace.status;
@@ -360,14 +232,12 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
     shareButton.setAttribute("aria-label", label);
     shareButton.classList.toggle("shared", shared);
     notices.render();
-    if (!pendingJoin) syncHash();
+    links.sync();
   };
   workspace.onChange(render);
-
-
   setupPeerChips(workspace);
   setupOwnCursor(workspace, controller, renderer);
 
-  void handleHash();
+  void links.handle();
   render();
 }

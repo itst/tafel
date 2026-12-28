@@ -1,3 +1,4 @@
+import { firstFrame } from "./frameIndex";
 import type { WritingPhase } from "./writing";
 import type { FrameItem, Item, Tool } from "./model";
 
@@ -19,3 +20,6 @@ export function startFrame(items: Item[], start: string | undefined): FrameItem 
   const item = items.find((candidate) => candidate.id === start);
   return item?.kind === "frame" ? item : undefined;
 }
+
+/** The frame people see first when they join: the one a moderator chose in the Frames panel, else the board's first. */
+export const arrivalFrame = (items: Item[], start: string | undefined): FrameItem | undefined => startFrame(items, start) ?? firstFrame(items);

@@ -80,7 +80,10 @@ One row per module. Keep it current when a module is added, split or removed.
 | `src/locales/` | One dictionary per language (`de.ts`), English text → translation |
 | `src/messages.ts` | Finds the texts of `t`/`tn` calls for `locales.test.ts` |
 | `src/ui.ts` | DOM chrome: bars, menus, dialogs. `setupUi` only composes one `setup…` function per part of the chrome; decisions such as `lockGroupState` (`groups.ts`) stay pure |
-| `src/collabUi.ts` | DOM chrome for sharing: share and join dialogs, connection status, `#board=` links |
+| `src/collabUi.ts` | DOM chrome for sharing: the share dialog and the connection status; sets up the other parts of sharing |
+| `src/boardLinks.ts` | `setupBoardLinks`: `#board=` and `#draft=` links, and which board the address of the page names; sets up the join dialog |
+| `src/joinDialog.ts` | `setupJoinDialog`: the dialog that asks for the password of a board, joins it and goes to the frame people arrive at |
+| `src/passwordForm.ts` | What the share and join dialogs have in common: "Show password", the HTTPS check, the errors both can show |
 | `src/serverNotices.ts` | `setupServerNotices`: the bar with connection trouble, the operator's notice, the deletion warning and the draft notice. `showServerDetails`: what `/config` adds to Help and the dialogs |
 | `src/presence.ts` | DOM chrome for the people on a shared board: their chips in the top bar, and sending this person's cursor |
 | `src/framesPanel.ts` | DOM chrome: the Frames panel |
@@ -91,7 +94,7 @@ One row per module. Keep it current when a module is added, split or removed.
 | `src/passphrase.ts` | Suggested passwords: `generatePhrase` draws words uniformly from the list of the language (`src/wordlists/`) |
 | `src/voting.ts`, `votingDoc.ts` | Pure voting rules (ballots, totals, ranking, scope) and the Yjs storage for the open round, ballots and results (outside the undo manager) |
 | `src/moderation.ts` | Pure moderation and timer state from presence (moderators, timer end or remaining time, takeover, clock skew) |
-| `src/session.ts`, `sessionDoc.ts` | What moderators set for participants (start frame, hidden frames, layout lock, tools): pure reading (`isGuided`, `startFrame`) and the Yjs storage in the maps `session` and `hidden` (outside the undo manager, parsed on every read) |
+| `src/session.ts`, `sessionDoc.ts` | What moderators set for participants (start frame, hidden frames, layout lock, tools): pure reading (`isGuided`, `startFrame`, `arrivalFrame`) and the Yjs storage in the maps `session` and `hidden` (outside the undo manager, parsed on every read) |
 | `src/reveal.ts`, `toolset.ts`, `gather.ts`, `writing.ts` | Pure rules: which items a hidden frame conceals, which tools a guided person is offered, which "bring everyone here" call from presence to follow once, when a private writing phase holds a browser's changes |
 | `src/escape.ts` | `closesOnEscape`: Escape closes what a person opened last (panels of the selection bar, More, extra colors, a small window's side panel), one thing per press, before the board gets it |
 | `src/boardStops.ts` | Selecting by keyboard, pure: `boardStops` (what Tab goes through and in which order, without what is concealed), `nextStop`, `firstStop`, `describeStop` (what a screen reader hears) |

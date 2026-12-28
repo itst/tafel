@@ -154,6 +154,50 @@ test.describe("with a mouse", () => {
     await expect(titles(page)).toHaveText(ORDER);
     await expect(page.locator("#zoom-label")).toHaveText(zoom);
   });
+
+  test("the list scrolls to the frame in view, but not while the pointer is over it", async ({ page }) => {
+    const { width, height } = page.viewportSize()!;
+    const last = entry(page, "Parking lot");
+    const list = page.locator("#frames-list");
+    const scrolled = (): Promise<number> => list.evaluate((el) => el.scrollTop);
+    await list.evaluate((el) => (el.style.maxHeight = "100px"));
+    await last.click();
+    await expect(last).toHaveAttribute("aria-current", "location");
+    await list.evaluate((el) => {
+      (document.activeElement as HTMLElement).blur();
+      el.scrollTop = 0;
+    });
+    await expect(last).not.toBeInViewport();
+    await page.setViewportSize({ width: width - 10, height });
+    await page.waitForTimeout(300);
+    expect(await scrolled()).toBe(0);
+
+    await page.mouse.move(width / 2, height / 2);
+    await page.setViewportSize({ width, height });
+    await expect(last).toBeInViewport();
+    expect(await scrolled()).toBeGreaterThan(0);
+  });
+
+  test("Shift F closes the panel once however long it is held, and is a letter where someone types", async ({ page }) => {
+    const panel = page.locator("#frames-panel");
+    await page.keyboard.down("Shift");
+    await page.keyboard.down("F");
+    await expect(panel).toBeHidden();
+    await page.keyboard.down("F");
+    await page.waitForTimeout(200);
+    await expect(panel).toBeHidden();
+    await page.keyboard.up("F");
+    await page.keyboard.up("Shift");
+
+    await page.locator("#boards-button").click();
+    await page.locator('#boards-menu [data-action="rename-board"]').click();
+    const name = page.getByRole("textbox", { name: "Board name" });
+    await expect(name).toBeFocused();
+    await page.keyboard.press("ControlOrMeta+A");
+    await page.keyboard.press("Shift+F");
+    await expect(name).toHaveValue("F");
+    await expect(panel).toBeHidden();
+  });
 });
 
 test.describe("in a low window", () => {

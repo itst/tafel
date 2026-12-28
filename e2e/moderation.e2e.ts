@@ -307,3 +307,63 @@ test("private writing on a frame brings participants there once", async ({ fay, 
   await pat.waitForTimeout(500);
   expect(await place(frame)).toEqual(moved);
 });
+
+test("Show all is there while a frame is hidden, only for a moderator, and shows every frame again", async ({ fay, pat }) => {
+  await join(pat, await share(fay));
+  for (const page of [fay, pat]) await page.locator("#frames-toggle").click();
+  const showAll = fay.locator("#frames-show-all");
+  const hidden = pat.locator("#frames-list .frame-hidden");
+  await moderate(fay);
+  await expect(fay.locator("#frames-list [data-hide]").nth(1)).toBeVisible();
+  await expect(showAll).toBeHidden();
+  for (const n of [0, 1]) await fay.locator("#frames-list [data-hide]").nth(n).click();
+  await expect(hidden).toHaveCount(2);
+  await expect(showAll).toBeVisible();
+  await expect(pat.locator("#frames-show-all")).toBeHidden();
+
+  await showAll.click();
+  await expect(hidden).toHaveCount(0);
+  await expect(showAll).toBeHidden();
+});
+
+test("without frames, the Frames panel says how to add one and brings nobody anywhere", async ({ fay }) => {
+  await shareBlank(fay);
+  await fay.locator("#frames-toggle").click();
+  const hint = fay.locator(".frames-empty");
+  const bring = fay.locator("#frames-bring");
+  await expect(hint).toHaveText("No frames yet. Pick the frame tool (F) and drag on the board to add one.");
+  await expect(hint).toBeVisible();
+  await expect(bring).toBeHidden();
+
+  await fay.mouse.move(700, 300);
+  await fay.keyboard.press("f");
+  await fay.mouse.down();
+  await fay.mouse.move(1000, 600, { steps: 5 });
+  await fay.mouse.up();
+  await expect(bring).toBeVisible();
+  await expect(hint).toBeHidden();
+});
+
+test("away from any frame, the Frames panel centers everyone on what the moderator sees", async ({ fay, pat }) => {
+  await join(pat, await share(fay));
+  await moderate(fay);
+  await fay.locator("#frames-toggle").click();
+  const bring = fay.locator("#frames-bring button");
+  const current = fay.locator("#frames-list [aria-current]");
+  await fay.locator("#frames-list button[data-id]").first().click();
+  await expect(current).toHaveCount(1);
+  await expect(bring).toHaveAttribute("title", `Bring everyone to “${await current.locator(".frame-title").innerText()}”`);
+
+  await fay.mouse.move(800, 400);
+  await fay.mouse.wheel(0, -6000);
+  await expect(current).toHaveCount(0);
+  await expect(bring).toHaveAttribute("title", "Bring everyone to what you see now");
+  await addNote(fay, 800, 400, "Over here");
+  const note = pat.locator(".item.sticky").filter({ hasText: "Over here" });
+  await expect(note).toBeAttached();
+  await expect(note).not.toBeInViewport();
+  await bring.click();
+  await expect(fay.locator("#toast")).toHaveText("You centered everyone here");
+  await expect(pat.locator("#toast")).toHaveText("Fay centered everyone here");
+  await expect(note).toBeInViewport();
+});

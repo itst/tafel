@@ -90,6 +90,15 @@ function contentSecurityPolicy(html: string, host: string, servesFonts: boolean)
   ].join("; ");
 }
 
+/** Names this state of the page. Its policy counts too, since a browser that keeps the page keeps the policy sent with it. */
+const etagOf = (html: string, policy: string): string => `"${createHash("sha256").update(policy).update("\n").update(html).digest("base64url")}"`;
+
+/** Whether the browser already has what `etag` names. A proxy that compresses marks the ETag it passes on as weak (`W/`). */
+function alreadyHas(request: IncomingMessage, etag: string): boolean {
+  const known = (request.headers["if-none-match"] ?? "").split(",").map((tag) => tag.trim().replace(/^W\//, ""));
+  return known.includes(etag) || known.includes("*");
+}
+
 /** What the relay answers over HTTP: the page and its files, `/config`, drafts, `/mcp` and the operator's `admin/boards`. */
 export function requestHandler(
   { distDir, createTokens, boardRetentionDays, notice, movedTo, privacyUrl, adminToken }: Settings,
@@ -172,12 +181,14 @@ export function requestHandler(
       return;
     }
     const html = await readFile(appFile, "utf8");
-    response.writeHead(200, {
-      ...BASE_HEADERS,
-      "content-type": "text/html; charset=utf-8",
-      "cache-control": "no-cache",
-      "content-security-policy": contentSecurityPolicy(html, safeHost(request), fonts.files.size > 0),
-    });
+    const policy = contentSecurityPolicy(html, safeHost(request), fonts.files.size > 0);
+    const etag = etagOf(html, policy);
+    const headers = { ...BASE_HEADERS, "cache-control": "no-cache", "content-security-policy": policy, etag };
+    if (alreadyHas(request, etag)) {
+      response.writeHead(304, headers).end();
+      return;
+    }
+    response.writeHead(200, { ...headers, "content-type": "text/html; charset=utf-8" });
     response.end(html);
   };
 }

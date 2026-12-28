@@ -65,6 +65,60 @@ describe("/config", () => {
   });
 });
 
+describe("the page", () => {
+  let dist: string;
+  let withPage: Relay;
+
+  beforeEach(async () => {
+    dist = await mkdtemp(join(tmpdir(), "tafel-dist-"));
+    await writeFile(join(dist, "index.html"), "<p>first</p>");
+    withPage = await startRelay({ distDir: dist });
+  });
+
+  afterEach(async () => {
+    await withPage.stop();
+    await rm(dist, { recursive: true, force: true });
+  });
+
+  const page = (known?: string, method = "GET"): Promise<Response> =>
+    fetch(`http://127.0.0.1:${withPage.port}/`, { method, headers: known === undefined ? {} : { "if-none-match": known } });
+  const etagOf = async (response: Promise<Response>): Promise<string> => (await response).headers.get("etag") ?? "";
+
+  it("is not sent again to a browser that has it, also when a proxy compressed it", async () => {
+    const etag = await etagOf(page());
+    expect(etag).toMatch(/^"[\w-]+"$/);
+    for (const known of [etag, `W/${etag}`, `"other", W/${etag}`, "*"]) {
+      const again = await page(known);
+      expect(again.status).toBe(304);
+      expect(await again.text()).toBe("");
+      expect(again.headers.get("etag")).toBe(etag);
+      expect(again.headers.get("cache-control")).toBe("no-cache");
+      expect(again.headers.get("content-security-policy")).toContain("default-src 'none'");
+    }
+    expect((await page(etag, "HEAD")).status).toBe(304);
+  });
+
+  it("is sent as soon as a new one is deployed, without a restart", async () => {
+    const etag = await etagOf(page());
+    await writeFile(join(dist, "index.html"), "<p>second</p>");
+    const updated = await page(etag);
+    expect(updated.status).toBe(200);
+    expect(await updated.text()).toBe("<p>second</p>");
+    expect(updated.headers.get("etag")).not.toBe(etag);
+  });
+
+  it("is sent again when only its security policy changed", async () => {
+    const etag = await etagOf(page());
+    const statusAt = (host: string): Promise<number | undefined> =>
+      new Promise((done, fail) => {
+        const headers = { host, "if-none-match": etag };
+        request({ port: withPage.port, host: "127.0.0.1", headers }, (response) => done(response.resume().statusCode)).on("error", fail).end();
+      });
+    expect(await statusAt(`127.0.0.1:${withPage.port}`)).toBe(304);
+    expect(await statusAt("tafel.example.com")).toBe(200);
+  });
+});
+
 describe("the handwriting font", () => {
   const shipped = join(import.meta.dirname, "../public/handwriting");
 

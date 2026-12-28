@@ -12,7 +12,7 @@ Es protokolliert neue Boards (mit dem Namen des Tokens, das sie angelegt hat), L
 
 ## Wie schnell die Seite lädt
 
-Ganz Tafel ist eine einzige Seite von etwa 740 KB. Browser holen sie bei jedem Besuch und jedem Neuladen neu, damit alle eine neue Version sofort bekommen. Das macht sich vor allem bemerkbar, wenn eine ganze Gruppe gleichzeitig ein Board öffnet, auf Handys oder in einem gemeinsamen WLAN.
+Ganz Tafel ist eine einzige Seite von etwa 740 KB. Ein Browser lädt sie beim ersten Besuch herunter. Danach fragt er nur noch, ob sie sich geändert hat, und lädt sie erst wieder, wenn du eine neue Version installiert hast; so bekommen alle sie sofort. Der erste Besuch macht sich vor allem bemerkbar, wenn eine ganze Gruppe gleichzeitig ein Board öffnet, auf Handys oder in einem gemeinsamen WLAN.
 
 Das Relay sendet die Seite unkomprimiert und überlässt das Komprimieren dem Proxy; damit sind es weniger als 300 KB. Die Beispiele für [Caddy](./install#_6-https-davorschalten) und [nginx](./nginx) schalten es ein. Hast du deinen Server nach einer älteren Fassung dieser Anleitung eingerichtet, ergänze `encode` bei Caddy oder die beiden `gzip`-Zeilen bei nginx, und lade den Proxy neu.
 

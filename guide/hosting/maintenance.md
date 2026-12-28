@@ -12,7 +12,7 @@ It logs new boards (with the name of the token that created them), deletions, re
 
 ## How fast the page opens
 
-All of Tafel is one page of about 740 KB. Browsers fetch it again on every visit and every reload, so everyone gets a new release at once. That matters most when a whole group opens a board at the same time, on phones or a shared Wi-Fi.
+All of Tafel is one page of about 740 KB. A browser downloads it on the first visit. After that it only asks whether the page has changed, and downloads it again when you have installed a new release, so everyone gets that at once. The first visit matters most when a whole group opens a board at the same time, on phones or a shared Wi-Fi.
 
 The relay sends the page uncompressed and leaves compression to the proxy, which brings it down to less than 300 KB. The examples for [Caddy](./install#_6-put-https-in-front) and [nginx](./nginx) turn it on. If you set up your server from an older version of this guide, add `encode` for Caddy, or the two `gzip` lines for nginx, and reload the proxy.
 

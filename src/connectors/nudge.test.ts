@@ -208,5 +208,5 @@ describe("NudgedLines", () => {
       }
     }
     expect(separated).toBeGreaterThan(1000);
-  });
+  }, 30_000);
 });

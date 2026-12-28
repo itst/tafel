@@ -855,6 +855,9 @@ describe("saving during steady changes", () => {
     return note.id;
   };
 
+  /** How often this board was saved; boards of earlier tests may still save by their own timers. */
+  const savesOf = ({ current }: Workspace): number => vi.mocked(saveMerged).mock.calls.filter(([id]) => id === current.id).length;
+
   it("stores a change after a few seconds even when the changes never pause", async () => {
     const workspace = await load();
     const first = addNote(workspace);
@@ -873,9 +876,9 @@ describe("saving during steady changes", () => {
       addNote(workspace);
       await vi.advanceTimersByTimeAsync(100);
     }
-    expect(saveMerged).not.toHaveBeenCalled();
+    expect(savesOf(workspace)).toBe(0);
     await vi.advanceTimersByTimeAsync(400);
-    expect(saveMerged).toHaveBeenCalledTimes(1);
+    expect(savesOf(workspace)).toBe(1);
   });
 
   it("does not rewrite the board while someone keeps panning", async () => {
@@ -886,7 +889,7 @@ describe("saving during steady changes", () => {
       workspace.store.setView({ x: i, y: 0, zoom: 1 });
       await vi.advanceTimersByTimeAsync(100);
     }
-    expect(vi.mocked(saveMerged).mock.calls.map(([id]) => id)).not.toContain(workspace.current.id);
+    expect(savesOf(workspace)).toBe(0);
   });
 });
 

@@ -283,6 +283,46 @@ test("puts the address of the open board back when Join is left with Escape", as
   await expect(pat).toHaveURL(link);
 });
 
+test("a join that is cancelled while the server is silent opens nothing, and joining again works", async ({ fay, pat }) => {
+  const link = await shareBoard(fay, plain, PASSWORD);
+  const release: (() => void)[] = [];
+  const ended = new Set<number>();
+  await pat.routeWebSocket(/\/sync/, (socket) => {
+    const server = socket.connectToServer();
+    const number = release.length + 1;
+    const waiting: (string | Buffer)[] = [];
+    let open = false;
+    server.onMessage((message) => void (open ? socket.send(message) : waiting.push(message)));
+    socket.onClose(() => {
+      ended.add(number);
+      void server.close();
+    });
+    release.push(() => {
+      open = true;
+      for (const message of waiting) socket.send(message);
+    });
+  });
+  await visit(pat, link);
+  await sendJoin(pat, PASSWORD);
+  await expect.poll(() => release.length).toBe(1);
+  await pat.keyboard.press("Escape");
+  await expect(joinDialog(pat)).toBeHidden();
+  await expect.poll(() => [...ended]).toEqual([1]);
+  expect(release).toHaveLength(1);
+
+  await follow(pat, new URL(link).hash);
+  await expect(joinDialog(pat)).toBeVisible();
+  await expect(joinDialog(pat).locator(".error")).toBeHidden();
+  await expect(pat.locator("#share-label")).toHaveText("Share");
+  await sendJoin(pat, PASSWORD);
+  await expect.poll(() => release.length).toBe(2);
+  await expect(joinDialog(pat).locator('button[value="join"]')).toBeDisabled();
+  release[1]!();
+  await expect(joinDialog(pat)).toBeHidden();
+  await expect(live(pat)).toBeVisible();
+  await expect(pat).toHaveURL(link);
+});
+
 test("closes Join for a draft link, and takes the link out of the address", async ({ fay, pat }) => {
   await secondJoin(fay, pat);
   await follow(pat, "#draft=broken");

@@ -114,6 +114,65 @@ describe("joining on a first visit", () => {
   });
 });
 
+describe("calling off a join", () => {
+  beforeEach(() => {
+    stored.clear();
+    connections.length = 0;
+    localStorage.clear();
+  });
+  afterEach(() => {
+    relay.waitForReady = undefined;
+  });
+  const SHARED = "22222222-2222-4222-8222-222222222222";
+
+  const expectOnly = (workspace: Workspace, id: string): void => {
+    expect(workspace.current.id).toBe(id);
+    expect(workspace.list.map((board) => board.id)).toEqual([id]);
+    expect([...stored.keys()]).toEqual([id]);
+  };
+
+  it("ends the connection and keeps the open board while the relay has not answered", async () => {
+    const workspace = await load();
+    const open = workspace.current.id;
+    let answer = (): void => {};
+    relay.waitForReady = new Promise((done) => (answer = done));
+    const cancelled = new AbortController();
+    const joining = workspace.join(SHARED, "correct horse battery", cancelled.signal);
+    const outcome = expect(joining).rejects.toMatchObject({ name: "AbortError" });
+    await vi.waitFor(() => expect(connections).toHaveLength(1));
+    cancelled.abort();
+    answer();
+    await outcome;
+    expect(connections[0]!.ended).toBe(true);
+    expectOnly(workspace, open);
+  });
+
+  it("does not connect when it is called off before the keys are ready", async () => {
+    const workspace = await load();
+    const open = workspace.current.id;
+    const cancelled = new AbortController();
+    const joining = workspace.join(SHARED, "correct horse battery", cancelled.signal);
+    cancelled.abort();
+    await expect(joining).rejects.toMatchObject({ name: "AbortError" });
+    expect(connections).toHaveLength(0);
+    expectOnly(workspace, open);
+  });
+
+  it("does not store the board when it is called off while the open one is saved", async () => {
+    const workspace = await load();
+    const open = workspace.current.id;
+    const cancelled = new AbortController();
+    workspace.store.commit([...workspace.store.items, createBoxItem("sticky", { x: 200, y: 0, w: 100, h: 100 })]);
+    vi.mocked(saveMerged).mockImplementationOnce(async (id, update) => {
+      cancelled.abort();
+      stored.set(id, update(stored.get(id) as BoardRecord));
+    });
+    await expect(workspace.join(SHARED, "correct horse battery", cancelled.signal)).rejects.toMatchObject({ name: "AbortError" });
+    expect(connections[0]!.ended).toBe(true);
+    expectOnly(workspace, open);
+  });
+});
+
 describe("the order of the boards", () => {
   beforeEach(() => {
     stored.clear();

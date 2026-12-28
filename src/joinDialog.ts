@@ -28,9 +28,11 @@ export function setupJoinDialog(workspace: Workspace, controller: Controller, ab
   const joinError = $<HTMLElement>("#join-dialog .error");
   setupShowPassword(joinForm);
 
-  let pendingJoin: string | null = null;
+  /** The board the dialog is about; `calledOff` stops joining it once the dialog closes or turns to another board. */
+  let pending: { id: string; calledOff: AbortController } | null = null;
   const open = (id: string): void => {
-    pendingJoin = id;
+    pending?.calledOff.abort();
+    pending = { id, calledOff: new AbortController() };
     joinForm.reset();
     concealPasswords(joinForm);
     joinError.hidden = true;
@@ -41,28 +43,32 @@ export function setupJoinDialog(workspace: Workspace, controller: Controller, ab
   };
 
   joinForm.addEventListener("submit", async (e) => {
-    if (e.submitter?.getAttribute("value") !== "join" || !pendingJoin) return;
+    if (e.submitter?.getAttribute("value") !== "join" || !pending) return;
     e.preventDefault();
+    const { id, calledOff: { signal } } = pending;
     const submit = e.submitter as HTMLButtonElement;
     submit.disabled = true;
     joinError.hidden = true;
     workspace.displayName = field(joinForm, "name").value.trim();
     try {
-      await workspace.join(pendingJoin, field(joinForm, "password").value);
+      await workspace.join(id, field(joinForm, "password").value, signal);
       const start = arrivalFrame(workspace.store.items, workspace.facilitation.settings.settings.start);
       if (start) controller.viewport.goToFrame(start, READABLE_ZOOM);
       else controller.viewport.fitToContent();
-      joinDialog.close("joined");
+      if (!signal.aborted) joinDialog.close("joined");
     } catch (error) {
+      if (error === signal.reason) return;
       if (!(error instanceof SyncError || error instanceof SaveError)) throw error;
+      if (signal.aborted) return;
       joinError.textContent = error instanceof ReadError ? READ_FAILED : error instanceof SaveError ? SAVE_FAILED : (JOIN_ERRORS[error.status] ?? OFFLINE_ERROR);
       joinError.hidden = false;
     } finally {
-      submit.disabled = false;
+      if (!signal.aborted) submit.disabled = false;
     }
   });
   joinDialog.addEventListener("close", () => {
-    pendingJoin = null;
+    pending?.calledOff.abort();
+    pending = null;
     field(joinForm, "password").value = "";
     if (joinDialog.returnValue !== "joined") abandoned();
   });
@@ -73,7 +79,7 @@ export function setupJoinDialog(workspace: Workspace, controller: Controller, ab
       if (joinDialog.open) joinDialog.close();
     },
     get joining() {
-      return pendingJoin !== null;
+      return pending !== null;
     },
   };
 }

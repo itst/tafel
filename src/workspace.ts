@@ -470,22 +470,26 @@ export class Workspace {
   /**
    * Opens a board shared by someone else. Throws `SyncError` if the password is wrong or the board is unknown.
    * Someone who came for this board on their first visit keeps only it: the starter board they never touched goes.
+   * `signal` calls it off, which rejects with the signal's reason, until the board is being stored in this browser.
    */
-  async join(id: string, password: string): Promise<void> {
+  async join(id: string, password: string, signal?: AbortSignal): Promise<void> {
     if (this.records.has(id)) return this.open(id);
     const board = new BoardDoc();
     const record: BoardInfo = { ...newInfo(board, id), keys: await deriveKeys(password, id) };
+    signal?.throwIfAborted();
     const session = this.startSession(record, board);
+    const calledOff = new Promise<never>((_, reject) => signal?.addEventListener("abort", () => reject(signal.reason), { once: true }));
     try {
-      await session.sync!.ready;
+      await Promise.race([session.sync!.ready, calledOff]);
     } catch (status) {
       this.endSession(session);
+      signal?.throwIfAborted();
       throw new SyncError(status as SyncStatus);
     }
     record.name = board.name;
     let lossAccepted: boolean;
     try {
-      lossAccepted = await this.register(record, board);
+      lossAccepted = await this.register(record, board, signal);
     } catch (error) {
       this.endSession(session);
       throw error;
@@ -772,8 +776,9 @@ export class Workspace {
    * board cannot be left, this throws `SaveError` and nothing changed. Says whether the person accepted to lose what
    * the open board could not save, for the `switchTo` that follows.
    */
-  private async register(record: BoardInfo, board: BoardDoc): Promise<boolean> {
+  private async register(record: BoardInfo, board: BoardDoc, signal?: AbortSignal): Promise<boolean> {
     const lossAccepted = await this.leave();
+    signal?.throwIfAborted();
     await this.reported(saveBoard(withState(record, board)));
     this.records.set(record.id, record);
     return lossAccepted;

@@ -83,7 +83,7 @@ One row per module. Keep it current when a module is added, split or removed.
 | `src/collabUi.ts` | `setupCollaboration`: sets up the parts of sharing below and connects them, reads `/config`, draws the Share button and the connection status |
 | `src/shareDialog.ts` | `setupShareDialog`: shares the open board with a suggested or chosen password, shares it again under a new link, shows link and password to copy |
 | `src/boardLinks.ts` | `setupBoardLinks`: `#board=` and `#draft=` links, and which board the address of the page names; sets up the join dialog |
-| `src/joinDialog.ts` | `setupJoinDialog`: the dialog that asks for the password of a board, joins it and goes to the frame people arrive at |
+| `src/joinDialog.ts` | `setupJoinDialog`: the dialog that asks for the password of a board, joins it and goes to the frame people arrive at; closing it calls the join off |
 | `src/passwordForm.ts` | What the share and join dialogs have in common: "Show password", the HTTPS check, the errors both can show |
 | `src/serverNotices.ts` | `setupServerNotices`: the bar with connection trouble, the operator's notice, the deletion warning and the draft notice. `showServerDetails`: what `/config` adds to Help and the dialogs |
 | `src/presence.ts` | DOM chrome for the people on a shared board: their chips in the top bar, and sending this person's cursor |

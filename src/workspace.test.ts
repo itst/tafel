@@ -781,6 +781,56 @@ describe("a board deleted in another tab of this browser", () => {
   });
 });
 
+describe("saving during steady changes", () => {
+  beforeEach(() => {
+    stored.clear();
+    localStorage.clear();
+    vi.useFakeTimers();
+  });
+  afterEach(() => void vi.useRealTimers());
+
+  const storedIds = ({ current }: Workspace): string[] => new BoardDoc((stored.get(current.id) as BoardRecord).state).items.map(({ id }) => id);
+  const addNote = ({ store }: Workspace): string => {
+    const note = createBoxItem("sticky", { x: 0, y: 0, w: 100, h: 100 });
+    store.commit([...store.items, note]);
+    return note.id;
+  };
+
+  it("stores a change after a few seconds even when the changes never pause", async () => {
+    const workspace = await load();
+    const first = addNote(workspace);
+    for (let passed = 0; passed < 5000; passed += 100) {
+      await vi.advanceTimersByTimeAsync(100);
+      addNote(workspace);
+    }
+    expect(storedIds(workspace)).toContain(first);
+  });
+
+  it("waits for a pause in a short run of changes", async () => {
+    const workspace = await load();
+    await workspace.saveNow();
+    vi.mocked(saveMerged).mockClear();
+    for (let i = 0; i < 10; i++) {
+      addNote(workspace);
+      await vi.advanceTimersByTimeAsync(100);
+    }
+    expect(saveMerged).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(400);
+    expect(saveMerged).toHaveBeenCalledTimes(1);
+  });
+
+  it("does not rewrite the board while someone keeps panning", async () => {
+    const workspace = await load();
+    await workspace.saveNow();
+    vi.mocked(saveMerged).mockClear();
+    for (let i = 0; i < 100; i++) {
+      workspace.store.setView({ x: i, y: 0, zoom: 1 });
+      await vi.advanceTimersByTimeAsync(100);
+    }
+    expect(saveMerged).not.toHaveBeenCalled();
+  });
+});
+
 describe("changes made right before the page is left", () => {
   beforeEach(() => {
     stored.clear();

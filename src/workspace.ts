@@ -26,6 +26,8 @@ const LAST_BOARD_KEY = "tafel:last-board";
 const DISPLAY_NAME_KEY = "tafel:display-name";
 const CREATE_TOKEN_KEY = "tafel:create-token";
 const SAVE_DELAY_MS = 400;
+/** The longest a change of the board waits for a pause; short enough to lose little in a crash, long enough for boards that are slow to store. */
+const MAX_SAVE_WAIT_MS = 5000;
 const PEER_COLORS = ["#e53935", "#8e24aa", "#3949ab", "#039be5", "#00897b", "#7cb342", "#fb8c00", "#6d4c41"];
 
 type Session = {
@@ -112,6 +114,8 @@ export class Workspace {
   /** Asked when the open board, called `name`, cannot be saved and is about to be left: whether to lose its changes. */
   private mayLoseChanges: (name: string) => boolean | Promise<boolean> = () => false;
   private saveTimer?: ReturnType<typeof setTimeout>;
+  /** When the open board is saved at the latest, even if it goes on changing; panning and zooming alone set no limit. */
+  private saveBy?: number;
   private readonly changes = new Listeners();
   private readonly leaving = new Listeners();
   private readonly saveErrors = new Listeners();
@@ -819,7 +823,10 @@ export class Workspace {
   private scheduleSave(change: "view" | "state"): void {
     this.markUnsaved(this.session, change);
     clearTimeout(this.saveTimer);
-    this.saveTimer = setTimeout(() => void this.flush(), SAVE_DELAY_MS);
+    const now = performance.now();
+    if (change === "state") this.saveBy ??= now + MAX_SAVE_WAIT_MS;
+    const delay = Math.max(0, Math.min(SAVE_DELAY_MS, (this.saveBy ?? Infinity) - now));
+    this.saveTimer = setTimeout(() => void this.flush(), delay);
   }
 
   private markUnsaved(session: Session, change: "view" | "state"): void {
@@ -831,7 +838,10 @@ export class Workspace {
    * the next save retries, and reports it. False if it failed.
    */
   private flush(session: Session = this.session): Promise<boolean> {
-    if (session === this.session) clearTimeout(this.saveTimer);
+    if (session === this.session) {
+      clearTimeout(this.saveTimer);
+      this.saveBy = undefined;
+    }
     const saved = this.saving.then(() => this.saveChanges(session));
     this.saving = saved;
     return saved;

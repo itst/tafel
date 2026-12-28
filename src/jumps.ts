@@ -1,8 +1,6 @@
 import { boundsOf, type Box, type ConnectorEnds, type Point } from "./model";
-import { ARROW_LENGTH, cornerRadius } from "./route";
+import { ARROW_LENGTH, cornerRadius, JUMP_RADIUS, type Jump } from "./route";
 
-/** Radius of the arc a connector makes over one it crosses. */
-export const JUMP_RADIUS = 6;
 /** Sine of the flattest angle at which lines get a jump; at flatter ones an arc would not clear the other line. */
 const MIN_SINE = 0.35;
 /** A crossing this close to the end of a segment is a line touching or joining another, not crossing it. */
@@ -10,9 +8,6 @@ const TOUCH = 1;
 
 /** The line of a connector, as far as jumps depend on it; `rounded` lines need room for their corners. */
 export type Line = { points: Point[]; rounded: boolean; ends: ConnectorEnds };
-
-/** A jump on segment `segment` (from `points[segment]` to the next point), between two distances from its start. */
-export type Jump = { segment: number; from: number; to: number };
 
 /** Where segments `p`–`p2` and `q`–`q2` cross, as distances from their starts; undefined if they only touch or cross too flatly. */
 function crossing(p: Point, p2: Point, q: Point, q2: Point): [number, number] | undefined {

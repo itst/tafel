@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { JUMP_RADIUS as R, lineJumps, type Line } from "./jumps";
-import { pathData } from "./route";
+import { lineJumps, type Line } from "./jumps";
+import { JUMP_RADIUS as R, pathData } from "./route";
 
 const line = (...coordinates: [number, number][]): Line => ({ points: coordinates.map(([x, y]) => ({ x, y })), rounded: false, ends: "end" });
 const across = line([0, 100], [200, 100]);

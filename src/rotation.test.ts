@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createBoxItem } from "./model";
-import { nextStep, outerBox, parseAngle, rotatePoint, snapTurn, turnedAngle, turnTolerance, withAngle } from "./rotation";
+import { nextAngle, outerBox, parseAngle, rotatePoint, snapTurn, turnedAngle, turnTolerance, withAngle } from "./rotation";
 
 describe("outerBox", () => {
   const box = { x: 0, y: 0, w: 200, h: 100 };
@@ -74,7 +74,7 @@ describe("turning", () => {
   });
 
   it("finds the next 45° step on either side", () => {
-    expect([nextStep(47, 1), nextStep(47, -1), nextStep(45, 1), nextStep(0, -1), nextStep(330, 1)]).toEqual([90, 45, 90, 315, 0]);
+    expect([nextAngle(47, 1), nextAngle(47, -1), nextAngle(45, 1), nextAngle(0, -1), nextAngle(330, 1)]).toEqual([90, 45, 90, 315, 0]);
   });
 });
 

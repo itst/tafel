@@ -12,7 +12,7 @@ import {
   type Item,
   type Point,
 } from "./model";
-import { pathFromPoints } from "./render";
+import { pathFromPoints } from "./svg";
 import { addStrokePoint } from "./touch";
 
 const INK_WIDTH = 3;

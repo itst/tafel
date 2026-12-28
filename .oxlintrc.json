@@ -20,12 +20,14 @@
     "unicorn/no-array-reverse": "off",
     "unicorn/prefer-add-event-listener": "off",
     "unicorn/require-post-message-target-origin": "off",
-    "no-underscore-dangle": "off"
+    "no-underscore-dangle": "off",
+    "max-lines-per-function": ["error", { "max": 120 }]
   },
   "overrides": [
     {
       "files": ["**/*.test.ts", "test/**", "e2e/**", "guide/shots/**"],
       "rules": {
+        "max-lines-per-function": "off",
         "no-shadow": "off",
         "oxc/erasing-op": "off",
         "typescript/no-this-alias": "off",
@@ -34,6 +36,15 @@
         "typescript/unbound-method": "off",
         "unicorn/no-new-array": "off"
       }
-    }
+    },
+    { "files": ["src/collabUi.ts"], "rules": { "max-lines-per-function": ["error", { "max": 400 }] } },
+    { "files": ["src/moderationUi.ts"], "rules": { "max-lines-per-function": ["error", { "max": 330 }] } },
+    { "files": ["server/rooms.ts"], "rules": { "max-lines-per-function": ["error", { "max": 310 }] } },
+    { "files": ["src/framesPanel.ts"], "rules": { "max-lines-per-function": ["error", { "max": 240 }] } },
+    { "files": ["server/connections.ts"], "rules": { "max-lines-per-function": ["error", { "max": 220 }] } },
+    { "files": ["src/votingUi.ts"], "rules": { "max-lines-per-function": ["error", { "max": 210 }] } },
+    { "files": ["src/ranking.ts"], "rules": { "max-lines-per-function": ["error", { "max": 170 }] } },
+    { "files": ["src/nextStepUi.ts"], "rules": { "max-lines-per-function": ["error", { "max": 130 }] } },
+    { "files": ["src/route.ts"], "rules": { "max-lines-per-function": ["error", { "max": 130 }] } }
   ]
 }

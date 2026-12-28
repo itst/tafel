@@ -15,7 +15,6 @@ import {
   type Placed,
   type Point,
 } from "./model";
-import { JUMP_RADIUS, type Jump } from "./jumps";
 import { outerBox, rotatePoint } from "./rotation";
 import { type ConnectorOutline, insidePolygon, outlinePolygon, polygonExit, shapeGeometry } from "./shapes";
 
@@ -28,6 +27,8 @@ export const ARROW_LENGTH = 14;
 /** Straight run a route ends with after its last bend, so the arrowhead never sits on the rounded corner. */
 export const ARROW_ROOM = ARROW_LENGTH + CORNER_RADIUS;
 export const TIGHT_PADDING = 4;
+/** Radius of the arc a connector makes over one it crosses. */
+export const JUMP_RADIUS = 6;
 export const MAX_GRID_NODES = 100_000;
 /** Distance between neighbouring connectors that join the same two items, and between nested self-loops. */
 export const LANE_GAP = 16;
@@ -371,6 +372,9 @@ function searchPastCovering(from: Box, to: Box, obstacles: Box[], area: Box, roo
 export function routeOrthogonal(from: Box, to: Box, obstacles: Box[]): Point[] {
   return routeConnector(from, to, obstacles).points;
 }
+
+/** A jump on segment `segment` (from `points[segment]` to the next point), between two distances from its start. */
+export type Jump = { segment: number; from: number; to: number };
 
 const num = (v: number): string => String(Math.round(v * 100) / 100);
 const pt = (p: Point): string => `${num(p.x)} ${num(p.y)}`;

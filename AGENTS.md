@@ -61,6 +61,7 @@ When a change adds, changes or removes a rule or a module, update its page in th
 - Note fill colors must stay light enough for the dark label text.
 - Keep decisions out of `Controller`, `Workspace` and the DOM chrome: write them as pure functions with tests.
 - Nothing in `server/` but `settings.ts` reads `process.env`.
+- A function has at most 120 lines; the linter checks it. The longer ones there are have their own limits in `.oxlintrc.json`: lower or remove a limit when you split one, never raise it.
 - Texts are English and their own keys: `t("…")` or `tn(…)` in code, plain text in `index.html`, and an entry in every dictionary in `src/locales/` (details in `docs/texts-and-templates.md`).
 - When a change alters what people see or do, update the guide in English (`guide/`) and German (`guide/de/`). The guide is self-contained and links out only to the release downloads.
 - Every release needs written release notes (`docs/releases.md`).

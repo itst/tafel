@@ -1,8 +1,9 @@
 /** @vitest-environment happy-dom */
 import { beforeEach, describe, expect, it } from "vitest";
 import { draw as drawBoard } from "../test/draw";
+import { voteBadges } from "./boardMarks";
 import { createBoxItem, type BoxItem, type ConnectorItem, type Item } from "./model";
-import { Renderer, voteBadges, type Overlay } from "./render";
+import { Renderer, type Overlay } from "./render";
 
 const note = (id: string, x: number, y: number, w = 100, h = 80, angle?: number): BoxItem => ({
   ...createBoxItem("sticky", { x, y, w, h }, "Hello"),

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { badgeTransform, voteBadges } from "./boardMarks";
+import { inkViewport } from "./itemDrawing";
 import { createBoxItem } from "./model";
-import { badgeTransform, inkViewport, voteBadges } from "./render";
 import type { VoteResult } from "./voting";
 
 describe("inkViewport", () => {

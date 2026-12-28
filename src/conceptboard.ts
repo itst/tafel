@@ -19,7 +19,7 @@ import {
   type Point,
   type ShapeKind,
 } from "./model";
-import { pathFromPoints } from "./render";
+import { pathFromPoints } from "./svg";
 import { isNumber, isPlainObject, point } from "./sanitize";
 
 /**

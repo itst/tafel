@@ -38,7 +38,7 @@ export function snapTurn(degrees: number, { even, free, tolerance }: TurnSnap): 
 }
 
 /** The next 45° step clockwise (1) or counterclockwise (-1) from `angle`. */
-export const nextStep = (angle: number, direction: 1 | -1): number =>
+export const nextAngle = (angle: number, direction: 1 | -1): number =>
   normalizedAngle(direction === 1 ? (Math.floor(angle / STEP) + 1) * STEP : (Math.ceil(angle / STEP) - 1) * STEP);
 
 /** The angle someone typed, such as "47°", "-45" or "12,5", as a whole angle from 0 to 359. */

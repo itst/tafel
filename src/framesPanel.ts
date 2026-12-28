@@ -5,7 +5,7 @@ import { isTypingTarget } from "./keys";
 import { frameItems, frameOutline, moveFrame, sameFrames, type FrameEntry } from "./frameIndex";
 import { frameHandle, setupFrameOrder } from "./frameOrder";
 import { frameBox, type FrameItem } from "./model";
-import { svgElement } from "./render";
+import { svgElement } from "./svg";
 import { startFrame } from "./session";
 import type { SidePanel } from "./sidePanel";
 import type { Workspace } from "./workspace";

@@ -38,7 +38,7 @@ import { completed, type Workspace } from "./workspace";
 import { language, LANGUAGES, rememberLanguage, t, tn, type Language } from "./i18n";
 import { saveThenReload } from "./updateBar";
 import { STANDARD_FAMILY } from "./itemStyles";
-import { nextStep, parseAngle } from "./rotation";
+import { nextAngle, parseAngle } from "./rotation";
 import { familyOf, onRelayFonts, relayFonts } from "./relayFonts";
 import { userGuideUrl } from "./userGuide";
 import { setupDuplicateDialog } from "./duplicateDialog";
@@ -665,7 +665,7 @@ function setupRotatePanel(store: Store, controller: Controller): (state: Options
   };
   for (const button of panel.querySelectorAll<HTMLButtonElement>("[data-turn]")) {
     button.addEventListener("click", () => {
-      if (turnable) controller.setAngle(turnable.id, nextStep(turnable.angle, button.dataset.turn === "1" ? 1 : -1));
+      if (turnable) controller.setAngle(turnable.id, nextAngle(turnable.angle, button.dataset.turn === "1" ? 1 : -1));
     });
   }
   input.addEventListener("focus", () => {

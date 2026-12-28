@@ -1,6 +1,6 @@
 import { markActive } from "./dom";
 import { isShapeKind, type ShapeKind } from "./model";
-import { svgElement } from "./render";
+import { svgElement } from "./svg";
 import { cloudPath, gridStep, SHAPE_ROWS, SHAPE_TITLES, shapeGeometry, shapeName } from "./shapes";
 import { read, write } from "./storage";
 import type { Controller } from "./controller";

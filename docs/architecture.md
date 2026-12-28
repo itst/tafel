@@ -7,13 +7,14 @@ One row per module. Keep it current when a module is added, split or removed.
 | `shared/protocol.ts` | What client and relay must agree on: `BOARD_ID`, board, message and presence size limits, `/sync` message types, `parseVersion` |
 | `src/main.ts` | Startup: loads the workspace and wires renderer, controller and UI together |
 | `src/appPath.ts` | `directoryUrl`: opened at `/app` instead of `/app/`, the app reloads with the slash so relative requests reach the relay behind a prefix-stripping proxy |
-| `src/model.ts` | Item types, factories, colors, pure geometry |
+| `src/model.ts` | Item types, factories, colors, pure geometry. How the optional looks of an item are read: outline (`lineWidth`, `lineColor`, `lineStyle`; absent means the default look, width 0 no line), see-through fill (`fillOpacityOf`; shapes and frames) and font (`fontOf`: `font: "mono"` or else `typeface`: `serif`, `hand`, or `name:` and the name of a relay's font) |
 | `src/colorNames.ts` | `colorName`: every offered color in words, for screen readers and tooltips; a new color needs a name there |
 | `src/ops.ts` | Pure `Item[]` transforms: move, remove, clone, z-order, frame contents |
 | `src/boardDoc.ts` | `BoardDoc`: the Yjs document (`items`, `order`, `assets`, `meta`) exposed as an immutable `Item[]`; local undo |
 | `src/store.ts` | `Store`: open board, per-user view, selection, peers, undo; change notifications |
 | `src/workspace.ts` | `Workspace`: all boards in this browser (it keeps info only and reads content when a board opens; at startup `listBoards` goes through the records one at a time and keeps the content of the open board alone), sessions (doc, awareness, tab sync, relay sync), IndexedDB saves, share/join |
-| `src/facilitation.ts`, `src/voterIds.ts` | `Facilitation`: running a session on one open board (own moderation and timer, gather, private writing, voting, session settings), reached as `workspace.facilitation`; it knows nothing of storage, sync or other boards and tells `Workspace` through four callbacks. `VoterIds`: this browser's ballot ids, one per voting round, the same on every board that holds the round |
+| `src/facilitation.ts` | `Facilitation`: running a session on one open board (own moderation and timer, gather, private writing, voting, session settings), reached as `workspace.facilitation`; it knows nothing of storage, sync or other boards and tells `Workspace` through four callbacks |
+| `src/voterIds.ts` | `VoterIds`: this browser's ballot ids, one per voting round, the same on every board that holds the round |
 | `src/tabSync.ts` | Keeps one board in step across tabs via `BroadcastChannel` (`TabSync`), and tells the other tabs which board the person deleted (`DeletionNotices`) |
 | `src/lastChanges.ts` | Keeps a board's unsaved changes in `localStorage` while the page is left, until a save has stored them |
 | `src/db.ts` | IndexedDB; every operation settles when its transaction is committed (`transact`), `listBoards` gives every board's info and one board's content without holding all of them in memory, `saveMerged` reads and writes a record in one transaction, `deleteBoard` can store a replacement in the same one; a callback that throws aborts its transaction; a failed open is tried again by the next call |
@@ -26,16 +27,27 @@ One row per module. Keep it current when a module is added, split or removed.
 | `src/sanitize.ts` | Validation at trust boundaries and per-board limits |
 | `src/images.ts` | `importImage`: re-encodes every uploaded image (PNG or JPEG, no metadata, max 2048 px) and turns SVGs into icons (trimmed to their drawing) or pictures |
 | `src/svgIcon.ts` | Pure reading of SVG files as text: `readIcon` (path data and the one color of a simple icon, or nothing), `sizedSvg` (gives the rest a size to be drawn at) |
-| `src/arrange.ts`, `boxGrid.ts`, `groups.ts`, `snap.ts`, `route.ts`, `nudge.ts`, `jumps.ts`, `arrows.ts`, `touch.ts`, `fit.ts`, `frameIndex.ts`, `textFit.ts` | Pure logic for arranging, finding boxes near an area, lock/group, snapping and resizing, connector routing, separating connectors that share a path, line jumps, arrowheads and where they end, touch gestures, fitting the view, the frames outline, label font fitting |
-| `src/nextStep.ts` | Pure logic of "Copy stickies to next step": which stickies go, which frame comes next, and where the copies land (the same places, else rows, below the instructions if more fit there), and when and in which form the button on a frame shows; `rotation.ts` has an unrelated `nextStep` |
-| `src/rotation.ts` | Pure geometry and rules of turned items: `outerBox` (the upright box around a turned item), `rotatePoint`, `withAngle`, `snapTurn` and `turnedAngle` (what dragging the round handle means), `parseAngle` and `nextStep` (the Rotate panel) |
+| `src/arrange.ts` | Pure logic: arranging, aligning and distributing items |
+| `src/boxGrid.ts` | Pure logic: finding boxes near an area |
+| `src/groups.ts` | Pure logic: lock and group |
+| `src/snap.ts` | Pure logic: snapping and resizing |
+| `src/route.ts` | Pure logic: connector routing, and the path a route is drawn as (`pathData`) |
+| `src/nudge.ts` | Pure logic: separating connectors that share a path |
+| `src/jumps.ts` | Pure logic: where connectors jump over others they cross; the size of a jump is in `route.ts`, which draws it |
+| `src/arrows.ts` | Pure logic: arrowheads and where they end |
+| `src/touch.ts` | Pure logic: touch gestures |
+| `src/fit.ts` | Pure logic: fitting the view |
+| `src/frameIndex.ts` | Pure logic: the frames outline |
+| `src/textFit.ts` | Pure logic: label font fitting |
+| `src/nextStep.ts` | Pure logic of "Copy stickies to next step": which stickies go, which frame comes next, and where the copies land (the same places, else rows, below the instructions if more fit there), and when and in which form the button on a frame shows |
+| `src/rotation.ts` | Pure geometry and rules of turned items: `outerBox` (the upright box around a turned item), `rotatePoint`, `withAngle`, `snapTurn` and `turnedAngle` (what dragging the round handle means), `parseAngle` and `nextAngle` (the Rotate panel) |
 | `src/keys.ts`, `src/press.ts` | Pure input decisions: `keyCommand` (which board command a key press means), `isTypingTarget`, `pressGesture` (which gesture a press starts) and `pressItem` (how pressing an item changes the selection) |
 | `src/clipboard.ts` | `clipboardContent`/`itemsFromHtml`/`itemsFromJson`: copied items in `text/html` plus `text/plain`; other apps get one item's text, or for several what `boardText.ts` writes |
 | `src/boardText.ts` | `selectionText`: the words of several copied items by frame and cluster, with vote totals, as HTML and as Markdown |
 | `src/splitNote.ts` | Turns a note or text with several lines into one sticky note per line, clear of what is there |
 | `src/clipboardCommands.ts` | `ClipboardCommands`: copy, cut and paste by keyboard and by button (async Clipboard API) |
 | `src/imageImport.ts` | Pure decisions for adding images: which files to accept, the notices for the rest, where the images go |
-| `src/itemOptions.ts` | `applyOption`/`optionsState`, everything the context bar changes about the selection: color (for fills or for lines and letters), text size, route and arrowheads (`ends`) of connectors, kind of shape (any of `SHAPE_KINDS`), outline of shapes and frames (`lineWidth`, `lineColor`, `lineStyle`; absent means the default look, width 0 no line), see-through fill (`fillOpacity`, shapes and frames; `fillOpacityOf` reads it) and font (`fontOf`: `font: "mono"` or else `typeface`: `serif`, `hand`, or `name:` and the name of a relay's font) |
+| `src/itemOptions.ts` | `applyOption`/`optionsState`, everything the context bar changes about the selection: color (for fills or for lines and letters), text size, route and arrowheads (`ends`) of connectors, kind of shape (any of `SHAPE_KINDS`), outline, see-through fill and font |
 | `src/runs.ts` | Pure rules for formatted text: `contentOf`/`withContent` (an item's text with its runs), `normalizeRuns`, `formatAll`, `allHave` |
 | `src/labelDom.ts` | Labels as DOM: `drawLabel`, `readLabel`/`readRuns` (what a browser made of a label while it was edited), `insertPasted`, the browser's formatting commands |
 | `src/pastedHtml.ts` | `pastedRuns`: which letters of a pasted text its HTML makes bold, italic or struck through, read as text |
@@ -44,11 +56,18 @@ One row per module. Keep it current when a module is added, split or removed.
 | `src/relayFonts.ts`, `server/fonts.ts` | The fonts of whoever runs the relay: found in `FONTS_DIR`, listed in `/config`, loaded by the page, put inside PNG and PDF exports. The same for `public/handwriting`, the font a relay uses for Handwriting (Kalam, regular and bold, reduced to Latin letters; its license must stay next to it) |
 | `src/itemStyles.ts` | CSS for item labels, shared by the canvas and SVG/PNG/PDF export |
 | `src/render.ts` | `Renderer`: SVG layers (frames → connectors → items → connector labels → vote results → route shapers → overlay → cursors → vote controls → the button that copies a frame's stickies to the next step; exports hold frames, connectors, items, labels and a badge group rebuilt at zoom 1), identity-based diffing, SVG export |
+| `src/boardMarks.ts` | What `Renderer` draws over items at the same size at every zoom: cursors, vote totals (`voteBadges` decides which) and vote controls, the button that copies stickies to the next step, lock badges, spacing markers |
+| `src/itemDrawing.ts` | How shapes, icons, pen strokes and the lines around shapes and frames become SVG |
+| `src/svg.ts` | `svgElement` (creates an SVG element with attributes and children) and `pathFromPoints` (a smooth path through points) |
 | `src/controller.ts` | `Controller`: carries out what `keys.ts` and `press.ts` decide; keeps track of the pointers on the canvas (fingers, taps, the pointer driving a gesture) and starts the `Gesture` a press means, keyboard, selection commands. Delegates to `TextEditor`, `ClipboardCommands` and `Viewport`. Keep new decisions out of it, as pure functions with tests |
 | `src/viewport.ts` | `Viewport` (`controller.viewport`): which part of the board the canvas shows: zoom, fit, `goToFrame`/`frameInView`, `toWorld`, the wheel and Safari's trackpad pinch |
 | `src/gesture.ts` | `Gesture`: what one pointer does from press to release (`move` once per frame, `sample` for every raw move, `finish` on release, `stop` whenever it ends); `GestureHost`, what gestures reach of the controller; `Drag`, the base of those that change items only past the drag threshold |
-| `src/viewGestures.ts`, `itemGestures.ts`, `marquee.ts`, `drawGestures.ts` | The gestures, each with its own state: `Pan`, `TouchPan` (which becomes a `Marquee` on a long press) and `Pinch`; `Move`, `Resize`, `Turn` and `LabelDrag`; `Marquee`; `Create`, `Ink` and `Connect`. A new gesture is a class here and a case where `Controller.onPointerDown` starts it |
-| `src/io.ts`, `src/pdf.ts` | JSON import/export (`boardsIn` reads files with one board or, from `boardsFile`, all of them; of items with the same id the first is kept and the others count as not imported; `readBoard` also loads templates; `readConceptboard` imports Conceptboard downloads), SVG/PNG/PDF export; dependency-free PDF writer |
+| `src/viewGestures.ts` | The gestures `Pan`, `TouchPan` (which becomes a `Marquee` on a long press) and `Pinch`. Each gesture has its own state; a new one is a class in one of these four modules and a case where `Controller.onPointerDown` starts it |
+| `src/itemGestures.ts` | The gestures `Move`, `Resize`, `Turn` and `LabelDrag` |
+| `src/marquee.ts` | The gesture `Marquee` |
+| `src/drawGestures.ts` | The gestures `Create`, `Ink` and `Connect` |
+| `src/io.ts` | JSON import/export (`boardsIn` reads files with one board or, from `boardsFile`, all of them; of items with the same id the first is kept and the others count as not imported; `readBoard` also loads templates; `readConceptboard` imports Conceptboard downloads), SVG/PNG/PDF export |
+| `src/pdf.ts` | Dependency-free PDF writer |
 | `src/shapes.ts` | Pure geometry of the nine shapes (`shapeGeometry`: outline path, label area, connector outline), their picker rows and tooltips |
 | `src/shapePicker.ts` | The shape picker (3 × 3 grid) for the toolbar's shape button, which arms the last shape used, and for changing selected shapes in the context bar |
 | `src/conceptboard.ts` | Pure conversion of a Conceptboard board download into Tafel items (images decoded later in `io.ts`) |
@@ -56,18 +75,30 @@ One row per module. Keep it current when a module is added, split or removed.
 | `src/storage.ts` | `read`/`write`/`removeAll` for small settings in `localStorage` or `sessionStorage`; never throw when the browser blocks storage |
 | `src/toast.ts` | `createToast`: messages that arrive together share one toast |
 | `src/dom.ts` | `$` (element lookup that throws when missing), `setText`, `setHidden`: shared by the DOM chrome |
-| `src/i18n.ts`, `src/localize.ts`, `src/locales/`, `src/messages.ts` | Languages. `i18n.ts` (pure): `language` of this page load (stored choice, else the browser's, else English), `t`, `tn` (plurals by `Intl.PluralRules`), `locale` for dates. `localize.ts`: `localizePage` translates the static `index.html` at startup, before anything else reads it. `locales/de.ts`: one dictionary per language, English text → translation. `messages.ts`: finds the texts of `t`/`tn` calls for `locales.test.ts` |
-| `src/ui.ts`, `collabUi.ts`, `framesPanel.ts`, `updateBar.ts`, `movedBar.ts` | DOM chrome: bars, menus, dialogs, sharing, peers, frames panel, update prompt, notice that the relay moved. `setupUi` only composes one `setup…` function per part of the chrome; decisions such as `lockGroupState` (`groups.ts`) stay pure |
+| `src/i18n.ts` | Languages, pure: `language` of this page load (stored choice, else the browser's, else English), `t`, `tn` (plurals by `Intl.PluralRules`), `locale` for dates |
+| `src/localize.ts` | `localizePage` translates the static `index.html` at startup, before anything else reads it |
+| `src/locales/` | One dictionary per language (`de.ts`), English text → translation |
+| `src/messages.ts` | Finds the texts of `t`/`tn` calls for `locales.test.ts` |
+| `src/ui.ts` | DOM chrome: bars, menus, dialogs. `setupUi` only composes one `setup…` function per part of the chrome; decisions such as `lockGroupState` (`groups.ts`) stay pure |
+| `src/collabUi.ts` | DOM chrome for sharing: share and join dialogs, connection status, peers, `#board=` links |
+| `src/framesPanel.ts` | DOM chrome: the Frames panel |
+| `src/updateBar.ts` | DOM chrome: the prompt to update |
+| `src/movedBar.ts` | DOM chrome: the notice that the relay moved |
+| `src/dialogs.ts` | `setupDialogs`: Enter in a dialog's field presses the primary button, where browsers would press Cancel |
+| `src/expiry.ts` | When the relay will delete a shared board nobody changes (`expiryWarning`, pure), and the warning about it (`expiryMessage`) |
+| `src/passphrase.ts` | Suggested passwords: `generatePhrase` draws words uniformly from the list of the language (`src/wordlists/`) |
 | `src/voting.ts`, `votingDoc.ts` | Pure voting rules (ballots, totals, ranking, scope) and the Yjs storage for the open round, ballots and results (outside the undo manager) |
 | `src/moderation.ts` | Pure moderation and timer state from presence (moderators, timer end or remaining time, takeover, clock skew) |
 | `src/session.ts`, `sessionDoc.ts` | What moderators set for participants (start frame, hidden frames, layout lock, tools): pure reading (`isGuided`, `startFrame`) and the Yjs storage in the maps `session` and `hidden` (outside the undo manager, parsed on every read) |
 | `src/reveal.ts`, `toolset.ts`, `gather.ts`, `writing.ts` | Pure rules: which items a hidden frame conceals, which tools a guided person is offered, which "bring everyone here" call from presence to follow once, when a private writing phase holds a browser's changes |
 | `src/escape.ts` | `closesOnEscape`: Escape closes what a person opened last (panels of the selection bar, More, extra colors, a small window's side panel), one thing per press, before the board gets it |
-| `src/boardStops.ts`, `boardKeys.ts` | Selecting by keyboard: `boardStops` (what Tab goes through and in which order, without what is concealed), `nextStop`, `firstStop`, `describeStop` (what a screen reader hears), all pure; `setupBoardKeys` makes the canvas focusable and connects it to `#spoken` and the bar of the selection |
+| `src/boardStops.ts` | Selecting by keyboard, pure: `boardStops` (what Tab goes through and in which order, without what is concealed), `nextStop`, `firstStop`, `describeStop` (what a screen reader hears) |
+| `src/boardKeys.ts` | `setupBoardKeys` makes the canvas focusable and connects it to `#spoken` and the bar of the selection |
 | `src/menu.ts` | `setupMenu`: a button that opens a menu list, shared by the Boards, Help, Guide and phone moderation menus |
 | `src/frameOrder.ts` | Putting frames in order in the Frames panel: the handle, the drag with its line, Alt and the arrow keys. It knows only the entries and calls `move`; `moveFrame` (`frameIndex.ts`) decides what that changes. The panel does not draw its list while a drag is on |
 | `src/ask.ts` | `ask` and `tell`: a question before something is lost, and a message that must be seen, in one dialog, one after the other |
-| `src/duplicate.ts`, `src/duplicateDialog.ts` | "Duplicate board…": `duplicateItems` (pure) decides what a copy keeps (all sticky notes, the locked ones or none; arrows that lose an end go too; ids stay, since session settings name frames); the dialog asks only when there are sticky notes. `Workspace.duplicate` builds the copy from items and settings, never from the encoded document as `reshare` does, so votes and private writing stay behind |
+| `src/duplicate.ts` | "Duplicate board…": `duplicateItems` (pure) decides what a copy keeps (all sticky notes, the locked ones or none; arrows that lose an end go too; ids stay, since session settings name frames). `Workspace.duplicate` builds the copy from items and settings, never from the encoded document as `reshare` does, so votes and private writing stay behind |
+| `src/duplicateDialog.ts` | Its dialog, which asks only when there are sticky notes |
 | `src/boardsMenu.ts` | `setupBoardsMenu`: the board list in the Boards menu, with an icon before shared boards, and the board's name in the middle of the top bar, which "Rename board…" turns into a field; names the browser tab after the board; reads boards through `BoardsSource` |
 | `src/sidePanel.ts` | `SidePanel`: whether a small window shows the Frames panel, and the button on the right edge that opens it; larger windows leave that to the panel itself |
 | `src/sessionStrip.ts` | Tells the styles the size of the strip with timer, private writing and votes, so everything below it makes room |

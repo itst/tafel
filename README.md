@@ -91,7 +91,7 @@ git tag v1.12.0
 git push origin v1.12.0
 ```
 
-The release workflow (`.github/workflows/release.yml`) checks that the tag matches `package.json`, builds, runs the tests and publishes a GitHub release with `tafel.html`, `tafel-server-<version>.tar.gz` and `SHA256SUMS`, made by `scripts/package-release.sh`.
+The release workflow (`.github/workflows/release.yml`) checks that the tag matches `package.json` and that the Test workflow has passed for the commit, builds and publishes a GitHub release with `tafel.html`, `tafel-server-<version>.tar.gz` and `SHA256SUMS`, made by `scripts/package-release.sh`.
 
 ## License
 

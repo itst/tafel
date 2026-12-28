@@ -1,6 +1,7 @@
 # Builds and publishes a release when a version tag is pushed:
 #   git tag v0.1.0 && git push origin v0.1.0
-# The tag must match "version" in package.json. The tests run here only if the Test workflow has not passed for this commit yet.
+# The tag must match "version" in package.json. The Test workflow must have passed for
+# this commit, browser tests included; otherwise nothing is released.
 name: Release
 
 on:
@@ -30,19 +31,27 @@ jobs:
             exit 1
           fi
 
-      - run: npm ci
-      - run: npm run build
-
-      - name: Run the tests unless they passed for this commit
+      - name: Check that the Test workflow has passed for this commit
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          passed="$(gh run list --workflow test.yml --commit "$GITHUB_SHA" --status success --limit 1 --json databaseId --jq length || echo 0)"
-          if [ "$passed" = 1 ]; then
-            echo "The Test workflow passed for $GITHUB_SHA, skipping"
-          else
-            npm test
+          runs="$(gh run list --workflow test.yml --commit "$GITHUB_SHA" --json status,conclusion --jq '.[] | "\(.status) \(.conclusion)"')"
+          if grep -qx "completed success" <<< "$runs"; then
+            echo "The Test workflow passed for $GITHUB_SHA"
+            exit 0
           fi
+          if [ -z "$runs" ]; then
+            problem="has not run for this commit. Start it with: gh workflow run test.yml --ref $GITHUB_REF_NAME"
+          elif grep -qv "^completed " <<< "$runs"; then
+            problem="is still running for this commit"
+          else
+            problem="has not passed for this commit"
+          fi
+          echo "::error::Nothing was released: the Test workflow $problem. Once it has passed, re-run this job."
+          exit 1
+
+      - run: npm ci
+      - run: npm run build
 
       - name: Package
         run: bash scripts/package-release.sh "$GITHUB_REF_NAME" release

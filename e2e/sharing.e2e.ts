@@ -251,10 +251,13 @@ test("shows a typed password on request, and hides it when Join opens again", as
   await expect(password).toHaveAttribute("type", "password");
 });
 
-test("says that a board does not exist", async ({ pat }) => {
+test("says that a board does not exist, and keeps its address while Join is open", async ({ pat }) => {
   await visit(pat, `${addressOf(plain)}#board=00000000-0000-4000-8000-000000000000`);
+  await expect(joinDialog(pat)).toBeVisible();
+  await expect(pat).toHaveURL(/#board=00000000-/);
   await sendJoin(pat);
   await expect(joinDialog(pat).locator(".error")).toHaveText("This board does not exist on the server.");
+  await expect(pat).toHaveURL(/#board=00000000-/);
 });
 
 /** Pat has joined Fay's board and followed a link to another, which asks for its password. Returns the address of Fay's board. */

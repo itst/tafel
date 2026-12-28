@@ -109,7 +109,10 @@ The folders of `src/` say where to look; they are not layers, and may import fro
 | `src/session/reveal.ts`, `toolset.ts`, `gather.ts`, `writing.ts` | Pure rules: which items a hidden frame conceals, which tools a guided person is offered, which "bring everyone here" call from presence to follow once, when a private writing phase holds a browser's changes |
 | `src/session/sessionStrip.ts` | Tells the styles the size of the strip with timer, private writing and votes, so everything below it makes room |
 | `src/session/activities.ts` | `obstacles` (pure): why a timer, private writing or a vote cannot start while others run |
-| `src/session/moderationUi.ts`, `writingDialog.ts` | DOM chrome for moderation, the Guide menu, the timer and private writing in the strip; the dialog that starts private writing, which takes over a running timer |
+| `src/session/moderationUi.ts` | `setupModeration`: DOM chrome for moderation, the Guide menu and private writing in the strip; sets up timer, voting and next step, and updates them in order |
+| `src/session/timerUi.ts` | `setupTimer`: the timer in the strip, its buttons and the dialog that starts one; its tick also tells the Guide menu and the writing dialog that the time is up |
+| `src/session/timerSound.ts` | `setupTimerSound`: the beep and its switch, and waiting for the click browsers require before sound |
+| `src/session/writingDialog.ts` | The dialog that starts private writing, which takes over a running timer |
 | `src/session/votingUi.ts`, `ranking.ts` | DOM chrome for voting: the round dialog, its part of the strip, vote controls and totals on the board; the box with the ranked results, opened from the strip, a total or the Boards menu |
 | `src/session/nextStepUi.ts` | DOM chrome for "Copy stickies to next step": the menu item, when the button on the frame in view shows (`Renderer.setStepButton` draws it), and the dialog both open; set up by `moderationUi.ts` |
 

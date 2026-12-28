@@ -2,17 +2,6 @@ import type { Controller } from "../canvas/controller";
 import { latestPerFrame } from "../frameBatch";
 import { gatherToFollow } from "./gather";
 import { setupMenu } from "../ui/menu";
-import {
-  MAX_TIMER_MS,
-  TIMER_QUICK_PICKS_MIN,
-  addMinute,
-  pauseTimer,
-  remainingMs,
-  resumeTimer,
-  startTimer,
-  stopTimer,
-  type TimerState,
-} from "./moderation";
 import type { Renderer } from "../canvas/render";
 import { servedByServer } from "../sharing/sync";
 import { $, setHidden, setText } from "../dom";
@@ -27,65 +16,16 @@ import { notesToSpread, type WritingPhase } from "./writing";
 import { read, write } from "../storage";
 import { setupNextStep } from "./nextStepUi";
 import { setupVoting } from "./votingUi";
-import { minutesButton, setupWritingDialog } from "./writingDialog";
+import { setupTimer } from "./timerUi";
+import { setupWritingDialog } from "./writingDialog";
 import { measureSessionStrip } from "./sessionStrip";
 import { MAX_CLOCK_SKEW_MS } from "./facilitation";
 import type { Workspace } from "../board/workspace";
 import { t } from "../i18n";
 
-const SOUND_KEY = "tafel:timer-sound";
-const TICK_MS = 250;
-const WARNING_MS = 60_000;
-const MINUTE_MS = 60_000;
-const BEEP_HZ = 880;
-const BEEP_S = 0.35;
 const SEEN_GATHERS_PREFIX = "tafel:gathers:";
 const MAX_SEEN_GATHERS = 20;
 const GATHER_MAX_ZOOM = 4;
-
-const setFlag = (el: HTMLElement, name: string, on: boolean): void => {
-  if (el.hasAttribute(name) !== on) el.toggleAttribute(name, on);
-};
-
-/** `m:ss` of `ms`, rounded up to whole seconds. */
-export function formatTimer(ms: number): string {
-  const seconds = Math.ceil(Math.max(0, ms) / 1000);
-  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
-}
-
-const readSound = (): boolean => read(SOUND_KEY) === "on";
-const writeSound = (on: boolean): void => write(SOUND_KEY, on ? "on" : undefined);
-
-/** A short beep; the audio context is created and resumed on a user gesture, as browsers require. */
-function createBeeper(): { unlock: () => Promise<boolean>; beep: () => void } {
-  let audio: AudioContext | undefined;
-  /** True once the context runs; false while the browser still holds it back (no user gesture yet). */
-  const unlock = async (): Promise<boolean> => {
-    audio ??= new AudioContext();
-    if (audio.state === "suspended") {
-      try {
-        await audio.resume();
-      } catch {
-        return false;
-      }
-    }
-    return audio.state === "running";
-  };
-  const beep = (): void => {
-    if (!audio || audio.state !== "running") return;
-    const at = audio.currentTime;
-    const oscillator = audio.createOscillator();
-    const gain = audio.createGain();
-    oscillator.frequency.value = BEEP_HZ;
-    gain.gain.setValueAtTime(0.0001, at);
-    gain.gain.exponentialRampToValueAtTime(0.3, at + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, at + BEEP_S);
-    oscillator.connect(gain).connect(audio.destination);
-    oscillator.start(at);
-    oscillator.stop(at + BEEP_S);
-  };
-  return { unlock, beep };
-}
 
 /** Moderation toggle, list of moderators, the Guide menu, and the strip with timer, private writing and voting; only on shared, relay-served boards. */
 export function setupModeration(workspace: Workspace, renderer: Renderer, controller: Controller): void {
@@ -96,26 +36,13 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
   const moderationMenuItem = $<HTMLButtonElement>("#moderation-menu-item");
   const sessionMenu = $<HTMLElement>("#session");
   setupMenu($<HTMLButtonElement>("#session-button"), $<HTMLElement>("#session-menu"));
-  const timerBox = $<HTMLElement>("#timer");
-  const display = $<HTMLElement>("#timer-display");
-  const timerControls = $<HTMLElement>("#timer-controls");
-  const timerButton = (name: string): HTMLButtonElement => $<HTMLButtonElement>(`#timer [data-timer="${name}"]`);
-  const pauseButton = timerButton("pause");
-  const resumeButton = timerButton("resume");
-  const stopButton = timerButton("stop");
-  const soundLabel = $<HTMLElement>(".timer-sound");
-  const soundBox = $<HTMLInputElement>("#timer-sound");
-  const timerDialog = $<HTMLDialogElement>("#timer-dialog");
-  const timerForm = $<HTMLFormElement>("#timer-dialog form");
-  const minutesField = timerForm.elements.namedItem("minutes") as HTMLInputElement;
-  const timerHint = $<HTMLElement>("#timer-dialog .hint");
   const writingBar = $<HTMLElement>("#writing");
   const writingText = $<HTMLElement>("#writing-text");
   const writingShort = $<HTMLElement>("#writing-short");
   const writingEnd = $<HTMLButtonElement>("#writing-end");
   const guide = $<HTMLElement>("#guide");
   const store = workspace.store;
-  const beeper = createBeeper();
+
 
   const shared = (): boolean => servedByServer() && workspace.current.keys !== undefined;
   const moderating = (): boolean => shared() && workspace.facilitation.moderation.moderating;
@@ -128,132 +55,26 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
   measureSessionStrip();
   const updateNextStep = setupNextStep(workspace, controller, renderer, moderating);
 
-  let soundOn = readSound();
-  soundBox.checked = soundOn;
-  /**
-   * Browsers allow audio only after a user gesture; a touch `pointerdown` does not count, `pointerup` and `click` do.
-   * Listens in the capture phase so other handlers stopping propagation cannot hide the gesture.
-   */
-  const GESTURES = ["pointerdown", "pointerup", "click", "keydown"] as const;
-  let listening = false;
-  const unlockOnGesture = (): void => {
-    if (!soundOn) return;
-    void beeper.unlock().then((running) => {
-      if (running) stopListening();
-    });
-  };
-  const stopListening = (): void => {
-    if (!listening) return;
-    listening = false;
-    for (const type of GESTURES) document.removeEventListener(type, unlockOnGesture, true);
-  };
-  const listenForGesture = (): void => {
-    if (listening) return;
-    listening = true;
-    for (const type of GESTURES) document.addEventListener(type, unlockOnGesture, true);
-  };
-  if (soundOn) listenForGesture();
-  soundBox.addEventListener("change", () => {
-    soundOn = soundBox.checked;
-    writeSound(soundOn);
-    if (!soundOn) return stopListening();
-    listenForGesture();
-    unlockOnGesture();
+  const timer = setupTimer(workspace, {
+    shared,
+    moderating,
+    changed: schedule,
+    ticked: () => {
+      renderStarts();
+      writingDialog.update();
+    },
   });
-
-  let ticker: ReturnType<typeof setInterval> | undefined;
-  /** The timer and time left at the last update, to beep only when this client saw it run out. */
-  let lastSeen: { id: string; left: number } | undefined;
-
-  const renderTimer = (): void => {
-    const owned = shared() ? workspace.facilitation.timer : undefined;
-    setHidden(timerBox, owned === undefined);
-    setHidden(soundLabel, owned === undefined);
-    renderStarts();
-    if (!owned) {
-      clearInterval(ticker);
-      ticker = undefined;
-      lastSeen = undefined;
-      return;
-    }
-    ticker ??= setInterval(renderTimer, TICK_MS);
-    const { timer } = owned;
-    const left = remainingMs(timer, Date.now());
-    const ended = timer.state === "running" && left === 0;
-    setText(display, formatTimer(left));
-    setFlag(timerBox, "data-warning", !ended && left <= WARNING_MS);
-    setFlag(timerBox, "data-ended", ended);
-    if (ended && soundOn && lastSeen?.id === timer.id && lastSeen.left > 0) beeper.beep();
-    lastSeen = { id: timer.id, left };
-    setHidden(timerControls, !moderating());
-    setHidden(pauseButton, timer.state !== "running" || ended);
-    setHidden(resumeButton, timer.state !== "paused");
-    setHidden(stopButton, workspace.facilitation.writing !== undefined);
-  };
-
-  /** Applies `change` to the visible timer, taking it over when another moderator owns it. */
-  const changeTimer = (change: (timer: TimerState, now: number) => TimerState): void => {
-    const owned = workspace.facilitation.timer;
-    if (!moderating() || !owned) return;
-    workspace.facilitation.setTimer(change(owned.timer, Date.now()));
-    schedule();
-  };
-  const timerActions: Record<string, (timer: TimerState, now: number) => TimerState> = {
-    pause: pauseTimer,
-    resume: resumeTimer,
-    add: addMinute,
-    stop: stopTimer,
-  };
-  timerControls.addEventListener("click", (e) => {
-    const action = (e.target as Element).closest<HTMLElement>("[data-timer]")?.dataset.timer;
-    const change = action ? timerActions[action] : undefined;
-    if (change) changeTimer(change);
-  });
-
-  const picks = TIMER_QUICK_PICKS_MIN.map(minutesButton);
-  /** Marks the quick pick that matches the minutes in the field, if any. */
-  const markPick = (): void => {
-    for (const button of picks) button.setAttribute("aria-pressed", String(Number(button.value) === minutesField.valueAsNumber));
-  };
-  for (const button of picks) {
-    button.addEventListener("click", () => {
-      minutesField.value = button.value;
-      markPick();
-    });
-  }
-  minutesField.addEventListener("input", markPick);
-  $<HTMLElement>("#timer-picks").replaceChildren(...picks);
-  minutesField.max = String(MAX_TIMER_MS / MINUTE_MS);
-  const openTimerDialog = (): void => {
-    timerForm.reset();
-    markPick();
-    timerDialog.returnValue = "";
-    timerDialog.showModal();
-  };
-  timerDialog.addEventListener("close", () => {
-    const minutes = timerDialog.returnValue === "start" ? minutesField.valueAsNumber : NaN;
-    if (!(minutes > 0) || !moderating()) return;
-    workspace.facilitation.setTimer(startTimer(minutes * MINUTE_MS, Date.now()));
-    schedule();
-  });
-
-  /** The time left on a timer that still counts, not one that only blinks because it ran out. */
-  const timeLeft = (): string | undefined => {
-    const timer = workspace.facilitation.timer?.timer;
-    const left = timer ? remainingMs(timer, Date.now()) : 0;
-    return left > 0 ? formatTimer(left) : undefined;
-  };
-  const writingDialog = setupWritingDialog(workspace, { timeLeft, viewedFrame, started: schedule });
+  const writingDialog = setupWritingDialog(workspace, { timeLeft: timer.timeLeft, viewedFrame, started: schedule });
   const starts: { activity: Activity; item: HTMLButtonElement; dialog: HTMLDialogElement; open: () => void }[] = (
     [
-      ["timer", openTimerDialog],
+      ["timer", timer.openDialog],
       ["writing", writingDialog.open],
       ["vote", voting.openDialog],
     ] as const
   ).map(([activity, open]) => ({ activity, open, item: $(`#start-${activity}`), dialog: $(`#${activity}-dialog`) }));
   const found = (): ReturnType<typeof obstacles> => {
     const { writing, voting: votes } = workspace.facilitation;
-    return obstacles({ timer: timeLeft() !== undefined, writing: writing !== undefined, vote: votes.round !== undefined });
+    return obstacles({ timer: timer.timeLeft() !== undefined, writing: writing !== undefined, vote: votes.round !== undefined });
   };
   for (const { activity, item, open } of starts) {
     item.addEventListener("click", (e) => {
@@ -262,7 +83,7 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
     });
   }
   /** Says in the menu why something cannot start now, and closes its dialog when that happens meanwhile. */
-  function renderStarts(): void {
+  const renderStarts = (): void => {
     const reasons = moderating() ? found() : {};
     for (const { activity, item, dialog } of starts) {
       const reason = reasons[activity];
@@ -273,14 +94,7 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
       setHidden(why, reason === undefined);
       if (dialog.open && (reason !== undefined || !moderating())) dialog.close("cancel");
     }
-    setText(
-      timerHint,
-      workspace.facilitation.writing
-        ? t("Private writing gets this time limit: everyone's notes appear when the time is up.")
-        : t("Everyone on this board sees the countdown."),
-    );
-    writingDialog.update();
-  }
+  };
 
   writingEnd.addEventListener("click", () => workspace.facilitation.endWriting());
   $<HTMLButtonElement>("#spread-item").addEventListener("click", () => {
@@ -401,7 +215,7 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
     followGather();
     renderWriting();
     renderModeration();
-    renderTimer();
+    timer.render();
     voting.update(shared(), moderating());
     updateNextStep();
   };

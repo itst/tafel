@@ -80,7 +80,8 @@ One row per module. Keep it current when a module is added, split or removed.
 | `src/locales/` | One dictionary per language (`de.ts`), English text → translation |
 | `src/messages.ts` | Finds the texts of `t`/`tn` calls for `locales.test.ts` |
 | `src/ui.ts` | DOM chrome: bars, menus, dialogs. `setupUi` only composes one `setup…` function per part of the chrome; decisions such as `lockGroupState` (`groups.ts`) stay pure |
-| `src/collabUi.ts` | DOM chrome for sharing: the share dialog and the connection status; sets up the other parts of sharing |
+| `src/collabUi.ts` | `setupCollaboration`: sets up the parts of sharing below and connects them, reads `/config`, draws the Share button and the connection status |
+| `src/shareDialog.ts` | `setupShareDialog`: shares the open board with a suggested or chosen password, shares it again under a new link, shows link and password to copy |
 | `src/boardLinks.ts` | `setupBoardLinks`: `#board=` and `#draft=` links, and which board the address of the page names; sets up the join dialog |
 | `src/joinDialog.ts` | `setupJoinDialog`: the dialog that asks for the password of a board, joins it and goes to the frame people arrive at |
 | `src/passwordForm.ts` | What the share and join dialogs have in common: "Show password", the HTTPS check, the errors both can show |

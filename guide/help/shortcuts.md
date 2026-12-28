@@ -17,6 +17,7 @@ Shortcuts are paused while you type or while a dialog is open.
 | Pen | <kbd>P</kbd> |
 | Connector | <kbd>C</kbd> |
 | Close the open menu or panel | <kbd>Esc</kbd> |
+| Cancel moving, resizing or drawing | <kbd>Esc</kbd> |
 | Back to Select, clear selection | <kbd>Esc</kbd> |
 
 ## Edit

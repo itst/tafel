@@ -609,6 +609,14 @@ export class Controller {
     this.draw();
   }
 
+  /** Drops the current gesture on Escape. What was moved or resized stays selected; a selection frame gives back what was selected before. */
+  private cancelGesture(): void {
+    const { selection } = this.store;
+    const selecting = this.gesture instanceof Marquee;
+    this.abortGesture();
+    if (!selecting) this.store.select(selection);
+  }
+
   private startPinch(): void {
     this.abortGesture();
     this.lastTap = undefined;
@@ -810,7 +818,7 @@ export class Controller {
       case "delete":
         return this.deleteSelection();
       case "cancel":
-        this.endGesture();
+        if (this.gesture) return this.cancelGesture();
         this.setSelectSeveral(false);
         store.select([]);
         return this.setTool("select");

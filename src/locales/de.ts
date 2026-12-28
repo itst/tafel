@@ -562,6 +562,7 @@ export const de: Dictionary = {
   "Pen": "Stift",
   "Connector": "Verbinder",
   "Close the open menu or panel": "Offenes Menü oder Panel schließen",
+  "Cancel moving, resizing or drawing": "Verschieben, Größe ändern oder Zeichnen abbrechen",
   "Back to Select, clear selection": "Zurück zu Auswählen, Auswahl aufheben",
   "Esc": "Esc",
   "Ctrl/⌘": "Strg/⌘",

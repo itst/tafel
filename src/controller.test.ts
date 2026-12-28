@@ -195,6 +195,62 @@ describe("dragging while others edit", () => {
   });
 });
 
+describe("Escape during a gesture", () => {
+  const pointer = (type: string, target: EventTarget, clientX: number, clientY = 150): void => {
+    target.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 7, pointerType: "mouse", button: 0, clientX, clientY }));
+    vi.advanceTimersByTime(200);
+  };
+  const escape = (): void => void window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+
+  it("puts a moved item back, also for others, and keeps it selected until the next Escape", () => {
+    const { mine, board, store, renderer } = setup();
+    pointer("pointerdown", renderer.svg.querySelector(`[data-id="${mine.id}"] rect`)!, 150);
+    pointer("pointermove", window, 200);
+    expect(board.items[0]).toMatchObject({ x: 150 });
+    escape();
+    expect(board.items[0]).toMatchObject({ x: 100 });
+    pointer("pointermove", window, 250);
+    pointer("pointerup", window, 250);
+    expect(board.items[0]).toMatchObject({ x: 100 });
+    expect([...store.selection]).toEqual([mine.id]);
+    escape();
+    expect(store.selection.size).toBe(0);
+  });
+
+  it("gives a resized item its size back", () => {
+    const { mine, board, store, renderer } = setup();
+    store.select([mine.id]);
+    vi.advanceTimersByTime(20);
+    pointer("pointerdown", renderer.svg.querySelector('[data-handle="se"]')!, 260, 260);
+    pointer("pointermove", window, 320, 330);
+    escape();
+    pointer("pointerup", window, 320, 330);
+    expect(board.items[0]).toMatchObject({ w: 160, h: 160 });
+  });
+
+  it("drops a half-drawn line and keeps the pen", () => {
+    const { board, controller, renderer } = setup();
+    controller.setTool("pen");
+    pointer("pointerdown", renderer.svg, 800, 300);
+    pointer("pointermove", window, 850, 350);
+    escape();
+    pointer("pointerup", window, 900, 400);
+    expect(board.items).toHaveLength(2);
+    expect(controller.tool).toBe("pen");
+    escape();
+    expect(controller.tool).toBe("select");
+  });
+
+  it("gives back the selection a selection frame had replaced", () => {
+    const { theirs, store, renderer } = setup();
+    store.select([theirs.id]);
+    pointer("pointerdown", renderer.svg, 50, 50);
+    pointer("pointermove", window, 300, 300);
+    escape();
+    expect([...store.selection]).toEqual([theirs.id]);
+  });
+});
+
 describe("typing while others edit", () => {
   const edit = (which: "mine" | "theirs" = "mine") => {
     const board = setup();
@@ -760,12 +816,13 @@ describe("turning an item with its handle", () => {
     expect(store.view).not.toEqual({ x: 0, y: 0, zoom: 1 });
   });
 
-  it("keeps the angle reached when Escape is pressed", () => {
-    const { to, angle } = turn();
+  it("is undone by Escape, and stays so while the pointer moves on", () => {
+    const { mine, to, angle, store } = turn();
     to(60);
     window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     to(90);
-    expect(angle()).toBe(60);
+    expect(angle()).toBeUndefined();
+    expect([...store.selection]).toEqual([mine.id]);
   });
 
   it("does nothing on a mere click", () => {

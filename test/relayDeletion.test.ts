@@ -20,7 +20,13 @@ class Socket extends EventEmitter {
   readonly OPEN = 1;
   readyState = this.OPEN;
   readonly messages: ServerMessage[] = [];
-  send(data: string): void { this.messages.push(JSON.parse(data) as ServerMessage); }
+  private fragments = "";
+  send(data: string | Buffer, { fin = true }: { fin?: boolean } = {}): void {
+    this.fragments += data.toString();
+    if (!fin) return;
+    this.messages.push(JSON.parse(this.fragments) as ServerMessage);
+    this.fragments = "";
+  }
   close(): void {
     if (this.readyState !== this.OPEN) return;
     this.readyState = 3;

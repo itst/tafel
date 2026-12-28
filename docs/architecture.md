@@ -92,6 +92,7 @@ One row per module. Keep it current when a module is added, split or removed.
 | `server/server.ts` | The relay's entry: reads the settings, opens the parts below with them and starts the HTTP and WebSocket servers, the heartbeat and the hourly cleanup. It serves the page from its own folder when bundled, from `../dist` when run from source |
 | `server/settings.ts` | `readSettings(env)`: every environment variable, read and checked in one place (`wholeNumber` for all numbers; an empty number refuses to start). Nothing else in `server/` reads `process.env`; the parts get `Settings` handed in |
 | `server/rooms.ts` | `openRooms`: boards on disk and in memory: `Room`, `Slot`, the log and its writes, creating, the trash, removing inactive boards, the free-disk check |
+| `server/entries.ts` | `StoredEntry`: a log entry as the bytes that go into the log file and every welcome; `logLines` and `welcomeParts` put them together without copying large ones |
 | `server/limits.ts` | `openLimits`: what is counted per address: wrong passwords and tokens, new boards per hour, and what the boards an address has open hold (`holdings`); `addressOf` behind proxies |
 | `server/connections.ts` | `connectionHandler`: one `/sync` connection: hello and login, then storing and forwarding opaque encrypted updates, presence, compaction, `delete` |
 | `server/requests.ts`, `messages.ts` | `requestHandler`: the page with its CSP, static files, `/config`, drafts, `/mcp`, `admin/boards`. `send` and `parseMessage` for sync messages |

@@ -3,6 +3,7 @@ import { mkdir, open, readdir, readFile, rename, rm, stat, statfs, utimes, write
 import { join } from "node:path";
 import type { WebSocket } from "ws";
 import { BOARD_ID, type Entry } from "../shared/protocol.ts";
+import { logLines, sizeOf, storedEntry, type StoredEntry } from "./entries.ts";
 import { send } from "./messages.ts";
 import type { Settings } from "./settings.ts";
 
@@ -12,7 +13,7 @@ const EVICT_GRACE_MS = 1000;
 export type Room = {
   id: string;
   verifierHash: Buffer;
-  entries: Entry[];
+  entries: StoredEntry[];
   lastSeq: number;
   /** When someone last changed the board, kept as the log file's modification time; rewriting the log is no change. */
   lastChange: Date;
@@ -20,8 +21,8 @@ export type Room = {
   writes: Promise<void>;
   /** The log, open for appending while the room is loaded; opened on the first append. */
   log?: FileHandle;
-  /** Log lines waiting for the next append, so updates arriving together are written at once. */
-  unwritten: string[];
+  /** Entries waiting for the next append, so updates arriving together are written at once. */
+  unwritten: StoredEntry[];
   /** Size of the entries' data together, held against `maxRoomBytes`. */
   bytes: number;
   /** A write failed: memory and disk no longer agree, so everyone is sent away and the room loads afresh. */
@@ -61,8 +62,8 @@ export type Rooms = {
    */
   storedWithAnotherPassword(id: string, verifierHash: Buffer): Promise<boolean>;
   /** Appends an entry to the log; entries arriving before the previous append finished are written together. */
-  append(room: Room, entry: Entry): void;
-  /** Replaces the log file with the room's entries, atomically; lines still waiting are part of those entries. */
+  append(room: Room, entry: StoredEntry): void;
+  /** Replaces the log file with the room's entries, atomically; those still waiting are part of those entries. */
   rewrite(room: Room): void;
   diskFull(): boolean;
   /** Measures the free space in `dataDir`; when it cannot, keeps the last answer. Says so once each time space runs short. */
@@ -101,7 +102,7 @@ function parseEntry(line: string): Entry | undefined {
 }
 
 /** Writes a file so that a crash leaves either the old or the new content, never a part of it. */
-async function replaceFile(path: string, content: string, modified = new Date()): Promise<void> {
+async function replaceFile(path: string, content: string | Buffer[], modified = new Date()): Promise<void> {
   await writeFile(`${path}.tmp`, content);
   await utimes(`${path}.tmp`, modified, modified);
   await rename(`${path}.tmp`, path);
@@ -157,7 +158,7 @@ function persist(room: Room, write: () => Promise<void>): void {
 }
 
 /** A room holding `entries`, with no one connected and nothing waiting to be written. */
-function newRoom(id: string, verifierHash: Buffer, entries: Entry[], lastChange: Date): Room {
+function newRoom(id: string, verifierHash: Buffer, entries: StoredEntry[], lastChange: Date): Room {
   return {
     id,
     verifierHash,
@@ -167,7 +168,7 @@ function newRoom(id: string, verifierHash: Buffer, entries: Entry[], lastChange:
     clients: new Set(),
     writes: Promise.resolve(),
     unwritten: [],
-    bytes: entries.reduce((sum, entry) => sum + entry.data.length, 0),
+    bytes: sizeOf(entries),
   };
 }
 
@@ -192,7 +193,7 @@ export function openRooms({ dataDir, minFreeBytes, trashDays, boardRetentionDays
   const diskFull = (): boolean => freeBytes < minFreeBytes;
 
   function rewrite(room: Room): void {
-    const content = room.entries.map((entry) => `${JSON.stringify(entry)}\n`).join("");
+    const content = logLines(room.entries);
     const { lastChange } = room;
     room.unwritten = [];
     persist(room, async () => {
@@ -213,7 +214,7 @@ export function openRooms({ dataDir, minFreeBytes, trashDays, boardRetentionDays
     const log = await readFile(logPath(id), "utf8");
     const lines = log.split("\n").filter(Boolean);
     const entries = lines.map(parseEntry).filter((entry): entry is Entry => entry !== undefined);
-    const room = newRoom(id, Buffer.from(meta.verifierHash, "hex"), entries, mtime);
+    const room = newRoom(id, Buffer.from(meta.verifierHash, "hex"), entries.map(storedEntry), mtime);
     if (entries.length < lines.length) {
       console.warn(`Room ${id}: dropped ${lines.length - entries.length} unreadable log line(s)`);
     }
@@ -395,13 +396,13 @@ export function openRooms({ dataDir, minFreeBytes, trashDays, boardRetentionDays
     },
     append(room, entry) {
       const batch = room.unwritten;
-      batch.push(`${JSON.stringify(entry)}\n`);
+      batch.push(entry);
       if (batch.length > 1) return;
       persist(room, async () => {
         if (room.unwritten === batch) room.unwritten = [];
         try {
           room.log ??= await open(logPath(room.id), "a");
-          await room.log.appendFile(batch.join(""));
+          await room.log.appendFile(Buffer.concat(logLines(batch)));
         } catch (error) {
           await closeLog(room);
           throw error;

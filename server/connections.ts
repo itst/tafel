@@ -1,7 +1,8 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { IncomingMessage } from "node:http";
 import type { RawData, WebSocket } from "ws";
-import { BOARD_ID, MAX_PRESENCE_BYTES, type ClientMessage, type Entry, type ServerMessage } from "../shared/protocol.ts";
+import { BOARD_ID, MAX_PRESENCE_BYTES, type ClientMessage, type ServerMessage } from "../shared/protocol.ts";
+import { sizeOf, storedEntry, welcomeParts } from "./entries.ts";
 import type { Limits } from "./limits.ts";
 import { parseMessage, send } from "./messages.ts";
 import { hashVerifier, type Client, type Room, type Rooms, type Slot } from "./rooms.ts";
@@ -24,17 +25,14 @@ function refuse(socket: WebSocket, reason: "denied" | "missing" | "limited" | "f
   return undefined;
 }
 
+/** Lets the client in with a welcome, sent as fragments of one message; nothing else may be sent to it in between. */
 function admit(room: Room, client: Client): void {
   room.clients.add(client);
   const awareness = [...room.clients].flatMap((other) => (other !== client && other.awareness ? [other.awareness] : []));
-  const welcome = JSON.stringify({
-    t: "welcome",
-    entries: room.entries,
-    awareness,
-    lastChange: room.lastChange.getTime(),
-  } satisfies ServerMessage);
-  client.welcomeBytes = Buffer.byteLength(welcome);
-  if (client.socket.readyState === client.socket.OPEN) client.socket.send(welcome);
+  const parts = welcomeParts(room.entries, awareness, room.lastChange.getTime());
+  client.welcomeBytes = parts.reduce((sum, part) => sum + part.length, 0);
+  if (client.socket.readyState !== client.socket.OPEN) return;
+  parts.forEach((part, i) => client.socket.send(part, { binary: false, fin: i === parts.length - 1 }));
 }
 
 /**
@@ -187,13 +185,14 @@ export function connectionHandler(
           const { data } = message;
           const grown = room.bytes + data.length;
           if (client.refused || rooms.diskFull() || grown > maxRoomBytes || !limits.hasRoomFor(address, room.id, grown)) return refuseUpdate(client);
-          const entry: Entry = { seq: ++room.lastSeq, data };
+          const seq = ++room.lastSeq;
+          const entry = storedEntry({ seq, data });
           room.bytes += data.length;
           room.entries.push(entry);
           room.lastChange = new Date();
           rooms.append(room, entry);
-          send(socket, { t: "ack", seq: entry.seq });
-          broadcast(room, client, { t: "update", ...entry });
+          send(socket, { t: "ack", seq });
+          broadcast(room, client, { t: "update", seq, data });
           break;
         }
         case "awareness":
@@ -207,8 +206,8 @@ export function connectionHandler(
         case "compact": {
           const { upTo, data } = message;
           if (!(Number.isInteger(upTo) && upTo > 0 && upTo <= room.lastSeq)) break;
-          room.entries = [{ seq: upTo, data }, ...room.entries.filter((entry) => entry.seq > upTo)];
-          room.bytes = room.entries.reduce((sum, entry) => sum + entry.data.length, 0);
+          room.entries = [storedEntry({ seq: upTo, data }), ...room.entries.filter((entry) => entry.seq > upTo)];
+          room.bytes = sizeOf(room.entries);
           rooms.rewrite(room);
           break;
         }

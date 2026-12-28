@@ -1,6 +1,5 @@
 import type { Controller } from "../canvas/controller";
 import { latestPerFrame } from "../frameBatch";
-import { gatherToFollow } from "./gather";
 import { setupMenu } from "../ui/menu";
 import type { Renderer } from "../canvas/render";
 import { servedByServer } from "../sharing/sync";
@@ -8,24 +7,16 @@ import { $, setHidden, setText } from "../dom";
 import { obstacles, type Activity } from "./activities";
 import { TOOLSETS, toolsetName, type ToolsetName } from "./toolset";
 import { arrangeGrid, spreadInFrame } from "../board/arrange";
-import { frameItems } from "../board/frameIndex";
-import { frameBox } from "../board/model";
-import { JUMP_MAX_ZOOM, READABLE_ZOOM } from "../canvas/fit";
-import { sameBox } from "../board/ops";
-import { notesToSpread, type WritingPhase } from "./writing";
-import { read, write } from "../storage";
+import { notesToSpread } from "./writing";
 import { setupNextStep } from "./nextStepUi";
 import { setupVoting } from "./votingUi";
+import { setupFollowing } from "./followModerator";
 import { setupTimer } from "./timerUi";
 import { setupWritingDialog } from "./writingDialog";
+import { setupWriting } from "./writingUi";
 import { measureSessionStrip } from "./sessionStrip";
-import { MAX_CLOCK_SKEW_MS } from "./facilitation";
 import type { Workspace } from "../board/workspace";
 import { t } from "../i18n";
-
-const SEEN_GATHERS_PREFIX = "tafel:gathers:";
-const MAX_SEEN_GATHERS = 20;
-const GATHER_MAX_ZOOM = 4;
 
 /** Moderation toggle, list of moderators, the Guide menu, and the strip with timer, private writing and voting; only on shared, relay-served boards. */
 export function setupModeration(workspace: Workspace, renderer: Renderer, controller: Controller): void {
@@ -36,10 +27,6 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
   const moderationMenuItem = $<HTMLButtonElement>("#moderation-menu-item");
   const sessionMenu = $<HTMLElement>("#session");
   setupMenu($<HTMLButtonElement>("#session-button"), $<HTMLElement>("#session-menu"));
-  const writingBar = $<HTMLElement>("#writing");
-  const writingText = $<HTMLElement>("#writing-text");
-  const writingShort = $<HTMLElement>("#writing-short");
-  const writingEnd = $<HTMLButtonElement>("#writing-end");
   const guide = $<HTMLElement>("#guide");
   const store = workspace.store;
 
@@ -53,6 +40,8 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
   const viewedFrame = (): string | undefined => controller.viewport.frameInView();
   const voting = setupVoting(workspace, renderer, schedule, viewedFrame);
   measureSessionStrip();
+  const following = setupFollowing(workspace, controller, shared);
+  const writing = setupWriting(workspace, controller, { shared, moderating, began: following.followWriting });
   const updateNextStep = setupNextStep(workspace, controller, renderer, moderating);
 
   const timer = setupTimer(workspace, {
@@ -96,32 +85,12 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
     }
   };
 
-  writingEnd.addEventListener("click", () => workspace.facilitation.endWriting());
   $<HTMLButtonElement>("#spread-item").addEventListener("click", () => {
     const frame = controller.viewport.frameInView();
     const ids = notesToSpread(store.items, frame);
     if (ids.size < 2) return controller.notify(t("There are no notes to spread out here"));
     store.commit(frame === undefined ? arrangeGrid(store.items, ids) : spreadInFrame(store.items, ids, frame));
   });
-
-  /** The phase at the last update, to tell people when it ends. */
-  let lastPhase: { board: string; id: string } | undefined;
-  const renderWriting = (): void => {
-    const phase = shared() ? workspace.facilitation.writing : undefined;
-    const on = moderating();
-    setHidden(writingBar, !phase);
-    setHidden(writingEnd, !phase || !on);
-    if (phase) {
-      setText(writingText, on ? t("Private writing") : t("Your changes stay private until the moderator shows everyone's notes"));
-      setText(writingShort, on ? t("Private writing") : t("Only you see your notes"));
-    }
-    const board = workspace.current.id;
-    if (lastPhase?.board === board && !phase) {
-      controller.notify(on ? t("Everyone's notes are shown now. Guide ▾ has Spread out notes") : t("Everyone's notes are shown now"));
-    }
-    if (phase && !on && lastPhase?.id !== phase.id) followWriting(phase);
-    lastPhase = phase ? { board, id: phase.id } : undefined;
-  };
 
   const toggleModeration = (): void => {
     if (!shared()) return;
@@ -168,40 +137,6 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
     item.addEventListener("click", () => workspace.facilitation.settings.setTools(TOOLSETS[item.dataset.toolset as ToolsetName]));
   }
 
-  const seenGathersKey = (): string => SEEN_GATHERS_PREFIX + workspace.current.id;
-  const seenGathers = (): string[] => {
-    try {
-      const parsed: unknown = JSON.parse(read(seenGathersKey(), "session") ?? "[]");
-      return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === "string") : [];
-    } catch {
-      return [];
-    }
-  };
-  /** Brings a participant to the frame of a writing phase once, as a gather does. */
-  const followWriting = (phase: WritingPhase): void => {
-    const seen = seenGathers();
-    const frame = phase.frame === undefined ? undefined : store.find(phase.frame);
-    if (seen.includes(phase.id) || frame?.kind !== "frame" || controller.isEditingText()) return;
-    write(seenGathersKey(), JSON.stringify([...seen, phase.id].slice(-MAX_SEEN_GATHERS)), "session");
-    controller.viewport.goToFrame(frame, READABLE_ZOOM);
-  };
-
-  /** Moves the view to a moderator's gather once; waits while a label is being edited, so typing is not interrupted. */
-  const followGather = (): void => {
-    if (!shared() || controller.isEditingText()) return;
-    const seen = seenGathers();
-    const gather = gatherToFollow(store.peers, new Set(seen), Date.now(), MAX_CLOCK_SKEW_MS);
-    if (!gather) return;
-    write(seenGathersKey(), JSON.stringify([...seen, gather.id].slice(-MAX_SEEN_GATHERS)), "session");
-    const frame = gather.frame ? frameItems(store.items).find((item) => sameBox(frameBox(item), gather.box)) : undefined;
-    if (frame) controller.viewport.goToFrame(frame, READABLE_ZOOM);
-    else if (gather.frame) controller.viewport.fitBox(gather.box, JUMP_MAX_ZOOM, READABLE_ZOOM);
-    else controller.viewport.fitBox(gather.box, GATHER_MAX_ZOOM);
-    const from = store.peers.find((peer) => peer.gather?.id === gather.id);
-    if (gather.frame) controller.notify(from ? t("{name} brought everyone here", { name: from.name }) : t("A moderator brought everyone here"));
-    else controller.notify(from ? t("{name} centered everyone here", { name: from.name }) : t("A moderator centered everyone here"));
-  };
-
   update = (): void => {
     setHidden(guide, !moderating());
     setHidden(guideMenuItem, !moderating());
@@ -212,8 +147,8 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
       const checked = String(item.dataset.toolset === chosen);
       if (item.getAttribute("aria-checked") !== checked) item.setAttribute("aria-checked", checked);
     }
-    followGather();
-    renderWriting();
+    following.followGather();
+    writing.render();
     renderModeration();
     timer.render();
     voting.update(shared(), moderating());

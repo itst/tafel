@@ -3,9 +3,9 @@ import { read, write } from "../storage";
 import type { Controller } from "../canvas/controller";
 import { isTypingTarget } from "../canvas/keys";
 import { frameItems, frameOutline, moveFrame, sameFrames, type FrameEntry } from "../board/frameIndex";
-import { frameHandle, setupFrameOrder } from "./frameOrder";
+import { setupFrameOrder } from "./frameOrder";
+import { drawFrameRows, markCurrentRow } from "./frameRows";
 import { frameBox, type FrameItem } from "../board/model";
-import { svgElement } from "../canvas/svg";
 import { startFrame } from "../session/session";
 import type { SidePanel } from "./sidePanel";
 import type { Workspace } from "../board/workspace";
@@ -13,10 +13,6 @@ import { t } from "../i18n";
 
 const OPEN_KEY = "tafel:frames-panel";
 const TOLD_KEY = "tafel:frames-moved-alone";
-
-const EYE = "M2.5 10S5.2 5 10 5s7.5 5 7.5 5-2.7 5-7.5 5-7.5-5-7.5-5zM12.2 10a2.2 2.2 0 1 1-4.4 0 2.2 2.2 0 0 1 4.4 0z";
-const CLOSED_EYE = "M3 3l14 14M8.2 5.2A7.6 7.6 0 0 1 17.5 10a11 11 0 0 1-2 2.6M5.2 7A11 11 0 0 0 2.5 10a7.8 7.8 0 0 0 10 4.3";
-const ARRIVAL = "M3 10h9M9 6.5l3.5 3.5L9 13.5M16 4v12";
 
 const entryKey = (entries: FrameEntry[]): string =>
   JSON.stringify(entries.map(({ id, title, color, depth }) => [id, title, color, depth]));
@@ -58,56 +54,6 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller, s
   const hiddenIds = (): string[] => [...store.hiddenFrames].sort();
   const sessionKey = (): string => JSON.stringify([moderating(), sortable(), startId(), hiddenIds()]);
 
-  /** An icon button beside a frame, whose label says what it does. */
-  const iconButton = (name: "start" | "hide", entry: FrameEntry, label: string, path: string): HTMLButtonElement => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "frame-action";
-    button.dataset[name] = entry.id;
-    button.title = label;
-    button.setAttribute("aria-label", label);
-    const icon = svgElement("svg", { viewBox: "0 0 20 20", "aria-hidden": "true" });
-    icon.append(svgElement("path", { d: path }));
-    button.append(icon);
-    return button;
-  };
-
-  const hideButton = (entry: FrameEntry): HTMLButtonElement =>
-    store.hiddenFrames.has(entry.id)
-      ? iconButton("hide", entry, t("Show “{title}” to participants", entry), CLOSED_EYE)
-      : iconButton("hide", entry, t("Hide what is in “{title}” from participants until you show it", entry), EYE);
-
-  const startButton = (entry: FrameEntry): HTMLButtonElement =>
-    entry.id === startId()
-      ? iconButton("start", entry, t("People who join arrive at “{title}”. Click to clear.", entry), ARRIVAL)
-      : iconButton("start", entry, t("Let people who join arrive at “{title}”", entry), ARRIVAL);
-
-  const entryButton = (entry: FrameEntry): HTMLLIElement => {
-    const li = document.createElement("li");
-    li.style.setProperty("--depth", String(entry.depth));
-    const button = document.createElement("button");
-    button.type = "button";
-    button.dataset.id = entry.id;
-    button.title = entry.title;
-    const swatch = document.createElement("span");
-    swatch.className = "frame-swatch";
-    swatch.style.background = entry.color;
-    const title = document.createElement("span");
-    title.className = "frame-title";
-    title.textContent = entry.title;
-    button.append(swatch, title);
-    li.dataset.frame = entry.id;
-    if (sortable()) li.append(frameHandle());
-    li.append(button);
-    if (store.hiddenFrames.has(entry.id)) {
-      li.classList.add("frame-hidden");
-      if (!moderating()) title.textContent = t("{title} (hidden)", { title: entry.title });
-    }
-    if (entry.id === startId()) li.classList.add("frame-start");
-    if (moderating()) li.append(startButton(entry), hideButton(entry));
-    return li;
-  };
-
   const renderList = (): void => {
     const next = frameItems(store.items);
     const unchanged = shownKey !== undefined && sameFrames(next, frames);
@@ -120,10 +66,7 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller, s
     shownKey = key;
     shownSession = session;
     currentId = undefined;
-    const focused = list.contains(document.activeElement) ? Object.entries((document.activeElement as HTMLElement).dataset)[0] : undefined;
-    list.classList.toggle("sortable", sortable());
-    list.replaceChildren(...entries.map(entryButton));
-    if (focused) list.querySelector<HTMLButtonElement>(`button[data-${focused[0]}="${CSS.escape(focused[1]!)}"]`)?.focus();
+    drawFrameRows(list, entries, { moderating: moderating(), sortable: sortable(), start: startId(), hidden: store.hiddenFrames });
     empty.hidden = entries.length > 0;
     showAll.hidden = !moderating() || store.hiddenFrames.size === 0;
     bring.hidden = !moderating() || entries.length === 0;
@@ -137,12 +80,7 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller, s
     const follow = !userIsInList();
     const current = entries.find((entry) => entry.id === id);
     bringButton.title = current ? t("Bring everyone to “{title}”", { title: current.title }) : t("Bring everyone to what you see now");
-    for (const button of list.querySelectorAll<HTMLButtonElement>("button[data-id]")) {
-      if (button.dataset.id === id) {
-        button.setAttribute("aria-current", "location");
-        if (follow) button.scrollIntoView({ block: "nearest" });
-      } else button.removeAttribute("aria-current");
-    }
+    markCurrentRow(list, id, follow);
   };
 
   const update = (): void => {

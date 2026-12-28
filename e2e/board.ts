@@ -29,6 +29,36 @@ export async function reload(page: Page): Promise<void> {
   await started(page);
 }
 
+/** The dot that says this page is connected to its shared board. */
+export const live = (page: Page): Locator => page.locator('#sync-status[data-status="online"]');
+
+/** Shares a new browser's board as Fay and leaves the link's dialog. */
+export async function shareBoard(host: Page, relay: Relay, password: string): Promise<string> {
+  await visit(host, addressOf(relay));
+  await host.locator("#share-button").click();
+  const setup = host.locator('#share-dialog [data-step="setup"]');
+  await setup.locator('[name="name"]').fill("Fay");
+  await setup.locator('[name="password"]').fill(password);
+  await setup.locator('button[value="share"]').click();
+  await expect(live(host)).toBeVisible();
+  // The board can be online a moment before the dialog shows its link.
+  await expect(host.locator('#share-dialog [name="link"]')).toHaveValue(/#board=/);
+  const link = await host.locator('#share-dialog [name="link"]').inputValue();
+  await host.locator('#share-dialog button[value="done"]').click();
+  return link;
+}
+
+/** Joins the board behind `link` as Pat. */
+export async function joinBoard(guest: Page, link: string, password: string): Promise<void> {
+  await visit(guest, link);
+  const dialog = guest.locator("#join-dialog");
+  await dialog.locator('[name="name"]').fill("Pat");
+  await dialog.locator('[name="password"]').fill(password);
+  await dialog.locator('button[value="join"]').click();
+  await expect(live(guest)).toBeAttached();
+  await expect(dialog).toBeHidden();
+}
+
 /** A new blank board, its name no longer being edited. */
 export async function openBoard(page: Page, relay: Relay): Promise<void> {
   await visit(page, addressOf(relay));

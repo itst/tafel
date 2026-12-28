@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { resolve } from "node:path";
 import { startRelay, type Relay } from "../test/relay";
-import { addressOf, allPressable, framesButton, copiedText, phone, reload, storedItems, visit } from "./board";
+import { addressOf, allPressable, framesButton, copiedText, joinBoard, live, phone, reload, shareBoard, storedItems, visit } from "./board";
 
 const ADMIN_TOKEN = "an-admin-token-for-the-browser-test";
 const PASSWORD = "a workshop password";
@@ -16,8 +16,6 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   await relay.stop();
 });
-
-const live = (page: Page): Locator => page.locator('#sync-status[data-status="online"]');
 
 const MODERATOR_CONTROLS = ["#guide-button", "#moderation-button", "#help-button"];
 
@@ -101,31 +99,8 @@ async function visibleVoteButton(page: Page): Promise<{ x: number; y: number }> 
 /** A board the facilitator shared, and a participant on it with a phone. */
 type Session = { host: Page; guest: Page; link: string };
 
-/** Shares a new browser's board as Fay and leaves the link's dialog. */
-async function share(host: Page): Promise<string> {
-  await visit(host, addressOf(relay));
-  await host.locator("#share-button").click();
-  const setup = host.locator('#share-dialog [data-step="setup"]');
-  await setup.locator('[name="name"]').fill("Fay");
-  await setup.locator('[name="password"]').fill(PASSWORD);
-  await setup.locator('button[value="share"]').click();
-  await expect(live(host)).toBeVisible();
-  // The board can be online a moment before the dialog shows its link.
-  await expect(host.locator('#share-dialog [name="link"]')).toHaveValue(/#board=/);
-  const link = await host.locator('#share-dialog [name="link"]').inputValue();
-  await host.locator('#share-dialog button[value="done"]').click();
-  return link;
-}
-
-async function join(guest: Page, link: string, password = PASSWORD): Promise<void> {
-  await visit(guest, link);
-  const dialog = guest.locator("#join-dialog");
-  await dialog.locator('[name="name"]').fill("Pat");
-  await dialog.locator('[name="password"]').fill(password);
-  await dialog.locator('button[value="join"]').click();
-  await expect(live(guest)).toBeAttached();
-  await expect(dialog).toBeHidden();
-}
+const share = (host: Page): Promise<string> => shareBoard(host, relay, PASSWORD);
+const join = (guest: Page, link: string, password = PASSWORD): Promise<void> => joinBoard(guest, link, password);
 
 /** A password Tafel suggests: four words in lower case, joined by hyphens. */
 const FOUR_WORDS = /^[a-z]+(-[a-z]+){3}$/;

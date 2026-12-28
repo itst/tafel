@@ -80,7 +80,8 @@ One row per module. Keep it current when a module is added, split or removed.
 | `src/locales/` | One dictionary per language (`de.ts`), English text → translation |
 | `src/messages.ts` | Finds the texts of `t`/`tn` calls for `locales.test.ts` |
 | `src/ui.ts` | DOM chrome: bars, menus, dialogs. `setupUi` only composes one `setup…` function per part of the chrome; decisions such as `lockGroupState` (`groups.ts`) stay pure |
-| `src/collabUi.ts` | DOM chrome for sharing: share and join dialogs, connection status, peers, `#board=` links |
+| `src/collabUi.ts` | DOM chrome for sharing: share and join dialogs, connection status, `#board=` links |
+| `src/presence.ts` | DOM chrome for the people on a shared board: their chips in the top bar, and sending this person's cursor |
 | `src/framesPanel.ts` | DOM chrome: the Frames panel |
 | `src/updateBar.ts` | DOM chrome: the prompt to update |
 | `src/movedBar.ts` | DOM chrome: the notice that the relay moved |

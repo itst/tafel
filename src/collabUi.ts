@@ -12,12 +12,11 @@ import { offerRelayFonts } from "./relayFonts";
 import { serverConfig, servedByServer, syncAvailable, type ServerConfig, type SyncStatus } from "./sync";
 import { MIN_PASSWORD_LENGTH } from "./crypto";
 import { showMovedBar } from "./movedBar";
+import { setupOwnCursor, setupPeerChips } from "./presence";
 import { AWAY_NOTICE_MS, awaySince, sharedAgainOnly, statusNotice, type Away } from "./syncStatus";
 import { completed, ReadError, SaveError, SyncError, WeakPasswordError, type Workspace } from "./workspace";
 import { language, locale, t, tn } from "./i18n";
 import { generatePhrase, wordList } from "./passphrase";
-
-const CURSOR_THROTTLE_MS = 50;
 
 /** Links to the privacy policy of whoever runs the relay, wherever the page has a place for it. */
 function showPrivacyPolicy(address: string): void {
@@ -84,7 +83,6 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
   const shareButton = $<HTMLButtonElement>("#share-button");
   const shareLabel = $<HTMLElement>("#share-label");
   const status = $<HTMLElement>("#sync-status");
-  const peerList = $<HTMLElement>("#peers");
   const shareDialog = $<HTMLDialogElement>("#share-dialog");
   const setupForm = $<HTMLFormElement>('#share-dialog [data-step="setup"]');
   const linkForm = $<HTMLFormElement>('#share-dialog [data-step="link"]');
@@ -433,45 +431,8 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
   workspace.onChange(render);
   setInterval(renderNotice, EXPIRY_CHECK_MS);
 
-  const store = workspace.store;
-  let peerSignature = "";
-  store.subscribe(() => {
-    const signature = store.peers.map((peer) => `${peer.id}:${peer.name}:${peer.color}`).join("|");
-    if (signature === peerSignature) return;
-    peerSignature = signature;
-    const chips = store.peers.map((peer) => {
-      const chip = document.createElement("span");
-      chip.className = "peer";
-      chip.textContent = peer.name.slice(0, 1).toUpperCase();
-      chip.title = peer.name;
-      chip.style.background = peer.color;
-      return chip;
-    });
-    if (chips.length > 0) {
-      const count = document.createElement("span");
-      count.className = "peer peer-count";
-      count.textContent = String(chips.length);
-      count.title = store.peers.map((peer) => peer.name).join(", ");
-      chips.push(count);
-    }
-    peerList.replaceChildren(...chips);
-  });
-
-  let lastCursorAt = 0;
-  renderer.svg.addEventListener("pointermove", (e) => {
-    if (e.timeStamp - lastCursorAt < CURSOR_THROTTLE_MS) return;
-    lastCursorAt = e.timeStamp;
-    workspace.setCursor(controller.viewport.toWorld(e));
-  });
-  const hideCursor = (): void => workspace.setCursor(undefined);
-  renderer.svg.addEventListener("pointerleave", hideCursor);
-  document.addEventListener("pointerout", (e) => {
-    if (!e.relatedTarget) hideCursor();
-  });
-  window.addEventListener("blur", hideCursor);
-  document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "hidden") hideCursor();
-  });
+  setupPeerChips(workspace);
+  setupOwnCursor(workspace, controller, renderer);
 
   void handleHash();
   render();

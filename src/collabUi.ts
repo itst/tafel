@@ -382,10 +382,9 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
     if (joinDialog.returnValue !== "joined") syncHash();
   });
 
-  /** Opens the board behind an assistant's link. The key leaves the address at once, so nobody reads it there. */
+  /** Opens the board behind an assistant's link. */
   const openDraftLink = async (link: string): Promise<void> => {
     if (joinDialog.open) joinDialog.close();
-    syncHash();
     const ref = parseDraftLink(link);
     if (!ref) return controller.notify(INCOMPLETE_DRAFT);
     if (!syncAvailable()) return controller.notify(INSECURE_DRAFT);
@@ -396,9 +395,11 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
   };
   let openingDraft: Promise<unknown> = Promise.resolve();
 
+  /** Opens what the address names. A draft's key leaves the address at once, so nobody reads it there while an earlier draft still loads. */
   const handleHash = async (): Promise<void> => {
     const { hash } = location;
     if (hash.startsWith("#draft=")) {
+      syncHash();
       openingDraft = openingDraft.then(() => completed(openDraftLink(hash))).catch((error: unknown) => {
         console.error("Tafel could not open the draft", error);
         controller.notify(DRAFT_MESSAGES.unreachable);

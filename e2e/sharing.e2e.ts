@@ -1,5 +1,6 @@
 import { expect, test as base, type Locator, type Page } from "@playwright/test";
 import { resolve } from "node:path";
+import { draftHash, newDraftRef } from "../shared/drafts";
 import { startRelay, type Relay } from "../test/relay";
 import { addressOf, joinBoard, live, shareBoard, visit } from "./board";
 
@@ -285,6 +286,23 @@ test("closes Join for a draft link, and takes the link out of the address", asyn
   await expect(joinDialog(pat)).toBeHidden();
   await expect(pat).not.toHaveURL(/draft/);
   await expect(pat.locator("#toast")).toContainText("This link is incomplete");
+});
+
+test("takes a draft's key out of the address while another draft still loads", async ({ fay }) => {
+  let release = (): void => {};
+  const held = new Promise<void>((done) => (release = done));
+  await fay.route("**/drafts/**", async (route) => {
+    await held;
+    await route.fulfill({ status: 404, body: "" });
+  });
+  await visit(fay, addressOf(plain));
+  const asked = fay.waitForRequest("**/drafts/**");
+  await follow(fay, draftHash(newDraftRef()));
+  await asked;
+  await follow(fay, draftHash(newDraftRef()));
+  await expect(fay).not.toHaveURL(/draft/);
+  release();
+  await expect(fay.locator("#toast")).toContainText("This draft has expired");
 });
 
 test("says that sharing needs https", async ({ fay }) => {

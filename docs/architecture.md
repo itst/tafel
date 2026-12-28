@@ -145,7 +145,8 @@ The folders of `src/` say where to look; they are not layers, and may import fro
 | `src/ui/shapePicker.ts` | The shape picker (3 × 3 grid) for the toolbar's shape button, which arms the last shape used, and for changing selected shapes in the context bar |
 | `src/ui/toast.ts` | `createToast`: messages that arrive together share one toast |
 | `src/ui/ui.ts` | DOM chrome: bars, menus, dialogs. `setupUi` only composes one `setup…` function per part of the chrome; decisions such as `lockGroupState` (`groups.ts`) stay pure |
-| `src/ui/framesPanel.ts` | DOM chrome: the Frames panel: when its list is drawn again, opening and closing it, and what its clicks do |
+| `src/ui/framesPanel.ts` | DOM chrome: the Frames panel: when its list is drawn again, opening and closing it |
+| `src/ui/frameActions.ts` | What clicks in the Frames panel do: going to a frame, where people arrive, hiding, "Show all" and "Bring everyone here", and when these two buttons show |
 | `src/ui/frameRows.ts` | The rows of the Frames panel, which keep the focus when drawn again, and the mark on the frame in view |
 | `src/ui/updateBar.ts` | DOM chrome: the prompt to update |
 | `src/ui/dialogs.ts` | `setupDialogs`: Enter in a dialog's field presses the primary button, where browsers would press Cancel |

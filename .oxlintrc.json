@@ -38,7 +38,6 @@
       }
     },
     { "files": ["server/rooms.ts"], "rules": { "max-lines-per-function": ["error", { "max": 310 }] } },
-    { "files": ["src/ui/framesPanel.ts"], "rules": { "max-lines-per-function": ["error", { "max": 240 }] } },
     { "files": ["server/connections.ts"], "rules": { "max-lines-per-function": ["error", { "max": 220 }] } },
     { "files": ["src/session/votingUi.ts"], "rules": { "max-lines-per-function": ["error", { "max": 210 }] } },
     { "files": ["src/session/ranking.ts"], "rules": { "max-lines-per-function": ["error", { "max": 170 }] } },

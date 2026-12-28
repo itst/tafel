@@ -3,16 +3,15 @@ import { read, write } from "../storage";
 import type { Controller } from "../canvas/controller";
 import { isTypingTarget } from "../canvas/keys";
 import { frameItems, frameOutline, moveFrame, sameFrames, type FrameEntry } from "../board/frameIndex";
+import { setupFrameActions } from "./frameActions";
 import { setupFrameOrder } from "./frameOrder";
 import { drawFrameRows, markCurrentRow } from "./frameRows";
-import { frameBox, type FrameItem } from "../board/model";
+import type { FrameItem } from "../board/model";
 import { startFrame } from "../session/session";
 import type { SidePanel } from "./sidePanel";
 import type { Workspace } from "../board/workspace";
-import { t } from "../i18n";
 
 const OPEN_KEY = "tafel:frames-panel";
-const TOLD_KEY = "tafel:frames-moved-alone";
 
 const entryKey = (entries: FrameEntry[]): string =>
   JSON.stringify(entries.map(({ id, title, color, depth }) => [id, title, color, depth]));
@@ -20,6 +19,16 @@ const entryKey = (entries: FrameEntry[]): string =>
 /** Whether the panel was left open. */
 const readOpen = (): boolean => read(OPEN_KEY) === "open";
 const writeOpen = (open: boolean): void => write(OPEN_KEY, open ? "open" : undefined);
+
+/** Calls `run` on Shift F, except while someone types or a dialog is open. */
+function onShiftF(run: () => void): void {
+  window.addEventListener("keydown", (e) => {
+    if (isTypingTarget(e.target) || document.querySelector("dialog[open]")) return;
+    if (!e.shiftKey || e.metaKey || e.ctrlKey || e.altKey || e.key.toLowerCase() !== "f") return;
+    e.preventDefault();
+    if (!e.repeat) run();
+  });
+}
 
 /**
  * The Frames panel: the open board's frames as a table of contents, with jump-to and "you are here". Going to a frame
@@ -34,9 +43,6 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller, s
   const list = $<HTMLOListElement>("#frames-list");
   const empty = $<HTMLElement>(".frames-empty");
   const toggle = $<HTMLButtonElement>("#frames-toggle");
-  const showAll = $<HTMLButtonElement>("#frames-show-all");
-  const bring = $<HTMLElement>("#frames-bring");
-  const bringButton = $<HTMLButtonElement>("#frames-bring button");
   let frames: FrameItem[] = [];
   let entries: FrameEntry[] = [];
   let shownKey: string | undefined;
@@ -51,8 +57,7 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller, s
   /** Frames are put in order for everyone, so on a shared board only by moderators. */
   const sortable = (): boolean => !workspace.facilitation.guided;
   const startId = (): string | undefined => startFrame(frames, workspace.facilitation.settings.settings.start)?.id;
-  const hiddenIds = (): string[] => [...store.hiddenFrames].sort();
-  const sessionKey = (): string => JSON.stringify([moderating(), sortable(), startId(), hiddenIds()]);
+  const sessionKey = (): string => JSON.stringify([moderating(), sortable(), startId(), [...store.hiddenFrames].sort()]);
 
   const renderList = (): void => {
     const next = frameItems(store.items);
@@ -68,8 +73,7 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller, s
     currentId = undefined;
     drawFrameRows(list, entries, { moderating: moderating(), sortable: sortable(), start: startId(), hidden: store.hiddenFrames });
     empty.hidden = entries.length > 0;
-    showAll.hidden = !moderating() || store.hiddenFrames.size === 0;
-    bring.hidden = !moderating() || entries.length === 0;
+    actions.render(entries.length);
     panel.classList.toggle("moderating", moderating());
   };
 
@@ -77,10 +81,9 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller, s
     const id = controller.viewport.frameInView();
     if (id === currentId) return;
     currentId = id;
-    const follow = !userIsInList();
     const current = entries.find((entry) => entry.id === id);
-    bringButton.title = current ? t("Bring everyone to “{title}”", { title: current.title }) : t("Bring everyone to what you see now");
-    markCurrentRow(list, id, follow);
+    actions.renderTarget(current?.title);
+    markCurrentRow(list, id, !userIsInList());
   };
 
   const update = (): void => {
@@ -133,63 +136,16 @@ export function setupFramesPanel(workspace: Workspace, controller: Controller, s
     move: (id, before) => store.commit(moveFrame(store.items, id, before)),
     done: update,
   });
-
-  const toggleStart = (id: string): void => {
-    const cleared = id === startId();
-    workspace.facilitation.settings.setStart(cleared ? undefined : id);
-    const title = entries.find((entry) => entry.id === id)?.title ?? "";
-    controller.notify(cleared ? t("People who join now arrive at the first frame") : t("People who join now arrive at “{title}”", { title }));
-  };
-
-  /** Tells a moderator once that going to a frame leaves the group where it is. */
-  const tellMovedAlone = (): void => {
-    if (read(TOLD_KEY)) return;
-    write(TOLD_KEY, "told");
-    controller.notify(t("Only you moved. “Bring everyone here” brings the group."));
-  };
-
-  /** Brings everyone to the frame this person is at, or to what they see when that is no frame. */
-  const bringEveryone = (): void => {
-    const { viewport } = controller;
-    const id = viewport.frameInView();
-    const item = id ? store.find(id) : undefined;
-    if (item?.kind === "frame") {
-      const { title } = frameOutline([item])[0]!;
-      workspace.facilitation.gather(frameBox(item), true);
-      controller.notify(
-        store.hiddenFrames.has(item.id)
-          ? t("Everyone is at “{title}”, but it is still hidden from participants", { title })
-          : t("You brought everyone to “{title}”", { title }),
-      );
-    } else {
-      workspace.facilitation.gather(viewport.visibleWorldBox());
-      controller.notify(t("You centered everyone here"));
-    }
-    sidePanel.close();
-  };
-
-  list.addEventListener("click", (e) => {
-    const start = (e.target as Element).closest<HTMLButtonElement>("button[data-start]")?.dataset.start;
-    if (start) return toggleStart(start);
-    const hide = (e.target as Element).closest<HTMLButtonElement>("button[data-hide]")?.dataset.hide;
-    if (hide) return workspace.facilitation.settings.setHidden(hide, !store.hiddenFrames.has(hide));
-    const id = (e.target as Element).closest<HTMLButtonElement>("button[data-id]")?.dataset.id;
-    const item = id ? store.find(id) : undefined;
-    if (item?.kind !== "frame") return;
-    controller.viewport.goToFrame(item);
-    if (moderating()) tellMovedAlone();
-    else sidePanel.close();
+  const actions = setupFrameActions(workspace, controller, {
+    moderating,
+    startId,
+    titleOf: (id) => entries.find((entry) => entry.id === id)?.title ?? "",
+    close: () => sidePanel.close(),
   });
-  bringButton.addEventListener("click", bringEveryone);
-  showAll.addEventListener("click", () => workspace.facilitation.settings.showAll());
+
   toggle.addEventListener("click", toggleOpen);
   panel.addEventListener("keydown", closeOnEscape);
-  window.addEventListener("keydown", (e) => {
-    if (isTypingTarget(e.target) || document.querySelector("dialog[open]")) return;
-    if (!e.shiftKey || e.metaKey || e.ctrlKey || e.altKey || e.key.toLowerCase() !== "f") return;
-    e.preventDefault();
-    if (!e.repeat) toggleOpen();
-  });
+  onShiftF(toggleOpen);
   window.addEventListener("resize", () => {
     currentId = undefined;
     scheduleUpdate();

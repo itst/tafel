@@ -351,6 +351,7 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
     joinError.hidden = true;
     field(joinForm, "name").value = workspace.displayName;
     blockIfInsecure(joinForm, joinError);
+    joinDialog.returnValue = "";
     joinDialog.showModal();
   };
 

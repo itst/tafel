@@ -272,6 +272,13 @@ test("puts the address of the open board back when Join is cancelled", async ({ 
   await expect(pat).toHaveURL(link);
 });
 
+test("puts the address of the open board back when Join is left with Escape", async ({ fay, pat }) => {
+  const link = await secondJoin(fay, pat);
+  await pat.keyboard.press("Escape");
+  await expect(joinDialog(pat)).toBeHidden();
+  await expect(pat).toHaveURL(link);
+});
+
 test("closes Join for a draft link, and takes the link out of the address", async ({ fay, pat }) => {
   await secondJoin(fay, pat);
   await follow(pat, "#draft=broken");

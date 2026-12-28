@@ -109,7 +109,8 @@ The folders of `src/` say where to look; they are not layers, and may import fro
 | `src/session/reveal.ts`, `toolset.ts`, `gather.ts`, `writing.ts` | Pure rules: which items a hidden frame conceals, which tools a guided person is offered, which "bring everyone here" call from presence to follow once, when a private writing phase holds a browser's changes |
 | `src/session/sessionStrip.ts` | Tells the styles the size of the strip with timer, private writing and votes, so everything below it makes room |
 | `src/session/activities.ts` | `obstacles` (pure): why a timer, private writing or a vote cannot start while others run |
-| `src/session/moderationUi.ts` | `setupModeration`: DOM chrome for moderation and the Guide menu; sets up the parts of a session below, voting and next step, and updates them in order |
+| `src/session/moderationUi.ts` | `setupModeration`: the Moderate button and the list of moderators; sets up the parts of a session below, voting and next step, and updates them in order |
+| `src/session/guideMenu.ts` | `setupGuideMenu`: the Guide menu: what can start and why not, gathering everyone, layout lock, tools, "Spread out notes" |
 | `src/session/timerUi.ts` | `setupTimer`: the timer in the strip, its buttons and the dialog that starts one; its tick also tells the Guide menu and the writing dialog that the time is up |
 | `src/session/timerSound.ts` | `setupTimerSound`: the beep and its switch, and waiting for the click browsers require before sound |
 | `src/session/followModerator.ts` | `setupFollowing`: moves a participant's view to a gather or to the frame of private writing, once each |

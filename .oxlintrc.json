@@ -37,7 +37,6 @@
         "unicorn/no-new-array": "off"
       }
     },
-    { "files": ["src/session/moderationUi.ts"], "rules": { "max-lines-per-function": ["error", { "max": 330 }] } },
     { "files": ["server/rooms.ts"], "rules": { "max-lines-per-function": ["error", { "max": 310 }] } },
     { "files": ["src/ui/framesPanel.ts"], "rules": { "max-lines-per-function": ["error", { "max": 240 }] } },
     { "files": ["server/connections.ts"], "rules": { "max-lines-per-function": ["error", { "max": 220 }] } },

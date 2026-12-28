@@ -4,13 +4,10 @@ import { setupMenu } from "../ui/menu";
 import type { Renderer } from "../canvas/render";
 import { servedByServer } from "../sharing/sync";
 import { $, setHidden, setText } from "../dom";
-import { obstacles, type Activity } from "./activities";
-import { TOOLSETS, toolsetName, type ToolsetName } from "./toolset";
-import { arrangeGrid, spreadInFrame } from "../board/arrange";
-import { notesToSpread } from "./writing";
 import { setupNextStep } from "./nextStepUi";
 import { setupVoting } from "./votingUi";
 import { setupFollowing } from "./followModerator";
+import { setupGuideMenu } from "./guideMenu";
 import { setupTimer } from "./timerUi";
 import { setupWritingDialog } from "./writingDialog";
 import { setupWriting } from "./writingUi";
@@ -18,7 +15,7 @@ import { measureSessionStrip } from "./sessionStrip";
 import type { Workspace } from "../board/workspace";
 import { t } from "../i18n";
 
-/** Moderation toggle, list of moderators, the Guide menu, and the strip with timer, private writing and voting; only on shared, relay-served boards. */
+/** The Moderate button and the list of moderators; sets up everything else of a session and updates it in order. Only on shared, relay-served boards. */
 export function setupModeration(workspace: Workspace, renderer: Renderer, controller: Controller): void {
   const moderationButton = $<HTMLButtonElement>("#moderation-button");
   const moderators = $<HTMLElement>("#moderators");
@@ -27,9 +24,7 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
   const moderationMenuItem = $<HTMLButtonElement>("#moderation-menu-item");
   const sessionMenu = $<HTMLElement>("#session");
   setupMenu($<HTMLButtonElement>("#session-button"), $<HTMLElement>("#session-menu"));
-  const guide = $<HTMLElement>("#guide");
   const store = workspace.store;
-
 
   const shared = (): boolean => servedByServer() && workspace.current.keys !== undefined;
   const moderating = (): boolean => shared() && workspace.facilitation.moderation.moderating;
@@ -49,47 +44,15 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
     moderating,
     changed: schedule,
     ticked: () => {
-      renderStarts();
+      guide.renderStarts();
       writingDialog.update();
     },
   });
   const writingDialog = setupWritingDialog(workspace, { timeLeft: timer.timeLeft, viewedFrame, started: schedule });
-  const starts: { activity: Activity; item: HTMLButtonElement; dialog: HTMLDialogElement; open: () => void }[] = (
-    [
-      ["timer", timer.openDialog],
-      ["writing", writingDialog.open],
-      ["vote", voting.openDialog],
-    ] as const
-  ).map(([activity, open]) => ({ activity, open, item: $(`#start-${activity}`), dialog: $(`#${activity}-dialog`) }));
-  const found = (): ReturnType<typeof obstacles> => {
-    const { writing, voting: votes } = workspace.facilitation;
-    return obstacles({ timer: timer.timeLeft() !== undefined, writing: writing !== undefined, vote: votes.round !== undefined });
-  };
-  for (const { activity, item, open } of starts) {
-    item.addEventListener("click", (e) => {
-      if (found()[activity]) e.stopPropagation();
-      else if (moderating()) open();
-    });
-  }
-  /** Says in the menu why something cannot start now, and closes its dialog when that happens meanwhile. */
-  const renderStarts = (): void => {
-    const reasons = moderating() ? found() : {};
-    for (const { activity, item, dialog } of starts) {
-      const reason = reasons[activity];
-      const disabled = String(reason !== undefined);
-      if (item.getAttribute("aria-disabled") !== disabled) item.setAttribute("aria-disabled", disabled);
-      const why = item.querySelector("small")!;
-      setText(why, reason ?? "");
-      setHidden(why, reason === undefined);
-      if (dialog.open && (reason !== undefined || !moderating())) dialog.close("cancel");
-    }
-  };
-
-  $<HTMLButtonElement>("#spread-item").addEventListener("click", () => {
-    const frame = controller.viewport.frameInView();
-    const ids = notesToSpread(store.items, frame);
-    if (ids.size < 2) return controller.notify(t("There are no notes to spread out here"));
-    store.commit(frame === undefined ? arrangeGrid(store.items, ids) : spreadInFrame(store.items, ids, frame));
+  const guide = setupGuideMenu(workspace, controller, {
+    moderating,
+    timerCounts: () => timer.timeLeft() !== undefined,
+    open: { timer: timer.openDialog, writing: writingDialog.open, vote: voting.openDialog },
   });
 
   const toggleModeration = (): void => {
@@ -120,33 +83,8 @@ export function setupModeration(workspace: Workspace, renderer: Renderer, contro
     if (moderators.title !== full) moderators.title = full;
   };
 
-  const guideButton = $<HTMLButtonElement>("#guide-button");
-  const guideMenuItem = $<HTMLButtonElement>("#guide-menu-item");
-  setupMenu(guideButton, $<HTMLElement>("#guide-menu"));
-  guideMenuItem.addEventListener("click", () => guideButton.click());
-  $<HTMLButtonElement>("#gather-item").addEventListener("click", () => {
-    workspace.facilitation.gather(controller.viewport.visibleWorldBox());
-    controller.notify(t("You centered everyone here"));
-  });
-
-  const layoutLockItem = $<HTMLButtonElement>("#layout-lock-item");
-  layoutLockItem.addEventListener("click", () => workspace.facilitation.settings.setLayoutLocked(!workspace.facilitation.settings.settings.layoutLocked));
-
-  const toolsetItems = [...guide.querySelectorAll<HTMLButtonElement>("[data-toolset]")];
-  for (const item of toolsetItems) {
-    item.addEventListener("click", () => workspace.facilitation.settings.setTools(TOOLSETS[item.dataset.toolset as ToolsetName]));
-  }
-
   update = (): void => {
-    setHidden(guide, !moderating());
-    setHidden(guideMenuItem, !moderating());
-    const { layoutLocked } = workspace.facilitation.settings.settings;
-    if (layoutLockItem.getAttribute("aria-checked") !== String(layoutLocked)) layoutLockItem.setAttribute("aria-checked", String(layoutLocked));
-    const chosen = toolsetName(workspace.facilitation.settings.settings.tools);
-    for (const item of toolsetItems) {
-      const checked = String(item.dataset.toolset === chosen);
-      if (item.getAttribute("aria-checked") !== checked) item.setAttribute("aria-checked", checked);
-    }
+    guide.render();
     following.followGather();
     writing.render();
     renderModeration();

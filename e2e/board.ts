@@ -159,3 +159,30 @@ export const copiedText = (page: Page): Promise<string> =>
     document.activeElement!.dispatchEvent(Object.defineProperty(new Event("copy", { bubbles: true, cancelable: true }), "clipboardData", { value: clipboardData }));
     return text;
   });
+
+/** Makes this page a moderator, if it is not one. */
+export async function moderate(page: Page): Promise<void> {
+  const button = page.locator("#moderation-button");
+  if ((await button.getAttribute("aria-pressed")) !== "true") await button.click();
+}
+
+/** Chooses an entry of the Guide menu and returns the dialog it opens. */
+export async function guide(host: Page, activity: "timer" | "writing" | "vote"): Promise<Locator> {
+  await host.locator("#guide-button").click();
+  await host.locator(`#start-${activity}`).click();
+  const dialog = host.locator(`#${activity}-dialog`);
+  await expect(dialog).toBeVisible();
+  return dialog;
+}
+
+export const start = (dialog: Locator): Promise<void> => dialog.locator('button[value="start"]').click();
+
+/** The entries of the Guide menu that start something, with why they cannot. */
+export async function startEntries(host: Page): Promise<string[]> {
+  await host.locator("#guide-button").click();
+  const entries = await host.locator('#guide-menu [id^="start-"]').evaluateAll((items) =>
+    items.map((item) => [...item.children].filter((part) => !(part as HTMLElement).hidden).map((part) => part.textContent).join(": ")),
+  );
+  await host.locator("#guide-button").click();
+  return entries;
+}

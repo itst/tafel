@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { resolve } from "node:path";
 import { startRelay, type Relay } from "../test/relay";
-import { addressOf, allPressable, framesButton, copiedText, joinBoard, live, phone, reload, shareBoard, storedItems, visit } from "./board";
+import { addressOf, allPressable, framesButton, copiedText, guide, joinBoard, live, moderate, phone, reload, shareBoard, start, startEntries, storedItems, visit } from "./board";
 
 const ADMIN_TOKEN = "an-admin-token-for-the-browser-test";
 const PASSWORD = "a workshop password";
@@ -30,22 +30,6 @@ async function reloadIn(page: Page, code: string): Promise<void> {
   await reload(page);
 }
 
-async function moderate(page: Page): Promise<void> {
-  const button = page.locator("#moderation-button");
-  if ((await button.getAttribute("aria-pressed")) !== "true") await button.click();
-}
-
-/** Chooses an entry of the Guide menu and returns the dialog it opens. */
-async function guide(host: Page, activity: "timer" | "writing" | "vote"): Promise<Locator> {
-  await host.locator("#guide-button").click();
-  await host.locator(`#start-${activity}`).click();
-  const dialog = host.locator(`#${activity}-dialog`);
-  await expect(dialog).toBeVisible();
-  return dialog;
-}
-
-const start = (dialog: Locator): Promise<void> => dialog.locator('button[value="start"]').click();
-
 /** Starts private writing on the whole board, with the time limit named on a button of the dialog. */
 async function startPrivateWriting(host: Page, limit = "5 min"): Promise<void> {
   await moderate(host);
@@ -61,16 +45,6 @@ async function startVoting(host: Page, votes: number): Promise<void> {
   await dialog.locator('[name="scope"]').selectOption("");
   await dialog.locator('[name="votes"]').fill(String(votes));
   await start(dialog);
-}
-
-/** The entries of the Guide menu that start something, with why they cannot. */
-async function startEntries(host: Page): Promise<string[]> {
-  await host.locator("#guide-button").click();
-  const entries = await host.locator('#guide-menu [id^="start-"]').evaluateAll((items) =>
-    items.map((item) => [...item.children].filter((part) => !(part as HTMLElement).hidden).map((part) => part.textContent).join(": ")),
-  );
-  await host.locator("#guide-button").click();
-  return entries;
 }
 
 /** Adds a sticky note with `text` at a point of the canvas, with the note tool, as a mouse or a finger would. */

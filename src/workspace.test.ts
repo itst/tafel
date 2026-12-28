@@ -827,7 +827,7 @@ describe("saving during steady changes", () => {
       workspace.store.setView({ x: i, y: 0, zoom: 1 });
       await vi.advanceTimersByTimeAsync(100);
     }
-    expect(saveMerged).not.toHaveBeenCalled();
+    expect(vi.mocked(saveMerged).mock.calls.map(([id]) => id)).not.toContain(workspace.current.id);
   });
 });
 

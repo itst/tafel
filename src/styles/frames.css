@@ -1,0 +1,207 @@
+.frames-panel {
+  position: fixed;
+  top: calc(var(--topbar-height) + var(--session-height) + 12px);
+  right: calc(12px + var(--safe-right));
+  bottom: calc(64px + var(--safe-bottom));
+  width: var(--frames-width);
+  display: flex;
+  flex-direction: column;
+  background: var(--ui-bg);
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  z-index: 1;
+}
+
+.frames-panel[hidden] {
+  display: none;
+}
+
+.frames-panel h2 {
+  margin: 0;
+  padding: 10px 14px 6px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ui-muted);
+}
+
+.frames-empty {
+  margin: 0;
+  padding: 4px 14px 12px;
+  font-size: 13px;
+  color: var(--ui-muted);
+}
+
+#frames-list {
+  --handle-width: 18px;
+  position: relative;
+  margin: 0;
+  padding: 0 6px 8px;
+  list-style: none;
+  overflow-y: auto;
+}
+
+#frames-list button {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px 5px calc(8px + min(var(--depth), 6) * 16px);
+  text-align: left;
+}
+
+.frames-panel h2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+#frames-show-all {
+  padding: 2px 6px;
+  font-size: 12px;
+}
+
+#frames-list .frame-hidden .frame-title {
+  color: var(--ui-muted);
+  font-style: italic;
+}
+
+#frames-list li {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+#frames-list button[data-id] {
+  flex: 1;
+  min-width: 0;
+}
+
+#frames-list.sortable button[data-id] {
+  padding-left: calc(var(--handle-width) + min(var(--depth), 6) * 16px);
+}
+
+.frame-handle {
+  position: absolute;
+  left: calc(min(var(--depth), 6) * 16px);
+  width: var(--handle-width);
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.frame-handle::before {
+  content: "";
+  width: 10px;
+  height: 15px;
+  background: radial-gradient(circle, var(--ui-muted) 1.1px, transparent 1.4px) 0 0 / 5px 5px;
+}
+
+#frames-list li:focus-within .frame-handle,
+#frames-list .dragged .frame-handle {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  #frames-list li:hover .frame-handle {
+    opacity: 1;
+  }
+}
+
+#frames-list .dragged {
+  opacity: 0.5;
+}
+
+.frame-drop {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+  pointer-events: none;
+}
+
+#frames-list .frame-action {
+  flex: none;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  color: #87939b;
+}
+
+.frame-action svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#frames-list .frame-start [data-start],
+#frames-list .frame-hidden [data-hide] {
+  color: var(--ui-text);
+}
+
+#frames-list li:not(.frame-start) button:not([aria-current]) + [data-start] {
+  display: none;
+}
+
+#frames-list li:has(> button[aria-current]) {
+  border-radius: 6px;
+  background: #e3ebff;
+}
+
+#frames-bring {
+  flex: none;
+  margin-top: auto;
+  padding: 8px;
+  border-top: 1px solid var(--ui-border);
+}
+
+#frames-bring[hidden] {
+  display: none;
+}
+
+#frames-bring button {
+  width: 100%;
+  min-height: 38px;
+  font-weight: 600;
+}
+
+#frames-list button[aria-current] {
+  background: #e3ebff;
+}
+
+#frames-list button[aria-current] .frame-title {
+  font-weight: 600;
+}
+
+.frame-swatch {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border: 1px solid rgba(0, 0, 0, 0.15);
+  border-radius: 3px;
+}
+
+.frame-title {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.panel-rail {
+  display: none;
+}

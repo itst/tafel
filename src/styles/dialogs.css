@@ -1,0 +1,245 @@
+[hidden] {
+  display: none !important;
+}
+
+dialog {
+  width: min(420px, calc(100vw - 32px));
+  border: 1px solid var(--ui-border);
+  border-radius: 12px;
+  padding: 20px;
+  color: var(--ui-text);
+  box-shadow: var(--shadow);
+}
+
+dialog::backdrop {
+  background: rgba(30, 40, 60, 0.35);
+}
+
+dialog h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+dialog form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+dialog label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-weight: 500;
+}
+
+dialog input {
+  border: 1px solid var(--ui-border);
+  border-radius: 6px;
+  padding: 7px 10px;
+}
+
+.field-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.field-row[hidden] {
+  display: none;
+}
+
+.field-row label,
+.field-row > input {
+  flex: 1;
+  min-width: 0;
+}
+
+#share-dialog {
+  width: min(600px, calc(100vw - 32px));
+}
+
+#share-dialog .passphrase input {
+  font-size: 18px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+
+#share-dialog .field-row button {
+  border-color: var(--ui-border);
+  padding: 7px 12px;
+  white-space: nowrap;
+}
+
+.warning {
+  margin: 0;
+  padding: 8px 12px;
+  background: #ffebee;
+  color: #b71c1c;
+  border: 1px solid #ef9a9a;
+  border-radius: 6px;
+  line-height: 1.4;
+}
+
+.warning[hidden],
+.warning p[hidden] {
+  display: none;
+}
+
+.warning p {
+  margin: 0;
+}
+
+.warning p + p {
+  margin-top: 4px;
+}
+
+.hint {
+  margin: 0;
+  color: var(--ui-muted);
+  line-height: 1.4;
+}
+
+.error {
+  margin: 0;
+  color: #c62828;
+}
+
+.dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.help-button {
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 1px solid var(--ui-border);
+  border-radius: 50%;
+  color: var(--ui-muted);
+  font-weight: 600;
+}
+
+#new-dialog {
+  width: min(680px, calc(100vw - 32px));
+}
+
+#template-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-auto-rows: max-content;
+  gap: 6px;
+}
+
+#template-list button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-content: start;
+  gap: 2px 8px;
+  border-color: var(--ui-border);
+  padding: 8px 10px;
+  text-align: left;
+}
+
+.template-name {
+  font-weight: 600;
+}
+
+.template-minutes,
+.template-description {
+  color: var(--ui-muted);
+  font-size: 13px;
+  line-height: 1.35;
+}
+
+.template-minutes {
+  white-space: nowrap;
+}
+
+.template-description {
+  grid-column: 1 / -1;
+}
+
+/* The templates scroll by themselves, so Blank board and Cancel stay in view. */
+@media (min-height: 501px) {
+  #new-dialog form {
+    max-height: calc(100vh - 80px);
+    max-height: calc(100dvh - 80px);
+  }
+
+  #template-list {
+    min-height: 0;
+    overflow-y: auto;
+  }
+}
+
+#help-dialog {
+  width: min(760px, calc(100vw - 32px));
+  max-height: calc(100vh - 64px);
+  max-height: calc(100dvh - 64px);
+  line-height: 1.45;
+}
+
+#help-dialog form {
+  gap: 8px;
+}
+
+#help-dialog h3 {
+  margin: 8px 0 0;
+  font-size: 14px;
+}
+
+#help-dialog p,
+#help-dialog ul {
+  margin: 0;
+}
+
+#help-dialog ul {
+  padding-left: 20px;
+}
+
+#help-dialog li + li {
+  margin-top: 4px;
+}
+
+#help-dialog .language {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+#help-dialog .lead {
+  font-size: 15px;
+}
+
+#help-dialog .highlights {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 4px 0;
+  padding: 0;
+  list-style: none;
+}
+
+#help-dialog .highlights li {
+  margin: 0;
+  padding: 10px 12px;
+  background: #f5f6f8;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+#help-dialog .highlights strong {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 14px;
+}
+
+@media (max-width: 640px) {
+  #template-list,
+  #help-dialog .highlights {
+    grid-template-columns: 1fr;
+  }
+}

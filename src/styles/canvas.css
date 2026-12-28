@@ -1,0 +1,278 @@
+/* Below the toolbar and the bar of a selection, whose panels reach down to it in a low window. */
+.zoombar {
+  position: fixed;
+  right: calc(12px + var(--safe-right));
+  bottom: calc(12px + var(--safe-bottom));
+  display: flex;
+  gap: 2px;
+  padding: 4px;
+  background: var(--ui-bg);
+  border: 1px solid var(--ui-border);
+  border-radius: 10px;
+  box-shadow: var(--shadow);
+  z-index: 1;
+}
+
+#zoom-label {
+  min-width: 56px;
+  font-variant-numeric: tabular-nums;
+}
+
+#spoken {
+  position: fixed;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+#stage {
+  position: fixed;
+  inset: var(--topbar-height) 0 0 0;
+}
+
+.canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  background-color: var(--canvas-bg);
+  background-image: radial-gradient(circle, var(--grid-dot) 1px, transparent 1.2px);
+  background-size: 24px 24px;
+}
+
+.canvas:focus {
+  outline: none;
+}
+
+.canvas:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.canvas[data-tool="select"] .item {
+  cursor: move;
+}
+
+.canvas:not([data-tool="select"]) {
+  cursor: crosshair;
+}
+
+.canvas .step-button {
+  cursor: pointer;
+}
+
+.step-button rect {
+  fill: #ffffff;
+  stroke: var(--accent);
+  stroke-width: 1.5px;
+}
+
+.step-button text {
+  font: 600 13px system-ui, -apple-system, sans-serif;
+  fill: var(--accent);
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .step-button:hover rect {
+    fill: #e8eeff;
+  }
+}
+
+.canvas.panning,
+.canvas.panning .item {
+  cursor: grab;
+}
+
+.canvas [contenteditable] {
+  cursor: text;
+  user-select: text;
+}
+
+.canvas .connector-label[contenteditable] {
+  outline: 2px solid var(--accent);
+}
+
+/* Safari puts the cursor of an empty label where its text alignment says: at the start, not across the hint. */
+.canvas .connector-label[data-empty] {
+  text-align: start;
+}
+
+.canvas .connector-label[data-empty]::before {
+  content: var(--label-hint, "Add a label");
+  color: #5f6b73;
+}
+
+/* The outline around the label shows what is being edited; the selection line would run through the text. */
+.canvas:has(.connector-label[contenteditable]) .selection-line {
+  display: none;
+}
+
+.overlay {
+  pointer-events: none;
+}
+
+.overlay * {
+  vector-effect: non-scaling-stroke;
+}
+
+.selection-box,
+.highlight-box,
+.marquee,
+.draft {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+
+.highlight-box {
+  stroke-width: 3;
+}
+
+.marquee {
+  fill: rgba(41, 98, 255, 0.08);
+  stroke-dasharray: 4 3;
+}
+
+.draft,
+.draft-line {
+  stroke-dasharray: 6 4;
+}
+
+.draft-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.selection-line {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 5;
+  stroke-opacity: 0.35;
+}
+
+.route-shaper {
+  fill: none;
+  stroke: #ef6c00;
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+}
+
+.guide {
+  stroke: #ff2d75;
+  stroke-width: 1;
+}
+
+.spacing {
+  stroke: #ff2d75;
+  stroke-width: 1;
+}
+
+.spacing-label,
+.turn-label {
+  fill: #ff2d75;
+  font-size: 11px;
+  font-weight: 600;
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: #ffffff;
+  stroke-width: 3px;
+  vector-effect: none;
+}
+
+.group-box {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.lock-badge {
+  pointer-events: none;
+}
+
+.lock-badge rect {
+  fill: #ffffff;
+  stroke: var(--accent);
+  stroke-width: 1;
+}
+
+.lock-badge path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.selection-bounds {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.handle {
+  fill: #ffffff;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  pointer-events: all;
+  cursor: nwse-resize;
+}
+
+.handle-hit {
+  fill: transparent;
+  stroke: none;
+}
+
+.handle[data-handle="rotate"] {
+  cursor: grab;
+}
+
+.turning,
+.turning .handle {
+  cursor: grabbing;
+}
+
+.rotate-stem {
+  stroke: var(--accent);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  pointer-events: none;
+}
+
+.handle[data-cursor="nesw"] {
+  cursor: nesw-resize;
+}
+
+.handle[data-cursor="ns"] {
+  cursor: ns-resize;
+}
+
+.handle[data-cursor="ew"] {
+  cursor: ew-resize;
+}
+
+.cursors {
+  pointer-events: none;
+}
+
+.cursor-arrow {
+  stroke: #ffffff;
+  stroke-width: 1.5;
+}
+
+.cursor-name {
+  fill: #ffffff;
+  font-size: 12px;
+  font-weight: 600;
+}

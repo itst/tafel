@@ -1,0 +1,134 @@
+#help-dialog .open-source > summary {
+  margin-top: 8px;
+  cursor: pointer;
+}
+
+#help-dialog .open-source > summary h3 {
+  display: inline;
+}
+
+#help-dialog .open-source[open] > summary {
+  margin-bottom: 6px;
+}
+
+#help-dialog .licenses {
+  list-style: none;
+  padding-left: 0;
+}
+
+#help-dialog .licenses summary {
+  cursor: pointer;
+}
+
+#help-dialog .licenses .copyright {
+  display: block;
+  margin-left: 16px;
+  color: var(--ui-muted);
+  font-size: 13px;
+}
+
+#help-dialog .licenses pre {
+  max-height: 180px;
+  overflow: auto;
+  margin: 6px 0 4px 16px;
+  padding: 8px 10px;
+  background: #f5f6f8;
+  border-radius: 6px;
+  font-size: 11px;
+  white-space: pre-wrap;
+}
+
+#help-dialog .credit {
+  margin-top: 8px;
+  padding-top: 10px;
+  border-top: 1px solid var(--ui-border);
+  color: var(--ui-muted);
+  font-size: 13px;
+  text-align: center;
+}
+
+#help-dialog .credit a {
+  color: inherit;
+}
+
+@media (hover: hover) {
+  #help-dialog .credit a:hover {
+    color: var(--ui-text);
+  }
+}
+
+#help-dialog h2:focus,
+#shortcuts-dialog h2:focus {
+  outline: none;
+}
+
+#shortcuts-dialog {
+  width: min(760px, calc(100vw - 32px));
+  max-height: calc(100vh - 64px);
+  max-height: calc(100dvh - 64px);
+}
+
+.shortcut-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px 28px;
+}
+
+.shortcut-groups section {
+  min-width: 0;
+}
+
+.shortcut-groups h3 {
+  margin: 0 0 6px;
+  font-size: 14px;
+}
+
+.shortcut-groups dl {
+  margin: 0;
+}
+
+.shortcut-groups dl div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 12px;
+}
+
+.shortcut-groups dl div + div {
+  margin-top: 4px;
+}
+
+.shortcut-groups dd {
+  margin: 0 0 0 auto;
+  text-align: right;
+}
+
+kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 1px 6px;
+  border: 1px solid var(--ui-border);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+  background: #f5f6f8;
+  font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+  text-align: center;
+}
+
+.link-button {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  .link-button:hover {
+    background: none;
+    color: var(--ui-text);
+  }
+}

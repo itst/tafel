@@ -79,6 +79,7 @@ One row per module. Keep it current when a module is added, split or removed.
 | `src/localize.ts` | `localizePage` translates the static `index.html` at startup, before anything else reads it |
 | `src/locales/` | One dictionary per language (`de.ts`), English text → translation |
 | `src/messages.ts` | Finds the texts of `t`/`tn` calls for `locales.test.ts` |
+| `src/style.css`, `src/styles/` | The styles, one file per part of the page; `style.css` lists them in the order that decides which rule wins, with `smallWindows.css` (narrow, low and touch windows) last |
 | `src/ui.ts` | DOM chrome: bars, menus, dialogs. `setupUi` only composes one `setup…` function per part of the chrome; decisions such as `lockGroupState` (`groups.ts`) stay pure |
 | `src/collabUi.ts` | `setupCollaboration`: sets up the parts of sharing below and connects them, reads `/config`, draws the Share button and the connection status |
 | `src/shareDialog.ts` | `setupShareDialog`: shares the open board with a suggested or chosen password, shares it again under a new link, shows link and password to copy |

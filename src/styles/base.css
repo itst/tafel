@@ -1,0 +1,71 @@
+:root {
+  --frames-width: min(280px, calc(100vw - 400px));
+  --ui-bg: #ffffff;
+  --ui-border: #dfe3e8;
+  --ui-text: #263238;
+  --ui-muted: #5f6b73;
+  --accent: #2962ff;
+  --canvas-bg: #f5f6f8;
+  --grid-dot: #d3d8de;
+  --shadow: 0 2px 10px rgba(30, 40, 60, 0.12);
+  --session-height: 0px;
+  --topbar-height: 48px;
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 14px;
+  color: var(--ui-text);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+html {
+  touch-action: pan-x pan-y;
+}
+
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button,
+select {
+  touch-action: manipulation;
+}
+
+button {
+  border: 1px solid transparent;
+  background: none;
+  border-radius: 6px;
+  padding: 5px 10px;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  button:hover:where(:enabled:not([aria-disabled="true"])) {
+    background: #eef1f4;
+  }
+}
+
+button.active {
+  background: #e3ebff;
+  color: var(--accent);
+}
+
+button.danger {
+  background: #ffebee;
+  color: #c62828;
+}

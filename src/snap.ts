@@ -43,6 +43,36 @@ const KEYS: Record<Axis, Keys> = {
 
 const EQUAL_EPSILON = 0.5;
 
+/** An edge or the center of target `box` at `at`; `order` counts them through all targets. */
+type Anchor = { at: number; order: number; box: Box };
+
+/** What an item can snap to while it is dragged, with the edges and centers sorted once, so each move looks only at those nearby. */
+export class SnapTargets {
+  private readonly sorted: Record<Axis, Anchor[]>;
+
+  constructor(readonly boxes: Box[]) {
+    const along = ({ start, size }: Keys): Anchor[] =>
+      boxes.flatMap((box, i) => anchors(box[start], box[size]).map((at, j) => ({ at, order: 3 * i + j, box }))).sort((a, b) => a.at - b.at);
+    this.sorted = { x: along(KEYS.x), y: along(KEYS.y) };
+  }
+
+  /** The edges and centers at most `distance` from any of `positions`, in the order of the targets. */
+  near(axis: Axis, positions: number[], distance: number): Anchor[] {
+    const sorted = this.sorted[axis];
+    const found = new Set<Anchor>();
+    for (const position of positions) {
+      let [low, high] = [0, sorted.length];
+      while (low < high) {
+        const middle = (low + high) >> 1;
+        if (sorted[middle].at < position - distance) low = middle + 1;
+        else high = middle;
+      }
+      for (let i = low; i < sorted.length && sorted[i].at <= position + distance; i++) found.add(sorted[i]);
+    }
+    return [...found].sort((a, b) => a.order - b.order);
+  }
+}
+
 const anchors = (start: number, size: number): number[] => [start, start + size / 2, start + size];
 const end = (box: Box, k: Keys): number => box[k.start] + box[k.size];
 const crossEnd = (box: Box, k: Keys): number => box[k.crossStart] + box[k.crossSize];
@@ -76,11 +106,8 @@ function ownAnchors(box: Box, axis: Axis, mode: SnapMode): number[] {
   return [edge === "start" ? box[k.start] : end(box, k)];
 }
 
-function alignmentOffsets(box: Box, targets: Box[], axis: Axis, mode: SnapMode): number[] {
-  const k = KEYS[axis];
-  const own = ownAnchors(box, axis, mode);
-  const others = targets.flatMap((t) => anchors(t[k.start], t[k.size]));
-  return own.flatMap((m) => others.map((t) => t - m));
+function alignmentOffsets(box: Box, targets: SnapTargets, axis: Axis, mode: SnapMode, threshold: number): number[] {
+  return ownAnchors(box, axis, mode).flatMap((own) => targets.near(axis, [own], threshold).map(({ at }) => at - own));
 }
 
 /** Offsets that make the box's gap to a neighbour equal an existing gap, or center it between two neighbours. */
@@ -115,22 +142,20 @@ function closest(offsets: number[], threshold: number): number {
   return best;
 }
 
-function guidesFor(axis: Axis, box: Box, targets: Box[]): Guide[] {
+function guidesFor(axis: Axis, box: Box, targets: SnapTargets): Guide[] {
   const k = KEYS[axis];
   const own = anchors(box[k.start], box[k.size]);
   const byPosition = new Map<number, Guide>();
-  for (const target of targets) {
-    for (const at of anchors(target[k.start], target[k.size])) {
-      if (!own.some((a) => sameSize(a, at))) continue;
-      const from = Math.min(box[k.crossStart], target[k.crossStart]);
-      const to = Math.max(crossEnd(box, k), crossEnd(target, k));
-      const key = Math.round(at);
-      const existing = byPosition.get(key);
-      byPosition.set(
-        key,
-        existing ? { ...existing, from: Math.min(existing.from, from), to: Math.max(existing.to, to) } : { axis, at, from, to },
-      );
-    }
+  for (const { at, box: target } of targets.near(axis, own, EQUAL_EPSILON)) {
+    if (!own.some((a) => sameSize(a, at))) continue;
+    const from = Math.min(box[k.crossStart], target[k.crossStart]);
+    const to = Math.max(crossEnd(box, k), crossEnd(target, k));
+    const key = Math.round(at);
+    const existing = byPosition.get(key);
+    byPosition.set(
+      key,
+      existing ? { ...existing, from: Math.min(existing.from, from), to: Math.max(existing.to, to) } : { axis, at, from, to },
+    );
   }
   return [...byPosition.values()];
 }
@@ -165,12 +190,12 @@ function resizeBy(box: Box, edges: ResizeEdges, dx: number, dy: number): Box {
  * Moves or resizes `box` so it aligns with nearby edges and centers of `targets`, or (when moving)
  * so its gaps to neighbours in the same row or column equal existing gaps. `threshold` is in world units.
  */
-export function snapBox(box: Box, targets: Box[], threshold: number, mode: SnapMode): SnapResult {
+export function snapBox(box: Box, targets: SnapTargets, threshold: number, mode: SnapMode): SnapResult {
   const offsetFor = (axis: Axis): number =>
     closest(
       [
-        ...alignmentOffsets(box, targets, axis, mode),
-        ...(mode === "move" ? spacingOffsets(box, rowOf(box, targets, KEYS[axis]), KEYS[axis]) : []),
+        ...alignmentOffsets(box, targets, axis, mode, threshold),
+        ...(mode === "move" ? spacingOffsets(box, rowOf(box, targets.boxes, KEYS[axis]), KEYS[axis]) : []),
       ],
       threshold,
     );
@@ -183,8 +208,8 @@ export function snapBox(box: Box, targets: Box[], threshold: number, mode: SnapM
     spacings:
       mode === "move"
         ? [
-            ...spacingsFor("x", snapped, rowOf(snapped, targets, KEYS.x)),
-            ...spacingsFor("y", snapped, rowOf(snapped, targets, KEYS.y)),
+            ...spacingsFor("x", snapped, rowOf(snapped, targets.boxes, KEYS.x)),
+            ...spacingsFor("y", snapped, rowOf(snapped, targets.boxes, KEYS.y)),
           ]
         : [],
   };
@@ -223,7 +248,7 @@ export function resizeKeepingAspect(
   edges: ResizeEdges,
   dx: number,
   dy: number,
-  targets: Box[],
+  targets: SnapTargets,
   threshold: number,
 ): SnapResult {
   const free = resizeBox(original, edges, dx, dy);
@@ -244,7 +269,7 @@ export function resizeTurned(item: Placed, edges: ResizeEdges, dx: number, dy: n
   const { angle = 0, ...original } = item;
   const box: Box = { x: original.x, y: original.y, w: original.w, h: original.h };
   const own = rotatePoint({ x: dx, y: dy }, { x: 0, y: 0 }, -angle);
-  const sized = keepAspect ? resizeKeepingAspect(box, edges, own.x, own.y, [], 0).box : resizeBox(box, edges, own.x, own.y);
+  const sized = keepAspect ? resizeKeepingAspect(box, edges, own.x, own.y, new SnapTargets([]), 0).box : resizeBox(box, edges, own.x, own.y);
   const middle = rotatePoint(center(sized), center(box), angle);
   return { x: middle.x - sized.w / 2, y: middle.y - sized.h / 2, w: sized.w, h: sized.h };
 }

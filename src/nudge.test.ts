@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createBoxItem, createConnector, intersects, type Box, type BoxItem, type ConnectorRoute, type Item, type Point } from "./model";
-import { nudgeLines, type NudgeLine } from "./nudge";
+import { nudgeLines, NudgedLines, type NudgeLine } from "./nudge";
 import { connectorGeometry, LANE_GAP, TIGHT_PADDING } from "./route";
 
 const box = (id: string, x: number, y: number, w = 100, h = 60, kind: "rect" | "diamond" = "rect"): BoxItem => ({ ...createBoxItem(kind, { x, y, w, h }), id });
@@ -146,5 +146,67 @@ describe("nudgeLines on generated layouts", () => {
     const after = total(shared, ({ nudged }) => nudged);
     expect(before).toBeGreaterThan(10_000);
     expect(after / before).toBeLessThan(0.03);
+  });
+});
+
+describe("NudgedLines", () => {
+  const all = (items: Item[]): NudgeLine[] => [line(items, "1", "a", "down"), line(items, "2", "a", "up"), line(items, "3", "far", "farDown"), line(items, "4", "far", "farUp")];
+  const board = (): BoxItem[] => [box("a", 0, 200), box("up", 400, 0), box("down", 400, 400), box("far", 3000, 200), box("farUp", 3400, 0), box("farDown", 3400, 400)];
+
+  it("leaves lines alone that a change does not reach", () => {
+    const others = Array.from({ length: 6 }, (_, i) => [box(`from${i}`, 6000, i * 200), box(`to${i}`, 6400, i * 200)]);
+    const items = [...board(), ...others.flat()];
+    const lines = [...all(items), ...others.map(([from, to], i) => line(items, `other${i}`, from.id, to.id))];
+    const nudged = new NudgedLines();
+    const before = nudged.update(lines, items, []);
+    expect(before[2]).not.toBe(lines[2].points);
+    const movedItems = items.map((item) => (item.id === "up" ? { ...item, x: 420 } : item));
+    const next = [...all(movedItems).slice(0, 2), ...lines.slice(2)];
+    const after = nudged.update(next, movedItems, [items[1], movedItems[1]]);
+    expect(after).toEqual(nudgeLines(next, movedItems));
+    expect(after[2]).toBe(before[2]);
+    expect(after[3]).toBe(before[3]);
+  });
+
+  it("gives a line its own path back once the one it ran along is gone", () => {
+    const items = board();
+    const lines = all(items);
+    const nudged = new NudgedLines();
+    nudged.update(lines, items, []);
+    expect(nudged.update([lines[0], lines[2], lines[3]], items, [])[0]).toEqual(lines[0].points);
+  });
+
+  it("follows any run of changes like a calculation from scratch", () => {
+    let state = 11;
+    const random = (): number => (state = (state * 1664525 + 1013904223) % 4294967296) / 4294967296;
+    const pick = (n: number): number => Math.floor(random() * n);
+    let separated = 0;
+    for (let round = 0; round < 60; round++) {
+      let items = Array.from({ length: 24 }, (_, i) => box(`b${i}`, (i % 6) * 200 + pick(3) * 10, Math.floor(i / 6) * 140 + pick(3) * 10, 100 + pick(3) * 20, 60));
+      let ends = Array.from({ length: 16 }, (_, i) => [`c${i}`, `b${pick(24)}`, `b${pick(24)}`]).filter(([, from, to]) => from !== to);
+      let lines: NudgeLine[] = [];
+      const nudged = new NudgedLines();
+      let changed: Box[] = [];
+      for (let step = 0; step < 12; step++) {
+        const known = new Map(lines.map((old) => [old.id, old]));
+        lines = ends.map(([id, from, to]) => {
+          const [old, fresh] = [known.get(id), line(items, id, from, to)];
+          return old && old.from === fresh.from && old.to === fresh.to && old.routed === fresh.routed && JSON.stringify(old.points) === JSON.stringify(fresh.points) ? old : fresh;
+        });
+        const result = nudged.update(lines, items, changed);
+        expect(result).toEqual(nudgeLines(lines, items));
+        separated += result.filter((points, i) => points !== lines[i].points).length;
+        changed = [];
+        const what = random();
+        if (what < 0.7) {
+          const at = pick(24);
+          const moved = { ...items[at], x: items[at].x + pick(9) * 10 - 40, y: items[at].y + pick(9) * 10 - 40 };
+          changed = [items[at], moved];
+          items = items.map((item, i) => (i === at ? moved : item));
+        } else if (what < 0.85) ends = ends.filter((_, i) => i !== pick(ends.length));
+        else ends = [...ends, [`n${step}`, `b${pick(12)}`, `b${12 + pick(12)}`]];
+      }
+    }
+    expect(separated).toBeGreaterThan(1000);
   });
 });

@@ -33,7 +33,7 @@ import { drawLabel } from "./labelDom";
 import { runsOf } from "./runs";
 import { arrowHeads, drawnLine } from "./arrows";
 import { lineJumps } from "./jumps";
-import { nudgeLines } from "./nudge";
+import { NudgedLines } from "./nudge";
 import { FRAME_CORNER_RADIUS, shapeGeometry } from "./shapes";
 import { iconPaths } from "./svgIcon";
 import { connectorGeometry, connectorLanes, LABEL_GAP, labelObstacles, labelSpot, type Lane, NO_LANE, outlineToward, pathData, pointAtFraction, ROUTE_PADDING, routeShapers } from "./route";
@@ -71,7 +71,7 @@ type Layer = "frames" | "connectors" | "items" | "labels";
 /**
  * `area` is set for routed connectors: a change to any box item touching it re-routes the connector. `labelEl` holds
  * a connector's label, which is drawn above the items, apart from its line in `el`. `points` is the line drawn: `base`,
- * its route on its own, moved apart from others by `nudgeLines` if it `nudges`.
+ * its route on its own, moved apart from others by `NudgedLines` if it `nudges`.
  */
 type RenderedNode = { el: SVGGElement; labelEl?: SVGGElement; item: Item; deps: BoxItem[]; area?: Box; lane?: Lane; base?: Point[]; nudges?: boolean; points?: Point[]; jumping?: boolean; labelSize?: LabelSize };
 /** A connector label to place; `byHand` if someone put it somewhere. */
@@ -195,8 +195,7 @@ export class Renderer {
   private readonly placedLabels = new Map<string, { box: Box; byHand: boolean }>();
   /** Where a label being dragged or added is shown before that is stored; `labelAt` undefined means placed automatically. */
   private labelPreview?: { id: string; labelAt: number | undefined };
-  /** The routes that `nudgeConnectors` last worked on. */
-  private nudgedRoutes: ReadonlySet<Point[]> = new Set();
+  private readonly nudgedLines = new NudgedLines();
   /** The lines of all connectors in z-order when jumps were last drawn. */
   private jumpedLines: Point[][] = [];
   /** The label group that `enlargeEditedLabel` scaled up, if any. */
@@ -479,30 +478,28 @@ export class Renderer {
           if (parent.children[index] !== el) parent.insertBefore(el, parent.children[index] ?? null);
         });
     }
-    const redrawn = new Set([...rebuilt, ...this.nudgeConnectors(items, changed.length > 0)]);
+    const redrawn = new Set([...rebuilt, ...this.nudgeConnectors(items, changed)]);
     this.drawJumps(items);
     this.fitLabels(rebuilt);
     this.settleLabels(redrawn, changed);
   }
 
   /**
-   * Separates connectors that run on top of each other and returns the ids of those whose line changed. Skipped while
-   * every route and, as far as `boxesChanged` tells, every box is as before.
+   * Separates connectors that run on top of each other and returns the ids of those whose line changed. `changed`
+   * are the old and new boxes of what differs from the last render.
    */
-  private nudgeConnectors(items: Item[], boxesChanged: boolean): string[] {
+  private nudgeConnectors(items: Item[], changed: Box[]): string[] {
     const connectors = items.flatMap((item) => {
       const node = item.kind === "connector" ? this.nodes.get(item.id) : undefined;
       return item.kind === "connector" && node?.base && node.nudges ? [{ item, node, base: node.base }] : [];
     });
-    const routes = new Set(connectors.map(({ base }) => base));
-    if (!boxesChanged && routes.size === this.nudgedRoutes.size && [...routes].every((base) => this.nudgedRoutes.has(base))) return [];
-    this.nudgedRoutes = routes;
-    const nudged = nudgeLines(
+    const nudged = this.nudgedLines.update(
       connectors.map(({ item, node, base }) => {
         const [from, to] = node.deps;
         return { id: item.id, points: base, from, to, ends: endsOf(item), routed: node.area !== undefined };
       }),
       items,
+      changed,
     );
     return connectors.flatMap(({ item, node }, index) => {
       const points = nudged[index];

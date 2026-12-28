@@ -1,4 +1,4 @@
-import { type Box, type BoxItem, type ConnectorEnds, type Item, type Point } from "./model";
+import { intersects, type Box, type BoxItem, type ConnectorEnds, type Item, type Point } from "./model";
 import { outerBox } from "./rotation";
 import { boxOf } from "./ops";
 import { BoxGrid } from "./boxGrid";
@@ -159,28 +159,50 @@ function spread(cluster: Segment[], lanes: number[], rooms: [number, number][]):
   return undefined;
 }
 
+/** The obstacles in or near an area, by their `outerBox`. */
+type Near = (area: Box) => Iterable<Box & { item: BoxItem }>;
+
+const byId = (a: { id: string }, b: { id: string }): number => (a.id < b.id ? -1 : 1);
+
 /**
- * The points of `lines` after separating connectors that run on top of each other: shared stretches move sideways
- * into lanes, ordered by where each line turns off. A line that stays keeps its `points` array. Depends only on the
- * lines and items, not on the order of `lines`.
+ * A line after separating it. The rest says what the result depends on: `passes` holds its segments at the start of each pass,
+ * `strips` the areas searched for obstacles, `area` where another line could share a stretch with it, and lines of the same `group` shared a stretch, directly or through others.
  */
-export function nudgeLines(lines: NudgeLine[], items: Item[]): Point[][] {
-  const order = lines.map((_, index) => index).sort((a, b) => (lines[a].id < lines[b].id ? -1 : 1));
-  const sorted = order.map((index) => lines[index]);
+type Separated = { line: NudgeLine; points: Point[]; passes: Segment[][]; strips: Box[]; area: Box; group: number };
+
+/** The box around `segments`, with room for others close enough to run together with them. */
+function areaOf(segments: Segment[]): Box {
+  let [left, top, right, bottom] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const { across, at, start, end } of segments) {
+    const [x0, x1, y0, y1] = across === "x" ? [at, at, start, end] : [start, end, at, at];
+    [left, top, right, bottom] = [Math.min(left, x0), Math.min(top, y0), Math.max(right, x1), Math.max(bottom, y1)];
+  }
+  return { x: left - SHARED, y: top - SHARED, w: right - left + 2 * SHARED, h: bottom - top + 2 * SHARED };
+}
+
+/** Separates `sorted`, lines in order of their ids, from each other. */
+function separate(sorted: NudgeLine[], near: Near): Separated[] {
   const points = sorted.map((line) => line.points);
+  const passes = sorted.map((): Segment[][] => []);
+  const strips = sorted.map((): Box[] => []);
+  const parent = sorted.map((_, i) => i);
+  const root = (i: number): number => (parent[i] === i ? i : (parent[i] = root(parent[i])));
   const moved = new Set<number>();
-  const grid = new BoxGrid(items.filter(isObstacle).map((item) => ({ ...boxOf(outerBox(item)), item })));
   /** What `segment` must stay clear of when it moves by up to `reach`. */
   const obstaclesOf = ({ line, across, at, start, end }: Segment, reach: number): Box[] => {
     const { from, to, routed } = sorted[line];
     if (!routed) return [];
     const [a, b] = [start - TIGHT_PADDING, end - start + 2 * TIGHT_PADDING];
     const strip = across === "x" ? { x: at - reach, y: a, w: 2 * reach, h: b } : { x: a, y: at - reach, w: b, h: 2 * reach };
-    return [...[...grid.near(strip)].filter(({ item }) => blocksRoute(item, from, to)), outerBox(from), outerBox(to)];
+    strips[line].push(strip);
+    return [...[...near(strip)].filter(({ item }) => blocksRoute(item, from, to)), outerBox(from), outerBox(to)];
   };
-  for (let pass = 0; pass < MAX_PASSES; pass++) {
-    let changed = false;
-    for (const cluster of clustersOf(points.flatMap(segmentsOf))) {
+  let dirty = new Set(sorted.keys());
+  for (let pass = 0; pass < MAX_PASSES && dirty.size > 0; pass++) {
+    passes.forEach((own, line) => own.push(dirty.has(line) ? segmentsOf(points[line], line) : own[pass - 1]));
+    dirty = new Set();
+    for (const cluster of clustersOf(passes.flatMap((own) => own[pass]))) {
+      for (const { line } of cluster) parent[root(line)] = root(cluster[0].line);
       const current = cluster.map((segment) => ({ ...segment, at: points[segment.line][segment.index][segment.across] }));
       const reach = 2 * LANE_GAP * current.length;
       const rooms = current.map((segment) => roomFor(segment, points[segment.line], sorted[segment.line], obstaclesOf(segment, reach)));
@@ -190,10 +212,9 @@ export function nudgeLines(lines: NudgeLine[], items: Item[]): Point[][] {
         if (Math.abs(targets[i] - at) < SAME) return;
         points[line] = points[line].map((p, k) => (k === index || k === index + 1 ? { ...p, [across]: targets[i] } : p));
         moved.add(line);
-        changed = true;
+        dirty.add(line);
       });
     }
-    if (!changed) break;
   }
   for (const line of moved) {
     const path = points[line];
@@ -203,7 +224,73 @@ export function nudgeLines(lines: NudgeLine[], items: Item[]): Point[][] {
     const [start, end] = [isMoved(0) ? outlineEnd(from, path[0], path[1]) : path[0], isMoved(last) ? outlineEnd(to, path[last], path[last - 1]) : path[last]];
     points[line] = path.map((p, k) => (k === 0 ? start : k === last ? end : p));
   }
-  const result: Point[][] = [];
-  order.forEach((index, k) => (result[index] = points[k]));
-  return result;
+  return sorted.map((line, i) => ({ line, points: points[i], passes: passes[i], strips: strips[i], area: areaOf(passes[i].flat()), group: root(i) }));
 }
+
+const runTogether = (a: Segment, b: Segment): boolean => a.across === b.across && Math.abs(a.at - b.at) < SHARED && overlap(a, b) > MIN_OVERLAP;
+
+/** Whether two lines separated apart from each other share a stretch at the start of any pass, so that they belong together. */
+function meet({ passes: a, area }: Separated, { passes: b, area: other }: Separated): boolean {
+  if (!intersects(area, other)) return false;
+  for (let pass = 0; pass < Math.max(a.length, b.length); pass++) {
+    const [own, others] = [a[Math.min(pass, a.length - 1)], b[Math.min(pass, b.length - 1)]];
+    if (own.some((segment) => others.some((near) => runTogether(segment, near)))) return true;
+  }
+  return false;
+}
+
+const sameLine = (a: NudgeLine, b: NudgeLine): boolean =>
+  a === b || (a.points === b.points && a.from === b.from && a.to === b.to && a.ends === b.ends && a.routed === b.routed);
+
+/** Above this share of lines to separate again, all of them are: looking for others they meet would take longer. */
+const MOST = 0.25;
+
+/**
+ * Separates connectors that run on top of each other and remembers the result, so that after a change only the groups
+ * of lines it reaches are separated again. The result is always that of `nudgeLines`.
+ */
+export class NudgedLines {
+  private separated = new Map<string, Separated>();
+
+  /**
+   * The points of `lines` after separating them, in the same order. `changed` are the old and new boxes of the items
+   * that differ from those of the last update.
+   */
+  update(lines: NudgeLine[], items: Item[], changed: Box[]): Point[][] {
+    const sorted = [...lines].sort(byId);
+    const before = this.separated;
+    const present = new Set(sorted.map(({ id }) => id));
+    const groups = new Set<number>();
+    for (const [id, { strips, group }] of before) {
+      if (!present.has(id) || strips.some((strip) => changed.some((box) => intersects(strip, box)))) groups.add(group);
+    }
+    for (const line of sorted) {
+      const known = before.get(line.id);
+      if (known && !sameLine(known.line, line)) groups.add(known.group);
+    }
+    let grid: BoxGrid<Box & { item: BoxItem }> | undefined;
+    const near: Near = (area) => (grid ??= new BoxGrid(items.filter(isObstacle).map((item) => ({ ...boxOf(outerBox(item)), item })))).near(area);
+    for (;;) {
+      const isKept = ({ id }: NudgeLine): boolean => before.has(id) && !groups.has(before.get(id)!.group);
+      const again = sorted.filter((line) => !isKept(line));
+      const all = again.length > sorted.length * MOST;
+      const fresh = separate(all ? sorted : again, near);
+      const kept = all ? [] : sorted.filter(isKept).map(({ id }) => before.get(id)!);
+      const met = kept.filter((line) => fresh.some((other) => meet(line, other)));
+      if (met.length > 0) {
+        for (const { group } of met) groups.add(group);
+        continue;
+      }
+      const offset = Math.max(-1, ...kept.map(({ group }) => group)) + 1;
+      this.separated = new Map([...kept, ...fresh.map((line) => ({ ...line, group: line.group + offset }))].map((line) => [line.line.id, line]));
+      return lines.map(({ id }) => this.separated.get(id)!.points);
+    }
+  }
+}
+
+/**
+ * The points of `lines` after separating connectors that run on top of each other: shared stretches move sideways
+ * into lanes, ordered by where each line turns off. A line that stays keeps its `points` array. Depends only on the
+ * lines and items, not on the order of `lines`.
+ */
+export const nudgeLines = (lines: NudgeLine[], items: Item[]): Point[][] => new NudgedLines().update(lines, items, []);

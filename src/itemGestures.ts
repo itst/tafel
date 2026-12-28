@@ -6,11 +6,11 @@ import { changedBoxes, moveItems, updateItems, withFrameContents } from "./ops";
 import type { Renderer } from "./render";
 import { outerBox, snapTurn, turnedAngle } from "./rotation";
 import { nearestFraction, pointAtFraction } from "./route";
-import { isCorner, resizeBox, resizeKeepingAspect, resizeTurned, snapBox, type ResizeEdges } from "./snap";
+import { isCorner, resizeBox, resizeKeepingAspect, resizeTurned, snapBox, SnapTargets, type ResizeEdges } from "./snap";
 
 /** The room every box item takes up except those in `excluded`: what a dragged item can snap to. */
-const boxesExcept = (items: Item[], excluded: ReadonlySet<string>): Box[] =>
-  items.filter((item): item is BoxItem => isBoxItem(item) && !excluded.has(item.id)).map(outerBox);
+const targetsExcept = (items: Item[], excluded: ReadonlySet<string>): SnapTargets =>
+  new SnapTargets(items.filter((item): item is BoxItem => isBoxItem(item) && !excluded.has(item.id)).map(outerBox));
 
 /** What a press that does not become a drag does to the selection instead (see `pressItem`). */
 type Taps = {
@@ -24,7 +24,7 @@ export class Move extends Drag {
   private readonly base: Item[];
   private readonly ids: ReadonlySet<string>;
   private readonly bounds?: Box;
-  private readonly targets: Box[];
+  private readonly targets: SnapTargets;
 
   constructor(
     host: GestureHost,
@@ -36,7 +36,7 @@ export class Move extends Drag {
     this.base = items;
     this.ids = withFrameContents(items, unlockedIds(items, selection));
     this.bounds = boundsOf(items.filter((item): item is BoxItem => isBoxItem(item) && this.ids.has(item.id)));
-    this.targets = boxesExcept(items, this.ids);
+    this.targets = targetsExcept(items, this.ids);
   }
 
   move(e: PointerEvent): void {
@@ -75,7 +75,7 @@ export class Resize extends Drag {
   private readonly base: Item[];
   private readonly single?: BoxItem;
   private readonly ids: ReadonlySet<string>;
-  private readonly targets: Box[];
+  private readonly targets: SnapTargets;
 
   constructor(
     host: GestureHost,
@@ -90,7 +90,7 @@ export class Resize extends Drag {
     this.ids = selection;
     this.single = units.length === 1 ? units[0] : undefined;
     const resized = this.single ? new Set([this.single.id]) : withFrameContents(items, new Set(units.map((unit) => unit.id)));
-    this.targets = boxesExcept(items, resized);
+    this.targets = targetsExcept(items, resized);
   }
 
   move(e: PointerEvent): void {

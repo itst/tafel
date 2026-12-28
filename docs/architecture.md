@@ -81,6 +81,7 @@ One row per module. Keep it current when a module is added, split or removed.
 | `src/messages.ts` | Finds the texts of `t`/`tn` calls for `locales.test.ts` |
 | `src/ui.ts` | DOM chrome: bars, menus, dialogs. `setupUi` only composes one `setup…` function per part of the chrome; decisions such as `lockGroupState` (`groups.ts`) stay pure |
 | `src/collabUi.ts` | DOM chrome for sharing: share and join dialogs, connection status, `#board=` links |
+| `src/serverNotices.ts` | `setupServerNotices`: the bar with connection trouble, the operator's notice, the deletion warning and the draft notice. `showServerDetails`: what `/config` adds to Help and the dialogs |
 | `src/presence.ts` | DOM chrome for the people on a shared board: their chips in the top bar, and sending this person's cursor |
 | `src/framesPanel.ts` | DOM chrome: the Frames panel |
 | `src/updateBar.ts` | DOM chrome: the prompt to update |

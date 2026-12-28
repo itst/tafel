@@ -7,24 +7,16 @@ import { startFrame } from "./session";
 import type { Renderer } from "./render";
 import { parseDraftLink } from "../shared/drafts";
 import { BOARD_ID } from "../shared/protocol";
-import { expiryMessage, expiryWarning } from "./expiry";
 import { offerRelayFonts } from "./relayFonts";
-import { serverConfig, servedByServer, syncAvailable, type ServerConfig, type SyncStatus } from "./sync";
+import { serverConfig, servedByServer, syncAvailable, type SyncStatus } from "./sync";
 import { MIN_PASSWORD_LENGTH } from "./crypto";
 import { showMovedBar } from "./movedBar";
 import { setupOwnCursor, setupPeerChips } from "./presence";
-import { AWAY_NOTICE_MS, awaySince, sharedAgainOnly, statusNotice, type Away } from "./syncStatus";
+import { setupServerNotices, showServerDetails } from "./serverNotices";
+import { sharedAgainOnly } from "./syncStatus";
 import { completed, ReadError, SaveError, SyncError, WeakPasswordError, type Workspace } from "./workspace";
-import { language, locale, t, tn } from "./i18n";
+import { language, t } from "./i18n";
 import { generatePhrase, wordList } from "./passphrase";
-
-/** Links to the privacy policy of whoever runs the relay, wherever the page has a place for it. */
-function showPrivacyPolicy(address: string): void {
-  for (const paragraph of document.querySelectorAll<HTMLElement>(".privacy-policy")) {
-    paragraph.querySelector("a")!.href = address;
-    paragraph.hidden = false;
-  }
-}
 
 const STATUS_LABELS: Record<SyncStatus, string> = {
   connecting: t("Connecting…"),
@@ -64,9 +56,6 @@ const DRAFT_MESSAGES = {
   missing: t("This draft has expired or been removed. Ask your assistant for a new one."),
   unreachable: t("The draft could not be loaded. Check your connection and open the link again."),
 };
-
-const EXPIRY_DATE = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" });
-const EXPIRY_CHECK_MS = 60 * 60 * 1000;
 
 const SHARE_AGAIN_HINT =
   t("The board gets a new link and this new password. Everyone needs both. The old link stops working, and the board is deleted from the server under its old link.");
@@ -110,66 +99,14 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
     });
   }
 
-  const noticeBar = $<HTMLElement>("#server-notice");
-  const noticeText = $<HTMLElement>("#server-notice-text");
-  const expiryLine = $<HTMLElement>("#server-expiry");
-  const statusLine = $<HTMLElement>("#server-status");
-  const statusText = $<HTMLElement>("#server-status-text");
-  const statusShare = $<HTMLButtonElement>("#server-status-share");
-  const draftLine = $<HTMLElement>("#draft-notice");
-  let config: ServerConfig = {};
-  let away: Away | undefined;
-  let awayTimer: ReturnType<typeof setTimeout> | undefined;
-  /** In words, what is wrong with the connection of a shared board; a short interruption is checked again once it is a long one. */
-  const renderStatusLine = (): void => {
-    clearTimeout(awayTimer);
-    away = awaySince(away, workspace.current.id, workspace.status, Date.now());
-    const waited = away ? Date.now() - away.at : 0;
-    const notice = statusNotice(workspace.status, waited);
-    setText(statusText, notice?.text ?? "");
-    setHidden(statusShare, !notice?.shareAgain);
-    setHidden(statusLine, !notice);
-    noticeBar.toggleAttribute("data-alert", notice !== undefined);
-    if (away && !notice) awayTimer = setTimeout(renderNotice, AWAY_NOTICE_MS - waited);
-  };
-  /** The connection trouble and the operator's notice, on shared boards; the bar shows only while one of its lines does. */
-  const renderNotice = (): void => {
-    renderStatusLine();
-    const notice = workspace.current.keys ? config.notice : undefined;
-    setText(noticeText, notice ?? "");
-    if (noticeText.title !== (notice ?? "")) noticeText.title = notice ?? "";
-    setHidden(noticeText, !notice);
-    const deletion = workspace.current.keys ? expiryWarning(workspace.lastServerChange, config.boardRetentionDays, Date.now()) : undefined;
-    const warning = deletion === undefined ? "" : expiryMessage(deletion, Date.now(), (time) => EXPIRY_DATE.format(time));
-    setText(expiryLine, warning);
-    if (expiryLine.title !== warning) expiryLine.title = warning;
-    setHidden(expiryLine, !warning);
-    setHidden(draftLine, !workspace.draftNotice);
-    setHidden(noticeBar, [...noticeBar.children].every((line) => (line as HTMLElement).hidden));
-  };
-
-  const retention = $<HTMLElement>("#help-retention");
+  const notices = setupServerNotices(workspace, { open: () => shareButton.click(), openAgain: () => openShareAgain() });
   serverConfig().then(
-    (answer) => {
-      config = answer;
-      offerRelayFonts(answer.fonts ?? [], answer.handwriting);
-      const { createTokenRequired, boardRetentionDays, label, notice, movedTo, privacyUrl } = answer;
-      if (movedTo) showMovedBar(workspace, movedTo);
-      for (const paragraph of document.querySelectorAll<HTMLElement>(".operator-notice")) {
-        setText(paragraph, notice ?? "");
-        setHidden(paragraph, !notice);
-      }
-      if (privacyUrl) showPrivacyPolicy(privacyUrl);
-      renderNotice();
-      tokenLabel.hidden = createTokenRequired === false;
-      if (label) {
-        $<HTMLElement>("#help-version-label").textContent = label;
-        $<HTMLElement>("#help-version").hidden = false;
-      }
-      if (boardRetentionDays === undefined) return;
-      $<HTMLElement>("#help-retention-days").textContent =
-        tn(boardRetentionDays, "1 day", "{count} days");
-      retention.hidden = false;
+    (config) => {
+      offerRelayFonts(config.fonts ?? [], config.handwriting);
+      if (config.movedTo) showMovedBar(workspace, config.movedTo);
+      showServerDetails(config);
+      notices.configure(config);
+      tokenLabel.hidden = config.createTokenRequired === false;
     },
     (error: unknown) => console.warn("Tafel could not read the server config; showing the token field.", error),
   );
@@ -274,9 +211,6 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
     else showSetup(false);
     shareDialog.showModal();
   });
-  statusShare.addEventListener("click", openShareAgain);
-  $<HTMLButtonElement>("#draft-share").addEventListener("click", () => shareButton.click());
-  $<HTMLButtonElement>("#draft-close").addEventListener("click", () => void workspace.closeDraftNotice());
   for (const button of shareDialog.querySelectorAll<HTMLButtonElement>("[data-share-again]")) button.addEventListener("click", () => showSetup(true));
 
   setupForm.addEventListener("submit", async (e) => {
@@ -425,11 +359,11 @@ export function setupCollaboration(workspace: Workspace, controller: Controller,
     setText(shareLabel, label);
     shareButton.setAttribute("aria-label", label);
     shareButton.classList.toggle("shared", shared);
-    renderNotice();
+    notices.render();
     if (!pendingJoin) syncHash();
   };
   workspace.onChange(render);
-  setInterval(renderNotice, EXPIRY_CHECK_MS);
+
 
   setupPeerChips(workspace);
   setupOwnCursor(workspace, controller, renderer);

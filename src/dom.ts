@@ -1,5 +1,5 @@
-import { frameOutline } from "./frameIndex";
-import type { Item } from "./model";
+import { frameOutline } from "./board/frameIndex";
+import type { Item } from "./board/model";
 import { t } from "./i18n";
 
 /** The element matching `selector`; throws when the page lacks it, since the HTML chrome is static. */

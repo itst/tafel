@@ -6,7 +6,7 @@ import { localize, pageMessages, tagsOf } from "./localize";
 import { de } from "./locales/de";
 import { sourceMessages } from "./messages";
 
-const sources = import.meta.glob<string>(["./*.ts", "!./*.test.ts", "!./i18n.ts", "!./messages.ts"], { query: "?raw", import: "default", eager: true });
+const sources = import.meta.glob<string>(["./**/*.ts", "!./**/*.test.ts", "!./locales/**", "!./i18n.ts", "!./messages.ts"], { query: "?raw", import: "default", eager: true });
 const inSource = Object.values(sources).map(sourceMessages);
 const texts = inSource.flatMap((found) => found.texts);
 const plurals = inSource.flatMap((found) => found.plurals);

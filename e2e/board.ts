@@ -1,8 +1,8 @@
 import { expect, type Browser, type BrowserContextOptions, type Locator, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
-import { BoardDoc } from "../src/boardDoc";
+import { BoardDoc } from "../src/board/boardDoc";
 import { fromBase64 } from "../src/base64";
-import type { Item } from "../src/model";
+import type { Item } from "../src/board/model";
 import type { Relay } from "../test/relay";
 
 export const addressOf = (relay: Relay): string => `http://127.0.0.1:${relay.port}/`;

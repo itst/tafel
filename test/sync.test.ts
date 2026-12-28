@@ -4,9 +4,9 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import * as Y from "yjs";
 import { Awareness } from "y-protocols/awareness";
 import { toBase64 } from "../src/base64";
-import { deriveKeys, encrypt, type BoardKeys } from "../src/crypto";
-import { SyncClient, type SyncStatus } from "../src/sync";
-import { TAB_ORIGIN } from "../src/tabSync";
+import { deriveKeys, encrypt, type BoardKeys } from "../src/sharing/crypto";
+import { SyncClient, type SyncStatus } from "../src/sharing/sync";
+import { TAB_ORIGIN } from "../src/board/tabSync";
 import { boardId, connect, startRelay, verifierOf, type Relay } from "./relay";
 
 let relay: Relay;

@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { namedFont } from "../src/model";
+import { namedFont } from "../src/board/model";
 import { blockFont } from "../test/blockFont";
 import { startRelay, type Relay } from "../test/relay";
 import { addNote, exported, openBoard, reloadOnceStored } from "./board";

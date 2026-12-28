@@ -1,10 +1,10 @@
 import { checkBoard } from "../server/boardChecks.ts";
 import { expect, it } from "vitest";
-import { selectionText } from "./boardText";
-import { expandGroups } from "./groups";
-import { createBoxItem, type Box, type BoxItem, type Point } from "./model";
-import { routeOrthogonal } from "./route";
-import { pastedRuns } from "./pastedHtml";
+import { selectionText } from "./board/boardText";
+import { expandGroups } from "./board/groups";
+import { createBoxItem, type Box, type BoxItem, type Point } from "./board/model";
+import { routeOrthogonal } from "./connectors/route";
+import { pastedRuns } from "./canvas/pastedHtml";
 
 const b = (x: number, y: number, w: number, h: number): Box => ({ x, y, w, h });
 const segments = (points: Point[]): [Point, Point][] => points.slice(1).map((q, i) => [points[i], q]);

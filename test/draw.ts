@@ -1,4 +1,4 @@
-import type { Drawable, Overlay, Renderer } from "../src/render";
+import type { Drawable, Overlay, Renderer } from "../src/canvas/render";
 
 /** Draws a board of which a test only gives what matters to it: unscaled, with nothing selected or hidden and nobody else there. */
 export function draw(renderer: Renderer, board: Partial<Drawable> & Pick<Drawable, "items">, overlay: Overlay = {}): void {

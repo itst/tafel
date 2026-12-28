@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import type { Item } from "../src/model";
+import type { Item } from "../src/board/model";
 
 /** A board as IndexedDB held it, without its keys; `state` is base64. */
 type StoredBoard = { id: string; name: string; view: { x: number; y: number; zoom: number }; updatedAt: number; state: string };

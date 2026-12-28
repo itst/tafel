@@ -11,7 +11,7 @@ This file holds what applies to every change. What applies to one area is in `do
 | Anything, to find the module | `docs/architecture.md`: which file does what |
 | Items, undo, drags, saving, tabs, frames, connectors, labels, limits | `docs/invariants.md` |
 | Pointer, touch, Pencil, keyboard, clipboard, text editing, export, anything that differs by browser | `docs/browser-quirks.md` |
-| `server/`, `src/sync.ts`, `src/workspace.ts` sharing, `shared/protocol.ts`, drafts, `/mcp`, `/config` | `docs/sharing-protocol.md` (why the storage limits are as they are: `docs/relay-storage-guard.md`) |
+| `server/`, `src/sharing/sync.ts`, `src/board/workspace.ts` sharing, `shared/protocol.ts`, drafts, `/mcp`, `/config` | `docs/sharing-protocol.md` (why the storage limits are as they are: `docs/relay-storage-guard.md`) |
 | Input from others (imports, paste, presence, images, SVG), the CSP, logins, moderation, voting, private writing | `docs/security.md` |
 | Tests, or a change that needs a browser test | `docs/testing.md` |
 | Texts, a language, a template | `docs/texts-and-templates.md` |
@@ -23,7 +23,7 @@ When a change adds, changes or removes a rule or a module, update its page in th
 
 ## How the code is laid out
 
-- `src/`: the page. Pure logic in small modules with tests (`model.ts`, `ops.ts`, `route.ts`, `keys.ts`, `press.ts` and others); `BoardDoc` (the Yjs document as an immutable `Item[]`), `Store` (the open board, view, selection, undo), `Workspace` (all boards, storage, sharing); `Renderer` (SVG), `Controller` with `Viewport` and one class per `Gesture`; DOM chrome in `ui.ts` and the `…Ui.ts` modules.
+- `src/`: the page, in the folders `board`, `connectors`, `canvas`, `session`, `sharing` and `ui`; what all of them use is at the top. Pure logic in small modules with tests (`model.ts`, `ops.ts`, `route.ts`, `keys.ts`, `press.ts` and others); `BoardDoc` (the Yjs document as an immutable `Item[]`), `Store` (the open board, view, selection, undo), `Workspace` (all boards, storage, sharing); `Renderer` (SVG), `Controller` with `Viewport` and one class per `Gesture`; DOM chrome in `ui.ts` and the `…Ui.ts` modules.
 - `server/`: the relay. `server.ts` is the entry; `settings.ts` reads every environment variable; `rooms.ts`, `limits.ts`, `connections.ts`, `requests.ts` are the parts and get their settings handed in.
 - `shared/`: what page and relay must agree on (protocol, board format, drafts).
 - `test/` (integration tests against the real relay), `e2e/` (browser tests), `templates/`, `mcp/`, `guide/`.
@@ -38,7 +38,7 @@ When a change adds, changes or removes a rule or a module, update its page in th
 - `npm run typecheck` – client, server, integration tests and build config
 - `npm run check` – linter, typecheck, tests and the browser tests in Chromium; on success remembers the working tree's git tree hash (`.git/tafel-checked-tree`), so a deploy can skip checks for files that already passed, also after committing or merging them
 - `scripts/package-release.sh <version> <out-dir>` – after a build, makes the release downloads: `tafel.html`, `tafel-server-<version>.tar.gz` (`dist/` plus `LICENSE` in a `tafel/` folder) and `SHA256SUMS`; run by `.github/workflows/release.yml` on a `v*` tag matching `package.json`
-- `npm test` – Vitest: unit tests (`src/*.test.ts`) and integration tests (`test/*.test.ts`) against the real relay. `test/release.test.ts` and `e2e/release.e2e.ts` open what release 1.0.0 stored: if they fail, change the code, never the fixture
+- `npm test` – Vitest: unit tests (`src/**/*.test.ts`) and integration tests (`test/*.test.ts`) against the real relay. `test/release.test.ts` and `e2e/release.e2e.ts` open what release 1.0.0 stored: if they fail, change the code, never the fixture
 - `npm run test:e2e` – bundles, then runs the browser tests (Playwright); not part of `npm test`, but `npm run check` runs them in Chromium. `E2E_BROWSER=webkit` or `firefox` for the other engines; use them when a change touches text editing
 - `npm run screenshots` – takes the guide's screenshots again; run it when the interface changes
 

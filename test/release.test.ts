@@ -3,11 +3,11 @@ import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Awareness } from "y-protocols/awareness";
 import { fromBase64, toBase64 } from "../src/base64";
-import { BoardDoc } from "../src/boardDoc";
-import { decrypt, deriveKeys } from "../src/crypto";
-import { SessionDoc } from "../src/sessionDoc";
-import { SyncClient } from "../src/sync";
-import { Voting } from "../src/votingDoc";
+import { BoardDoc } from "../src/board/boardDoc";
+import { decrypt, deriveKeys } from "../src/sharing/crypto";
+import { SessionDoc } from "../src/session/sessionDoc";
+import { SyncClient } from "../src/sharing/sync";
+import { Voting } from "../src/session/votingDoc";
 import { readRelease } from "./release";
 import { startRelay, type Relay } from "./relay";
 

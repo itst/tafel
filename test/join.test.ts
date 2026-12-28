@@ -1,14 +1,14 @@
 /** @vitest-environment happy-dom */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import NodeWebSocket from "ws";
-import type { BoardRecord } from "../src/db";
-import { createBoxItem, type Item } from "../src/model";
-import { SyncError, Workspace } from "../src/workspace";
+import type { BoardRecord } from "../src/board/db";
+import { createBoxItem, type Item } from "../src/board/model";
+import { SyncError, Workspace } from "../src/board/workspace";
 import { startRelay, type Relay } from "./relay";
 
 const { stored } = vi.hoisted(() => ({ stored: new Map<string, unknown>() }));
 
-vi.mock("../src/db", () => ({
+vi.mock("../src/board/db", () => ({
   listBoards: async (wanted?: string) => {
     const records = [...stored.values()] as BoardRecord[];
     return {

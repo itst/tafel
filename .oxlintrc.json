@@ -37,13 +37,13 @@
         "unicorn/no-new-array": "off"
       }
     },
-    { "files": ["src/moderationUi.ts"], "rules": { "max-lines-per-function": ["error", { "max": 330 }] } },
+    { "files": ["src/session/moderationUi.ts"], "rules": { "max-lines-per-function": ["error", { "max": 330 }] } },
     { "files": ["server/rooms.ts"], "rules": { "max-lines-per-function": ["error", { "max": 310 }] } },
-    { "files": ["src/framesPanel.ts"], "rules": { "max-lines-per-function": ["error", { "max": 240 }] } },
+    { "files": ["src/ui/framesPanel.ts"], "rules": { "max-lines-per-function": ["error", { "max": 240 }] } },
     { "files": ["server/connections.ts"], "rules": { "max-lines-per-function": ["error", { "max": 220 }] } },
-    { "files": ["src/votingUi.ts"], "rules": { "max-lines-per-function": ["error", { "max": 210 }] } },
-    { "files": ["src/ranking.ts"], "rules": { "max-lines-per-function": ["error", { "max": 170 }] } },
-    { "files": ["src/nextStepUi.ts"], "rules": { "max-lines-per-function": ["error", { "max": 130 }] } },
-    { "files": ["src/route.ts"], "rules": { "max-lines-per-function": ["error", { "max": 130 }] } }
+    { "files": ["src/session/votingUi.ts"], "rules": { "max-lines-per-function": ["error", { "max": 210 }] } },
+    { "files": ["src/session/ranking.ts"], "rules": { "max-lines-per-function": ["error", { "max": 170 }] } },
+    { "files": ["src/session/nextStepUi.ts"], "rules": { "max-lines-per-function": ["error", { "max": 130 }] } },
+    { "files": ["src/connectors/route.ts"], "rules": { "max-lines-per-function": ["error", { "max": 130 }] } }
   ]
 }
